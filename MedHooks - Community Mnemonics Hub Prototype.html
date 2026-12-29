@@ -1261,9 +1261,7 @@
                   <button type="button" onclick="resolveReport(${htmlJsArg(r.caseId)}, 'remove')" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition">
                   Remove post
                 </button>
-                <button type="button" onclick="resolveReport(${htmlJsArg(r.caseId)}, 'remove-strike')" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
-                  Remove &amp; Issue Strike
-                </button>
+                ${/copyright|textbook/i.test(r.reason) ? `<button type="button" onclick="resolveReport(${htmlJsArg(r.caseId)}, 'remove-strike')" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">Remove &amp; Issue Strike</button>` : ''}
               </div>
             </div>
           `;
@@ -1298,6 +1296,8 @@
       if (idx === -1) return;
       const r = state.reports.splice(idx, 1)[0];
       const postIdx = state.mnemonics.findIndex(m => m.id === r.postId);
+      const isCopyrightReport = /copyright|textbook/i.test(r.reason);
+      if (action === 'remove-strike' && !isCopyrightReport) action = 'remove';
       let actionLabel = 'Dismissed report (post kept)';
 
       if (action === 'remove' || action === 'remove-strike') {

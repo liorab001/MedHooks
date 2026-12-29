@@ -87,6 +87,9 @@
           <button type="button" data-tab="submit" onclick="switchTab('submit')" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
             Submit
           </button>
+          <button type="button" data-tab="profile" onclick="openProfile(getCurrentDemoAuthor())" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
+            My Profile
+          </button>
           <button type="button" id="modNavBtn" data-tab="moderator" onclick="switchTab('moderator')" class="hidden nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition flex items-center gap-2">
             <span>Moderator Queue</span>
             <span id="pendingBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">1</span>
@@ -152,6 +155,26 @@
 
       <!-- Cards Grid -->
       <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- ===== VIEW: CONTRIBUTOR PROFILE ===== -->
+    <section id="view-profile" class="hidden fade-in max-w-4xl mx-auto space-y-6">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Contributor Profile</h1>
+          <p class="text-sm text-slate-500 mt-1">A snapshot of published mnemonics and the upvotes they have received.</p>
+        </div>
+        <button type="button" onclick="switchTab('browse')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50">← Back to Library</button>
+      </div>
+      <div id="profileHeader" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm"></div>
+      <div id="profileStats" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Mnemonics</h2>
+          <p id="profilePostsCaption" class="text-xs text-slate-500 mt-1"></p>
+        </div>
+      </div>
+      <div id="profilePosts" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
     <!-- ===== VIEW: SUBMIT ===== -->
@@ -424,6 +447,31 @@
     </div>
   </footer>
 
+  <!-- ===================== INAPPROPRIATE LANGUAGE REVIEW ===================== -->
+  <div id="languageReviewModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4 fade-in">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+          <span class="text-lg font-bold">!</span>
+        </div>
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Quick language check</h2>
+          <p class="text-xs text-slate-500 mt-1">Our automated check noticed wording that may need a second look.</p>
+        </div>
+      </div>
+      <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 space-y-2">
+        <p class="text-sm font-semibold text-amber-950">Context matters</p>
+        <p class="text-xs leading-relaxed text-amber-900">Some mnemonics deliberately use informal or mildly profane wordplay because it helps students remember. That does not automatically make a mnemonic unacceptable. However, language that is gratuitously offensive, targeted, discriminatory, or unrelated to the educational hook should be revised.</p>
+        <p class="text-xs leading-relaxed text-amber-900">You may edit the wording, or submit it for moderator review. A flagged post will not appear in the public library until it has been reviewed.</p>
+        <div id="flaggedLanguageTerms" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+        <button type="button" onclick="cancelFlaggedSubmission()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50">Review and edit</button>
+        <button type="button" onclick="confirmFlaggedSubmission()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Submit for moderator review</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===================== REPORT MODAL ===================== -->
   <div id="reportModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full max-h-[92vh] overflow-y-auto fade-in">
@@ -449,6 +497,7 @@
             <option value="Scanned textbook page">Scanned textbook page</option>
             <option value="Inaccurate medical info">Inaccurate medical info</option>
             <option value="Irrelevant, excessive, or misleading tags">Irrelevant, excessive, or misleading tags</option>
+            <option value="Inappropriate or offensive language/content">Inappropriate or offensive language/content</option>
             <option value="Spam or off-topic">Spam or off-topic</option>
           </select>
           <div id="medicalAccuracyNotice" class="hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
@@ -456,6 +505,9 @@
           </div>
           <div id="tagRelevanceNotice" class="hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
             Use this option when tags are unrelated to the mnemonic, added mainly to attract unrelated searches, or excessively repetitive. Suggest the tags that would more accurately describe the post in your explanation.
+          </div>
+          <div id="inappropriateContentNotice" class="hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+            Report language or content that is gratuitously offensive, discriminatory, targeted at a person or group, or unrelated to the educational mnemonic. Informal wording or mild profanity used purposefully as a memory hook is not automatically a violation; explain the context in your report.
           </div>
         </div>
 
@@ -504,9 +556,13 @@
 
   <script src="./tag-normalization.js"></script>
   <script src="./search-utils.js"></script>
+  <script src="./content-policy.js"></script>
+  <script src="./profile-utils.js"></script>
   <script>
     const { normalizeTagKey } = window.MedHooksTags;
     const { matchesMnemonic, getSearchSuggestions } = window.MedHooksSearch;
+    const { findPotentiallyInappropriateTerms } = window.MedHooksContentPolicy;
+    const { getAuthorSummary } = window.MedHooksProfiles;
 
     /**
      * Computes Levenshtein edit distance between two strings.
@@ -604,6 +660,8 @@
       role: 'student',
       selectedFilterTags: [],
       searchActiveIndex: -1,
+      profileAuthor: null,
+      pendingSubmission: null,
       submitSelectedTags: [],
       attachedImageData: null,
       attachedFileName: null,
@@ -769,10 +827,84 @@
       document.getElementById('welcomeGate').classList.add('hidden');
     }
 
+    // Contributor Profiles
+    function getCurrentDemoAuthor() {
+      return state.role === 'moderator' ? '@mod.team' : '@lior';
+    }
+
+    function openProfile(author) {
+      state.profileAuthor = author || getCurrentDemoAuthor();
+      switchTab('profile');
+    }
+
+    function renderProfile() {
+      const author = state.profileAuthor || getCurrentDemoAuthor();
+      const summary = getAuthorSummary(state.mnemonics, author);
+      const isOwnProfile = author === getCurrentDemoAuthor();
+      const initials = author.replace(/^@/, '').split(/[._-]/).filter(Boolean).map(part => part[0].toUpperCase()).slice(0, 2).join('') || 'MH';
+
+      document.getElementById('profileHeader').innerHTML = `
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white flex items-center justify-center text-lg font-extrabold shadow-sm">${escapeHtml(initials)}</div>
+          <div class="min-w-0">
+            <p class="text-lg font-bold text-slate-900">${escapeHtml(author)}</p>
+            <p class="text-xs text-slate-500 mt-0.5">MedHooks contributor · Member since first contribution</p>
+          </div>
+        </div>
+      `;
+
+      const statCard = (label, value, helper) => `
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">${label}</p>
+          <p class="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">${value}</p>
+          <p class="mt-1 text-[11px] text-slate-400">${helper}</p>
+        </div>`;
+      document.getElementById('profileStats').innerHTML = [
+        statCard('Published mnemonics', summary.postCount, 'Visible contributions'),
+        statCard('Upvotes received', summary.totalUpvotes, 'Across published mnemonics'),
+        statCard('Pending review', isOwnProfile ? summary.pendingReviewCount : '—', isOwnProfile ? 'Awaiting moderator review' : 'Visible to the contributor')
+      ].join('');
+
+      document.getElementById('profilePostsCaption').textContent =
+        `${summary.postCount} published ${summary.postCount === 1 ? 'mnemonic' : 'mnemonics'} · ${summary.totalUpvotes} total upvotes`;
+
+      const cards = summary.posts.map(post => `
+        <article class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900">${escapeHtml(post.title)}</h3>
+            <span class="text-[10px] font-mono text-slate-400 shrink-0">${escapeHtml(post.id)}</span>
+          </div>
+          <div class="rounded-xl bg-indigo-50/80 border border-indigo-100 px-3 py-2.5">
+            <p class="text-xs font-semibold text-indigo-950">${escapeHtml(post.hook)}</p>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(post.explanation)}</p>
+          <div class="flex flex-wrap gap-1.5">
+            ${post.tags.map(tag => `<button type="button" onclick="switchTab('browse'); document.getElementById('searchInput').value=''; toggleFilterTag(${htmlJsArg(tag)})" class="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600 hover:bg-indigo-50">#${escapeHtml(tag)}</button>`).join('')}
+          </div>
+          <div class="flex items-center justify-between border-t border-slate-100 pt-2">
+            <span class="text-[11px] text-slate-400">${escapeHtml(formatPostTimestamp(post.createdAt))}</span>
+            <span class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700"><span>▲</span>${Number(post.upvotes) || 0} upvotes</span>
+          </div>
+        </article>
+      `).join('');
+      document.getElementById('profilePosts').innerHTML = cards || `
+        <div class="col-span-full bg-white border border-slate-200 rounded-2xl p-8 text-center">
+          <p class="text-sm font-semibold text-slate-800">No published mnemonics yet</p>
+          <p class="text-xs text-slate-500 mt-1">${isOwnProfile ? 'Your contributions and their upvotes will appear here.' : 'This contributor has not published a mnemonic yet.'}</p>
+        </div>`;
+
+      if (isOwnProfile && summary.pendingReviewCount > 0) {
+        const pending = document.createElement('div');
+        pending.className = 'rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900';
+        pending.textContent = `${summary.pendingReviewCount} mnemonic(s) are awaiting moderator review and are not visible in Browse yet.`;
+        document.getElementById('profilePosts').prepend(pending);
+      }
+    }
+
     // Navigation & Role Switcher
     function switchTab(tab) {
       state.activeTab = tab;
-      ['browse', 'submit', 'moderator', 'legal'].forEach(t => {
+      ['browse', 'submit', 'profile', 'moderator', 'legal'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -784,6 +916,7 @@
       });
       if (tab === 'browse') renderBrowse();
       if (tab === 'submit') renderSubmitTags();
+      if (tab === 'profile') renderProfile();
       if (tab === 'moderator') renderModeratorQueue();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -940,7 +1073,7 @@
         suggestionEl.innerHTML = '';
       }
 
-      const list = state.mnemonics.filter(m => {
+      const list = state.mnemonics.filter(m => m.status !== 'pending-review' && m.status !== 'removed').filter(m => {
         const tagKeys = m.tags.map(t => normalizeTagKey(t));
         const matchDirect = !q || matchesMnemonic(m, rawQ, includePostContent, normalizeTagKey);
         const matchFuzzy = bestFuzzy && tagKeys.includes(bestFuzzy.key);
@@ -976,7 +1109,7 @@
           </div>
 
           <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span class="text-slate-400 font-medium">${escapeHtml(m.author)} · ${escapeHtml(formatPostTimestamp(m.createdAt))}</span>
+            <span class="text-slate-400 font-medium"><button type="button" onclick="openProfile(${htmlJsArg(m.author)})" class="hover:text-indigo-700 hover:underline">${escapeHtml(m.author)}</button> · ${escapeHtml(formatPostTimestamp(m.createdAt))}</span>
             <div class="flex items-center gap-3">
               <button type="button" onclick="openReportModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-rose-600 transition">
                 Report

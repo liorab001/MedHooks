@@ -1554,6 +1554,7 @@
                     <p class="text-xs font-bold text-slate-800">Review mnemonic tags</p>
                     <span class="text-[10px] text-slate-500">Remove irrelevant tags or add accurate ones</span>
                   </div>
+                  <p class="text-[11px] leading-relaxed text-slate-500">Prototype demo only: edits, warnings, and posting blocks update local demo state. No student email is sent from this page.</p>
                   <div class="flex flex-wrap gap-1.5">
                     ${tagDraft.map(tag => `<span class="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-1 text-[11px] text-slate-700">${escapeHtml(tag)}
                       <button type="button" ${r.tagsUpdated ? 'disabled' : ''} aria-label="Remove tag ${escapeHtml(tag)}" onclick="removeModeratorTagDraft(${htmlJsArg(post.id)}, ${htmlJsArg(tag)})" class="font-bold text-slate-400 hover:text-rose-600 disabled:opacity-40">&times;</button>

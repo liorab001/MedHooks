@@ -59,8 +59,40 @@ Every decision should be attributable and transactional:
 
 The exact strike threshold and consequences are policy decisions. Do not
 silently equate every content removal with a copyright strike; distinguish
-copyright infringement from medical accuracy, spam, harassment, and other
-community issues.
+copyright infringement from medical accuracy, spam, harassment, irrelevant
+tags, and other community issues.
+
+## Tag relevance and student conduct
+
+Encourage contributors to add all tags that genuinely describe a mnemonic:
+body system, specialty, condition, drug/class, mechanism, and relevant exam
+topic. More accurate tags improve discovery. Do not encourage indiscriminate
+tag volume: unrelated tags make search less useful and unfairly boost a post.
+
+The public report form should include a reason for irrelevant, excessive, or
+misleading tags. Moderators should be able to:
+
+1. Review the post's existing tags and prepare a revised list, removing
+   irrelevant tags and adding accurate ones.
+2. Save the corrected tags and issue a tag-change notice to the contributor.
+3. Issue a separate conduct warning when the pattern appears intentional or
+   exploitative. Explain that tags must accurately describe the content and
+   that repeated abuse may result in posting restrictions.
+4. Apply an account-level posting block when warranted, and later restore
+   posting access where appropriate.
+
+A tag correction or conduct warning is not a copyright strike. Keep these
+outcomes separate in account history and the audit log. Store the actor,
+report, post, old/new tags, reason, timestamp, and notification delivery
+status. Use a documented and proportionate moderation policy, with an
+appropriate review/appeal path for account blocks. Do not publicly expose
+private reporter or contributor information.
+
+The prototype only simulates the notices and posting blocks in browser state.
+Production must persist the changes and enforce blocks on the server for every
+post-submission endpoint. A notice is sent only after the configured mail
+provider confirms delivery; do not infer delivery from a moderator clicking a
+button.
 
 ## Upload handling
 

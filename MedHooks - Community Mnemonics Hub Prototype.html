@@ -2901,7 +2901,7 @@
           const savedGrid = document.getElementById('profileSavedPosts');
           if (savedGrid) {
             savedGrid.innerHTML = savedPosts.length
-              ? savedPosts.map(post => renderProfilePostCard(post, `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-200/90 text-amber-950 text-[10px] font-semibold">Saved</span>`)).join('')
+              ? savedPosts.map(post => renderProfilePostCard(post)).join('')
               : `<div class="col-span-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center">
                   <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">No saved mnemonics yet</p>
                   <p class="text-xs text-slate-500 mt-1">Click the bookmark icon on any mnemonic to save it here for quick studying or Anki export.</p>

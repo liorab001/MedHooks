@@ -186,7 +186,9 @@
         linear-gradient(90deg, #b8dfd9 0%, #c4e1e6 50%, #c7dcf0 100%);
       background-size: 18px 18px, 100% 100%;
       border-bottom: 1px solid transparent;
-      transition: background-color 0.32s ease, background-image 0.32s ease, border-color 0.28s ease, box-shadow 0.32s ease;
+      transform: translateZ(0);
+      will-change: transform;
+      transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
     html.dark .site-header {
       background-color: #0b2630;
@@ -199,7 +201,6 @@
     .site-header .header-inner {
       padding-top: 0.7rem;
       padding-bottom: 0.65rem;
-      transition: padding 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .site-header .nav-tab {
       color: #134e4a;
@@ -433,9 +434,11 @@
     }
     .scroll-progress-fill {
       height: 100%;
-      width: 0%;
+      width: 100%;
+      transform: scaleX(0);
+      transform-origin: left center;
       background: linear-gradient(90deg, #0d9488 0%, #6366f1 60%, #14b8a6 100%);
-      transition: width 0.08s linear;
+      will-change: transform;
     }
 
     /* 3D Flashcard Study Mode */
@@ -1702,38 +1705,48 @@
       if (btn) btn.setAttribute('aria-pressed', String(isDark));
     }
 
-    // Smooth Natural Hero Scroll + Contextual Navigation (inline top nav when hero visible; sidebar + horizontal logo when scrolled)
+    // Smooth Natural Hero Scroll + Contextual Navigation (GPU-composited, zero scroll delay)
     let heroCollapsed = false;
-    function updateScrollChrome() {
+    let lastCompactHeader = null;
+    let lastHeroVisible = null;
+    let cachedHeroHeight = 0;
+    let cachedHeaderHeight = 56;
+    let cachedScrollable = 0;
+
+    function refreshScrollMetrics() {
       const header = document.getElementById('siteHeader');
       const hero = document.getElementById('searchHeroCollapse');
-      const brandSlot = document.getElementById('headerBrandSlot');
-      const sidebarToggle = document.getElementById('sidebarToggleBtn');
-      const inlineNav = document.getElementById('headerInlineNav');
-      const searchBtn = document.getElementById('headerSearchBtn');
-      const progressBar = document.getElementById('scrollProgressBar');
-      const onBrowse = state.activeTab === 'browse';
-      const y = window.scrollY || document.documentElement.scrollTop || 0;
-      const scrollableSpace = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      cachedHeaderHeight = header ? header.offsetHeight : 56;
+      cachedHeroHeight = (hero && !hero.classList.contains('hidden')) ? hero.offsetHeight : 0;
+      cachedScrollable = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    }
 
-      if (progressBar) {
-        const pct = scrollableSpace > 0 ? Math.min(100, Math.max(0, (y / scrollableSpace) * 100)) : 0;
-        progressBar.style.width = `${pct.toFixed(1)}%`;
+    function updateScrollChrome(forceMetrics = false) {
+      const onBrowse = state.activeTab === 'browse';
+      const hero = document.getElementById('searchHeroCollapse');
+      if (hero && lastHeroVisible !== onBrowse) {
+        hero.classList.toggle('hidden', !onBrowse);
+        lastHeroVisible = onBrowse;
+        forceMetrics = true;
+      }
+      if (forceMetrics || cachedScrollable === 0) {
+        refreshScrollMetrics();
       }
 
-      if (hero) {
-        hero.classList.toggle('hidden', !onBrowse);
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
+      const progressBar = document.getElementById('scrollProgressBar');
+      if (progressBar) {
+        const ratio = cachedScrollable > 0 ? Math.min(1, Math.max(0, y / cachedScrollable)) : 0;
+        progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
       }
 
       if (!onBrowse) {
         heroCollapsed = true;
-      } else if (hero) {
-        const headerHeight = header ? header.getBoundingClientRect().height : 56;
-        const heroBottom = hero.getBoundingClientRect().bottom;
-        // Natural scroll position check with small dead zone: zero layout jump or card displacement!
-        if (!heroCollapsed && heroBottom <= headerHeight + 8) {
+      } else if (cachedHeroHeight > 0) {
+        const triggerY = Math.max(40, cachedHeroHeight - 8);
+        if (!heroCollapsed && y >= triggerY) {
           heroCollapsed = true;
-        } else if (heroCollapsed && heroBottom > headerHeight + 28) {
+        } else if (heroCollapsed && y < triggerY - 24) {
           heroCollapsed = false;
         }
       } else {
@@ -1741,12 +1754,21 @@
       }
 
       const compactHeader = !onBrowse || heroCollapsed;
-      if (header) header.classList.toggle('is-scrolled', compactHeader);
-      if (brandSlot) brandSlot.classList.toggle('is-hidden-top', !compactHeader);
-      if (sidebarToggle) sidebarToggle.classList.toggle('is-hidden-top', !compactHeader);
-      if (inlineNav) inlineNav.classList.toggle('is-hidden-scrolled', compactHeader);
-      if (searchBtn) searchBtn.classList.toggle('is-visible', onBrowse && heroCollapsed);
-      if (!compactHeader) closeNavSidebar();
+      if (compactHeader !== lastCompactHeader) {
+        lastCompactHeader = compactHeader;
+        const header = document.getElementById('siteHeader');
+        const brandSlot = document.getElementById('headerBrandSlot');
+        const sidebarToggle = document.getElementById('sidebarToggleBtn');
+        const inlineNav = document.getElementById('headerInlineNav');
+        const searchBtn = document.getElementById('headerSearchBtn');
+        if (header) header.classList.toggle('is-scrolled', compactHeader);
+        if (brandSlot) brandSlot.classList.toggle('is-hidden-top', !compactHeader);
+        if (sidebarToggle) sidebarToggle.classList.toggle('is-hidden-top', !compactHeader);
+        if (inlineNav) inlineNav.classList.toggle('is-hidden-scrolled', compactHeader);
+        if (searchBtn) searchBtn.classList.toggle('is-visible', onBrowse && heroCollapsed);
+        if (!compactHeader) closeNavSidebar();
+        cachedHeaderHeight = header ? header.offsetHeight : cachedHeaderHeight;
+      }
     }
 
     // Bookmarks, Sort, Saved Deck & 3D Flashcard Study Mode State
@@ -4531,6 +4553,7 @@
           scrollTicking = false;
         });
       }, { passive: true });
+      window.addEventListener('resize', () => updateScrollChrome(true), { passive: true });
       const themeBtn = document.getElementById('themeToggleBtn');
       if (themeBtn) themeBtn.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
 
@@ -4538,7 +4561,7 @@
       setRole('student');
       updateBadges();
       switchTab('browse');
-      updateScrollChrome();
+      updateScrollChrome(true);
       window.addEventListener('hashchange', openPostFromHash);
       openPostFromHash();
       let hide = false;

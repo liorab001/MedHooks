@@ -108,7 +108,7 @@ test("prototype includes dark mode, dark logo assets, collapsible search hero, a
   assert.match(html, /id="searchHeroCollapse"/);
   assert.match(html, /id="headerBrandSlot"/);
   assert.match(html, /id="headerSearchBtn"/);
-  assert.match(script, /function updateScrollChrome\(\)/);
+  assert.match(script, /function updateScrollChrome\(/);
   assert.match(script, /function scrollToAndFocusSearch\(\)/);
 
   assert.match(html, /<script src="\.\/tag-colors\.js"><\/script>/);
@@ -132,9 +132,9 @@ test("prototype supports 3D paper-fold Post-it modal, metallic tag bands, hyster
   assert.match(html, /\.mh-band::after/);
   assert.match(script, /mh-band mh-band-\$\{colorFamily\}/);
 
-  assert.match(script, /hero\.getBoundingClientRect\(\)\.bottom/);
-  assert.match(script, /heroBottom <= headerHeight \+ 8/);
-  assert.match(script, /heroBottom > headerHeight \+ 28/);
+  assert.match(script, /cachedHeroHeight/);
+  assert.match(script, /const triggerY = Math\.max\(40, cachedHeroHeight - 8\)/);
+  assert.match(script, /y < triggerY - 24/);
   assert.match(html, /id="headerInlineNav"/);
   assert.match(script, /inlineNav\.classList\.toggle\('is-hidden-scrolled', compactHeader\)/);
   assert.match(script, /sidebarToggle\.classList\.toggle\('is-hidden-top', !compactHeader\)/);
@@ -179,7 +179,7 @@ test("prototype features full-bleed search hero, scroll progress bar, bookmarks,
   assert.match(script, /function stepStudyCard\(delta\)/);
   assert.match(script, /function shuffleStudyDeck\(\)/);
   assert.match(script, /e\.key === '\/'/);
-  assert.match(script, /progressBar\.style\.width/);
+  assert.match(script, /progressBar\.style\.transform = `scaleX\(/);
   assert.match(html, /id="siteHeader"/);
   assert.match(html, /\.site-header\.is-scrolled/);
   assert.match(script, /header\.classList\.toggle\('is-scrolled'/);

@@ -40,6 +40,20 @@
     if (Array.isArray(post.automatedLanguageTerms) && post.automatedLanguageTerms.length > 0) {
       copy.automatedLanguageTerms = post.automatedLanguageTerms.map(t => String(t));
     }
+    if (post.inaccuracyFlag && typeof post.inaccuracyFlag === "object") {
+      copy.inaccuracyFlag = {
+        active: Boolean(post.inaccuracyFlag.active),
+        markedTerms: Array.isArray(post.inaccuracyFlag.markedTerms)
+          ? Array.from(new Set(post.inaccuracyFlag.markedTerms.map(t => String(t).trim()).filter(Boolean)))
+          : [],
+        explanation: String(post.inaccuracyFlag.explanation || ""),
+        editWindowDays: Math.max(1, Number(post.inaccuracyFlag.editWindowDays) || 7),
+        flaggedAt: String(post.inaccuracyFlag.flaggedAt || ""),
+        editDueAt: String(post.inaccuracyFlag.editDueAt || ""),
+        flaggedBy: String(post.inaccuracyFlag.flaggedBy || "Moderator"),
+        studentRevisedAt: post.inaccuracyFlag.studentRevisedAt ? String(post.inaccuracyFlag.studentRevisedAt) : ""
+      };
+    }
     if (post.imageId) {
       copy.imageId = String(post.imageId);
       if (post.imageName) copy.imageName = String(post.imageName);

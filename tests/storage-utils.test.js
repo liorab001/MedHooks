@@ -123,7 +123,17 @@ test("buildPersistableSnapshot strips inline imageData when imageId is stored se
         imageId: "media-MH-109-1",
         imageName: "diagram.png",
         imageData: SAMPLE_PNG_DATA_URL,
-        updatedAt: "2026-12-29T12:00:00.000Z"
+        updatedAt: "2026-12-29T12:00:00.000Z",
+        inaccuracyFlag: {
+          active: true,
+          markedTerms: ["alpha-2", "alpha-2"],
+          explanation: "Clarify presynaptic receptor action.",
+          editWindowDays: 7,
+          flaggedAt: "2026-12-29T12:05:00.000Z",
+          editDueAt: "2027-01-05T12:05:00.000Z",
+          flaggedBy: "Demo moderator",
+          studentRevisedAt: ""
+        }
       }
     ],
     reports: [],
@@ -137,6 +147,8 @@ test("buildPersistableSnapshot strips inline imageData when imageId is stored se
   assert.equal(snapshot.mnemonics.length, 1);
   assert.equal(snapshot.mnemonics[0].isAnonymous, true);
   assert.equal(snapshot.mnemonics[0].updatedAt, "2026-12-29T12:00:00.000Z");
+  assert.deepEqual(snapshot.mnemonics[0].inaccuracyFlag.markedTerms, ["alpha-2"]);
+  assert.equal(snapshot.mnemonics[0].inaccuracyFlag.editWindowDays, 7);
   assert.equal(snapshot.mnemonics[0].imageId, "media-MH-109-1");
   assert.equal(snapshot.mnemonics[0].imageData, undefined);
   assert.deepEqual(snapshot.tags, ["renal", "cardiology"]);

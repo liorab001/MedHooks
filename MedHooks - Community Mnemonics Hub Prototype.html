@@ -183,6 +183,8 @@
         <span id="editingPostBadge" class="hidden px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-mono font-semibold"></span>
       </div>
 
+      <div id="editInaccuracyBanner" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-2 text-xs text-amber-950"></div>
+
       <form id="submitForm" onsubmit="handleMnemonicSubmit(event)" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-sm space-y-5">
         <div>
           <label for="inputTitle" class="block text-sm font-semibold text-slate-800 mb-1.5">Concept / Term <span class="text-rose-500">*</span></label>
@@ -742,6 +744,9 @@
       authorWarnings: {},
       authorNotices: [],
       moderatorTagDrafts: {},
+      expandedModPosts: {},
+      modInaccuracyDrafts: {},
+      modMarkerMode: {},
       mnemonics: [
         {
           id: 'MH-101',
@@ -1048,6 +1053,61 @@
       return escapeHtml(JSON.stringify(String(value ?? '')));
     }
 
+    function escapeRegExp(str) {
+      return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function normalizeMarkedTerm(raw) {
+      return String(raw || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function renderHighlightedText(text, terms) {
+      const safeTerms = Array.isArray(terms)
+        ? Array.from(new Set(terms.map(normalizeMarkedTerm).filter(Boolean))).sort((a, b) => b.length - a.length)
+        : [];
+      const raw = String(text || '');
+      if (safeTerms.length === 0) return escapeHtml(raw);
+      const pattern = new RegExp(`(${safeTerms.map(escapeRegExp).join('|')})`, 'gi');
+      return raw.split(pattern).map((part, idx) =>
+        idx % 2 === 1
+          ? `<mark class="rounded bg-amber-200/95 px-0.5 text-amber-950 font-semibold">${escapeHtml(part)}</mark>`
+          : escapeHtml(part)
+      ).join('');
+    }
+
+    function renderMarkerText(postId, text, markedTerms) {
+      const normalizedSet = new Set((markedTerms || []).map(t => normalizeMarkedTerm(t).toLowerCase()));
+      return String(text || '').split(/(\s+)/).map(token => {
+        if (!token || /^\s+$/.test(token)) return escapeHtml(token);
+        const cleanWord = token.replace(/^[^\p{L}\p{N}%α-ωΑ-Ω⁺⁻]+|[^\p{L}\p{N}%α-ωΑ-Ω⁺⁻]+$/gu, '');
+        if (!cleanWord) return escapeHtml(token);
+        const isMarked = normalizedSet.has(cleanWord.toLowerCase());
+        return `<button type="button" onclick="toggleModeratorMarkedTerm(${htmlJsArg(postId)}, ${htmlJsArg(cleanWord)})" class="inline rounded px-0.5 transition cursor-pointer ${
+          isMarked
+            ? 'bg-amber-300 text-amber-950 font-semibold ring-1 ring-amber-400'
+            : 'hover:bg-amber-100 hover:text-amber-950'
+        }" title="${isMarked ? 'Click to unmark' : 'Click to mark as inaccurate'}">${escapeHtml(token)}</button>`;
+      }).join('');
+    }
+
+    function renderInaccuracyBanner(post, isOwner) {
+      const flag = post && post.inaccuracyFlag;
+      if (!flag || !flag.active) return '';
+      const dueText = flag.editDueAt ? formatPostTimestamp(flag.editDueAt) : 'within 7 days';
+      const revised = Boolean(flag.studentRevisedAt);
+      const markedHtml = Array.isArray(flag.markedTerms) && flag.markedTerms.length > 0
+        ? `<div class="flex flex-wrap gap-1 pt-0.5">${flag.markedTerms.map(t => `<span class="px-2 py-0.5 rounded bg-amber-200/90 text-amber-950 text-[10px] font-semibold">${escapeHtml(t)}</span>`).join('')}</div>`
+        : '';
+      return `
+        <div class="rounded-xl border ${revised ? 'border-sky-200 bg-sky-50/90 text-sky-950' : 'border-amber-200 bg-amber-50/90 text-amber-950'} px-3 py-2.5 text-xs space-y-1">
+          <p class="font-bold">${revised ? 'Author updated this post — awaiting moderator re-check' : `Inaccuracy flagged · please revise by ${escapeHtml(dueText)}`}</p>
+          ${flag.explanation ? `<p class="leading-relaxed ${revised ? 'text-sky-900' : 'text-amber-900'}">${escapeHtml(flag.explanation)}</p>` : ''}
+          ${markedHtml}
+          ${isOwner && !revised ? `<p class="text-[11px] text-amber-800">Notification queued for the student organization portal (simulated in prototype). Use <strong>Edit</strong> to update your mnemonic.</p>` : ''}
+        </div>
+      `;
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       document.getElementById('toastMessage').textContent = msg;
@@ -1109,19 +1169,22 @@
       document.getElementById('profilePostsCaption').textContent =
         `${summary.postCount} published ${summary.postCount === 1 ? 'mnemonic' : 'mnemonics'} · ${summary.totalUpvotes} total upvotes`;
 
-      const renderProfilePostCard = (post, badgeMarkup = '') => `
+      const renderProfilePostCard = (post, badgeMarkup = '') => {
+        const flaggedTerms = post.inaccuracyFlag && post.inaccuracyFlag.active ? post.inaccuracyFlag.markedTerms : [];
+        return `
         <article class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0 space-y-1">
-              <h3 class="text-sm font-bold text-slate-900">${escapeHtml(post.title)}</h3>
+              <h3 class="text-sm font-bold text-slate-900">${renderHighlightedText(post.title, flaggedTerms)}</h3>
               ${badgeMarkup}
             </div>
             <span class="text-[10px] font-mono text-slate-400 shrink-0">${escapeHtml(post.id)}</span>
           </div>
           <div class="rounded-xl bg-indigo-50/80 border border-indigo-100 px-3 py-2.5">
-            <p class="text-xs font-semibold text-indigo-950">${escapeHtml(post.hook)}</p>
+            <p class="text-xs font-semibold text-indigo-950">${renderHighlightedText(post.hook, flaggedTerms)}</p>
           </div>
-          <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(post.explanation)}</p>
+          <p class="text-xs text-slate-600 leading-relaxed">${renderHighlightedText(post.explanation, flaggedTerms)}</p>
+          ${renderInaccuracyBanner(post, isOwnProfile)}
           ${post.imageData ? `<img src="${post.imageData}" alt="Student diagram" class="rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" />` : ''}
           <div class="flex flex-wrap gap-1.5">
             ${post.tags.map(tag => `<button type="button" onclick="switchTab('browse'); clearFilters(); toggleFilterTag(${htmlJsArg(tag)})" class="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600 hover:bg-indigo-50">#${escapeHtml(tag)}</button>`).join('')}
@@ -1135,6 +1198,7 @@
           </div>
         </article>
       `;
+      };
 
       const cards = summary.posts.map(post => renderProfilePostCard(post)).join('');
       const privateCards = isOwnProfile
@@ -1365,6 +1429,7 @@
       const currentAuthor = getCurrentDemoAuthor();
       grid.innerHTML = list.map(m => {
         const isOwner = m.author === currentAuthor;
+        const flaggedTerms = m.inaccuracyFlag && m.inaccuracyFlag.active ? m.inaccuracyFlag.markedTerms : [];
         const authorMarkup = m.isAnonymous
           ? `<span class="text-slate-500 font-medium">Anonymous</span>${state.role === 'moderator' ? ` <span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold" title="Visible to moderators only">Mod view: ${escapeHtml(m.author)}</span>` : ''}`
           : `<button type="button" onclick="openProfile(${htmlJsArg(m.author)})" class="hover:text-indigo-700 hover:underline">${escapeHtml(m.author)}</button>`;
@@ -1372,15 +1437,17 @@
         <article class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
           <div class="space-y-3">
             <div class="flex items-start justify-between gap-2">
-              <h2 class="text-base font-bold text-slate-900 leading-snug">${escapeHtml(m.title)}</h2>
+              <h2 class="text-base font-bold text-slate-900 leading-snug">${renderHighlightedText(m.title, flaggedTerms)}</h2>
               <span class="text-[11px] font-mono text-slate-400 shrink-0">${escapeHtml(m.id)}</span>
             </div>
 
             <div class="p-3.5 rounded-xl bg-gradient-to-r from-indigo-50/90 to-teal-50/70 border border-indigo-100/70">
-              <p class="text-sm sm:text-[15px] font-semibold text-indigo-950">${escapeHtml(m.hook)}</p>
+              <p class="text-sm sm:text-[15px] font-semibold text-indigo-950">${renderHighlightedText(m.hook, flaggedTerms)}</p>
             </div>
 
-            <p class="text-sm text-slate-600 leading-relaxed">${escapeHtml(m.explanation)}</p>
+            <p class="text-sm text-slate-600 leading-relaxed">${renderHighlightedText(m.explanation, flaggedTerms)}</p>
+
+            ${renderInaccuracyBanner(m, isOwner)}
 
             ${m.imageData ? `<img src="${m.imageData}" alt="Student diagram" class="rounded-xl border border-slate-200 max-h-40 object-contain bg-slate-50" />` : ''}
 
@@ -1710,6 +1777,11 @@
         badgeEl.textContent = '';
         badgeEl.classList.add('hidden');
       }
+      const bannerEl = document.getElementById('editInaccuracyBanner');
+      if (bannerEl) {
+        bannerEl.innerHTML = '';
+        bannerEl.classList.add('hidden');
+      }
       if (submitBtn) submitBtn.textContent = 'Submit';
       toggleSubmitButton();
     }
@@ -1758,6 +1830,17 @@
         document.getElementById('filePreview').classList.remove('hidden');
       } else {
         document.getElementById('filePreview').classList.add('hidden');
+      }
+
+      const bannerEl = document.getElementById('editInaccuracyBanner');
+      if (bannerEl) {
+        if (post.inaccuracyFlag && post.inaccuracyFlag.active) {
+          bannerEl.innerHTML = renderInaccuracyBanner(post, true);
+          bannerEl.classList.remove('hidden');
+        } else {
+          bannerEl.innerHTML = '';
+          bannerEl.classList.add('hidden');
+        }
       }
 
       const titleEl = document.getElementById('submitViewTitle');
@@ -1909,6 +1992,9 @@
         post.tags = [...payload.tags];
         post.isAnonymous = Boolean(payload.isAnonymous);
         post.updatedAt = new Date().toISOString();
+        if (post.inaccuracyFlag && post.inaccuracyFlag.active) {
+          post.inaccuracyFlag.studentRevisedAt = post.updatedAt;
+        }
         post.automatedLanguageFlag = requiresReview;
         post.automatedLanguageTerms = [...flaggedTerms];
         if (requiresReview) {
@@ -2249,6 +2335,144 @@
       showToast('Posting access restored in this demo.');
     }
 
+    function getModInaccuracyDraft(post) {
+      if (!state.modInaccuracyDrafts[post.id]) {
+        const flag = post.inaccuracyFlag;
+        state.modInaccuracyDrafts[post.id] = {
+          markedTerms: flag && Array.isArray(flag.markedTerms) ? [...flag.markedTerms] : [],
+          explanation: flag ? String(flag.explanation || '') : '',
+          editWindowDays: flag ? (Number(flag.editWindowDays) || 7) : 7
+        };
+      }
+      return state.modInaccuracyDrafts[post.id];
+    }
+
+    function toggleModeratorFullPost(caseId) {
+      state.expandedModPosts[caseId] = !state.expandedModPosts[caseId];
+      renderModeratorQueue();
+    }
+
+    function toggleModeratorMarkerMode(caseId) {
+      state.expandedModPosts[caseId] = true;
+      state.modMarkerMode[caseId] = !state.modMarkerMode[caseId];
+      renderModeratorQueue();
+    }
+
+    function syncInaccuracyDraftInputs(postId) {
+      const post = state.mnemonics.find(m => m.id === postId);
+      if (!post) return;
+      const draft = getModInaccuracyDraft(post);
+      const noteEl = document.getElementById(`modInaccuracyNote-${postId}`);
+      const windowEl = document.getElementById(`modEditWindow-${postId}`);
+      if (noteEl) draft.explanation = noteEl.value;
+      if (windowEl) draft.editWindowDays = Math.max(1, Number(windowEl.value) || 7);
+    }
+
+    function toggleModeratorMarkedTerm(postId, rawTerm) {
+      const term = normalizeMarkedTerm(rawTerm);
+      if (!term) return;
+      const post = state.mnemonics.find(m => m.id === postId);
+      if (!post) return;
+      syncInaccuracyDraftInputs(postId);
+      const draft = getModInaccuracyDraft(post);
+      const idx = draft.markedTerms.findIndex(t => t.toLowerCase() === term.toLowerCase());
+      if (idx > -1) draft.markedTerms.splice(idx, 1);
+      else draft.markedTerms.push(term);
+      renderModeratorQueue();
+    }
+
+    function markSelectedTextForPost(postId) {
+      const selection = typeof window.getSelection === 'function' ? String(window.getSelection() || '').trim() : '';
+      const term = normalizeMarkedTerm(selection);
+      if (!term) {
+        showToast('Highlight a word or phrase in the post first, or turn Marker ON and click words.');
+        return;
+      }
+      syncInaccuracyDraftInputs(postId);
+      const post = state.mnemonics.find(m => m.id === postId);
+      if (!post) return;
+      const draft = getModInaccuracyDraft(post);
+      if (!draft.markedTerms.some(t => t.toLowerCase() === term.toLowerCase())) {
+        draft.markedTerms.push(term);
+      }
+      if (typeof window.getSelection === 'function' && window.getSelection().removeAllRanges) {
+        window.getSelection().removeAllRanges();
+      }
+      renderModeratorQueue();
+    }
+
+    function addManualMarkedTerm(postId) {
+      const input = document.getElementById(`modMarkInput-${postId}`);
+      const term = normalizeMarkedTerm(input ? input.value : '');
+      if (!term) {
+        showToast('Type a word or phrase to mark.');
+        return;
+      }
+      syncInaccuracyDraftInputs(postId);
+      const post = state.mnemonics.find(m => m.id === postId);
+      if (!post) return;
+      const draft = getModInaccuracyDraft(post);
+      if (!draft.markedTerms.some(t => t.toLowerCase() === term.toLowerCase())) {
+        draft.markedTerms.push(term);
+      }
+      renderModeratorQueue();
+    }
+
+    function saveInaccuracyFlag(caseId) {
+      const report = state.reports.find(item => item.caseId === caseId);
+      if (!report) return;
+      const post = state.mnemonics.find(item => item.id === report.postId);
+      if (!post) return;
+      syncInaccuracyDraftInputs(post.id);
+      const draft = getModInaccuracyDraft(post);
+      const explanation = draft.explanation.trim();
+      if (draft.markedTerms.length === 0 && !explanation) {
+        showToast('Mark at least one word/phrase or add an explanation of the inaccuracy.');
+        return;
+      }
+      const editWindowDays = Math.max(1, Number(draft.editWindowDays) || 7);
+      const now = new Date();
+      const due = new Date(now.getTime() + editWindowDays * 24 * 60 * 60 * 1000);
+      post.inaccuracyFlag = {
+        active: true,
+        markedTerms: [...draft.markedTerms],
+        explanation,
+        editWindowDays,
+        flaggedAt: now.toISOString(),
+        editDueAt: due.toISOString(),
+        flaggedBy: state.role === 'moderator' ? 'Demo moderator' : 'Demo role (invalid in production)',
+        studentRevisedAt: ''
+      };
+
+      const markedSummary = draft.markedTerms.length > 0 ? ` Marked: ${draft.markedTerms.join(', ')}.` : '';
+      const message = `A moderator flagged a potential inaccuracy in your mnemonic (${post.id}).${markedSummary} ${explanation ? `Note: ${explanation} ` : ''}Please review and edit your post by ${formatPostTimestamp(due.toISOString())} (${editWindowDays} days).`;
+      recordAuthorNotice(report, post, 'inaccuracy-flag', message);
+      recordModeratorAudit(
+        report,
+        post,
+        `Flagged inaccuracy for revision (${editWindowDays}-day window)${draft.markedTerms.length ? ` · Marked: ${draft.markedTerms.join(', ')}` : ''}`,
+        'Portal notice prepared; not sent in prototype'
+      );
+      persistAppState();
+      renderModeratorQueue();
+      renderBrowse();
+      showToast(`Inaccuracy flagged. Student has ${editWindowDays} days to edit (portal notice prepared).`);
+    }
+
+    function clearInaccuracyFlag(caseId) {
+      const report = state.reports.find(item => item.caseId === caseId);
+      if (!report) return;
+      const post = state.mnemonics.find(item => item.id === report.postId);
+      if (!post || !post.inaccuracyFlag) return;
+      delete post.inaccuracyFlag;
+      delete state.modInaccuracyDrafts[post.id];
+      recordModeratorAudit(report, post, 'Cleared inaccuracy flag', 'No portal notice required');
+      persistAppState();
+      renderModeratorQueue();
+      renderBrowse();
+      showToast('Inaccuracy flag cleared.');
+    }
+
     function renderModeratorQueue() {
       updateBadges();
       switchModTab(state.activeModTab);
@@ -2262,6 +2486,10 @@
           const isTagReport = /tag/i.test(r.reason);
           const tagDraft = post ? getModeratorTagDraft(post) : [];
           const authorBlocked = post ? Boolean(state.blockedAuthors[post.author]) : false;
+          const isExpanded = Boolean(state.expandedModPosts[r.caseId]);
+          const markerActive = Boolean(state.modMarkerMode[r.caseId]);
+          const inaccDraft = post ? getModInaccuracyDraft(post) : { markedTerms: [], explanation: '', editWindowDays: 7 };
+          const hasActiveFlag = Boolean(post && post.inaccuracyFlag && post.inaccuracyFlag.active);
           const uploaderMarkup = post
             ? (post.isAnonymous
               ? `<div class="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-950 flex flex-wrap items-center gap-2">
@@ -2270,6 +2498,68 @@
                  </div>`
               : `<p class="text-xs text-slate-500">Uploaded by: <span class="font-semibold text-slate-700">${escapeHtml(post.author)}</span></p>`)
             : '';
+          const fullPostMarkup = post && isExpanded ? `
+            <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Full Post Review · ${escapeHtml(post.status || 'published')}</p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="toggleModeratorMarkerMode(${htmlJsArg(r.caseId)})" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                    markerActive
+                      ? 'bg-amber-300 border-amber-400 text-amber-950'
+                      : 'bg-white border-slate-200 text-slate-700 hover:border-amber-300'
+                  }">Marker: ${markerActive ? 'ON (click words)' : 'OFF'}</button>
+                  <button type="button" onclick="markSelectedTextForPost(${htmlJsArg(post.id)})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-amber-300 text-[11px] font-semibold text-slate-700 transition">Mark selected text</button>
+                </div>
+              </div>
+              <div class="rounded-xl bg-white border border-slate-200 p-4 space-y-2.5">
+                <h3 class="text-sm font-bold text-slate-900">${markerActive ? renderMarkerText(post.id, post.title, inaccDraft.markedTerms) : renderHighlightedText(post.title, inaccDraft.markedTerms)}</h3>
+                <div class="p-3 rounded-lg bg-indigo-50/80 border border-indigo-100">
+                  <p class="text-xs font-semibold text-indigo-950">${markerActive ? renderMarkerText(post.id, post.hook, inaccDraft.markedTerms) : renderHighlightedText(post.hook, inaccDraft.markedTerms)}</p>
+                </div>
+                <p class="text-xs text-slate-700 leading-relaxed">${markerActive ? renderMarkerText(post.id, post.explanation, inaccDraft.markedTerms) : renderHighlightedText(post.explanation, inaccDraft.markedTerms)}</p>
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  ${post.tags.map(t => `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-[11px] text-slate-600">#${escapeHtml(t)}</span>`).join('')}
+                </div>
+                <p class="text-[11px] text-slate-400 pt-1 border-t border-slate-100">${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited ${escapeHtml(formatPostTimestamp(post.updatedAt))}` : ''} · ${Number(post.upvotes) || 0} upvotes</p>
+              </div>
+
+              <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="text-xs font-bold text-amber-950">Flag inaccuracy &amp; request student edit</p>
+                  ${hasActiveFlag ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">${post.inaccuracyFlag.studentRevisedAt ? 'Student revised' : 'Active flag'}</span>` : ''}
+                </div>
+                <p class="text-[11px] text-amber-900/90">Turn <strong>Marker ON</strong> to click inaccurate words above, highlight text and click <strong>Mark selected text</strong>, or add a phrase manually below.</p>
+                <div class="flex flex-wrap gap-1.5">
+                  ${inaccDraft.markedTerms.length > 0
+                    ? inaccDraft.markedTerms.map(term => `<span class="inline-flex items-center gap-1 rounded-full bg-amber-200/90 border border-amber-300 px-2.5 py-0.5 text-[11px] font-semibold text-amber-950">${escapeHtml(term)}<button type="button" onclick="toggleModeratorMarkedTerm(${htmlJsArg(post.id)}, ${htmlJsArg(term)})" aria-label="Remove marked term" class="hover:text-rose-700 font-bold">&times;</button></span>`).join('')
+                    : `<span class="text-[11px] text-amber-800/80 italic">No words marked yet.</span>`}
+                </div>
+                <div class="flex gap-2">
+                  <input id="modMarkInput-${escapeHtml(post.id)}" type="text" maxlength="120" placeholder="Add inaccurate word or phrase" class="min-w-0 flex-1 px-3 py-1.5 rounded-lg border border-amber-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-400/40" onkeydown="if(event.key==='Enter'){event.preventDefault();addManualMarkedTerm(${htmlJsArg(post.id)})}" />
+                  <button type="button" onclick="addManualMarkedTerm(${htmlJsArg(post.id)})" class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-semibold text-amber-900 hover:bg-amber-100">+ Mark</button>
+                </div>
+                <div>
+                  <label for="modInaccuracyNote-${escapeHtml(post.id)}" class="block text-[11px] font-semibold text-amber-950 mb-1">Explain the inaccuracy &amp; what to fix</label>
+                  <textarea id="modInaccuracyNote-${escapeHtml(post.id)}" rows="3" maxlength="1000" placeholder="Explain what is inaccurate and what the student should correct..." oninput="syncInaccuracyDraftInputs(${htmlJsArg(post.id)})" class="w-full px-3 py-2 rounded-lg border border-amber-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-400/40">${escapeHtml(inaccDraft.explanation)}</textarea>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <label class="inline-flex items-center gap-2 text-[11px] font-semibold text-amber-950">
+                    <span>Edit window:</span>
+                    <select id="modEditWindow-${escapeHtml(post.id)}" onchange="syncInaccuracyDraftInputs(${htmlJsArg(post.id)})" class="px-2 py-1 rounded-lg border border-amber-200 bg-white text-xs font-medium text-slate-800">
+                      <option value="3" ${Number(inaccDraft.editWindowDays) === 3 ? 'selected' : ''}>3 days</option>
+                      <option value="7" ${Number(inaccDraft.editWindowDays) === 7 ? 'selected' : ''}>7 days (1 week)</option>
+                      <option value="14" ${Number(inaccDraft.editWindowDays) === 14 ? 'selected' : ''}>14 days (2 weeks)</option>
+                    </select>
+                  </label>
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${hasActiveFlag ? `<button type="button" onclick="clearInaccuracyFlag(${htmlJsArg(r.caseId)})" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">Clear flag</button>` : ''}
+                    <button type="button" onclick="saveInaccuracyFlag(${htmlJsArg(r.caseId)})" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Flag inaccuracy &amp; notify student</button>
+                  </div>
+                </div>
+                <p class="text-[11px] text-amber-900/80">In production, this sends a notification through the student organization portal. In this prototype, the notice is recorded locally.</p>
+              </div>
+            </div>
+          ` : '';
           return `
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2281,10 +2571,12 @@
               </div>
               <p class="text-sm font-medium text-slate-800">${post ? escapeHtml(post.title) : '(Post removed)'}</p>
               ${uploaderMarkup}
+              ${hasActiveFlag ? `<p class="text-xs font-semibold text-amber-800">${post.inaccuracyFlag.studentRevisedAt ? 'Student edited this post after flag — ready for re-review.' : `Inaccuracy flagged · revision due ${escapeHtml(formatPostTimestamp(post.inaccuracyFlag.editDueAt))}`}</p>` : ''}
               ${post && post.imageData ? `<img src="${post.imageData}" alt="Reported post diagram" class="rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" />` : ''}
               ${r.automated ? `<p class="text-xs font-semibold text-amber-800">Automated language flag — post hidden until review. Matched terms: ${escapeHtml((r.flaggedTerms || []).join(', '))}</p>` : ''}
               <p class="text-xs text-slate-600">${escapeHtml(r.explanation)}</p>
               <p class="text-xs text-slate-400">Reporter: ${escapeHtml(r.reporterName || 'Name not supplied')} · ${escapeHtml(r.reporterEmail)}</p>
+              ${fullPostMarkup}
               ${post && isTagReport ? `
                 <div class="rounded-xl border ${isTagReport ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-slate-50'} p-3 space-y-2.5">
                   <div class="flex items-center justify-between gap-2">
@@ -2325,6 +2617,7 @@
               ` : ''}
               ${r.postUrl ? `<p class="text-xs text-slate-400 break-all">Submitted URL: ${escapeHtml(r.postUrl)}</p>` : ''}
               <div class="flex flex-wrap gap-2 pt-2">
+                ${post ? `<button type="button" onclick="toggleModeratorFullPost(${htmlJsArg(r.caseId)})" class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-xs font-semibold text-indigo-700 transition">${isExpanded ? 'Hide full post' : 'View full post'}</button>` : ''}
                 <button type="button" onclick="resolveReport(${htmlJsArg(r.caseId)}, 'keep')" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
                   ${r.automated ? 'Approve &amp; Publish' : 'Approve / Dismiss'}
                 </button>

@@ -78,3 +78,16 @@ test("users can edit their own mnemonics including anonymous and pending posts",
   assert.match(script, /openEditPost\(\$\{htmlJsArg\(post\.id\)\}, 'profile'\)/);
   assert.match(script, /post\.updatedAt = new Date\(\)\.toISOString\(\)/);
 });
+
+test("moderators can view full reported posts, mark inaccurate words, explain issues, and set an edit window", () => {
+  assert.match(script, /function toggleModeratorFullPost\(caseId\)/);
+  assert.match(script, /View full post/);
+  assert.match(script, /function toggleModeratorMarkerMode\(caseId\)/);
+  assert.match(script, /function markSelectedTextForPost\(postId\)/);
+  assert.match(script, /function saveInaccuracyFlag\(caseId\)/);
+  assert.match(script, /function clearInaccuracyFlag\(caseId\)/);
+  assert.match(script, /7 days \(1 week\)/);
+  assert.match(script, /student organization portal/i);
+  assert.match(script, /post\.inaccuracyFlag\.studentRevisedAt = post\.updatedAt/);
+  assert.match(html, /id="editInaccuracyBanner"/);
+});

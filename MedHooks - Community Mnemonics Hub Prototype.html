@@ -91,55 +91,90 @@
     }
     .upvote-pop { animation: upvotePop 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 
-    /* Post-it Lift & Center Modal Animation */
+    /* 3D Post-it Paper-Fold & Wind-Lift Modal Animation */
     .postit-backdrop {
       opacity: 0;
-      transition: opacity 0.26s ease;
+      perspective: 1400px;
+      perspective-origin: 50% 45%;
+      transition: opacity 0.28s ease;
     }
     .postit-backdrop.is-open {
       opacity: 1;
     }
     .postit-sheet {
       --lift-dx: 0px;
-      --lift-dy: 32px;
-      --lift-sx: 0.88;
-      --lift-sy: 0.88;
-      --lift-rot: -2deg;
+      --lift-dy: 40px;
+      --lift-sx: 0.82;
+      --lift-sy: 0.82;
+      --lift-rot: -6deg;
+      position: relative;
       transform-origin: center center;
-      box-shadow: 0 32px 70px -20px rgba(15, 23, 42, 0.42), 0 10px 24px -10px rgba(15, 23, 42, 0.20);
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+      box-shadow: 0 38px 80px -22px rgba(15, 23, 42, 0.45), 0 14px 30px -12px rgba(15, 23, 42, 0.25);
       will-change: transform, opacity;
     }
+    .postit-sheet::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(115deg, rgba(255,255,255,0) 20%, rgba(255,255,255,0.42) 48%, rgba(255,255,255,0) 76%);
+      opacity: 0;
+      transform: translateX(-100%);
+      z-index: 5;
+    }
+    html.dark .postit-sheet::before {
+      background: linear-gradient(115deg, rgba(255,255,255,0) 20%, rgba(255,255,255,0.16) 48%, rgba(255,255,255,0) 76%);
+    }
     html.dark .postit-sheet {
-      box-shadow: 0 34px 80px -20px rgba(0, 0, 0, 0.78), 0 10px 28px -8px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 40px 90px -20px rgba(0, 0, 0, 0.82), 0 14px 32px -10px rgba(0, 0, 0, 0.58);
     }
     .postit-sheet.is-lifting {
-      animation: postitLiftIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: postitLiftIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .postit-sheet.is-lifting::before {
+      animation: postitPaperSheen 0.72s ease-out forwards;
     }
     .postit-sheet.is-closing {
-      animation: postitLiftOut 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
+      animation: postitLiftOut 0.30s cubic-bezier(0.4, 0, 1, 1) forwards;
     }
     @keyframes postitLiftIn {
       0% {
-        opacity: 0.45;
-        transform: translate3d(var(--lift-dx), var(--lift-dy), 0) scale(var(--lift-sx), var(--lift-sy)) rotate(var(--lift-rot));
+        opacity: 0.35;
+        transform: translate3d(var(--lift-dx), var(--lift-dy), -180px) scale(var(--lift-sx), var(--lift-sy)) rotateX(52deg) rotateY(-20deg) rotateZ(var(--lift-rot));
       }
-      55% {
+      30% {
+        opacity: 0.95;
+        transform: translate3d(calc(var(--lift-dx) * 0.25), -38px, 60px) scale(0.92, 0.95) rotateX(-22deg) rotateY(15deg) rotateZ(4.5deg);
+      }
+      58% {
         opacity: 1;
-        transform: translate3d(0, -10px, 0) scale(1.03) rotate(0.6deg);
+        transform: translate3d(0, -14px, 32px) scale(1.03, 1.02) rotateX(11deg) rotateY(-8deg) rotateZ(-2.2deg);
+      }
+      80% {
+        opacity: 1;
+        transform: translate3d(0, -2px, 10px) scale(1.005) rotateX(-4deg) rotateY(3deg) rotateZ(0.7deg);
       }
       100% {
         opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+        transform: translate3d(0, 0, 0) scale(1) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
       }
+    }
+    @keyframes postitPaperSheen {
+      0% { opacity: 0; transform: translateX(-85%) skewX(-12deg); }
+      35% { opacity: 0.85; }
+      100% { opacity: 0; transform: translateX(115%) skewX(-12deg); }
     }
     @keyframes postitLiftOut {
       0% {
         opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+        transform: translate3d(0, 0, 0) scale(1) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
       }
       100% {
         opacity: 0;
-        transform: translate3d(var(--lift-dx), var(--lift-dy), 0) scale(var(--lift-sx), var(--lift-sy)) rotate(var(--lift-rot));
+        transform: translate3d(var(--lift-dx), var(--lift-dy), -140px) scale(var(--lift-sx), var(--lift-sy)) rotateX(38deg) rotateY(14deg) rotateZ(var(--lift-rot));
       }
     }
 
@@ -217,33 +252,62 @@
     html.dark .logo-dark { display: block; }
     html.dark .logo-light { display: none; }
 
-    /* Non-strict Tag Coloring System (calm, eye-pleasing light & dark palettes) */
-    .mh-card { border-left-width: 4px; transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease, background-color 0.25s ease; }
-    .mh-card:hover { transform: translateY(-2px); }
+    /* Non-strict Tag Coloring System — Rich Solid Metallic-Sheen Palettes */
+    .mh-card {
+      border-width: 2px !important;
+      border-style: solid !important;
+      overflow: hidden;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease, background-color 0.25s ease;
+    }
+    .mh-card:hover { transform: translateY(-3px); }
 
-    .mh-card-teal    { border-left-color: #0d9488; }
-    .mh-card-indigo  { border-left-color: #4f46e5; }
-    .mh-card-sky     { border-left-color: #0284c7; }
-    .mh-card-rose    { border-left-color: #e11d48; }
-    .mh-card-violet  { border-left-color: #7c3aed; }
-    .mh-card-amber   { border-left-color: #d97706; }
-    .mh-card-emerald { border-left-color: #059669; }
+    .mh-card-teal    { border-color: #0d9488 !important; }
+    .mh-card-indigo  { border-color: #4f46e5 !important; }
+    .mh-card-sky     { border-color: #0284c7 !important; }
+    .mh-card-rose    { border-color: #e11d48 !important; }
+    .mh-card-violet  { border-color: #7c3aed !important; }
+    .mh-card-amber   { border-color: #d97706 !important; }
+    .mh-card-emerald { border-color: #059669 !important; }
 
-    .mh-hook-teal    { background: linear-gradient(120deg, rgba(204,251,241,0.72), rgba(240,253,250,0.9)); border-color: rgba(13,148,136,0.2); }
-    .mh-hook-indigo  { background: linear-gradient(120deg, rgba(224,231,255,0.72), rgba(238,242,255,0.9)); border-color: rgba(79,70,229,0.2); }
-    .mh-hook-sky     { background: linear-gradient(120deg, rgba(224,242,254,0.78), rgba(240,249,255,0.9)); border-color: rgba(2,132,199,0.2); }
-    .mh-hook-rose    { background: linear-gradient(120deg, rgba(255,228,230,0.72), rgba(255,241,242,0.9)); border-color: rgba(225,29,72,0.18); }
-    .mh-hook-violet  { background: linear-gradient(120deg, rgba(237,233,254,0.78), rgba(245,243,255,0.9)); border-color: rgba(124,58,237,0.2); }
-    .mh-hook-amber   { background: linear-gradient(120deg, rgba(254,243,199,0.72), rgba(255,251,235,0.9)); border-color: rgba(217,119,6,0.22); }
-    .mh-hook-emerald { background: linear-gradient(120deg, rgba(209,250,229,0.72), rgba(236,253,245,0.9)); border-color: rgba(5,150,105,0.2); }
+    /* Solid Metallic Header Band */
+    .mh-band {
+      position: relative;
+      overflow: hidden;
+      color: #ffffff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.14);
+    }
+    .mh-band::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(112deg, rgba(255,255,255,0.02) 0%, rgba(255,255,255,0.22) 28%, rgba(255,255,255,0.03) 44%, rgba(255,255,255,0.12) 68%, rgba(255,255,255,0) 100%);
+    }
+    .mh-band-teal    { background: linear-gradient(135deg, #0f766e 0%, #14b8a6 48%, #0d9488 100%); }
+    .mh-band-indigo  { background: linear-gradient(135deg, #3730a3 0%, #6366f1 48%, #4338ca 100%); }
+    .mh-band-sky     { background: linear-gradient(135deg, #075985 0%, #0ea5e9 48%, #0284c7 100%); }
+    .mh-band-rose    { background: linear-gradient(135deg, #9f1239 0%, #f43f5e 48%, #be123c 100%); }
+    .mh-band-violet  { background: linear-gradient(135deg, #5b21b6 0%, #8b5cf6 48%, #6d28d9 100%); }
+    .mh-band-amber   { background: linear-gradient(135deg, #92400e 0%, #f59e0b 52%, #b45309 100%); }
+    .mh-band-emerald { background: linear-gradient(135deg, #065f46 0%, #10b981 48%, #047857 100%); }
 
-    html.dark .mh-hook-teal    { background: linear-gradient(120deg, rgba(13,148,136,0.18), rgba(15,23,42,0.65)); border-color: rgba(45,212,191,0.26); }
-    html.dark .mh-hook-indigo  { background: linear-gradient(120deg, rgba(79,70,229,0.20), rgba(15,23,42,0.65)); border-color: rgba(129,140,248,0.26); }
-    html.dark .mh-hook-sky     { background: linear-gradient(120deg, rgba(2,132,199,0.20), rgba(15,23,42,0.65)); border-color: rgba(56,189,248,0.26); }
-    html.dark .mh-hook-rose    { background: linear-gradient(120deg, rgba(225,29,72,0.18), rgba(15,23,42,0.65)); border-color: rgba(251,113,133,0.26); }
-    html.dark .mh-hook-violet  { background: linear-gradient(120deg, rgba(124,58,237,0.20), rgba(15,23,42,0.65)); border-color: rgba(167,139,250,0.26); }
-    html.dark .mh-hook-amber   { background: linear-gradient(120deg, rgba(217,119,6,0.18), rgba(15,23,42,0.65)); border-color: rgba(251,191,36,0.26); }
-    html.dark .mh-hook-emerald { background: linear-gradient(120deg, rgba(5,150,105,0.18), rgba(15,23,42,0.65)); border-color: rgba(52,211,153,0.26); }
+    /* Highlighted Hook Box matching the card's dominant color */
+    .mh-hook-teal    { background: linear-gradient(125deg, #ccfbf1 0%, #e6fffa 100%); border-color: #5eead4; }
+    .mh-hook-indigo  { background: linear-gradient(125deg, #e0e7ff 0%, #eef2ff 100%); border-color: #a5b4fc; }
+    .mh-hook-sky     { background: linear-gradient(125deg, #e0f2fe 0%, #f0f9ff 100%); border-color: #7dd3fc; }
+    .mh-hook-rose    { background: linear-gradient(125deg, #ffe4e6 0%, #fff1f2 100%); border-color: #fda4af; }
+    .mh-hook-violet  { background: linear-gradient(125deg, #ede9fe 0%, #f5f3ff 100%); border-color: #c4b5fd; }
+    .mh-hook-amber   { background: linear-gradient(125deg, #fef3c7 0%, #fffbeb 100%); border-color: #fcd34d; }
+    .mh-hook-emerald { background: linear-gradient(125deg, #d1fae5 0%, #ecfdf5 100%); border-color: #6ee7b7; }
+
+    html.dark .mh-hook-teal    { background: linear-gradient(125deg, rgba(13,148,136,0.28), rgba(15,23,42,0.8)); border-color: rgba(45,212,191,0.42); }
+    html.dark .mh-hook-indigo  { background: linear-gradient(125deg, rgba(79,70,229,0.30), rgba(15,23,42,0.8)); border-color: rgba(129,140,248,0.42); }
+    html.dark .mh-hook-sky     { background: linear-gradient(125deg, rgba(2,132,199,0.30), rgba(15,23,42,0.8)); border-color: rgba(56,189,248,0.42); }
+    html.dark .mh-hook-rose    { background: linear-gradient(125deg, rgba(225,29,72,0.28), rgba(15,23,42,0.8)); border-color: rgba(251,113,133,0.42); }
+    html.dark .mh-hook-violet  { background: linear-gradient(125deg, rgba(124,58,237,0.30), rgba(15,23,42,0.8)); border-color: rgba(167,139,250,0.42); }
+    html.dark .mh-hook-amber   { background: linear-gradient(125deg, rgba(217,119,6,0.28), rgba(15,23,42,0.8)); border-color: rgba(251,191,36,0.42); }
+    html.dark .mh-hook-emerald { background: linear-gradient(125deg, rgba(5,150,105,0.28), rgba(15,23,42,0.8)); border-color: rgba(52,211,153,0.42); }
 
     .mh-dot-teal    { background-color: #0d9488; }
     .mh-dot-indigo  { background-color: #4f46e5; }
@@ -253,21 +317,14 @@
     .mh-dot-amber   { background-color: #d97706; }
     .mh-dot-emerald { background-color: #059669; }
 
-    .mh-pill-teal    { background-color: rgba(13,148,136,0.10); color: #0f766e; border-color: rgba(13,148,136,0.24); }
-    .mh-pill-indigo  { background-color: rgba(79,70,229,0.10); color: #4338ca; border-color: rgba(79,70,229,0.22); }
-    .mh-pill-sky     { background-color: rgba(2,132,199,0.10); color: #0369a1; border-color: rgba(2,132,199,0.22); }
-    .mh-pill-rose    { background-color: rgba(225,29,72,0.09); color: #be123c; border-color: rgba(225,29,72,0.20); }
-    .mh-pill-violet  { background-color: rgba(124,58,237,0.10); color: #6d28d9; border-color: rgba(124,58,237,0.22); }
-    .mh-pill-amber   { background-color: rgba(217,119,6,0.11); color: #b45309; border-color: rgba(217,119,6,0.24); }
-    .mh-pill-emerald { background-color: rgba(5,150,105,0.10); color: #047857; border-color: rgba(5,150,105,0.22); }
-
-    html.dark .mh-pill-teal    { background-color: rgba(45,212,191,0.12); color: #5eead4; border-color: rgba(45,212,191,0.28); }
-    html.dark .mh-pill-indigo  { background-color: rgba(129,140,248,0.13); color: #a5b4fc; border-color: rgba(129,140,248,0.28); }
-    html.dark .mh-pill-sky     { background-color: rgba(56,189,248,0.13); color: #7dd3fc; border-color: rgba(56,189,248,0.28); }
-    html.dark .mh-pill-rose    { background-color: rgba(251,113,133,0.13); color: #fda4af; border-color: rgba(251,113,133,0.28); }
-    html.dark .mh-pill-violet  { background-color: rgba(167,139,250,0.13); color: #c4b5fd; border-color: rgba(167,139,250,0.28); }
-    html.dark .mh-pill-amber   { background-color: rgba(251,191,36,0.13); color: #fcd34d; border-color: rgba(251,191,36,0.28); }
-    html.dark .mh-pill-emerald { background-color: rgba(52,211,153,0.13); color: #6ee7b7; border-color: rgba(52,211,153,0.28); }
+    /* Solid Metallic Topic Pills */
+    .mh-pill-teal    { background: linear-gradient(135deg, #0d9488, #14b8a6); color: #ffffff; border-color: #0f766e; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28); }
+    .mh-pill-indigo  { background: linear-gradient(135deg, #4338ca, #6366f1); color: #ffffff; border-color: #3730a3; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28); }
+    .mh-pill-sky     { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #ffffff; border-color: #0369a1; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28); }
+    .mh-pill-rose    { background: linear-gradient(135deg, #be123c, #f43f5e); color: #ffffff; border-color: #9f1239; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28); }
+    .mh-pill-violet  { background: linear-gradient(135deg, #6d28d9, #8b5cf6); color: #ffffff; border-color: #5b21b6; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28); }
+    .mh-pill-amber   { background: linear-gradient(135deg, #b45309, #f59e0b); color: #ffffff; border-color: #92400e; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28); }
+    .mh-pill-emerald { background: linear-gradient(135deg, #047857, #10b981); color: #ffffff; border-color: #065f46; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28); }
 
     /* Broad dark-mode polish for existing Tailwind surfaces */
     html.dark .bg-white { background-color: #111827; }
@@ -959,7 +1016,7 @@
 
   <!-- ===================== POST-IT DETAIL MODAL ===================== -->
   <div id="mnemonicDetailModal" class="hidden postit-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/50 backdrop-blur-sm" onclick="if(event.target===this) closeMnemonicModal()">
-    <div id="mnemonicDetailSheet" role="dialog" aria-modal="true" aria-labelledby="detailPostTitle" class="postit-sheet relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white border border-slate-200 rounded-3xl p-6 sm:p-8"></div>
+    <div id="mnemonicDetailSheet" role="dialog" aria-modal="true" aria-labelledby="detailPostTitle" class="postit-sheet relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-3xl"></div>
   </div>
 
   <!-- ===================== SHARE LINK MODAL ===================== -->
@@ -1013,17 +1070,29 @@
     }
 
     // Smooth Collapsible Search Hero + Horizontal Header Logo Reveal
+    let heroCollapsed = false;
     function updateScrollChrome() {
       const hero = document.getElementById('searchHeroCollapse');
       const brandSlot = document.getElementById('headerBrandSlot');
       const searchBtn = document.getElementById('headerSearchBtn');
       const onBrowse = state.activeTab === 'browse';
       const y = window.scrollY || document.documentElement.scrollTop || 0;
-      const collapsed = onBrowse && y > 110;
+      const scrollableSpace = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 
-      if (hero) hero.classList.toggle('is-collapsed', collapsed);
-      if (brandSlot) brandSlot.classList.toggle('is-hidden-top', onBrowse && !collapsed);
-      if (searchBtn) searchBtn.classList.toggle('is-visible', collapsed);
+      if (!onBrowse) {
+        heroCollapsed = false;
+      } else if (scrollableSpace < 420) {
+        // Avoid collapse/expand jump loops when only a few notes match the current filter.
+        heroCollapsed = false;
+      } else if (!heroCollapsed && y > 180) {
+        heroCollapsed = true;
+      } else if (heroCollapsed && y < 40) {
+        heroCollapsed = false;
+      }
+
+      if (hero) hero.classList.toggle('is-collapsed', heroCollapsed);
+      if (brandSlot) brandSlot.classList.toggle('is-hidden-top', onBrowse && !heroCollapsed);
+      if (searchBtn) searchBtn.classList.toggle('is-visible', heroCollapsed);
     }
 
     function scrollToAndFocusSearch() {
@@ -1032,6 +1101,7 @@
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
       setTimeout(() => {
+        heroCollapsed = false;
         updateScrollChrome();
         const input = document.getElementById('searchInput');
         if (input) input.focus({ preventScroll: true });
@@ -1052,7 +1122,7 @@
       const shortTitle = String(post.title || 'this mnemonic').trim();
       const snippet = String(post.hook || '').replace(/\s+/g, ' ').trim();
       const previewHook = snippet.length > 100 ? `${snippet.slice(0, 97)}...` : snippet;
-      return `I found a super helpful medical mnemonic on MedHooks: "${shortTitle}"${previewHook ? ` — ${previewHook}` : ''}. Sign in through your student organization portal to view it up close!`;
+      return `Check out this medical mnemonic on MedHooks: "${shortTitle}"${previewHook ? ` — ${previewHook}` : ''}.`;
     }
 
     function handleCardClick(event, postId) {
@@ -1074,73 +1144,75 @@
         : `<button type="button" onclick="closeMnemonicModal(); openProfile(${htmlJsArg(post.author)})" class="hover:text-teal-600 dark:hover:text-teal-400 hover:underline font-semibold">${escapeHtml(post.author)}</button>`;
 
       const sheet = document.getElementById('mnemonicDetailSheet');
-      sheet.className = `postit-sheet mh-card mh-card-${colorFamily} relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-5`;
+      sheet.className = `postit-sheet mh-card mh-card-${colorFamily} relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-3xl`;
       sheet.innerHTML = `
-        <div class="flex items-start justify-between gap-4">
-          <div class="space-y-1 min-w-0">
+        <div class="mh-band mh-band-${colorFamily} px-6 sm:px-8 py-5 flex items-start justify-between gap-4">
+          <div class="relative z-10 space-y-1.5 min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2 py-0.5 rounded-full bg-slate-100 font-mono text-[11px] font-semibold text-slate-500">${escapeHtml(post.id)}</span>
-              ${primaryTag ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border mh-pill-${colorFamily} text-[11px] font-semibold"><span class="w-1.5 h-1.5 rounded-full mh-dot-${colorFamily}"></span>#${escapeHtml(primaryTag)}</span>` : ''}
-              ${post.status === 'pending' ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-semibold">Pending review</span>` : ''}
+              <span class="px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm font-mono text-[11px] font-semibold text-white">${escapeHtml(post.id)}</span>
+              ${primaryTag ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/15 text-white text-[11px] font-semibold">#${escapeHtml(primaryTag)}</span>` : ''}
+              ${post.status === 'pending' ? `<span class="px-2 py-0.5 rounded-full bg-amber-300 text-amber-950 text-[10px] font-bold">Pending review</span>` : ''}
             </div>
-            <h2 id="detailPostTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 leading-snug pt-1">${renderHighlightedText(post.title, flaggedTerms)}</h2>
+            <h2 id="detailPostTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-snug drop-shadow-sm">${renderHighlightedText(post.title, flaggedTerms)}</h2>
           </div>
-          <button type="button" onclick="closeMnemonicModal()" aria-label="Close mnemonic view" class="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-500 transition shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <button type="button" onclick="closeMnemonicModal()" aria-label="Close mnemonic view" class="relative z-10 p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
 
-        <div class="p-5 rounded-2xl mh-hook-${colorFamily} border">
-          <p class="text-base sm:text-lg font-bold text-indigo-950 leading-relaxed">${renderHighlightedText(post.hook, flaggedTerms)}</p>
-        </div>
-
-        <div class="space-y-1.5">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Explanation</p>
-          <p class="text-sm sm:text-[15px] text-slate-700 leading-relaxed">${renderHighlightedText(post.explanation, flaggedTerms)}</p>
-        </div>
-
-        ${renderInaccuracyBanner(post, isOwner)}
-
-        ${post.imageData ? `
-          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 flex justify-center">
-            <img src="${post.imageData}" alt="Student diagram for ${escapeHtml(post.title)}" class="rounded-xl max-h-80 w-auto object-contain" />
+        <div class="p-6 sm:p-8 space-y-5">
+          <div class="p-5 rounded-2xl mh-hook-${colorFamily} border">
+            <p class="text-base sm:text-lg font-bold text-indigo-950 leading-relaxed">${renderHighlightedText(post.hook, flaggedTerms)}</p>
           </div>
-        ` : ''}
 
-        <div class="flex flex-wrap gap-2 pt-1">
-          ${post.tags.map(t => {
-            const tagKey = normalizeTagKey(t);
-            const tagFamily = getTagColorFamily(t, normalizeTagKey);
-            const isPrimary = tagKey === primaryTag;
-            return `<button type="button" onclick="closeMnemonicModal(); switchTab('browse'); clearFilters(); toggleFilterTag(${htmlJsArg(t)})" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border transition active:scale-[0.96] ${
-              isPrimary
-                ? `mh-pill-${tagFamily} font-semibold`
-                : 'bg-slate-100 border-transparent hover:border-slate-300 text-slate-600'
-            }">${isPrimary ? `<span class="w-1.5 h-1.5 rounded-full mh-dot-${tagFamily}"></span>` : ''}#${escapeHtml(t)}</button>`;
-          }).join('')}
-        </div>
+          <div class="space-y-1.5">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Explanation</p>
+            <p class="text-sm sm:text-[15px] text-slate-700 leading-relaxed">${renderHighlightedText(post.explanation, flaggedTerms)}</p>
+          </div>
 
-        <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <span class="text-slate-400 font-medium">${authorMarkup} · ${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-teal-200 dark:border-teal-500/40 bg-teal-50/80 dark:bg-teal-900/30 text-teal-800 dark:text-teal-200 hover:bg-teal-100 font-semibold transition active:scale-[0.96]">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
-              </svg>
-              <span>Share</span>
-            </button>
-            ${isOwner ? `<button type="button" onclick="closeMnemonicModal(); openEditPost(${htmlJsArg(post.id)}, state.activeTab)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:border-teal-400 text-slate-700 font-semibold transition">Edit</button>` : ''}
-            <button type="button" onclick="closeMnemonicModal(); openReportModal(${htmlJsArg(post.id)})" class="px-2.5 py-1.5 rounded-xl text-slate-400 hover:text-rose-500 font-medium transition">Report</button>
-            <button type="button" onclick="toggleUpvote(${htmlJsArg(post.id)}); if (activeDetailPostId === ${htmlJsArg(post.id)}) renderMnemonicDetailContent(state.mnemonics.find(x => x.id === ${htmlJsArg(post.id)}));" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-semibold transition active:scale-[0.93] ${
-              post.upvoted
-                ? 'bg-teal-600 text-white border-teal-600 shadow-sm upvote-pop'
-                : 'bg-white text-slate-600 border-slate-200 hover:border-teal-400 hover:text-teal-700'
-            }">
-              <span>▲</span>
-              <span>${post.upvotes}</span>
-            </button>
+          ${renderInaccuracyBanner(post, isOwner)}
+
+          ${post.imageData ? `
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 flex justify-center">
+              <img src="${post.imageData}" alt="Student diagram for ${escapeHtml(post.title)}" class="rounded-xl max-h-80 w-auto object-contain" />
+            </div>
+          ` : ''}
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            ${post.tags.map(t => {
+              const tagKey = normalizeTagKey(t);
+              const tagFamily = getTagColorFamily(t, normalizeTagKey);
+              const isPrimary = tagKey === primaryTag;
+              return `<button type="button" onclick="closeMnemonicModal(); switchTab('browse'); clearFilters(); toggleFilterTag(${htmlJsArg(t)})" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border transition active:scale-[0.96] ${
+                isPrimary
+                  ? `mh-pill-${tagFamily} font-semibold`
+                  : 'bg-slate-100 border-slate-200 hover:border-slate-300 text-slate-600'
+              }">${isPrimary ? `<span class="w-1.5 h-1.5 rounded-full bg-white/90"></span>` : ''}#${escapeHtml(t)}</button>`;
+            }).join('')}
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span class="text-slate-400 font-medium">${authorMarkup} · ${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-teal-200 dark:border-teal-500/40 bg-teal-50/80 dark:bg-teal-900/30 text-teal-800 dark:text-teal-200 hover:bg-teal-100 font-semibold transition active:scale-[0.96]">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
+                </svg>
+                <span>Share</span>
+              </button>
+              ${isOwner ? `<button type="button" onclick="closeMnemonicModal(); openEditPost(${htmlJsArg(post.id)}, state.activeTab)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:border-teal-400 text-slate-700 font-semibold transition">Edit</button>` : ''}
+              <button type="button" onclick="closeMnemonicModal(); openReportModal(${htmlJsArg(post.id)})" class="px-2.5 py-1.5 rounded-xl text-slate-400 hover:text-rose-500 font-medium transition">Report</button>
+              <button type="button" onclick="toggleUpvote(${htmlJsArg(post.id)}); if (activeDetailPostId === ${htmlJsArg(post.id)}) renderMnemonicDetailContent(state.mnemonics.find(x => x.id === ${htmlJsArg(post.id)}));" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-semibold transition active:scale-[0.93] ${
+                post.upvoted
+                  ? 'bg-teal-600 text-white border-teal-600 shadow-sm upvote-pop'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-teal-400 hover:text-teal-700'
+              }">
+                <span>▲</span>
+                <span>${post.upvotes}</span>
+              </button>
+            </div>
           </div>
         </div>
       `;
@@ -1212,7 +1284,7 @@
         backdrop.classList.add('hidden');
         sheet.classList.remove('is-closing');
         activeDetailPostId = null;
-      }, 220);
+      }, 290);
       try {
         if (window.location.hash.startsWith('#post=')) {
           history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
@@ -1229,41 +1301,32 @@
       const fullText = `${shareMessage}\n${shareUrl}`;
       const tagCounts = getTagCounts();
       const colorFamily = getPostColorFamily(post.tags, tagCounts, normalizeTagKey);
-      const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
       const body = document.getElementById('shareModalBody');
       body.innerHTML = `
-        <!-- Designed Link Preview Card -->
-        <div class="rounded-2xl border border-slate-200 overflow-hidden shadow-sm mh-card mh-card-${colorFamily}">
-          <div class="flex items-center gap-3 p-4 bg-slate-50 border-b border-slate-100">
-            <img src="./assets/medhooks-app-icon.jpg" alt="MedHooks logo" class="w-14 h-14 rounded-2xl object-cover shrink-0 shadow-sm" />
-            <div class="min-w-0">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">MedHooks · Shared Mnemonic</p>
-              <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(post.title)}</p>
-              <p class="text-[11px] text-slate-500 truncate">${escapeHtml(post.id)} · Medical study aid</p>
+        <!-- Clean Link Preview Card -->
+        <div class="rounded-2xl overflow-hidden shadow-md mh-card mh-card-${colorFamily}">
+          <div class="mh-band mh-band-${colorFamily} px-4 py-3.5 flex items-center gap-3">
+            <div class="relative z-10 w-12 h-12 rounded-xl bg-white p-1.5 shadow-sm flex items-center justify-center shrink-0">
+              <img src="./assets/medhooks-logo-stacked.png" alt="MedHooks" class="w-full h-full object-contain" onerror="this.onerror=null;this.src='./assets/medhooks-icon.png';" />
+            </div>
+            <div class="relative z-10 min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-white/85">MedHooks</p>
+              <p class="text-sm font-extrabold text-white leading-snug truncate">${escapeHtml(post.title)}</p>
             </div>
           </div>
-          <div class="p-4 space-y-2 bg-white">
-            <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(shareMessage)}</p>
-            <p class="text-[11px] font-mono text-slate-400 break-all bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">${escapeHtml(shareUrl)}</p>
+          <div class="p-4 space-y-3 bg-white">
+            <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(shareMessage)}</p>
+            <p class="text-[11px] font-mono text-slate-400 break-all bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">${escapeHtml(shareUrl)}</p>
           </div>
         </div>
 
-        <p class="text-[11px] text-slate-500 leading-relaxed rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
-          Friends opening this link will sign in or register through your <strong>student organization portal</strong> first before accessing the full mnemonic.
-        </p>
-
-        <div class="space-y-2">
-          <button type="button" onclick="copyShareText(${htmlJsArg(fullText)}, 'Copied message & link!')" class="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-sm transition active:scale-[0.98]">
-            Copy message &amp; link
-          </button>
-          <div class="grid ${canNativeShare ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
-            <button type="button" onclick="copyShareText(${htmlJsArg(shareUrl)}, 'Copied direct link!')" class="py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition active:scale-[0.98]">
-              Copy link only
-            </button>
-            ${canNativeShare ? `<button type="button" onclick="triggerNativeShare(${htmlJsArg(post.id)})" class="py-2.5 px-3 rounded-xl border border-teal-200 bg-teal-50/70 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition active:scale-[0.98]">Share via device</button>` : ''}
-          </div>
-        </div>
+        <button type="button" onclick="copyShareText(${htmlJsArg(fullText)}, 'Link copied!')" class="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm transition active:scale-[0.98] inline-flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+          </svg>
+          <span>Copy link</span>
+        </button>
       `;
       document.getElementById('shareModal').classList.remove('hidden');
     }
@@ -1879,34 +1942,38 @@
         const primaryTag = getPrimaryTagForPost(post.tags, profileTagCounts, normalizeTagKey);
         const colorFamily = getPostColorFamily(post.tags, profileTagCounts, normalizeTagKey);
         return `
-        <article onclick="handleCardClick(event, ${htmlJsArg(post.id)})" class="cursor-pointer mh-card mh-card-${colorFamily} bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow-md space-y-3" title="Click to lift and view up close">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0 space-y-1">
-              <h3 class="text-sm font-bold text-slate-900">${renderHighlightedText(post.title, flaggedTerms)}</h3>
+        <article onclick="handleCardClick(event, ${htmlJsArg(post.id)})" class="cursor-pointer mh-card mh-card-${colorFamily} bg-white rounded-2xl shadow-sm hover:shadow-md flex flex-col" title="Click to lift and view up close">
+          <div class="mh-band mh-band-${colorFamily} px-4 py-3 flex items-start justify-between gap-2">
+            <div class="relative z-10 min-w-0 space-y-1">
+              <h3 class="text-sm font-bold text-white leading-snug drop-shadow-sm">${renderHighlightedText(post.title, flaggedTerms)}</h3>
               ${badgeMarkup}
             </div>
-            <span class="text-[10px] font-mono text-slate-400 shrink-0">${escapeHtml(post.id)}</span>
+            <span class="relative z-10 px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-mono font-semibold text-white shrink-0">${escapeHtml(post.id)}</span>
           </div>
-          <div class="rounded-xl mh-hook-${colorFamily} border px-3 py-2.5">
-            <p class="text-xs font-semibold text-indigo-950">${renderHighlightedText(post.hook, flaggedTerms)}</p>
-          </div>
-          <p class="text-xs text-slate-600 leading-relaxed">${renderHighlightedText(post.explanation, flaggedTerms)}</p>
-          ${renderInaccuracyBanner(post, isOwnProfile)}
-          ${post.imageData ? `<img src="${post.imageData}" alt="Student diagram" class="rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" />` : ''}
-          <div class="flex flex-wrap gap-1.5">
-            ${post.tags.map(tag => {
-              const tagKey = normalizeTagKey(tag);
-              const tagFamily = getTagColorFamily(tag, normalizeTagKey);
-              const isPrimary = tagKey === primaryTag;
-              return `<button type="button" onclick="switchTab('browse'); clearFilters(); toggleFilterTag(${htmlJsArg(tag)})" class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition ${isPrimary ? `mh-pill-${tagFamily} font-semibold` : 'bg-slate-100 border-transparent text-slate-600 hover:border-slate-300'}">${isPrimary ? `<span class="w-1.5 h-1.5 rounded-full mh-dot-${tagFamily}"></span>` : ''}#${escapeHtml(tag)}</button>`;
-            }).join('')}
-          </div>
-          <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
-            <span class="text-[11px] text-slate-400">${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
-            <div class="flex items-center gap-2 shrink-0">
-              <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-500 transition">Share</button>
-              ${isOwnProfile ? `<button type="button" onclick="openEditPost(${htmlJsArg(post.id)}, 'profile')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-600 transition">Edit</button>` : ''}
-              <span class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700"><span>▲</span>${Number(post.upvotes) || 0} upvotes</span>
+          <div class="p-4 space-y-3 flex-1 flex flex-col justify-between">
+            <div class="space-y-3">
+              <div class="rounded-xl mh-hook-${colorFamily} border px-3 py-2.5">
+                <p class="text-xs font-semibold text-indigo-950">${renderHighlightedText(post.hook, flaggedTerms)}</p>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">${renderHighlightedText(post.explanation, flaggedTerms)}</p>
+              ${renderInaccuracyBanner(post, isOwnProfile)}
+              ${post.imageData ? `<img src="${post.imageData}" alt="Student diagram" class="rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" />` : ''}
+              <div class="flex flex-wrap gap-1.5">
+                ${post.tags.map(tag => {
+                  const tagKey = normalizeTagKey(tag);
+                  const tagFamily = getTagColorFamily(tag, normalizeTagKey);
+                  const isPrimary = tagKey === primaryTag;
+                  return `<button type="button" onclick="switchTab('browse'); clearFilters(); toggleFilterTag(${htmlJsArg(tag)})" class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition ${isPrimary ? `mh-pill-${tagFamily} font-semibold` : 'bg-slate-100 border-slate-200 text-slate-600 hover:border-slate-300'}">${isPrimary ? `<span class="w-1.5 h-1.5 rounded-full bg-white/90"></span>` : ''}#${escapeHtml(tag)}</button>`;
+                }).join('')}
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+              <span class="text-[11px] text-slate-400">${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-500 transition">Share</button>
+                ${isOwnProfile ? `<button type="button" onclick="openEditPost(${htmlJsArg(post.id)}, 'profile')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-600 transition">Edit</button>` : ''}
+                <span class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700"><span>▲</span>${Number(post.upvotes) || 0} upvotes</span>
+              </div>
             </div>
           </div>
         </article>
@@ -1996,9 +2063,9 @@
         const family = getTagColorFamily(key, normalizeTagKey);
         return `<button type="button" onclick="toggleFilterTag(${htmlJsArg(label)})" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition active:scale-[0.96] ${
           active
-            ? 'bg-slate-900 dark:bg-teal-500 text-white border-slate-900 dark:border-teal-400 shadow-sm'
-            : `mh-pill-${family} hover:brightness-95 dark:hover:brightness-110`
-        }"><span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : `mh-dot-${family}`}"></span><span>#${escapeHtml(label)}</span><span class="text-[10px] opacity-70">${count}</span></button>`;
+            ? `mh-pill-${family} ring-2 ring-slate-900 dark:ring-white ring-offset-1 dark:ring-offset-slate-900 shadow-md`
+            : `mh-pill-${family} opacity-90 hover:opacity-100 hover:brightness-105`
+        }"><span class="w-1.5 h-1.5 rounded-full bg-white/90"></span><span>#${escapeHtml(label)}</span><span class="text-[10px] opacity-80">${count}</span></button>`;
       }).join('');
     }
 
@@ -2153,55 +2220,57 @@
           ? `<span class="text-slate-500 font-medium">Anonymous</span>${state.role === 'moderator' ? ` <span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold" title="Visible to moderators only">Mod view: ${escapeHtml(m.author)}</span>` : ''}`
           : `<button type="button" onclick="openProfile(${htmlJsArg(m.author)})" class="hover:text-teal-600 dark:hover:text-teal-400 hover:underline">${escapeHtml(m.author)}</button>`;
         return `
-        <article onclick="handleCardClick(event, ${htmlJsArg(m.id)})" style="animation-delay:${delayMs}ms" class="cursor-pointer card-enter mh-card mh-card-${colorFamily} bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-lg flex flex-col justify-between gap-4" title="Click to lift and view up close">
-          <div class="space-y-3">
-            <div class="flex items-start justify-between gap-2">
-              <h2 class="text-base font-bold text-slate-900 leading-snug">${renderHighlightedText(m.title, flaggedTerms)}</h2>
-              <span class="text-[11px] font-mono text-slate-400 shrink-0">${escapeHtml(m.id)}</span>
-            </div>
-
-            <div class="p-3.5 rounded-xl mh-hook-${colorFamily} border">
-              <p class="text-sm sm:text-[15px] font-semibold text-indigo-950">${renderHighlightedText(m.hook, flaggedTerms)}</p>
-            </div>
-
-            <p class="text-sm text-slate-600 leading-relaxed">${renderHighlightedText(m.explanation, flaggedTerms)}</p>
-
-            ${renderInaccuracyBanner(m, isOwner)}
-
-            ${m.imageData ? `<img src="${m.imageData}" alt="Student diagram" class="rounded-xl border border-slate-200 max-h-40 object-contain bg-slate-50" />` : ''}
-
-            <div class="flex flex-wrap gap-1.5 pt-1">
-              ${m.tags.map(t => {
-                const tagKey = normalizeTagKey(t);
-                const tagFamily = getTagColorFamily(t, normalizeTagKey);
-                const isPrimary = tagKey === primaryTag;
-                return `<button type="button" onclick="toggleFilterTag(${htmlJsArg(t)})" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium border transition active:scale-[0.96] ${
-                  isPrimary
-                    ? `mh-pill-${tagFamily} font-semibold`
-                    : 'bg-slate-100 border-transparent hover:border-slate-300 text-slate-600'
-                }">${isPrimary ? `<span class="w-1.5 h-1.5 rounded-full mh-dot-${tagFamily}"></span>` : ''}#${escapeHtml(t)}</button>`;
-              }).join('')}
-            </div>
+        <article onclick="handleCardClick(event, ${htmlJsArg(m.id)})" style="animation-delay:${delayMs}ms" class="cursor-pointer card-enter mh-card mh-card-${colorFamily} bg-white rounded-2xl shadow-sm hover:shadow-xl flex flex-col justify-between" title="Click to lift and view up close">
+          <div class="mh-band mh-band-${colorFamily} px-5 py-3.5 flex items-start justify-between gap-3">
+            <h2 class="relative z-10 text-base font-extrabold text-white leading-snug drop-shadow-sm">${renderHighlightedText(m.title, flaggedTerms)}</h2>
+            <span class="relative z-10 px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[11px] font-mono font-semibold text-white shrink-0">${escapeHtml(m.id)}</span>
           </div>
 
-          <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-            <span class="text-slate-400 font-medium">${authorMarkup} · ${escapeHtml(formatPostTimestamp(m.createdAt))}${m.updatedAt ? ` · Edited` : ''}</span>
-            <div class="flex items-center gap-2.5 shrink-0">
-              <button type="button" onclick="openShareModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 transition">
-                Share
-              </button>
-              ${isOwner ? `<button type="button" onclick="openEditPost(${htmlJsArg(m.id)}, 'browse')" class="text-[11px] font-semibold text-teal-600 dark:text-teal-400 hover:underline transition">Edit</button>` : ''}
-              <button type="button" onclick="openReportModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-rose-500 transition">
-                Report
-              </button>
-              <button type="button" onclick="toggleUpvote(${htmlJsArg(m.id)})" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-semibold transition active:scale-[0.93] ${
-                m.upvoted
-                  ? 'bg-teal-600 text-white border-teal-600 shadow-sm upvote-pop'
-                  : 'bg-white text-slate-600 border-slate-200 hover:border-teal-400 hover:text-teal-700'
-              }">
-                <span>▲</span>
-                <span>${m.upvotes}</span>
-              </button>
+          <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="p-3.5 rounded-xl mh-hook-${colorFamily} border">
+                <p class="text-sm sm:text-[15px] font-semibold text-indigo-950">${renderHighlightedText(m.hook, flaggedTerms)}</p>
+              </div>
+
+              <p class="text-sm text-slate-600 leading-relaxed">${renderHighlightedText(m.explanation, flaggedTerms)}</p>
+
+              ${renderInaccuracyBanner(m, isOwner)}
+
+              ${m.imageData ? `<img src="${m.imageData}" alt="Student diagram" class="rounded-xl border border-slate-200 max-h-40 object-contain bg-slate-50" />` : ''}
+
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                ${m.tags.map(t => {
+                  const tagKey = normalizeTagKey(t);
+                  const tagFamily = getTagColorFamily(t, normalizeTagKey);
+                  const isPrimary = tagKey === primaryTag;
+                  return `<button type="button" onclick="toggleFilterTag(${htmlJsArg(t)})" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium border transition active:scale-[0.96] ${
+                    isPrimary
+                      ? `mh-pill-${tagFamily} font-semibold`
+                      : 'bg-slate-100 border-slate-200 hover:border-slate-300 text-slate-600'
+                  }">${isPrimary ? `<span class="w-1.5 h-1.5 rounded-full bg-white/90"></span>` : ''}#${escapeHtml(t)}</button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+              <span class="text-slate-400 font-medium">${authorMarkup} · ${escapeHtml(formatPostTimestamp(m.createdAt))}${m.updatedAt ? ` · Edited` : ''}</span>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <button type="button" onclick="openShareModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 transition">
+                  Share
+                </button>
+                ${isOwner ? `<button type="button" onclick="openEditPost(${htmlJsArg(m.id)}, 'browse')" class="text-[11px] font-semibold text-teal-600 dark:text-teal-400 hover:underline transition">Edit</button>` : ''}
+                <button type="button" onclick="openReportModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-rose-500 transition">
+                  Report
+                </button>
+                <button type="button" onclick="toggleUpvote(${htmlJsArg(m.id)})" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-semibold transition active:scale-[0.93] ${
+                  m.upvoted
+                    ? 'bg-teal-600 text-white border-teal-600 shadow-sm upvote-pop'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-teal-400 hover:text-teal-700'
+                }">
+                  <span>▲</span>
+                  <span>${m.upvotes}</span>
+                </button>
+              </div>
             </div>
           </div>
         </article>

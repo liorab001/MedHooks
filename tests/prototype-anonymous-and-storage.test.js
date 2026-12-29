@@ -57,7 +57,10 @@ test("prototype uses MedHooks logo assets for header, welcome gate, and favicon"
   assert.match(html, /href="\.\/assets\/medhooks-app-icon\.jpg"/);
   assert.match(html, /src="\.\/assets\/medhooks-logo-horizontal\.png"/);
   assert.match(html, /src="\.\/assets\/medhooks-logo-stacked\.png"/);
-  assert.doesNotMatch(script, /medhooks-icon\.png|medhooks-logo-/);
+  const browseStart = script.indexOf("function renderBrowse()");
+  const browseEnd = script.indexOf("function showTagFeedback(");
+  const browseSection = script.slice(browseStart, browseEnd);
+  assert.doesNotMatch(browseSection, /medhooks-icon\.png|medhooks-logo-/);
 });
 
 test("report form exposes standard autofill attributes for browser email and name suggestions", () => {
@@ -113,20 +116,35 @@ test("prototype includes dark mode, dark logo assets, collapsible search hero, a
   assert.match(script, /getPrimaryTagForPost\(m\.tags, tagCounts, normalizeTagKey\)/);
 });
 
-test("prototype supports centered Post-it mnemonic modal and rich link share preview", () => {
+test("prototype supports 3D paper-fold Post-it modal, metallic tag bands, hysteresis scroll collapse, and simplified Share modal", () => {
   assert.match(html, /property="og:image" content="\.\/assets\/medhooks-app-icon\.jpg"/);
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
   assert.match(html, /id="mnemonicDetailModal"/);
   assert.match(html, /id="shareModal"/);
+  assert.match(html, /perspective:\s*1400px/);
   assert.match(html, /@keyframes postitLiftIn/);
+  assert.match(html, /rotateX\(52deg\)/);
+  assert.match(html, /@keyframes postitPaperSheen/);
   assert.match(html, /@keyframes postitLiftOut/);
+
+  assert.match(html, /\.mh-band-teal/);
+  assert.match(html, /\.mh-band-indigo/);
+  assert.match(html, /\.mh-band::after/);
+  assert.match(script, /mh-band mh-band-\$\{colorFamily\}/);
+
+  assert.match(script, /scrollableSpace < 420/);
+  assert.match(script, /!heroCollapsed && y > 180/);
+  assert.match(script, /heroCollapsed && y < 40/);
 
   assert.match(script, /function handleCardClick\(event, postId\)/);
   assert.match(script, /function openMnemonicModal\(postId, sourceEl = null\)/);
   assert.match(script, /function closeMnemonicModal\(\)/);
   assert.match(script, /function openShareModal\(postId\)/);
+  assert.match(script, /medhooks-logo-stacked\.png/);
+  assert.match(script, /onerror="this\.onerror=null;this\.src='\.\/assets\/medhooks-icon\.png';"/);
+  assert.match(script, />Copy link<\/span>/);
+  assert.doesNotMatch(script, /Share via device/);
   assert.match(script, /function buildShareUrl\(postId\)/);
   assert.match(script, /function buildShareMessage\(post\)/);
   assert.match(script, /function openPostFromHash\(\)/);
-  assert.match(script, /student organization portal/i);
 });

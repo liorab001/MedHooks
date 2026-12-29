@@ -44,6 +44,12 @@
           By continuing, you agree to our
           <button type="button" onclick="enterLibrary(); switchTab('legal');" class="text-indigo-600 hover:underline font-medium">Terms &amp; Policies</button>.
         </p>
+        <div class="text-left rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <p class="text-xs font-bold text-amber-900">Study aid only — not medical advice</p>
+          <p class="text-xs text-amber-900/90 leading-relaxed mt-1">
+            Mnemonics may be simplified or incomplete. Do not use MedHooks to diagnose, treat, or make patient-care decisions. Verify medical information against current authoritative sources and qualified clinical guidance.
+          </p>
+        </div>
       </div>
 
       <div class="space-y-4 pt-1">
@@ -107,7 +113,7 @@
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Quick Medical Mnemonics</h1>
-          <p class="text-sm text-slate-500 mt-1">Short, focused memory hooks shared by students. Search by topic or filter by tag.</p>
+          <p class="text-sm text-slate-500 mt-1">Short, focused memory hooks shared by students. Search words in the mnemonic text or narrow results by tag.</p>
         </div>
         <button type="button" onclick="switchTab('submit')" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition self-start sm:self-auto">
           <span>+ Submit Mnemonic</span>
@@ -121,12 +127,21 @@
             <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
             </svg>
-            <input id="searchInput" type="text" oninput="renderBrowse()" placeholder="Search concepts, drugs, or tags (typos welcome)..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm bg-slate-50/50" />
+            <input id="searchInput" type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchAutocomplete" oninput="state.searchActiveIndex=-1; renderBrowse()" onkeydown="handleSearchKeydown(event)" placeholder="Search any word, concept, or tag..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm bg-slate-50/50" />
+            <div id="searchAutocomplete" role="listbox" aria-label="Search word suggestions" class="hidden absolute z-30 top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-64 overflow-y-auto"></div>
           </div>
           <button type="button" id="clearFiltersBtn" onclick="clearFilters()" class="hidden px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition whitespace-nowrap">
             Clear filters
           </button>
         </div>
+
+        <label class="inline-flex items-start gap-2.5 cursor-pointer select-none">
+          <input id="includePostContent" type="checkbox" checked onchange="state.searchActiveIndex=-1; renderBrowse()" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span>
+            <span class="block text-xs font-semibold text-slate-700">Search post text too</span>
+            <span class="block text-[11px] text-slate-500">Include titles, mnemonic hooks, and explanations — not only tags.</span>
+          </span>
+        </label>
 
         <!-- Fuzzy Search Suggestion Banner -->
         <div id="searchFuzzySuggestion" class="hidden flex flex-wrap items-center gap-2 text-xs text-slate-600"></div>
@@ -334,7 +349,7 @@
         <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
           <h2 class="text-base font-bold text-slate-900">1. Community Role</h2>
           <p class="text-sm text-slate-600 leading-relaxed">
-            MedHooks is a student-run mnemonic library hosted through our student organization. Posts are community-submitted study aids and do not replace official coursework or clinical guidance.
+            MedHooks is a student-run library of community-submitted study aids. It is for education and memory practice only — not medical advice, diagnosis, treatment, or patient-care guidance. Posts may be simplified, incomplete, or mistaken and do not replace official coursework, current authoritative references, or qualified clinical supervision.
           </p>
         </div>
 
@@ -420,12 +435,15 @@
 
         <div>
           <label for="reportReason" class="block text-xs font-semibold text-slate-700 mb-1">Reason <span class="text-rose-500">*</span></label>
-          <select id="reportReason" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 bg-white">
+          <select id="reportReason" required onchange="updateMedicalAccuracyNotice()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 bg-white">
             <option value="Copyrighted text or commercial art">Copyrighted text or commercial art</option>
             <option value="Scanned textbook page">Scanned textbook page</option>
             <option value="Inaccurate medical info">Inaccurate medical info</option>
             <option value="Spam or off-topic">Spam or off-topic</option>
           </select>
+          <div id="medicalAccuracyNotice" class="hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+            Mnemonics are allowed to simplify or omit details to make information easier to remember. Please report omissions when they make a post misleading; factual errors that teach a false or materially inaccurate medical concept will be reviewed.
+          </div>
         </div>
 
         <div>
@@ -472,8 +490,10 @@
   </div>
 
   <script src="./tag-normalization.js"></script>
+  <script src="./search-utils.js"></script>
   <script>
     const { normalizeTagKey } = window.MedHooksTags;
+    const { matchesMnemonic, getSearchSuggestions } = window.MedHooksSearch;
 
     /**
      * Computes Levenshtein edit distance between two strings.
@@ -570,6 +590,7 @@
       activeModTab: 'reports',
       role: 'student',
       selectedFilterTags: [],
+      searchActiveIndex: -1,
       submitSelectedTags: [],
       attachedImageData: null,
       attachedFileName: null,
@@ -790,7 +811,80 @@
       document.getElementById('searchInput').value = '';
       const key = normalizeTagKey(tag);
       if (!state.selectedFilterTags.includes(key)) state.selectedFilterTags.push(key);
+      state.searchActiveIndex = -1;
       renderBrowse();
+    }
+
+    function applySearchAutocomplete(term) {
+      const input = document.getElementById('searchInput');
+      const current = input.value.trimEnd();
+      const lastSpace = current.lastIndexOf(' ');
+      const queryPrefix = lastSpace >= 0 ? current.slice(0, lastSpace + 1) : '';
+      input.value = queryPrefix + term + ' ';
+      state.searchActiveIndex = -1;
+      renderBrowse();
+      input.focus();
+    }
+
+    function handleSearchKeydown(e) {
+      const list = document.getElementById('searchAutocomplete');
+      const options = Array.from(list.querySelectorAll('[data-search-suggestion="true"]'));
+      if (list.classList.contains('hidden') || options.length === 0) {
+        if (e.key === 'Escape') {
+          list.classList.add('hidden');
+          document.getElementById('searchInput').setAttribute('aria-expanded', 'false');
+        }
+        return;
+      }
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        state.searchActiveIndex = Math.min(state.searchActiveIndex + 1, options.length - 1);
+        updateSearchSuggestionSelection(options);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        state.searchActiveIndex = Math.max(state.searchActiveIndex - 1, 0);
+        updateSearchSuggestionSelection(options);
+      } else if (e.key === 'Enter' && state.searchActiveIndex >= 0) {
+        e.preventDefault();
+        options[state.searchActiveIndex].click();
+      } else if (e.key === 'Escape') {
+        list.classList.add('hidden');
+        document.getElementById('searchInput').setAttribute('aria-expanded', 'false');
+        state.searchActiveIndex = -1;
+      }
+    }
+
+    function updateSearchSuggestionSelection(options) {
+      options.forEach((option, index) => {
+        const active = index === state.searchActiveIndex;
+        option.setAttribute('aria-selected', String(active));
+        option.classList.toggle('bg-indigo-50', active);
+      });
+    }
+
+    function renderSearchAutocomplete(rawQuery, includePostContent) {
+      const list = document.getElementById('searchAutocomplete');
+      const input = document.getElementById('searchInput');
+      const suggestions = getSearchSuggestions(state.mnemonics, rawQuery, includePostContent, 7);
+      if (suggestions.length === 0) {
+        list.innerHTML = '';
+        list.classList.add('hidden');
+        input.setAttribute('aria-expanded', 'false');
+        state.searchActiveIndex = -1;
+        return;
+      }
+
+      if (state.searchActiveIndex >= suggestions.length) state.searchActiveIndex = -1;
+      list.innerHTML = suggestions.map((suggestion, index) => {
+        const active = index === state.searchActiveIndex;
+        return `<button type="button" role="option" aria-selected="${active}" data-search-suggestion="true" onclick="applySearchAutocomplete(${htmlJsArg(suggestion.term)})" class="w-full px-3.5 py-2.5 text-left text-xs flex items-center justify-between gap-3 hover:bg-indigo-50 ${active ? 'bg-indigo-50' : ''}">
+          <span class="font-semibold text-slate-800">${escapeHtml(suggestion.term)}</span>
+          <span class="text-[11px] text-slate-400">${suggestion.postCount} ${suggestion.postCount === 1 ? 'post' : 'posts'}</span>
+        </button>`;
+      }).join('');
+      list.classList.remove('hidden');
+      input.setAttribute('aria-expanded', 'true');
     }
 
     function clearFilters() {
@@ -812,7 +906,9 @@
       const rawQ = document.getElementById('searchInput').value.trim();
       const q = rawQ.toLowerCase();
       const normQ = normalizeTagKey(rawQ);
+      const includePostContent = document.getElementById('includePostContent').checked;
       document.getElementById('clearFiltersBtn').classList.toggle('hidden', !q && state.selectedFilterTags.length === 0);
+      renderSearchAutocomplete(rawQ, includePostContent);
 
       // Fuzzy typo detection for search bar
       const fuzzyMatches = rawQ && !tagPool.has(normQ) ? findFuzzyTagMatches(rawQ) : [];
@@ -829,11 +925,7 @@
 
       const list = state.mnemonics.filter(m => {
         const tagKeys = m.tags.map(t => normalizeTagKey(t));
-        const matchDirect = !q ||
-          m.title.toLowerCase().includes(q) ||
-          m.hook.toLowerCase().includes(q) ||
-          m.explanation.toLowerCase().includes(q) ||
-          (normQ && tagKeys.some(k => k === normQ || k.includes(normQ)));
+        const matchDirect = !q || matchesMnemonic(m, rawQ, includePostContent, normalizeTagKey);
         const matchFuzzy = bestFuzzy && tagKeys.includes(bestFuzzy.key);
         const matchT = state.selectedFilterTags.every(k => tagKeys.includes(k));
         return (matchDirect || matchFuzzy) && matchT;
@@ -1185,11 +1277,17 @@
     }
 
     // Report Modal
+    function updateMedicalAccuracyNotice() {
+      const reason = document.getElementById('reportReason').value;
+      document.getElementById('medicalAccuracyNotice').classList.toggle('hidden', reason !== 'Inaccurate medical info');
+    }
+
     function openReportModal(postId) {
       document.getElementById('reportForm').classList.remove('hidden');
       document.getElementById('reportConfirmation').classList.add('hidden');
       document.getElementById('reportForm').reset();
       document.getElementById('reportPostId').value = postId || '';
+      updateMedicalAccuracyNotice();
       document.getElementById('reportModal').classList.remove('hidden');
     }
 

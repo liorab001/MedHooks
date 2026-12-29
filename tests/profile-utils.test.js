@@ -5,7 +5,7 @@ const { getAuthorSummary } = require("../profile-utils.js");
 const posts = [
   { id: "MH-1", author: "@student", upvotes: 10 },
   { id: "MH-2", author: "@student", upvotes: 4 },
-  { id: "MH-3", author: "@student", upvotes: 99, status: "pending-review" },
+  { id: "MH-3", author: "@student", upvotes: 99, status: "pending" },
   { id: "MH-4", author: "@student", upvotes: 20, status: "removed" },
   { id: "MH-5", author: "@other", upvotes: 50 }
 ];

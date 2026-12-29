@@ -62,6 +62,7 @@ CREATE TABLE mnemonics (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   public_id text NOT NULL UNIQUE,
   author_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  is_anonymous boolean NOT NULL DEFAULT false,
   title varchar(180) NOT NULL,
   hook varchar(600) NOT NULL,
   explanation varchar(1600) NOT NULL,
@@ -111,8 +112,9 @@ CREATE TABLE votes (
   PRIMARY KEY (user_id, mnemonic_id)
 );
 
--- Public profile aggregates count published contributions and their received
--- upvotes. Pending/removed mnemonics do not contribute to public statistics.
+-- Public profile aggregates count published, non-anonymous contributions and
+-- their received upvotes. Pending, removed, and anonymous mnemonics do not
+-- contribute to public statistics; moderators still retain author_id access.
 CREATE VIEW public_user_profile_stats AS
 WITH post_upvotes AS (
   SELECT mnemonic_id, count(*)::bigint AS upvote_count
@@ -122,9 +124,9 @@ WITH post_upvotes AS (
 SELECT
   u.id AS user_id,
   u.display_name,
-  count(m.id) FILTER (WHERE m.status = 'published')::integer AS published_mnemonic_count,
+  count(m.id) FILTER (WHERE m.status = 'published' AND NOT m.is_anonymous)::integer AS published_mnemonic_count,
   coalesce(
-    sum(coalesce(pu.upvote_count, 0)) FILTER (WHERE m.status = 'published'),
+    sum(coalesce(pu.upvote_count, 0)) FILTER (WHERE m.status = 'published' AND NOT m.is_anonymous),
     0
   )::bigint AS total_upvotes
 FROM users u

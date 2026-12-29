@@ -31,12 +31,13 @@ The existing HTML prototype demonstrates the main community experience:
 | Search | Prefix suggestions are drawn from tags and mnemonic text; multi-word content search looks across titles, hooks, and explanations. |
 | Tags | A shared tag pool, conservative singular/plural normalization, and typo suggestions. Similar tags are suggested rather than silently merged. |
 | Contributor profiles | View a contributor's published-post count, total received upvotes, and each published post with its own upvote count. |
-| Contributions | Submit a focused mnemonic with a title, hook, explanation, and tags. |
+| Contributions | Submit a focused mnemonic with a title, hook, explanation, tags, optional image, and optional anonymous posting (with clear notice that moderators still see the uploader). |
+| Local persistence | Retain submitted mnemonics, uploaded images, custom tags, upvotes, reports, and moderation state locally in browser IndexedDB (with JSON backup export/import and reset). |
 | Reporting | Submit a report, including reports about irrelevant tags or inappropriate/offensive content. |
-| Moderation demo | Review reports, make moderation decisions, and demonstrate tag corrections and contributor notices. |
+| Moderation demo | Review reports, see the real uploader behind anonymous posts, make moderation decisions, and demonstrate tag corrections and contributor notices. |
 | Language review | A conservative first-pass language check can send a submission to a human moderator instead of automatically rejecting it. |
 
-**Important:** these are prototype interactions. Posts, votes, reports, profile totals, and moderation state are held in browser memory and are not shared or persisted between users.
+**Important:** these are prototype interactions. Posts, uploaded images, votes, reports, profile totals, and moderation state are saved locally in your browser (IndexedDB with localStorage fallback) and are not shared across different users or devices.
 
 ## Current status and limitations
 
@@ -112,6 +113,7 @@ See [CONTENT-LICENSE.md](./CONTENT-LICENSE.md) for the project-level explanation
 | `search-utils.js` | Prefix suggestions and content-search helpers |
 | `profile-utils.js` | Published-post and received-upvote aggregation |
 | `content-policy.js` | Conservative inappropriate-language screening helper |
+| `storage-utils.js` | Browser-local IndexedDB persistence for mnemonics, media, and moderation state |
 | `tests/` | Regression tests |
 | `docs/database-schema.sql` | Proposed PostgreSQL schema; not yet applied |
 | `docs/architecture.md` | Recommended application, identity, data, and API architecture |

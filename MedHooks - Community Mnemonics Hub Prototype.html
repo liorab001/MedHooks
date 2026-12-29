@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MedHooks — Student Mnemonics Library</title>
+  <link rel="icon" type="image/png" href="./assets/medhooks-icon.png" />
+  <link rel="apple-touch-icon" href="./assets/medhooks-app-icon.jpg" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -30,15 +32,14 @@
   <!-- ===================== WELCOME GATE ===================== -->
   <div id="welcomeGate" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
     <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full p-8 text-center space-y-6 fade-in">
-      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-teal-500 flex items-center justify-center text-white shadow-lg shadow-indigo-200 mx-auto">
-        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
-        </svg>
+      <div class="flex flex-col items-center space-y-2">
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Welcome to</p>
+        <img src="./assets/medhooks-logo-stacked.png" alt="MedHooks" class="w-40 sm:w-44 h-auto object-contain mx-auto" />
       </div>
 
       <div class="space-y-2">
-        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Welcome to MedHooks</h1>
-        <p class="text-sm font-medium text-indigo-600">A student-run library of quick medical mnemonics</p>
+        <h1 class="sr-only">Welcome to MedHooks</h1>
+        <p class="text-sm font-medium text-teal-700">A student-run library of quick medical mnemonics</p>
         <p class="text-sm text-slate-600 leading-relaxed pt-2">
           All posts are student-submitted under <strong>CC BY-SA 4.0</strong> and must be original or widely shared factual hooks.
           By continuing, you agree to our
@@ -68,15 +69,10 @@
   <!-- ===================== HEADER ===================== -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
         <!-- Brand -->
-        <button type="button" onclick="switchTab('browse')" class="flex items-center gap-3 text-left group self-start">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-teal-500 flex items-center justify-center text-white shadow-sm">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
-            </svg>
-          </div>
-          <span class="text-lg font-extrabold tracking-tight text-slate-900 group-hover:text-indigo-700 transition">MedHooks</span>
+        <button type="button" onclick="switchTab('browse')" class="flex items-center text-left group self-start focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/50 rounded-xl" aria-label="MedHooks Home">
+          <img src="./assets/medhooks-logo-horizontal.png" alt="MedHooks" class="h-9 sm:h-10 w-auto object-contain transition group-hover:opacity-90" />
         </button>
 
         <!-- Navigation -->
@@ -276,6 +272,25 @@
           </div>
         </div>
 
+        <!-- Optional Anonymous Posting -->
+        <div class="space-y-2.5 pt-1">
+          <label class="flex items-start gap-3 cursor-pointer p-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-200 transition">
+            <input id="postAnonymously" type="checkbox" onchange="updateAnonymousNotice()" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span class="space-y-0.5">
+              <span class="block text-xs sm:text-sm font-semibold text-slate-800">Post anonymously</span>
+              <span class="block text-xs text-slate-500 leading-relaxed">
+                Your username will be hidden in the public library (shown as <strong>Anonymous</strong>) and omitted from your public contributor profile.
+              </span>
+            </span>
+          </label>
+          <div id="anonymousModerationNotice" class="rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-3 text-xs leading-relaxed text-slate-600 transition">
+            <p class="font-semibold text-slate-800">Moderation visibility notice</p>
+            <p class="mt-0.5">
+              Even if you post anonymously, <strong>moderators still have access to see which account uploaded the post</strong> so they can review reports, contact contributors when needed, and enforce community guidelines.
+            </p>
+          </div>
+        </div>
+
         <!-- Plain-English Copyright Checkbox -->
         <div class="pt-1">
           <label class="flex items-start gap-3 cursor-pointer p-3.5 rounded-xl bg-slate-50 border border-slate-200">
@@ -423,9 +438,12 @@
         </div>
 
         <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
-          <h2 class="text-base font-bold text-slate-900">6. Privacy &amp; Contact</h2>
+          <h2 class="text-base font-bold text-slate-900">6. Privacy, Anonymity &amp; Contact</h2>
           <p class="text-sm text-slate-600 leading-relaxed">
             The production service should collect only the account and report details needed to operate the library, protect the community, and respond to notices. Access to reports and moderation records should be limited to designated moderators. The organization should publish its retention period, privacy contact, and role-based copyright contact before accepting public submissions.
+          </p>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Contributors may choose to post a mnemonic anonymously so their username is hidden in the public library and omitted from their public contributor profile. Even for anonymous posts, the uploading account remains linked internally and visible to authorized moderators so they can review reports, issue notices, and enforce community guidelines when needed.
           </p>
           <p class="text-sm text-slate-600 leading-relaxed">
             Contact: <strong>[designated role-based community or copyright email]</strong>
@@ -440,9 +458,10 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
       <div class="text-center sm:text-left">
         <p>MedHooks · Student-run medical mnemonics library</p>
-        <p class="mt-1 text-[11px] text-slate-400">Educational study aid only — not medical advice or patient-care guidance.</p>
+        <p class="mt-1 text-[11px] text-slate-400">Educational study aid only — not medical advice or patient-care guidance. <span id="storageStatusText" class="text-slate-500"></span></p>
       </div>
       <div class="flex flex-wrap items-center gap-4">
+        <button type="button" onclick="openStorageModal()" class="hover:text-indigo-700 transition">Saved Data &amp; Media</button>
         <button type="button" onclick="switchTab('legal')" class="hover:text-slate-800 transition">Terms &amp; Policies</button>
         <button type="button" onclick="openReportModal('')" class="hover:text-rose-600 transition">Report a Post</button>
         <button type="button" onclick="showWelcomeGate()" class="hover:text-slate-800 transition">Welcome Info</button>
@@ -552,6 +571,38 @@
     </div>
   </div>
 
+  <!-- ===================== SAVED DATA & MEDIA MODAL ===================== -->
+  <div id="storageModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Saved Data &amp; Media</h2>
+        <button type="button" onclick="closeStorageModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Uploaded mnemonics, images, custom tags, upvotes, reports, and moderation actions are automatically saved in this browser using <strong>IndexedDB</strong> so your uploads persist across reloads.
+        </p>
+        <div id="storageStatsBox" class="grid grid-cols-3 gap-2.5 text-center"></div>
+        <div class="space-y-2 pt-1">
+          <button type="button" onclick="handleExportBackup()" class="w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+            Export backup (.json with images)
+          </button>
+          <label class="w-full cursor-pointer inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+            <span>Import backup (.json)</span>
+            <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden" onchange="handleImportBackup(event)" />
+          </label>
+          <button type="button" onclick="handleResetLocalData()" class="w-full px-4 py-2.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition">
+            Reset to sample data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg fade-in">
     <span id="toastMessage"></span>
@@ -561,11 +612,15 @@
   <script src="./search-utils.js"></script>
   <script src="./content-policy.js"></script>
   <script src="./profile-utils.js"></script>
+  <script src="./storage-utils.js"></script>
   <script>
     const { normalizeTagKey } = window.MedHooksTags;
     const { matchesMnemonic, getSearchSuggestions } = window.MedHooksSearch;
     const { findPotentiallyInappropriateTerms } = window.MedHooksContentPolicy;
     const { getAuthorSummary } = window.MedHooksProfiles;
+    const { createMediaId, createStorageClient } = window.MedHooksStorage;
+    const storageClient = createStorageClient();
+    const mediaObjectUrls = new Map();
 
     /**
      * Computes Levenshtein edit distance between two strings.
@@ -667,6 +722,7 @@
       pendingSubmission: null,
       submitSelectedTags: [],
       attachedImageData: null,
+      attachedFile: null,
       attachedFileName: null,
       authorStrikes: {
         '@lior': 0,
@@ -792,6 +848,181 @@
       ]
     };
 
+    const DEFAULT_SEED_DATA = JSON.parse(JSON.stringify({
+      tags: INITIAL_TAGS,
+      mnemonics: state.mnemonics,
+      reports: state.reports,
+      auditLog: state.auditLog,
+      authorStrikes: state.authorStrikes,
+      blockedAuthors: state.blockedAuthors,
+      authorWarnings: state.authorWarnings,
+      authorNotices: state.authorNotices
+    }));
+
+    function formatBytes(bytes) {
+      const value = Number(bytes) || 0;
+      if (value < 1024) return `${value} B`;
+      if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+      return `${(value / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function revokeAllMediaUrls() {
+      mediaObjectUrls.forEach(url => {
+        try { URL.revokeObjectURL(url); } catch (e) {}
+      });
+      mediaObjectUrls.clear();
+    }
+
+    async function hydratePostMedia(mnemonics) {
+      for (const post of mnemonics) {
+        if (!post.imageId || post.imageData) continue;
+        const record = await storageClient.getMedia(post.imageId);
+        if (!record) continue;
+        if (record.blob && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+          const objectUrl = URL.createObjectURL(record.blob);
+          mediaObjectUrls.set(post.imageId, objectUrl);
+          post.imageData = objectUrl;
+        } else if (record.dataUrl) {
+          post.imageData = record.dataUrl;
+        }
+      }
+    }
+
+    function applySnapshotToState(snapshot) {
+      if (!snapshot || typeof snapshot !== 'object') return;
+      tagPool.clear();
+      const seedTags = Array.isArray(snapshot.tags) && snapshot.tags.length > 0 ? snapshot.tags : INITIAL_TAGS;
+      seedTags.forEach(t => {
+        const k = normalizeTagKey(t);
+        if (k) tagPool.set(k, k);
+      });
+      if (Array.isArray(snapshot.mnemonics)) {
+        state.mnemonics = snapshot.mnemonics.map(m => ({
+          ...m,
+          tags: Array.isArray(m.tags) ? [...m.tags] : [],
+          isAnonymous: Boolean(m.isAnonymous)
+        }));
+        state.mnemonics.forEach(m => m.tags.forEach(t => ensureTagInPool(t)));
+      }
+      if (Array.isArray(snapshot.reports)) state.reports = snapshot.reports.map(r => ({ ...r }));
+      if (Array.isArray(snapshot.auditLog)) state.auditLog = snapshot.auditLog.map(a => ({ ...a }));
+      if (snapshot.authorStrikes && typeof snapshot.authorStrikes === 'object') state.authorStrikes = { ...snapshot.authorStrikes };
+      if (snapshot.blockedAuthors && typeof snapshot.blockedAuthors === 'object') state.blockedAuthors = { ...snapshot.blockedAuthors };
+      if (snapshot.authorWarnings && typeof snapshot.authorWarnings === 'object') state.authorWarnings = { ...snapshot.authorWarnings };
+      if (Array.isArray(snapshot.authorNotices)) state.authorNotices = snapshot.authorNotices.map(n => ({ ...n }));
+      state.moderatorTagDrafts = {};
+    }
+
+    function updateStorageStatusLabel(text) {
+      const el = document.getElementById('storageStatusText');
+      if (el) el.textContent = text ? `· ${text}` : '';
+    }
+
+    async function persistAppState() {
+      const result = await storageClient.saveState(state, Array.from(tagPool.values()));
+      if (result.persisted) {
+        updateStorageStatusLabel(`Saved locally (${result.backend === 'indexeddb' ? 'IndexedDB' : 'localStorage'})`);
+      } else if (result.error) {
+        updateStorageStatusLabel('Local save unavailable');
+      }
+      return result;
+    }
+
+    async function hydrateAppState() {
+      const loaded = await storageClient.loadState();
+      if (loaded.snapshot) {
+        revokeAllMediaUrls();
+        applySnapshotToState(loaded.snapshot);
+        await hydratePostMedia(state.mnemonics);
+        updateStorageStatusLabel(`Saved locally (${loaded.backend === 'indexeddb' ? 'IndexedDB' : 'localStorage'})`);
+      } else {
+        updateStorageStatusLabel(loaded.backend === 'none' ? 'Session memory only' : 'Ready to save locally');
+      }
+    }
+
+    async function renderStorageStats() {
+      const stats = await storageClient.getStorageStats(state);
+      const box = document.getElementById('storageStatsBox');
+      if (!box) return;
+      box.innerHTML = `
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <p class="text-[11px] font-medium text-slate-500">Storage</p>
+          <p class="mt-0.5 text-xs font-bold text-slate-900">${escapeHtml(stats.backend)}</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <p class="text-[11px] font-medium text-slate-500">Mnemonics</p>
+          <p class="mt-0.5 text-sm font-extrabold text-slate-900 tabular-nums">${stats.mnemonicCount}</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <p class="text-[11px] font-medium text-slate-500">Saved Media</p>
+          <p class="mt-0.5 text-xs font-bold text-slate-900 tabular-nums">${stats.mediaCount} (${escapeHtml(formatBytes(stats.totalMediaBytes))})</p>
+        </div>
+      `;
+    }
+
+    async function openStorageModal() {
+      await renderStorageStats();
+      document.getElementById('storageModal').classList.remove('hidden');
+    }
+
+    function closeStorageModal() {
+      document.getElementById('storageModal').classList.add('hidden');
+    }
+
+    async function handleExportBackup() {
+      const backup = await storageClient.exportBackup(state, Array.from(tagPool.values()));
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `medhooks-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Backup exported with mnemonics and saved media.');
+    }
+
+    async function handleImportBackup(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const result = await storageClient.importBackup(parsed);
+        if (!result.ok) {
+          showToast(result.error || 'Invalid backup file.');
+          e.target.value = '';
+          return;
+        }
+        revokeAllMediaUrls();
+        applySnapshotToState(result.snapshot);
+        await hydratePostMedia(state.mnemonics);
+        updateBadges();
+        switchTab(state.activeTab);
+        await renderStorageStats();
+        updateStorageStatusLabel('Backup imported & saved locally');
+        showToast(`Imported ${result.snapshot.mnemonics.length} mnemonics and ${result.mediaCount} image(s).`);
+      } catch (err) {
+        showToast('Could not read that JSON backup file.');
+      } finally {
+        e.target.value = '';
+      }
+    }
+
+    async function handleResetLocalData() {
+      if (!window.confirm('Reset all locally saved mnemonics, images, reports, and moderation data back to sample defaults?')) return;
+      await storageClient.clearAll();
+      revokeAllMediaUrls();
+      applySnapshotToState(JSON.parse(JSON.stringify(DEFAULT_SEED_DATA)));
+      updateBadges();
+      switchTab('browse');
+      await renderStorageStats();
+      closeStorageModal();
+      updateStorageStatusLabel('Reset to sample defaults');
+      showToast('Local data reset to sample defaults.');
+    }
+
     // Helpers
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, s => ({
@@ -881,6 +1112,7 @@
             <p class="text-xs font-semibold text-indigo-950">${escapeHtml(post.hook)}</p>
           </div>
           <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(post.explanation)}</p>
+          ${post.imageData ? `<img src="${post.imageData}" alt="Student diagram" class="rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" />` : ''}
           <div class="flex flex-wrap gap-1.5">
             ${post.tags.map(tag => `<button type="button" onclick="switchTab('browse'); clearFilters(); toggleFilterTag(${htmlJsArg(tag)})" class="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600 hover:bg-indigo-50">#${escapeHtml(tag)}</button>`).join('')}
           </div>
@@ -896,9 +1128,16 @@
           <p class="text-xs text-slate-500 mt-1">${isOwnProfile ? 'Your contributions and their upvotes will appear here.' : 'This contributor has not published a mnemonic yet.'}</p>
         </div>`;
 
+      if (isOwnProfile && summary.anonymousCount > 0) {
+        const anonNote = document.createElement('div');
+        anonNote.className = 'col-span-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600';
+        anonNote.textContent = `You have ${summary.anonymousCount} anonymous published ${summary.anonymousCount === 1 ? 'mnemonic' : 'mnemonics'}. Anonymous posts are hidden from your public profile and shown as Anonymous in Browse, while remaining attributable to moderators.`;
+        document.getElementById('profilePosts').prepend(anonNote);
+      }
+
       if (isOwnProfile && summary.pendingReviewCount > 0) {
         const pending = document.createElement('div');
-        pending.className = 'rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900';
+        pending.className = 'col-span-full rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900';
         pending.textContent = `${summary.pendingReviewCount} mnemonic(s) are awaiting moderator review and are not visible in Browse yet.`;
         document.getElementById('profilePosts').prepend(pending);
       }
@@ -1052,6 +1291,7 @@
       if (!m) return;
       m.upvoted = !m.upvoted;
       m.upvotes += m.upvoted ? 1 : -1;
+      persistAppState();
       renderBrowse();
     }
 
@@ -1091,7 +1331,11 @@
         return;
       }
 
-      grid.innerHTML = list.map(m => `
+      grid.innerHTML = list.map(m => {
+        const authorMarkup = m.isAnonymous
+          ? `<span class="text-slate-500 font-medium">Anonymous</span>${state.role === 'moderator' ? ` <span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold" title="Visible to moderators only">Mod view: ${escapeHtml(m.author)}</span>` : ''}`
+          : `<button type="button" onclick="openProfile(${htmlJsArg(m.author)})" class="hover:text-indigo-700 hover:underline">${escapeHtml(m.author)}</button>`;
+        return `
         <article class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
           <div class="space-y-3">
             <div class="flex items-start justify-between gap-2">
@@ -1112,9 +1356,9 @@
             </div>
           </div>
 
-          <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span class="text-slate-400 font-medium"><button type="button" onclick="openProfile(${htmlJsArg(m.author)})" class="hover:text-indigo-700 hover:underline">${escapeHtml(m.author)}</button> · ${escapeHtml(formatPostTimestamp(m.createdAt))}</span>
-            <div class="flex items-center gap-3">
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+            <span class="text-slate-400 font-medium">${authorMarkup} · ${escapeHtml(formatPostTimestamp(m.createdAt))}</span>
+            <div class="flex items-center gap-3 shrink-0">
               <button type="button" onclick="openReportModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-rose-600 transition">
                 Report
               </button>
@@ -1129,7 +1373,8 @@
             </div>
           </div>
         </article>
-      `).join('');
+      `;
+      }).join('');
     }
 
     // Submit Form — Adaptive Tag Input with Typo Prompt
@@ -1363,6 +1608,15 @@
       document.getElementById('submitMnemonicBtn').disabled = !document.getElementById('legalCheckbox').checked;
     }
 
+    function updateAnonymousNotice() {
+      const checked = Boolean(document.getElementById('postAnonymously') && document.getElementById('postAnonymously').checked);
+      const notice = document.getElementById('anonymousModerationNotice');
+      if (!notice) return;
+      notice.className = checked
+        ? 'rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-950 transition'
+        : 'rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-3 text-xs leading-relaxed text-slate-600 transition';
+    }
+
     function handleFilePreview(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -1377,6 +1631,7 @@
         e.target.value = '';
         return;
       }
+      state.attachedFile = file;
       state.attachedFileName = file.name;
       const reader = new FileReader();
       reader.onload = ev => {
@@ -1390,6 +1645,7 @@
 
     function clearFile() {
       state.attachedImageData = null;
+      state.attachedFile = null;
       state.attachedFileName = null;
       document.getElementById('mediaInput').value = '';
       document.getElementById('filePreview').classList.add('hidden');
@@ -1417,7 +1673,10 @@
         explanation: document.getElementById('inputExplanation').value.trim(),
         tags: [...state.submitSelectedTags],
         author,
-        imageData: state.attachedImageData
+        isAnonymous: Boolean(document.getElementById('postAnonymously').checked),
+        imageData: state.attachedImageData,
+        imageFile: state.attachedFile,
+        imageName: state.attachedFileName
       };
       const flaggedTerms = findPotentiallyInappropriateTerms([payload.title, payload.hook, payload.explanation].join(' '));
       if (flaggedTerms.length > 0) {
@@ -1446,10 +1705,39 @@
       completeMnemonicSubmission(pending.payload, pending.flaggedTerms);
     }
 
-    function completeMnemonicSubmission(payload, flaggedTerms) {
+    function getNextPostNumber() {
+      const maxExisting = state.mnemonics.reduce((max, item) => {
+        const match = String(item.id || '').match(/^MH-(\d+)$/i);
+        return match ? Math.max(max, Number(match[1])) : max;
+      }, 108);
+      return maxExisting + 1;
+    }
+
+    async function completeMnemonicSubmission(payload, flaggedTerms) {
       const requiresReview = flaggedTerms.length > 0;
-      const nextNum = 109 + state.mnemonics.length;
+      const nextNum = getNextPostNumber();
       const postId = `MH-${nextNum}`;
+      let imageId = null;
+      let imageName = null;
+      let imageMimeType = null;
+
+      if (payload.imageFile || payload.imageData) {
+        imageId = createMediaId(postId);
+        imageName = payload.imageName || 'diagram';
+        imageMimeType = payload.imageFile ? payload.imageFile.type : '';
+        const mediaResult = await storageClient.saveMedia({
+          id: imageId,
+          blob: payload.imageFile || null,
+          dataUrl: payload.imageData || '',
+          fileName: imageName,
+          mimeType: imageMimeType,
+          size: payload.imageFile ? payload.imageFile.size : 0
+        });
+        if (!mediaResult.persisted) {
+          imageId = null;
+        }
+      }
+
       const post = {
         id: postId,
         title: payload.title,
@@ -1457,10 +1745,14 @@
         explanation: payload.explanation,
         tags: [...payload.tags],
         author: payload.author,
+        isAnonymous: Boolean(payload.isAnonymous),
         createdAt: new Date().toISOString(),
         upvotes: 1,
         upvoted: true,
         imageData: payload.imageData,
+        imageId,
+        imageName,
+        imageMimeType,
         status: requiresReview ? 'pending' : 'published',
         automatedLanguageFlag: requiresReview,
         automatedLanguageTerms: [...flaggedTerms]
@@ -1483,17 +1775,20 @@
         });
       }
 
+      await persistAppState();
+
       document.getElementById('submitForm').reset();
       state.submitSelectedTags = [];
       hideTypoPrompt();
       clearFile();
+      updateAnonymousNotice();
       toggleSubmitButton();
       if (requiresReview) {
         updateBadges();
-        showToast('Submitted for moderator review. It is not public yet.');
+        showToast('Submitted for moderator review and saved. It is not public yet.');
         openProfile(payload.author);
       } else {
-        showToast('Mnemonic published!');
+        showToast(post.isAnonymous ? 'Mnemonic published anonymously (visible to moderators) and saved!' : 'Mnemonic published and saved!');
         switchTab('browse');
       }
     }
@@ -1537,6 +1832,7 @@
         postUrl: /^https?:\/\//i.test(submittedReference) ? submittedReference : '',
         timestamp: ts
       });
+      persistAppState();
       updateBadges();
       document.getElementById('reportForm').classList.add('hidden');
       document.getElementById('reportConfirmation').classList.remove('hidden');
@@ -1652,6 +1948,7 @@
       const message = 'A moderator adjusted the tags on your mnemonic to improve relevance and discoverability. Please keep future tags closely connected to the mnemonic content.';
       recordAuthorNotice(report, post, 'tag-change', message);
       recordModeratorAudit(report, post, `Updated mnemonic tags: ${before.join(', ')} → ${nextTags.join(', ')}`, 'Change notice prepared; not sent in prototype');
+      persistAppState();
 
       renderModeratorQueue();
       renderBrowse();
@@ -1669,6 +1966,7 @@
       const message = 'Please use only tags that accurately describe your mnemonic. Adding unrelated tags to gain extra exposure is considered abuse of the community tagging system and is unfair to other students. Further misuse may lead to posting restrictions.';
       recordAuthorNotice(report, post, 'tag-abuse-warning', message);
       recordModeratorAudit(report, post, 'Issued tag-abuse conduct warning', 'Warning prepared; not sent in prototype');
+      persistAppState();
 
       renderModeratorQueue();
       showToast('Conduct warning prepared (not sent in prototype).');
@@ -1692,6 +1990,7 @@
         : 'Your posting access has been restored by the moderators. Please keep all future tags relevant to the mnemonic content.';
       recordAuthorNotice(report, post, shouldBlock ? 'posting-block' : 'posting-restored', message);
       recordModeratorAudit(report, post, action, 'Account notice prepared; not sent in prototype');
+      persistAppState();
 
       renderModeratorQueue();
       showToast(shouldBlock ? 'Demo posting block applied.' : 'Demo posting block removed.');
@@ -1717,6 +2016,7 @@
         moderator: state.role === 'moderator' ? 'Demo moderator' : 'Demo role (invalid in production)',
         notification: 'Restoration notice prepared; not sent in prototype'
       });
+      persistAppState();
       renderModeratorQueue();
       showToast('Posting access restored in this demo.');
     }
@@ -1734,6 +2034,14 @@
           const isTagReport = /tag/i.test(r.reason);
           const tagDraft = post ? getModeratorTagDraft(post) : [];
           const authorBlocked = post ? Boolean(state.blockedAuthors[post.author]) : false;
+          const uploaderMarkup = post
+            ? (post.isAnonymous
+              ? `<div class="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-950 flex flex-wrap items-center gap-2">
+                   <span class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 text-[10px] font-bold uppercase tracking-wide">Posted Anonymously</span>
+                   <span>Actual uploader (visible to moderators only): <strong class="font-semibold">${escapeHtml(post.author)}</strong></span>
+                 </div>`
+              : `<p class="text-xs text-slate-500">Uploaded by: <span class="font-semibold text-slate-700">${escapeHtml(post.author)}</span></p>`)
+            : '';
           return `
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1744,6 +2052,8 @@
                 <span class="text-xs text-slate-400 font-mono">${escapeHtml(r.timestamp)}</span>
               </div>
               <p class="text-sm font-medium text-slate-800">${post ? escapeHtml(post.title) : '(Post removed)'}</p>
+              ${uploaderMarkup}
+              ${post && post.imageData ? `<img src="${post.imageData}" alt="Reported post diagram" class="rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" />` : ''}
               ${r.automated ? `<p class="text-xs font-semibold text-amber-800">Automated language flag — post hidden until review. Matched terms: ${escapeHtml((r.flaggedTerms || []).join(', '))}</p>` : ''}
               <p class="text-xs text-slate-600">${escapeHtml(r.explanation)}</p>
               <p class="text-xs text-slate-400">Reporter: ${escapeHtml(r.reporterName || 'Name not supplied')} · ${escapeHtml(r.reporterEmail)}</p>
@@ -1849,8 +2159,17 @@
 
       if (action === 'remove' || action === 'remove-strike') {
         if (postIdx > -1) {
-          const author = state.mnemonics[postIdx].author;
+          const removedPost = state.mnemonics[postIdx];
+          const author = removedPost.author;
           state.mnemonics.splice(postIdx, 1);
+          if (removedPost.imageId) {
+            storageClient.deleteMedia(removedPost.imageId);
+            const cachedUrl = mediaObjectUrls.get(removedPost.imageId);
+            if (cachedUrl) {
+              try { URL.revokeObjectURL(cachedUrl); } catch (e) {}
+              mediaObjectUrls.delete(removedPost.imageId);
+            }
+          }
           if (action === 'remove-strike') {
             state.authorStrikes[author] = (state.authorStrikes[author] || 0) + 1;
             actionLabel = `Removed post & issued strike (${state.authorStrikes[author]}/3)`;
@@ -1872,12 +2191,14 @@
         notification: 'Not sent in prototype'
       });
 
+      persistAppState();
       renderModeratorQueue();
       showToast(actionLabel);
     }
 
     // Boot
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
+      await hydrateAppState();
       setRole('student');
       updateBadges();
       switchTab('browse');

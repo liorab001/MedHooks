@@ -183,6 +183,10 @@
             <label for="customTagInput" class="block text-sm font-semibold text-slate-800">Tags <span class="text-rose-500">*</span></label>
             <span class="text-xs text-slate-400">Auto-matches case, singular/plural, and typos.</span>
           </div>
+          <div class="mb-3 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3.5 py-3">
+            <p class="text-xs font-semibold text-indigo-900">Help more students discover your mnemonic.</p>
+            <p class="mt-1 text-xs leading-relaxed text-indigo-900/80">Add as many <strong>relevant</strong> tags as you can — think of the body system, specialty, condition, drug class, mechanism, and related exam topic. Accurate tags give your mnemonic more ways to be found. Keep every tag genuinely connected to the content; unrelated tags may be removed by moderators.</p>
+          </div>
 
           <!-- Selected removable chips -->
           <div id="selectedTagChips" class="hidden flex flex-wrap gap-2 mb-2.5"></div>
@@ -442,6 +446,7 @@
             <option value="Copyrighted text or commercial art">Copyrighted text or commercial art</option>
             <option value="Scanned textbook page">Scanned textbook page</option>
             <option value="Inaccurate medical info">Inaccurate medical info</option>
+            <option value="Irrelevant, excessive, or misleading tags">Irrelevant, excessive, or misleading tags</option>
             <option value="Spam or off-topic">Spam or off-topic</option>
           </select>
           <div id="medicalAccuracyNotice" class="hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
@@ -604,6 +609,10 @@
         '@elena.v': 0,
         '@jakub.n': 0
       },
+      blockedAuthors: {},
+      authorWarnings: {},
+      authorNotices: [],
+      moderatorTagDrafts: {},
       mnemonics: [
         {
           id: 'MH-101',
@@ -1252,6 +1261,14 @@
       }
       const nextNum = 109 + state.mnemonics.length;
       const author = state.role === 'moderator' ? '@mod.team' : '@lior';
+      if (state.blockedAuthors[author]) {
+        showToast('This demo account is blocked from posting.');
+        return;
+      }
+      if (state.blockedAuthors[author]) {
+        showToast('This demo account is blocked from posting.');
+        return;
+      }
       if ((state.authorStrikes[author] || 0) >= 3) {
         showToast('This demo account is suspended from posting.');
         return;
@@ -1339,6 +1356,142 @@
       });
     }
 
+    function getModeratorTagDraft(post) {
+      if (!state.moderatorTagDrafts[post.id]) {
+        state.moderatorTagDrafts[post.id] = [...post.tags];
+      }
+      return state.moderatorTagDrafts[post.id];
+    }
+
+    function removeModeratorTagDraft(postId, tag) {
+      const post = state.mnemonics.find(item => item.id === postId);
+      if (!post) return;
+      const tags = getModeratorTagDraft(post);
+      const key = normalizeTagKey(tag);
+      state.moderatorTagDrafts[postId] = tags.filter(item => normalizeTagKey(item) !== key);
+      renderModeratorQueue();
+    }
+
+    function addModeratorTagDraft(postId) {
+      const post = state.mnemonics.find(item => item.id === postId);
+      if (!post) return;
+      const input = document.getElementById(`modTagInput-${postId}`);
+      const raw = input ? input.value.trim() : '';
+      const key = normalizeTagKey(raw);
+      if (!key) {
+        showToast('Enter a valid tag first.');
+        return;
+      }
+      const tags = getModeratorTagDraft(post);
+      if (tags.some(item => normalizeTagKey(item) === key)) {
+        showToast('That tag is already on this mnemonic.');
+        return;
+      }
+      const label = tagPool.get(key) || raw.replace(/\s+/g, ' ');
+      state.moderatorTagDrafts[postId] = [...tags, label];
+      renderModeratorQueue();
+    }
+
+    function recordModeratorAudit(report, post, action, notification) {
+      const now = new Date();
+      state.auditLog.unshift({
+        timestamp: `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`,
+        postId: report.postId,
+        action,
+        moderator: state.role === 'moderator' ? 'Demo moderator' : 'Demo role (invalid in production)',
+        notification
+      });
+    }
+
+    function recordAuthorNotice(report, post, type, message) {
+      state.authorNotices.unshift({
+        postId: post.id,
+        author: post.author,
+        type,
+        message,
+        timestamp: new Date().toISOString(),
+        delivery: 'Not sent in prototype'
+      });
+    }
+
+    function saveModeratorTagChanges(caseId) {
+      const report = state.reports.find(item => item.caseId === caseId);
+      if (!report) return;
+      const post = state.mnemonics.find(item => item.id === report.postId);
+      if (!post) {
+        showToast('The reported mnemonic could not be found.');
+        return;
+      }
+      if (report.tagsUpdated) {
+        showToast('Tag changes have already been saved for this report.');
+        return;
+      }
+
+      const nextTags = getModeratorTagDraft(post);
+      if (nextTags.length === 0) {
+        showToast('Keep at least one relevant tag, or add a suitable replacement.');
+        return;
+      }
+      const before = [...post.tags];
+      const changed = before.length !== nextTags.length ||
+        before.some((tag, index) => normalizeTagKey(tag) !== normalizeTagKey(nextTags[index]));
+      if (!changed) {
+        showToast('No tag changes to save.');
+        return;
+      }
+
+      post.tags = [...nextTags];
+      post.tags.forEach(tag => tagPool.set(normalizeTagKey(tag), tag));
+      delete state.moderatorTagDrafts[post.id];
+      report.tagsUpdated = true;
+
+      const message = 'A moderator adjusted the tags on your mnemonic to improve relevance and discoverability. Please keep future tags closely connected to the mnemonic content.';
+      recordAuthorNotice(report, post, 'tag-change', message);
+      recordModeratorAudit(report, post, 'Updated mnemonic tags', 'Change notice prepared; not sent in prototype');
+
+      renderModeratorQueue();
+      renderBrowse();
+      showToast('Tags updated. A student notice was prepared (not sent in prototype).');
+    }
+
+    function warnReportedAuthor(caseId) {
+      const report = state.reports.find(item => item.caseId === caseId);
+      if (!report || report.authorWarned) return;
+      const post = state.mnemonics.find(item => item.id === report.postId);
+      if (!post) return;
+
+      state.authorWarnings[post.author] = (state.authorWarnings[post.author] || 0) + 1;
+      report.authorWarned = true;
+      const message = 'Please use only tags that accurately describe your mnemonic. Adding unrelated tags to gain extra exposure is considered abuse of the community tagging system and is unfair to other students. Further misuse may lead to posting restrictions.';
+      recordAuthorNotice(report, post, 'tag-abuse-warning', message);
+      recordModeratorAudit(report, post, 'Issued tag-abuse conduct warning', 'Warning prepared; not sent in prototype');
+
+      renderModeratorQueue();
+      showToast('Conduct warning prepared (not sent in prototype).');
+    }
+
+    function setReportedAuthorBlock(caseId, shouldBlock) {
+      const report = state.reports.find(item => item.caseId === caseId);
+      if (!report) return;
+      const post = state.mnemonics.find(item => item.id === report.postId);
+      if (!post) return;
+
+      const currentlyBlocked = Boolean(state.blockedAuthors[post.author]);
+      if (currentlyBlocked === shouldBlock) return;
+      if (shouldBlock) state.blockedAuthors[post.author] = true;
+      else delete state.blockedAuthors[post.author];
+
+      const action = shouldBlock ? 'Blocked author from posting' : 'Restored author posting access';
+      const message = shouldBlock
+        ? 'Posting access has been blocked by the moderators following misuse of the community tagging system. Contact the student organization moderation team to request a review.'
+        : 'Your posting access has been restored by the moderators. Please keep all future tags relevant to the mnemonic content.';
+      recordAuthorNotice(report, post, shouldBlock ? 'posting-block' : 'posting-restored', message);
+      recordModeratorAudit(report, post, action, 'Account notice prepared; not sent in prototype');
+
+      renderModeratorQueue();
+      showToast(shouldBlock ? 'Demo posting block applied.' : 'Demo posting block removed.');
+    }
+
     function renderModeratorQueue() {
       updateBadges();
       switchModTab(state.activeModTab);
@@ -1349,6 +1502,9 @@
       } else {
         reportsEl.innerHTML = state.reports.map(r => {
           const post = state.mnemonics.find(m => m.id === r.postId);
+          const isTagReport = /tag/i.test(r.reason);
+          const tagDraft = post ? getModeratorTagDraft(post) : [];
+          const authorBlocked = post ? Boolean(state.blockedAuthors[post.author]) : false;
           return `
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1361,6 +1517,44 @@
               <p class="text-sm font-medium text-slate-800">${post ? escapeHtml(post.title) : '(Post removed)'}</p>
               <p class="text-xs text-slate-600">${escapeHtml(r.explanation)}</p>
               <p class="text-xs text-slate-400">Reporter: ${escapeHtml(r.reporterName || 'Name not supplied')} · ${escapeHtml(r.reporterEmail)}</p>
+              ${post ? `
+                <div class="rounded-xl border ${isTagReport ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-slate-50'} p-3 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs font-bold text-slate-800">Review mnemonic tags</p>
+                    <span class="text-[10px] text-slate-500">Remove irrelevant tags or add accurate ones</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${tagDraft.map(tag => `<span class="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-1 text-[11px] text-slate-700">${escapeHtml(tag)}
+                      <button type="button" aria-label="Remove tag ${escapeHtml(tag)}" onclick="removeModeratorTagDraft(${htmlJsArg(post.id)}, ${htmlJsArg(tag)})" class="font-bold text-slate-400 hover:text-rose-600">&times;</button>
+                    </span>`).join('')}
+                  </div>
+                  <div class="flex gap-2">
+                    <input id="modTagInput-${escapeHtml(post.id)}" type="text" maxlength="80" placeholder="Add a relevant tag" class="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30" onkeydown="if(event.key==='Enter'){event.preventDefault();addModeratorTagDraft(${htmlJsArg(post.id)})}" />
+                    <button type="button" onclick="addModeratorTagDraft(${htmlJsArg(post.id)})" class="px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Add</button>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[11px] ${r.tagsUpdated ? 'text-emerald-700' : 'text-slate-500'}">${r.tagsUpdated ? 'Tags saved; change notice prepared.' : 'Review the draft before saving.'}</span>
+                    <button type="button" ${r.tagsUpdated ? 'disabled' : ''} onclick="saveModeratorTagChanges(${htmlJsArg(r.caseId)})" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold">Save tags &amp; notify student</button>
+                  </div>
+                  <details class="text-[11px] text-slate-500">
+                    <summary class="cursor-pointer font-semibold">Preview change notice</summary>
+                    <p class="mt-1 leading-relaxed">A moderator adjusted the tags on your mnemonic to improve relevance and discoverability. Please keep future tags closely connected to the mnemonic content.</p>
+                  </details>
+                </div>
+                <div class="rounded-xl border border-slate-200 p-3 space-y-2">
+                  <p class="text-xs font-bold text-slate-800">Student conduct</p>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" ${r.authorWarned ? 'disabled' : ''} onclick="warnReportedAuthor(${htmlJsArg(r.caseId)})" class="px-3 py-2 rounded-lg border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-semibold">${r.authorWarned ? 'Warning recorded' : 'Send conduct warning'}</button>
+                    <button type="button" onclick="setReportedAuthorBlock(${htmlJsArg(r.caseId)}, ${!authorBlocked})" class="px-3 py-2 rounded-lg ${authorBlocked ? 'border border-emerald-200 bg-emerald-50 text-emerald-800' : 'bg-rose-600 hover:bg-rose-700 text-white'} text-xs font-semibold">${authorBlocked ? 'Unblock posting' : 'Block posting'}</button>
+                  </div>
+                  <p class="text-[11px] text-slate-500">${escapeHtml(post.author)} · ${authorBlocked ? 'Posting blocked in this demo' : 'Posting allowed'} · ${state.authorWarnings[post.author] || 0} conduct warning(s)</p>
+                  <details class="text-[11px] text-slate-500">
+                    <summary class="cursor-pointer font-semibold">Preview conduct warning</summary>
+                    <p class="mt-1 leading-relaxed">Please use only tags that accurately describe your mnemonic. Adding unrelated tags to gain extra exposure is considered abuse of the community tagging system and is unfair to other students. Further misuse may lead to posting restrictions.</p>
+                  </details>
+                </div>
+              ` : ''}
+              ${r.postUrl ? `<p class="text-xs text-slate-400 break-all">Submitted URL: ${escapeHtml(r.postUrl)}</p>` : ''}
               ${r.postUrl ? `<p class="text-xs text-slate-400 break-all">Submitted URL: ${escapeHtml(r.postUrl)}</p>` : ''}
               <div class="flex flex-wrap gap-2 pt-2">
                 <button type="button" onclick="resolveReport(${htmlJsArg(r.caseId)}, 'keep')" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
@@ -1376,9 +1570,16 @@
         }).join('');
       }
 
-      document.getElementById('strikesTableBody').innerHTML = Object.entries(state.authorStrikes).map(([author, count]) => {
-        const badge = count === 0 ? 'bg-slate-100 text-slate-600' : count < 3 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
-        const status = count >= 3 ? 'Suspended' : count === 0 ? 'Good standing' : 'Warning issued';
+      const moderatedAuthors = new Set([
+        ...Object.keys(state.authorStrikes),
+        ...Object.keys(state.authorWarnings),
+        ...Object.keys(state.blockedAuthors)
+      ]);
+      document.getElementById('strikesTableBody').innerHTML = Array.from(moderatedAuthors).sort().map(author => {
+        const count = state.authorStrikes[author] || 0;
+        const blocked = Boolean(state.blockedAuthors[author]);
+        const badge = blocked || count >= 3 ? 'bg-rose-100 text-rose-800' : count === 0 && !(state.authorWarnings[author] || 0) ? 'bg-slate-100 text-slate-600' : 'bg-amber-100 text-amber-800';
+        const status = blocked ? 'Posting blocked by moderator' : count >= 3 ? '3-strike suspension' : (state.authorWarnings[author] || 0) > 0 ? `Conduct warning(s): ${state.authorWarnings[author]}` : count === 0 ? 'Good standing' : 'Copyright strike(s)';
         return `
           <tr>
             <td class="px-5 py-3 font-medium text-slate-800">${escapeHtml(author)}</td>

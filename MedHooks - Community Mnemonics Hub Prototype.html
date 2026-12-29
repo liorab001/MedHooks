@@ -582,6 +582,7 @@
       mnemonics: [
         {
           id: 'MH-101',
+          createdAt: '2026-12-18T08:30:00Z',
           title: 'Beta-2 Receptor Actions',
           hook: '“β2 gives 2 big relaxations: Airways & Arteries (+ Uterus)”',
           explanation: 'Gs-coupled ↑cAMP causes bronchodilation, skeletal muscle vasodilation (↓ diastolic BP), uterine relaxation (tocolysis), and K⁺ shift into cells.',
@@ -592,6 +593,7 @@
         },
         {
           id: 'MH-102',
+          createdAt: '2026-12-19T10:15:00Z',
           title: 'ACE Inhibitors & ARBs in Pregnancy',
           hook: '“PRIL & SARTAN shrink fetal kidneys”',
           explanation: 'Causes fetal hypotension, renal dysplasia, and oligohydramnios. Use methyldopa, labetalol, or nifedipine instead.',
@@ -602,6 +604,7 @@
         },
         {
           id: 'MH-103',
+          createdAt: '2026-12-20T11:45:00Z',
           title: 'Doxycycline Renal Safety',
           hook: '“DOXY exits via the stool”',
           explanation: 'Unlike tetracycline, doxycycline is primarily fecally excreted and does not require dose reduction in kidney failure.',
@@ -612,6 +615,7 @@
         },
         {
           id: 'MH-104',
+          createdAt: '2026-12-21T09:10:00Z',
           title: 'Loop Diuretic Side Effects',
           hook: '“OH DANG! — Ototoxicity, Hypokalemia, Dehydration, Allergy, Nephritis, Gout”',
           explanation: 'Furosemide inhibits NKCC2 in the thick ascending limb, causing potent diuresis and electrolyte wasting.',
@@ -622,6 +626,7 @@
         },
         {
           id: 'MH-105',
+          createdAt: '2026-12-22T13:20:00Z',
           title: 'Central Dopamine Breakdown (Post-BBB)',
           hook: '“Selegiline & Rasagiline: MAO-B keeps the Brain’s dopamine”',
           explanation: 'Selective MAO-B inhibitors cross the blood-brain barrier to slow central dopamine breakdown in Parkinson’s disease.',
@@ -632,6 +637,7 @@
         },
         {
           id: 'MH-106',
+          createdAt: '2026-12-23T14:05:00Z',
           title: 'Mirtazapine Alpha-2 Mechanism',
           hook: '“Cuts the α2 brake → more NE & 5-HT”',
           explanation: 'Blocks presynaptic α2 autoreceptors to boost NE and serotonin release, with H1 blockade causing sedation and weight gain.',
@@ -642,6 +648,7 @@
         },
         {
           id: 'MH-107',
+          createdAt: '2026-12-27T16:30:00Z',
           title: 'Quick Sepsis Screen (qSOFA)',
           hook: '“HAT: Hypotension (≤100), Altered mentation, Tachypnea (≥22)”',
           explanation: 'Bedside tool flagging higher risk of poor outcome in patients with suspected infection and systemic stress.',
@@ -652,6 +659,7 @@
         },
         {
           id: 'MH-108',
+          createdAt: '2026-12-28T07:55:00Z',
           title: 'SIADH Core Lab Pattern',
           hook: '“Soaked Inside: low serum Na⁺, concentrated urine”',
           explanation: 'Excess ADH retains free water: hyponatremia, low serum osmolality, and inappropriately high urine osmolality (>100 mOsm/kg).',
@@ -689,6 +697,12 @@
       return String(str || '').replace(/[&<>"']/g, s => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[s]));
+    }
+
+    function formatPostTimestamp(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return 'Date unavailable';
+      return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
     }
 
     function htmlJsArg(value) {
@@ -852,7 +866,7 @@
           </div>
 
           <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span class="text-slate-400 font-medium">${escapeHtml(m.author)}</span>
+            <span class="text-slate-400 font-medium">${escapeHtml(m.author)} · ${escapeHtml(formatPostTimestamp(m.createdAt))}</span>
             <div class="flex items-center gap-3">
               <button type="button" onclick="openReportModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-rose-600 transition">
                 Report
@@ -1147,6 +1161,7 @@
         explanation: document.getElementById('inputExplanation').value.trim(),
         tags: [...state.submitSelectedTags],
         author,
+        createdAt: new Date().toISOString(),
         upvotes: 1,
         upvoted: true,
         imageData: state.attachedImageData

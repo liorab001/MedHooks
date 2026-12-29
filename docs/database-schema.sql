@@ -1,0 +1,139 @@
+-- MedHooks initial PostgreSQL schema.
+-- This is a proposed migration. It has not been applied to a database.
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TYPE medhooks_role AS ENUM ('student', 'moderator', 'admin');
+CREATE TYPE mnemonic_status AS ENUM ('published', 'removed', 'pending');
+CREATE TYPE report_status AS ENUM ('pending', 'dismissed', 'action_taken', 'duplicate');
+CREATE TYPE moderator_action_type AS ENUM (
+  'report_dismissed',
+  'post_removed',
+  'post_removed_with_strike',
+  'account_suspended',
+  'account_reinstated',
+  'reporter_notified'
+);
+
+CREATE TABLE users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  oidc_issuer text NOT NULL,
+  oidc_subject text NOT NULL,
+  email text,
+  display_name text NOT NULL,
+  role medhooks_role NOT NULL DEFAULT 'student',
+  suspended_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (oidc_issuer, oidc_subject)
+);
+
+CREATE TABLE uploaded_assets (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  storage_key text NOT NULL UNIQUE,
+  media_type text NOT NULL CHECK (media_type IN ('image/png', 'image/jpeg', 'image/webp')),
+  byte_size integer NOT NULL CHECK (byte_size > 0 AND byte_size <= 5242880),
+  sha256_hex char(64) NOT NULL,
+  alt_text varchar(240),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE mnemonics (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  public_id text NOT NULL UNIQUE,
+  author_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  title varchar(180) NOT NULL,
+  hook varchar(600) NOT NULL,
+  explanation varchar(1600) NOT NULL,
+  status mnemonic_status NOT NULL DEFAULT 'pending',
+  image_asset_id uuid REFERENCES uploaded_assets(id) ON DELETE SET NULL,
+  content_license text NOT NULL DEFAULT 'CC-BY-SA-4.0'
+    CHECK (content_license = 'CC-BY-SA-4.0'),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  published_at timestamptz,
+  removed_at timestamptz
+);
+
+CREATE INDEX mnemonics_published_created_idx
+  ON mnemonics (published_at DESC)
+  WHERE status = 'published';
+
+CREATE TABLE tags (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  canonical_key varchar(80) NOT NULL UNIQUE,
+  display_label varchar(80) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (canonical_key = lower(canonical_key)),
+  CHECK (canonical_key <> '')
+);
+
+CREATE TABLE mnemonic_tags (
+  mnemonic_id uuid NOT NULL REFERENCES mnemonics(id) ON DELETE CASCADE,
+  tag_id uuid NOT NULL REFERENCES tags(id) ON DELETE RESTRICT,
+  PRIMARY KEY (mnemonic_id, tag_id)
+);
+
+CREATE INDEX mnemonic_tags_tag_idx ON mnemonic_tags (tag_id, mnemonic_id);
+
+CREATE TABLE votes (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  mnemonic_id uuid NOT NULL REFERENCES mnemonics(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, mnemonic_id)
+);
+
+CREATE TABLE reports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  mnemonic_id uuid REFERENCES mnemonics(id) ON DELETE SET NULL,
+  submitted_post_reference text NOT NULL,
+  reason_code varchar(80) NOT NULL,
+  explanation varchar(3000) NOT NULL,
+  reporter_name varchar(120) NOT NULL,
+  reporter_email varchar(254) NOT NULL,
+  reporter_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  good_faith_confirmed boolean NOT NULL CHECK (good_faith_confirmed),
+  status report_status NOT NULL DEFAULT 'pending',
+  assigned_to uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz
+);
+
+CREATE INDEX reports_pending_created_idx
+  ON reports (created_at ASC)
+  WHERE status = 'pending';
+
+CREATE TABLE strikes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  report_id uuid REFERENCES reports(id) ON DELETE SET NULL,
+  issued_by uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  reason text NOT NULL,
+  revoked_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX strikes_active_user_idx ON strikes (user_id, created_at)
+  WHERE revoked_at IS NULL;
+
+CREATE TABLE moderation_actions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  report_id uuid REFERENCES reports(id) ON DELETE SET NULL,
+  mnemonic_id uuid REFERENCES mnemonics(id) ON DELETE SET NULL,
+  actor_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  action_type moderator_action_type NOT NULL,
+  reason text,
+  before_state jsonb,
+  after_state jsonb,
+  reporter_notification_status text NOT NULL DEFAULT 'not_required'
+    CHECK (reporter_notification_status IN ('not_required', 'queued', 'sent', 'failed')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX moderation_actions_created_idx
+  ON moderation_actions (created_at DESC);
+
+-- Intentionally do not store reporter IP addresses or raw authentication
+-- tokens in these tables. Apply retention and access controls at deployment.
+-- Enforce audit immutability through database roles/permissions and application
+-- design: application roles should INSERT/SELECT, not UPDATE/DELETE.

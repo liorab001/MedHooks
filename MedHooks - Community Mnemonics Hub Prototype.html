@@ -1397,12 +1397,7 @@
         document.getElementById('tagError').classList.remove('hidden');
         return;
       }
-      const nextNum = 109 + state.mnemonics.length;
-      const author = state.role === 'moderator' ? '@mod.team' : '@lior';
-      if (state.blockedAuthors[author]) {
-        showToast('This demo account is blocked from posting.');
-        return;
-      }
+      const author = getCurrentDemoAuthor();
       if (state.blockedAuthors[author]) {
         showToast('This demo account is blocked from posting.');
         return;
@@ -1411,27 +1406,92 @@
         showToast('This demo account is suspended from posting.');
         return;
       }
-      state.mnemonics.unshift({
-        id: `MH-${nextNum}`,
+
+      const payload = {
         title: document.getElementById('inputTitle').value.trim(),
         hook: document.getElementById('inputHook').value.trim(),
         explanation: document.getElementById('inputExplanation').value.trim(),
         tags: [...state.submitSelectedTags],
         author,
+        imageData: state.attachedImageData
+      };
+      const flaggedTerms = findPotentiallyInappropriateTerms([payload.title, payload.hook, payload.explanation].join(' '));
+      if (flaggedTerms.length > 0) {
+        state.pendingSubmission = { payload, flaggedTerms };
+        document.getElementById('flaggedLanguageTerms').innerHTML = flaggedTerms.map(term =>
+          `<span class="rounded-full border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900">${escapeHtml(term[0] + '•'.repeat(Math.max(2, term.length - 1)))}</span>`
+        ).join('');
+        document.getElementById('languageReviewModal').classList.remove('hidden');
+        return;
+      }
+
+      completeMnemonicSubmission(payload, []);
+    }
+
+    function cancelFlaggedSubmission() {
+      state.pendingSubmission = null;
+      document.getElementById('languageReviewModal').classList.add('hidden');
+      document.getElementById('inputHook').focus();
+    }
+
+    function confirmFlaggedSubmission() {
+      if (!state.pendingSubmission) return;
+      const pending = state.pendingSubmission;
+      state.pendingSubmission = null;
+      document.getElementById('languageReviewModal').classList.add('hidden');
+      completeMnemonicSubmission(pending.payload, pending.flaggedTerms);
+    }
+
+    function completeMnemonicSubmission(payload, flaggedTerms) {
+      const requiresReview = flaggedTerms.length > 0;
+      const nextNum = 109 + state.mnemonics.length;
+      const postId = `MH-${nextNum}`;
+      const post = {
+        id: postId,
+        title: payload.title,
+        hook: payload.hook,
+        explanation: payload.explanation,
+        tags: [...payload.tags],
+        author: payload.author,
         createdAt: new Date().toISOString(),
         upvotes: 1,
         upvoted: true,
-        imageData: state.attachedImageData
-      });
-      if (state.authorStrikes[author] === undefined) state.authorStrikes[author] = 0;
+        imageData: payload.imageData,
+        status: requiresReview ? 'pending-review' : 'published',
+        automatedLanguageFlag: requiresReview,
+        automatedLanguageTerms: [...flaggedTerms]
+      };
+      state.mnemonics.unshift(post);
+      if (state.authorStrikes[payload.author] === undefined) state.authorStrikes[payload.author] = 0;
+
+      if (requiresReview) {
+        const now = new Date();
+        state.reports.unshift({
+          caseId: `R-${103 + state.reports.length + state.auditLog.length}`,
+          postId,
+          reason: 'Potentially inappropriate language/content (automated flag)',
+          explanation: 'The automated language screen flagged potentially offensive wording. Please review the full mnemonic in context; this is not an automatic finding of misconduct.',
+          reporterName: 'Automated content check',
+          reporterEmail: 'Not applicable',
+          timestamp: `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`,
+          automated: true,
+          flaggedTerms: [...flaggedTerms]
+        });
+      }
 
       document.getElementById('submitForm').reset();
       state.submitSelectedTags = [];
       hideTypoPrompt();
       clearFile();
       toggleSubmitButton();
-      showToast('Mnemonic published!');
-      switchTab('browse');
+      if (requiresReview) {
+        updateBadges();
+        showToast('Submitted for moderator review. It is not public yet.');
+        openProfile(payload.author);
+      } else {
+        showToast('Mnemonic published!');
+        switchTab('browse');
+      }
     }
 
     // Report Modal
@@ -1439,6 +1499,7 @@
       const reason = document.getElementById('reportReason').value;
       document.getElementById('medicalAccuracyNotice').classList.toggle('hidden', reason !== 'Inaccurate medical info');
       document.getElementById('tagRelevanceNotice').classList.toggle('hidden', reason !== 'Irrelevant, excessive, or misleading tags');
+      document.getElementById('inappropriateContentNotice').classList.toggle('hidden', reason !== 'Inappropriate or offensive language/content');
     }
 
     function openReportModal(postId) {
@@ -1679,6 +1740,7 @@
                 <span class="text-xs text-slate-400 font-mono">${escapeHtml(r.timestamp)}</span>
               </div>
               <p class="text-sm font-medium text-slate-800">${post ? escapeHtml(post.title) : '(Post removed)'}</p>
+              ${r.automated ? `<p class="text-xs font-semibold text-amber-800">Automated language flag — post hidden until review. Matched terms: ${escapeHtml((r.flaggedTerms || []).join(', '))}</p>` : ''}
               <p class="text-xs text-slate-600">${escapeHtml(r.explanation)}</p>
               <p class="text-xs text-slate-400">Reporter: ${escapeHtml(r.reporterName || 'Name not supplied')} · ${escapeHtml(r.reporterEmail)}</p>
               ${post && isTagReport ? `
@@ -1774,6 +1836,12 @@
       const isCopyrightReport = /copyright|textbook/i.test(r.reason);
       if (action === 'remove-strike' && !isCopyrightReport) action = 'remove';
       let actionLabel = 'Dismissed report (post kept)';
+
+      if (action === 'keep' && r.automated && postIdx > -1) {
+        state.mnemonics[postIdx].status = 'published';
+        state.mnemonics[postIdx].automatedLanguageFlag = false;
+        actionLabel = 'Approved flagged mnemonic and published';
+      }
 
       if (action === 'remove' || action === 'remove-strike') {
         if (postIdx > -1) {

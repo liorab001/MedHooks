@@ -44,6 +44,12 @@
           By continuing, you agree to our
           <button type="button" onclick="enterLibrary(); switchTab('legal');" class="text-indigo-600 hover:underline font-medium">Terms &amp; Policies</button>.
         </p>
+        <div class="text-left rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <p class="text-xs font-bold text-amber-900">Study aid only — not medical advice</p>
+          <p class="text-xs text-amber-900/90 leading-relaxed mt-1">
+            Mnemonics may be simplified or incomplete. Do not use MedHooks to diagnose, treat, or make patient-care decisions. Verify medical information against current authoritative sources and qualified clinical guidance.
+          </p>
+        </div>
       </div>
 
       <div class="space-y-4 pt-1">
@@ -81,6 +87,9 @@
           <button type="button" data-tab="submit" onclick="switchTab('submit')" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
             Submit
           </button>
+          <button type="button" data-tab="profile" onclick="openProfile(getCurrentDemoAuthor())" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
+            My Profile
+          </button>
           <button type="button" id="modNavBtn" data-tab="moderator" onclick="switchTab('moderator')" class="hidden nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition flex items-center gap-2">
             <span>Moderator Queue</span>
             <span id="pendingBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">1</span>
@@ -89,7 +98,7 @@
 
         <!-- Simulated Org SSO Role Switcher -->
         <div class="flex items-center gap-2 self-start md:self-auto">
-          <label for="roleSelect" class="text-xs text-slate-500 hidden sm:inline">Org SSO:</label>
+          <label for="roleSelect" class="text-xs text-slate-500 hidden sm:inline" title="Local prototype role switcher; not authentication">Demo role:</label>
           <select id="roleSelect" onchange="setRole(this.value)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 cursor-pointer">
             <option value="student">Student (Lior)</option>
             <option value="moderator">Moderator</option>
@@ -107,7 +116,7 @@
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Quick Medical Mnemonics</h1>
-          <p class="text-sm text-slate-500 mt-1">Short, focused memory hooks shared by students. Search by topic or filter by tag.</p>
+          <p class="text-sm text-slate-500 mt-1">Short, focused memory hooks shared by students. Search words in the mnemonic text or narrow results by tag.</p>
         </div>
         <button type="button" onclick="switchTab('submit')" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition self-start sm:self-auto">
           <span>+ Submit Mnemonic</span>
@@ -121,12 +130,21 @@
             <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
             </svg>
-            <input id="searchInput" type="text" oninput="renderBrowse()" placeholder="Search concepts, drugs, or tags (typos welcome)..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm bg-slate-50/50" />
+            <input id="searchInput" type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchAutocomplete" oninput="state.searchActiveIndex=-1; renderBrowse()" onkeydown="handleSearchKeydown(event)" placeholder="Search any word, concept, or tag..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm bg-slate-50/50" />
+            <div id="searchAutocomplete" role="listbox" aria-label="Search word suggestions" class="hidden absolute z-30 top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-64 overflow-y-auto"></div>
           </div>
           <button type="button" id="clearFiltersBtn" onclick="clearFilters()" class="hidden px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition whitespace-nowrap">
             Clear filters
           </button>
         </div>
+
+        <label class="inline-flex items-start gap-2.5 cursor-pointer select-none">
+          <input id="includePostContent" type="checkbox" checked onchange="state.searchActiveIndex=-1; renderBrowse()" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span>
+            <span class="block text-xs font-semibold text-slate-700">Search post text too</span>
+            <span class="block text-[11px] text-slate-500">Include titles, mnemonic hooks, and explanations — not only tags.</span>
+          </span>
+        </label>
 
         <!-- Fuzzy Search Suggestion Banner -->
         <div id="searchFuzzySuggestion" class="hidden flex flex-wrap items-center gap-2 text-xs text-slate-600"></div>
@@ -139,6 +157,26 @@
       <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
     </section>
 
+    <!-- ===== VIEW: CONTRIBUTOR PROFILE ===== -->
+    <section id="view-profile" class="hidden fade-in max-w-4xl mx-auto space-y-6">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Contributor Profile</h1>
+          <p class="text-sm text-slate-500 mt-1">A snapshot of published mnemonics and the upvotes they have received.</p>
+        </div>
+        <button type="button" onclick="switchTab('browse')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50">← Back to Library</button>
+      </div>
+      <div id="profileHeader" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm"></div>
+      <div id="profileStats" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Mnemonics</h2>
+          <p id="profilePostsCaption" class="text-xs text-slate-500 mt-1"></p>
+        </div>
+      </div>
+      <div id="profilePosts" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
     <!-- ===== VIEW: SUBMIT ===== -->
     <section id="view-submit" class="hidden fade-in max-w-2xl mx-auto space-y-6">
       <div>
@@ -149,17 +187,17 @@
       <form id="submitForm" onsubmit="handleMnemonicSubmit(event)" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-sm space-y-5">
         <div>
           <label for="inputTitle" class="block text-sm font-semibold text-slate-800 mb-1.5">Concept / Term <span class="text-rose-500">*</span></label>
-          <input id="inputTitle" type="text" required placeholder="e.g., Drugs causing Disulfiram-like reaction" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm" />
+          <input id="inputTitle" type="text" maxlength="180" required placeholder="e.g., Drugs causing Disulfiram-like reaction" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm" />
         </div>
 
         <div>
           <label for="inputHook" class="block text-sm font-semibold text-slate-800 mb-1.5">Mnemonic Hook <span class="text-rose-500">*</span></label>
-          <textarea id="inputHook" rows="2" required placeholder="Your short phrase, acronym, or memory cue" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm font-medium"></textarea>
+          <textarea id="inputHook" rows="2" maxlength="600" required placeholder="Your short phrase, acronym, or memory cue" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm font-medium"></textarea>
         </div>
 
         <div>
           <label for="inputExplanation" class="block text-sm font-semibold text-slate-800 mb-1.5">Brief Explanation <span class="text-rose-500">*</span></label>
-          <textarea id="inputExplanation" rows="3" required placeholder="1–2 crisp sentences explaining the fact behind the hook" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm"></textarea>
+          <textarea id="inputExplanation" rows="3" maxlength="1600" required placeholder="1–2 crisp sentences explaining the fact behind the hook" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm"></textarea>
         </div>
 
         <!-- Adaptive Canonical Tag Input -->
@@ -167,6 +205,10 @@
           <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
             <label for="customTagInput" class="block text-sm font-semibold text-slate-800">Tags <span class="text-rose-500">*</span></label>
             <span class="text-xs text-slate-400">Auto-matches case, singular/plural, and typos.</span>
+          </div>
+          <div class="mb-3 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3.5 py-3">
+            <p class="text-xs font-semibold text-indigo-900">Help more students discover your mnemonic.</p>
+            <p class="mt-1 text-xs leading-relaxed text-indigo-900/80">Add as many <strong>relevant</strong> tags as you can — think of the body system, specialty, condition, drug class, mechanism, and related exam topic. Accurate tags give your mnemonic more ways to be found. Keep every tag genuinely connected to the content; unrelated tags may be removed by moderators.</p>
           </div>
 
           <!-- Selected removable chips -->
@@ -178,6 +220,7 @@
               <input
                 id="customTagInput"
                 type="text"
+                maxlength="80"
                 autocomplete="off"
                 oninput="handleTagInput()"
                 onkeydown="handleTagKeydown(event)"
@@ -217,11 +260,11 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p class="text-sm font-semibold text-slate-800">Optional Sketch or Diagram</p>
-              <p class="text-xs text-slate-500">One small image (PNG/JPG/SVG, max 5 MB). Original drawings only.</p>
+              <p class="text-xs text-slate-500">One small original image (PNG/JPG/WebP, max 5 MB). No scans or commercial artwork.</p>
             </div>
             <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-700 shadow-sm transition">
               <span>Upload image</span>
-              <input id="mediaInput" type="file" accept=".png,.jpg,.jpeg,.svg" class="hidden" onchange="handleFilePreview(event)" />
+              <input id="mediaInput" type="file" accept=".png,.jpg,.jpeg,.webp" class="hidden" onchange="handleFilePreview(event)" />
             </label>
           </div>
           <div id="filePreview" class="hidden pt-2 flex items-center gap-3">
@@ -278,16 +321,18 @@
 
       <div id="modPanelStrikes" class="hidden bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100">
-          <h2 class="text-sm font-bold text-slate-900">Repeat-Infringer Strikes (3-Strike Policy)</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Accounts reaching 3 strikes are suspended from posting.</p>
+          <h2 class="text-sm font-bold text-slate-900">Account Moderation</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Copyright strikes, conduct warnings, and moderator-applied posting blocks are tracked separately.</p>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
               <tr>
                 <th class="px-5 py-3 font-semibold">Member Account</th>
-                <th class="px-5 py-3 font-semibold">Strikes</th>
+                <th class="px-5 py-3 font-semibold">Copyright Strikes</th>
+                <th class="px-5 py-3 font-semibold">Conduct Warnings</th>
                 <th class="px-5 py-3 font-semibold">Status</th>
+                <th class="px-5 py-3 font-semibold">Action</th>
               </tr>
             </thead>
             <tbody id="strikesTableBody" class="divide-y divide-slate-100"></tbody>
@@ -307,6 +352,7 @@
                 <th class="px-5 py-3 font-semibold">Timestamp</th>
                 <th class="px-5 py-3 font-semibold">Post ID</th>
                 <th class="px-5 py-3 font-semibold">Action Taken</th>
+                <th class="px-5 py-3 font-semibold">Moderator</th>
                 <th class="px-5 py-3 font-semibold">Notification</th>
               </tr>
             </thead>
@@ -332,7 +378,7 @@
         <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
           <h2 class="text-base font-bold text-slate-900">1. Community Role</h2>
           <p class="text-sm text-slate-600 leading-relaxed">
-            MedHooks is a student-run mnemonic library hosted through our student organization. Posts are community-submitted study aids and do not replace official coursework or clinical guidance.
+            MedHooks is a student-run library of community-submitted study aids. It is for education and memory practice only — not medical advice, diagnosis, treatment, or patient-care guidance. Posts may be simplified, incomplete, or mistaken and do not replace official coursework, current authoritative references, or qualified clinical supervision.
           </p>
         </div>
 
@@ -350,16 +396,39 @@
             Do not upload scanned textbook pages, paid/commercial illustrations, or verbatim compilations copied from a book. Only original hooks, original diagrams, or widely shared factual acronyms are permitted.
           </p>
           <p class="text-sm text-slate-600 leading-relaxed">
-            To report suspected infringement or inaccurate content, use the
+            Informal wording or mild profanity may be acceptable when it is genuinely useful to a mnemonic. Gratuitously offensive, discriminatory, threatening, targeted, sexually explicit, or unrelated language may be restricted. Automated wording checks are only a first-pass aid: flagged mnemonics are reviewed in context, and a flag alone is not a finding of misconduct.
+          </p>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            To report suspected infringement, inaccurate information, or inappropriate content, use the
             <button type="button" onclick="openReportModal('')" class="text-indigo-600 hover:underline font-medium">Report a Post</button>
-            form linked in the footer. Confirmed notices are removed promptly and recorded in the moderation log.
+            form linked in the footer. Moderators assess reports in context and record their decisions.
           </p>
         </div>
 
         <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
           <h2 class="text-base font-bold text-slate-900">4. Repeat-Infringer Policy</h2>
           <p class="text-sm text-slate-600 leading-relaxed">
-            Accounts are linked to our organization's SSO. Confirmed copyright violations add a strike: <strong>1st strike</strong> removes the post with a warning; <strong>2nd strike</strong> issues a final warning; <strong>3rd strike</strong> suspends posting access.
+            In production, contributor accounts will be linked to the student organization's sign-in system. Confirmed copyright infringement follows a three-strike policy: the first strike removes the material and issues a warning; the second issues a final warning; the third suspends posting access. Other reports, such as medical accuracy or spam, may lead to correction or removal but do not automatically count as copyright strikes.
+          </p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
+          <h2 class="text-base font-bold text-slate-900">5. Hosting &amp; Notice Process</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            MedHooks is intended to provide a student-run platform for member contributions. The hosting organization does not endorse every contribution. A notice should identify the material, explain the concern, provide its exact location, and include a way to contact the reporter. Notices are reviewed by an authorized moderator, relevant material may be restricted while it is assessed, and the decision is recorded.
+          </p>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            For EU deployment, the operator should configure a notice channel and handling process designed around applicable Digital Services Act requirements. This prototype is not a legal compliance determination; the operator should confirm the final process and any U.S. DMCA agent details before launch.
+          </p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
+          <h2 class="text-base font-bold text-slate-900">6. Privacy &amp; Contact</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            The production service should collect only the account and report details needed to operate the library, protect the community, and respond to notices. Access to reports and moderation records should be limited to designated moderators. The organization should publish its retention period, privacy contact, and role-based copyright contact before accepting public submissions.
+          </p>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Contact: <strong>[designated role-based community or copyright email]</strong>
           </p>
         </div>
       </div>
@@ -369,7 +438,10 @@
   <!-- ===================== FOOTER ===================== -->
   <footer class="border-t border-slate-200/80 bg-white mt-12">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-      <p>MedHooks · Student-run medical mnemonics library</p>
+      <div class="text-center sm:text-left">
+        <p>MedHooks · Student-run medical mnemonics library</p>
+        <p class="mt-1 text-[11px] text-slate-400">Educational study aid only — not medical advice or patient-care guidance.</p>
+      </div>
       <div class="flex flex-wrap items-center gap-4">
         <button type="button" onclick="switchTab('legal')" class="hover:text-slate-800 transition">Terms &amp; Policies</button>
         <button type="button" onclick="openReportModal('')" class="hover:text-rose-600 transition">Report a Post</button>
@@ -377,6 +449,31 @@
       </div>
     </div>
   </footer>
+
+  <!-- ===================== INAPPROPRIATE LANGUAGE REVIEW ===================== -->
+  <div id="languageReviewModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4 fade-in">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+          <span class="text-lg font-bold">!</span>
+        </div>
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Quick language check</h2>
+          <p class="text-xs text-slate-500 mt-1">Our automated check noticed wording that may need a second look.</p>
+        </div>
+      </div>
+      <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 space-y-2">
+        <p class="text-sm font-semibold text-amber-950">Context matters</p>
+        <p class="text-xs leading-relaxed text-amber-900">Some mnemonics deliberately use informal or mildly profane wordplay because it helps students remember. That does not automatically make a mnemonic unacceptable. However, language that is gratuitously offensive, targeted, discriminatory, or unrelated to the educational hook should be revised.</p>
+        <p class="text-xs leading-relaxed text-amber-900">You may edit the wording, or submit it for moderator review. A flagged post will not appear in the public library until it has been reviewed.</p>
+        <div id="flaggedLanguageTerms" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+        <button type="button" onclick="cancelFlaggedSubmission()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50">Review and edit</button>
+        <button type="button" onclick="confirmFlaggedSubmission()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Submit for moderator review</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ===================== REPORT MODAL ===================== -->
   <div id="reportModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
@@ -392,23 +489,39 @@
 
       <form id="reportForm" onsubmit="handleReportSubmit(event)" class="p-6 space-y-4">
         <div>
-          <label for="reportPostId" class="block text-xs font-semibold text-slate-700 mb-1">Post ID <span class="text-rose-500">*</span></label>
-          <input id="reportPostId" type="text" required placeholder="e.g., MH-102" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 font-mono" />
+          <label for="reportPostId" class="block text-xs font-semibold text-slate-700 mb-1">Post URL or ID <span class="text-rose-500">*</span></label>
+          <input id="reportPostId" type="text" required placeholder="Paste the post link or enter MH-102" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 font-mono" />
         </div>
 
         <div>
           <label for="reportReason" class="block text-xs font-semibold text-slate-700 mb-1">Reason <span class="text-rose-500">*</span></label>
-          <select id="reportReason" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 bg-white">
+          <select id="reportReason" required onchange="updateReportReasonNotices()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 bg-white">
             <option value="Copyrighted text or commercial art">Copyrighted text or commercial art</option>
             <option value="Scanned textbook page">Scanned textbook page</option>
             <option value="Inaccurate medical info">Inaccurate medical info</option>
+            <option value="Irrelevant, excessive, or misleading tags">Irrelevant, excessive, or misleading tags</option>
+            <option value="Inappropriate or offensive language/content">Inappropriate or offensive language/content</option>
             <option value="Spam or off-topic">Spam or off-topic</option>
           </select>
+          <div id="medicalAccuracyNotice" class="hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+            Mnemonics are allowed to simplify or omit details to make information easier to remember. Please report omissions when they make a post misleading; factual errors that teach a false or materially inaccurate medical concept will be reviewed.
+          </div>
+          <div id="tagRelevanceNotice" class="hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+            Use this option when tags are unrelated to the mnemonic, added mainly to attract unrelated searches, or excessively repetitive. Suggest the tags that would more accurately describe the post in your explanation.
+          </div>
+          <div id="inappropriateContentNotice" class="hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+            Report language or content that is gratuitously offensive, discriminatory, targeted at a person or group, or unrelated to the educational mnemonic. Informal wording or mild profanity used purposefully as a memory hook is not automatically a violation; explain the context in your report.
+          </div>
         </div>
 
         <div>
           <label for="reportExplanation" class="block text-xs font-semibold text-slate-700 mb-1">Brief Explanation <span class="text-rose-500">*</span></label>
-          <textarea id="reportExplanation" rows="3" required placeholder="Briefly explain the issue..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></textarea>
+          <textarea id="reportExplanation" rows="3" maxlength="3000" required placeholder="Briefly explain the issue..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></textarea>
+        </div>
+
+        <div>
+          <label for="reporterName" class="block text-xs font-semibold text-slate-700 mb-1">Your Name <span class="text-rose-500">*</span></label>
+          <input id="reporterName" type="text" required maxlength="120" autocomplete="name" placeholder="Your name" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
         </div>
 
         <div>
@@ -444,47 +557,15 @@
     <span id="toastMessage"></span>
   </div>
 
+  <script src="./tag-normalization.js"></script>
+  <script src="./search-utils.js"></script>
+  <script src="./content-policy.js"></script>
+  <script src="./profile-utils.js"></script>
   <script>
-    // Words that must NOT have a trailing 's' stripped during singularization
-    const SINGULAR_EXCEPTIONS = new Set([
-      'stress', 'status', 'sepsis', 'pancreas', 'sinus', 'plexus',
-      'cns', 'ans', 'diabetes', 'herpes', 'lupus', 'syphilis'
-    ]);
-
-    /**
-     * Normalizes a raw tag into a canonical key:
-     * trims, lowercases, strips leading '#', collapses spaces/underscores to hyphens,
-     * and safely strips trailing plural 's' / 'es'.
-     */
-    function normalizeTagKey(raw) {
-      let clean = String(raw || '')
-        .trim()
-        .replace(/^#+/, '')
-        .toLowerCase()
-        .replace(/[\s_]+/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^-+|-+$/g, '');
-
-      if (!clean) return '';
-
-      const parts = clean.split('-');
-      const last = parts[parts.length - 1];
-
-      if (last.length > 3 && !SINGULAR_EXCEPTIONS.has(last)) {
-        if (last.endsWith('es') && /(ches|shes|xes|zes|sses)$/.test(last)) {
-          parts[parts.length - 1] = last.slice(0, -2);
-        } else if (
-          last.endsWith('s') &&
-          !last.endsWith('ss') &&
-          !last.endsWith('us') &&
-          !last.endsWith('is')
-        ) {
-          parts[parts.length - 1] = last.slice(0, -1);
-        }
-      }
-
-      return parts.join('-');
-    }
+    const { normalizeTagKey } = window.MedHooksTags;
+    const { matchesMnemonic, getSearchSuggestions } = window.MedHooksSearch;
+    const { findPotentiallyInappropriateTerms } = window.MedHooksContentPolicy;
+    const { getAuthorSummary } = window.MedHooksProfiles;
 
     /**
      * Computes Levenshtein edit distance between two strings.
@@ -581,6 +662,9 @@
       activeModTab: 'reports',
       role: 'student',
       selectedFilterTags: [],
+      searchActiveIndex: -1,
+      profileAuthor: null,
+      pendingSubmission: null,
       submitSelectedTags: [],
       attachedImageData: null,
       attachedFileName: null,
@@ -591,9 +675,14 @@
         '@elena.v': 0,
         '@jakub.n': 0
       },
+      blockedAuthors: {},
+      authorWarnings: {},
+      authorNotices: [],
+      moderatorTagDrafts: {},
       mnemonics: [
         {
           id: 'MH-101',
+          createdAt: '2026-12-18T08:30:00Z',
           title: 'Beta-2 Receptor Actions',
           hook: '“β2 gives 2 big relaxations: Airways & Arteries (+ Uterus)”',
           explanation: 'Gs-coupled ↑cAMP causes bronchodilation, skeletal muscle vasodilation (↓ diastolic BP), uterine relaxation (tocolysis), and K⁺ shift into cells.',
@@ -604,6 +693,7 @@
         },
         {
           id: 'MH-102',
+          createdAt: '2026-12-19T10:15:00Z',
           title: 'ACE Inhibitors & ARBs in Pregnancy',
           hook: '“PRIL & SARTAN shrink fetal kidneys”',
           explanation: 'Causes fetal hypotension, renal dysplasia, and oligohydramnios. Use methyldopa, labetalol, or nifedipine instead.',
@@ -614,6 +704,7 @@
         },
         {
           id: 'MH-103',
+          createdAt: '2026-12-20T11:45:00Z',
           title: 'Doxycycline Renal Safety',
           hook: '“DOXY exits via the stool”',
           explanation: 'Unlike tetracycline, doxycycline is primarily fecally excreted and does not require dose reduction in kidney failure.',
@@ -624,6 +715,7 @@
         },
         {
           id: 'MH-104',
+          createdAt: '2026-12-21T09:10:00Z',
           title: 'Loop Diuretic Side Effects',
           hook: '“OH DANG! — Ototoxicity, Hypokalemia, Dehydration, Allergy, Nephritis, Gout”',
           explanation: 'Furosemide inhibits NKCC2 in the thick ascending limb, causing potent diuresis and electrolyte wasting.',
@@ -634,6 +726,7 @@
         },
         {
           id: 'MH-105',
+          createdAt: '2026-12-22T13:20:00Z',
           title: 'Central Dopamine Breakdown (Post-BBB)',
           hook: '“Selegiline & Rasagiline: MAO-B keeps the Brain’s dopamine”',
           explanation: 'Selective MAO-B inhibitors cross the blood-brain barrier to slow central dopamine breakdown in Parkinson’s disease.',
@@ -644,6 +737,7 @@
         },
         {
           id: 'MH-106',
+          createdAt: '2026-12-23T14:05:00Z',
           title: 'Mirtazapine Alpha-2 Mechanism',
           hook: '“Cuts the α2 brake → more NE & 5-HT”',
           explanation: 'Blocks presynaptic α2 autoreceptors to boost NE and serotonin release, with H1 blockade causing sedation and weight gain.',
@@ -654,6 +748,7 @@
         },
         {
           id: 'MH-107',
+          createdAt: '2026-12-27T16:30:00Z',
           title: 'Quick Sepsis Screen (qSOFA)',
           hook: '“HAT: Hypotension (≤100), Altered mentation, Tachypnea (≥22)”',
           explanation: 'Bedside tool flagging higher risk of poor outcome in patients with suspected infection and systemic stress.',
@@ -664,6 +759,7 @@
         },
         {
           id: 'MH-108',
+          createdAt: '2026-12-28T07:55:00Z',
           title: 'SIADH Core Lab Pattern',
           hook: '“Soaked Inside: low serum Na⁺, concentrated urine”',
           explanation: 'Excess ADH retains free water: hyponatremia, low serum osmolality, and inappropriately high urine osmolality (>100 mOsm/kg).',
@@ -679,7 +775,9 @@
           postId: 'MH-103',
           reason: 'Copyrighted text or commercial art',
           explanation: 'Quick moderator check requested to confirm original phrasing.',
+          reporterName: 'C. Novak',
           reporterEmail: 'c.novak@example.org',
+          postUrl: '',
           timestamp: '2026-12-29 14:20'
         }
       ],
@@ -688,7 +786,8 @@
           timestamp: '2026-12-21 09:45',
           postId: 'MH-088',
           action: 'Removed post & logged 1 strike',
-          notification: 'Reporter notified'
+          moderator: 'Demo moderator',
+          notification: 'Sample record — no email sent'
         }
       ]
     };
@@ -698,6 +797,17 @@
       return String(str || '').replace(/[&<>"']/g, s => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[s]));
+    }
+
+    function formatPostTimestamp(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return 'Date unavailable';
+      return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    function htmlJsArg(value) {
+      // JSON-stringify first, then HTML-escape the result for a quoted event attribute.
+      return escapeHtml(JSON.stringify(String(value ?? '')));
     }
 
     function showToast(msg) {
@@ -720,10 +830,84 @@
       document.getElementById('welcomeGate').classList.add('hidden');
     }
 
+    // Contributor Profiles
+    function getCurrentDemoAuthor() {
+      return state.role === 'moderator' ? '@mod.team' : '@lior';
+    }
+
+    function openProfile(author) {
+      state.profileAuthor = author || getCurrentDemoAuthor();
+      switchTab('profile');
+    }
+
+    function renderProfile() {
+      const author = state.profileAuthor || getCurrentDemoAuthor();
+      const summary = getAuthorSummary(state.mnemonics, author);
+      const isOwnProfile = author === getCurrentDemoAuthor();
+      const initials = author.replace(/^@/, '').split(/[._-]/).filter(Boolean).map(part => part[0].toUpperCase()).slice(0, 2).join('') || 'MH';
+
+      document.getElementById('profileHeader').innerHTML = `
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white flex items-center justify-center text-lg font-extrabold shadow-sm">${escapeHtml(initials)}</div>
+          <div class="min-w-0">
+            <p class="text-lg font-bold text-slate-900">${escapeHtml(author)}</p>
+            <p class="text-xs text-slate-500 mt-0.5">MedHooks community contributor · Student-created memory aids</p>
+          </div>
+        </div>
+      `;
+
+      const statCard = (label, value, helper) => `
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">${label}</p>
+          <p class="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">${value}</p>
+          <p class="mt-1 text-[11px] text-slate-400">${helper}</p>
+        </div>`;
+      document.getElementById('profileStats').innerHTML = [
+        statCard('Published mnemonics', summary.postCount, 'Visible contributions'),
+        statCard('Upvotes received', summary.totalUpvotes, 'Across published mnemonics'),
+        statCard('Pending review', isOwnProfile ? summary.pendingReviewCount : '—', isOwnProfile ? 'Awaiting moderator review' : 'Visible to the contributor')
+      ].join('');
+
+      document.getElementById('profilePostsCaption').textContent =
+        `${summary.postCount} published ${summary.postCount === 1 ? 'mnemonic' : 'mnemonics'} · ${summary.totalUpvotes} total upvotes`;
+
+      const cards = summary.posts.map(post => `
+        <article class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900">${escapeHtml(post.title)}</h3>
+            <span class="text-[10px] font-mono text-slate-400 shrink-0">${escapeHtml(post.id)}</span>
+          </div>
+          <div class="rounded-xl bg-indigo-50/80 border border-indigo-100 px-3 py-2.5">
+            <p class="text-xs font-semibold text-indigo-950">${escapeHtml(post.hook)}</p>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(post.explanation)}</p>
+          <div class="flex flex-wrap gap-1.5">
+            ${post.tags.map(tag => `<button type="button" onclick="switchTab('browse'); clearFilters(); toggleFilterTag(${htmlJsArg(tag)})" class="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600 hover:bg-indigo-50">#${escapeHtml(tag)}</button>`).join('')}
+          </div>
+          <div class="flex items-center justify-between border-t border-slate-100 pt-2">
+            <span class="text-[11px] text-slate-400">${escapeHtml(formatPostTimestamp(post.createdAt))}</span>
+            <span class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700"><span>▲</span>${Number(post.upvotes) || 0} upvotes</span>
+          </div>
+        </article>
+      `).join('');
+      document.getElementById('profilePosts').innerHTML = cards || `
+        <div class="col-span-full bg-white border border-slate-200 rounded-2xl p-8 text-center">
+          <p class="text-sm font-semibold text-slate-800">No published mnemonics yet</p>
+          <p class="text-xs text-slate-500 mt-1">${isOwnProfile ? 'Your contributions and their upvotes will appear here.' : 'This contributor has not published a mnemonic yet.'}</p>
+        </div>`;
+
+      if (isOwnProfile && summary.pendingReviewCount > 0) {
+        const pending = document.createElement('div');
+        pending.className = 'rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900';
+        pending.textContent = `${summary.pendingReviewCount} mnemonic(s) are awaiting moderator review and are not visible in Browse yet.`;
+        document.getElementById('profilePosts').prepend(pending);
+      }
+    }
+
     // Navigation & Role Switcher
     function switchTab(tab) {
       state.activeTab = tab;
-      ['browse', 'submit', 'moderator', 'legal'].forEach(t => {
+      ['browse', 'submit', 'profile', 'moderator', 'legal'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -735,6 +919,7 @@
       });
       if (tab === 'browse') renderBrowse();
       if (tab === 'submit') renderSubmitTags();
+      if (tab === 'profile') renderProfile();
       if (tab === 'moderator') renderModeratorQueue();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -742,6 +927,7 @@
     function setRole(role) {
       state.role = role;
       document.getElementById('roleSelect').value = role;
+      if (state.activeTab === 'profile') state.profileAuthor = getCurrentDemoAuthor();
       const isMod = role === 'moderator';
       document.getElementById('modNavBtn').classList.toggle('hidden', !isMod);
       if (!isMod && state.activeTab === 'moderator') switchTab('browse');
@@ -759,7 +945,7 @@
       document.getElementById('filterTagContainer').innerHTML = entries.map(([key, label]) => {
         const count = counts.get(key) || 0;
         const active = state.selectedFilterTags.includes(key);
-        return `<button type="button" onclick="toggleFilterTag('${escapeHtml(label)}')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition ${
+        return `<button type="button" onclick="toggleFilterTag(${htmlJsArg(label)})" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition ${
           active
             ? 'bg-indigo-600 text-white border-indigo-600'
             : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700'
@@ -779,7 +965,80 @@
       document.getElementById('searchInput').value = '';
       const key = normalizeTagKey(tag);
       if (!state.selectedFilterTags.includes(key)) state.selectedFilterTags.push(key);
+      state.searchActiveIndex = -1;
       renderBrowse();
+    }
+
+    function applySearchAutocomplete(term) {
+      const input = document.getElementById('searchInput');
+      const current = input.value.trimEnd();
+      const lastSpace = current.lastIndexOf(' ');
+      const queryPrefix = lastSpace >= 0 ? current.slice(0, lastSpace + 1) : '';
+      input.value = queryPrefix + term + ' ';
+      state.searchActiveIndex = -1;
+      renderBrowse();
+      input.focus();
+    }
+
+    function handleSearchKeydown(e) {
+      const list = document.getElementById('searchAutocomplete');
+      const options = Array.from(list.querySelectorAll('[data-search-suggestion="true"]'));
+      if (list.classList.contains('hidden') || options.length === 0) {
+        if (e.key === 'Escape') {
+          list.classList.add('hidden');
+          document.getElementById('searchInput').setAttribute('aria-expanded', 'false');
+        }
+        return;
+      }
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        state.searchActiveIndex = Math.min(state.searchActiveIndex + 1, options.length - 1);
+        updateSearchSuggestionSelection(options);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        state.searchActiveIndex = Math.max(state.searchActiveIndex - 1, 0);
+        updateSearchSuggestionSelection(options);
+      } else if (e.key === 'Enter' && state.searchActiveIndex >= 0) {
+        e.preventDefault();
+        options[state.searchActiveIndex].click();
+      } else if (e.key === 'Escape') {
+        list.classList.add('hidden');
+        document.getElementById('searchInput').setAttribute('aria-expanded', 'false');
+        state.searchActiveIndex = -1;
+      }
+    }
+
+    function updateSearchSuggestionSelection(options) {
+      options.forEach((option, index) => {
+        const active = index === state.searchActiveIndex;
+        option.setAttribute('aria-selected', String(active));
+        option.classList.toggle('bg-indigo-50', active);
+      });
+    }
+
+    function renderSearchAutocomplete(rawQuery, includePostContent) {
+      const list = document.getElementById('searchAutocomplete');
+      const input = document.getElementById('searchInput');
+      const suggestions = getSearchSuggestions(state.mnemonics, rawQuery, includePostContent, 7);
+      if (suggestions.length === 0) {
+        list.innerHTML = '';
+        list.classList.add('hidden');
+        input.setAttribute('aria-expanded', 'false');
+        state.searchActiveIndex = -1;
+        return;
+      }
+
+      if (state.searchActiveIndex >= suggestions.length) state.searchActiveIndex = -1;
+      list.innerHTML = suggestions.map((suggestion, index) => {
+        const active = index === state.searchActiveIndex;
+        return `<button type="button" role="option" aria-selected="${active}" data-search-suggestion="true" onclick="applySearchAutocomplete(${htmlJsArg(suggestion.term)})" class="w-full px-3.5 py-2.5 text-left text-xs flex items-center justify-between gap-3 hover:bg-indigo-50 ${active ? 'bg-indigo-50' : ''}">
+          <span class="font-semibold text-slate-800">${escapeHtml(suggestion.term)}</span>
+          <span class="text-[11px] text-slate-400">${suggestion.postCount} ${suggestion.postCount === 1 ? 'post' : 'posts'}</span>
+        </button>`;
+      }).join('');
+      list.classList.remove('hidden');
+      input.setAttribute('aria-expanded', 'true');
     }
 
     function clearFilters() {
@@ -801,7 +1060,9 @@
       const rawQ = document.getElementById('searchInput').value.trim();
       const q = rawQ.toLowerCase();
       const normQ = normalizeTagKey(rawQ);
+      const includePostContent = document.getElementById('includePostContent').checked;
       document.getElementById('clearFiltersBtn').classList.toggle('hidden', !q && state.selectedFilterTags.length === 0);
+      renderSearchAutocomplete(rawQ, includePostContent);
 
       // Fuzzy typo detection for search bar
       const fuzzyMatches = rawQ && !tagPool.has(normQ) ? findFuzzyTagMatches(rawQ) : [];
@@ -809,20 +1070,16 @@
       const suggestionEl = document.getElementById('searchFuzzySuggestion');
 
       if (bestFuzzy) {
-        suggestionEl.innerHTML = `<span>Did you mean</span><button type="button" onclick="applySearchTagSuggestion('${escapeHtml(bestFuzzy.label)}')" class="px-2.5 py-0.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold transition">#${escapeHtml(bestFuzzy.label)}</button><span>?</span>`;
+        suggestionEl.innerHTML = `<span>Did you mean</span><button type="button" onclick="applySearchTagSuggestion(${htmlJsArg(bestFuzzy.label)})" class="px-2.5 py-0.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold transition">#${escapeHtml(bestFuzzy.label)}</button><span>?</span>`;
         suggestionEl.classList.remove('hidden');
       } else {
         suggestionEl.classList.add('hidden');
         suggestionEl.innerHTML = '';
       }
 
-      const list = state.mnemonics.filter(m => {
+      const list = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed').filter(m => {
         const tagKeys = m.tags.map(t => normalizeTagKey(t));
-        const matchDirect = !q ||
-          m.title.toLowerCase().includes(q) ||
-          m.hook.toLowerCase().includes(q) ||
-          m.explanation.toLowerCase().includes(q) ||
-          (normQ && tagKeys.some(k => k === normQ || k.includes(normQ)));
+        const matchDirect = !q || matchesMnemonic(m, rawQ, includePostContent, normalizeTagKey);
         const matchFuzzy = bestFuzzy && tagKeys.includes(bestFuzzy.key);
         const matchT = state.selectedFilterTags.every(k => tagKeys.includes(k));
         return (matchDirect || matchFuzzy) && matchT;
@@ -851,17 +1108,17 @@
             ${m.imageData ? `<img src="${m.imageData}" alt="Student diagram" class="rounded-xl border border-slate-200 max-h-40 object-contain bg-slate-50" />` : ''}
 
             <div class="flex flex-wrap gap-1.5 pt-1">
-              ${m.tags.map(t => `<button type="button" onclick="toggleFilterTag('${escapeHtml(t)}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 transition">#${escapeHtml(t)}</button>`).join('')}
+              ${m.tags.map(t => `<button type="button" onclick="toggleFilterTag(${htmlJsArg(t)})" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 transition">#${escapeHtml(t)}</button>`).join('')}
             </div>
           </div>
 
           <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span class="text-slate-400 font-medium">${escapeHtml(m.author)}</span>
+            <span class="text-slate-400 font-medium"><button type="button" onclick="openProfile(${htmlJsArg(m.author)})" class="hover:text-indigo-700 hover:underline">${escapeHtml(m.author)}</button> · ${escapeHtml(formatPostTimestamp(m.createdAt))}</span>
             <div class="flex items-center gap-3">
-              <button type="button" onclick="openReportModal('${escapeHtml(m.id)}')" class="text-[11px] font-medium text-slate-400 hover:text-rose-600 transition">
+              <button type="button" onclick="openReportModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-rose-600 transition">
                 Report
               </button>
-              <button type="button" onclick="toggleUpvote('${escapeHtml(m.id)}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-semibold transition ${
+              <button type="button" onclick="toggleUpvote(${htmlJsArg(m.id)})" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-semibold transition ${
                 m.upvoted
                   ? 'bg-indigo-600 text-white border-indigo-600'
                   : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700'
@@ -905,7 +1162,7 @@
         chipsEl.innerHTML = state.submitSelectedTags.map(tag => `
           <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-600 text-white shadow-sm">
             <span>#${escapeHtml(tag)}</span>
-            <button type="button" onclick="removeSubmitTag('${escapeHtml(tag)}')" aria-label="Remove tag" class="text-indigo-200 hover:text-white leading-none">&times;</button>
+            <button type="button" onclick="removeSubmitTag(${htmlJsArg(tag)})" aria-label="Remove tag" class="text-indigo-200 hover:text-white leading-none">&times;</button>
           </span>
         `).join('');
       }
@@ -915,7 +1172,7 @@
       document.getElementById('submitTagPills').innerHTML = all.map(tag => {
         const selected = state.submitSelectedTags.includes(tag);
         const cnt = counts.get(normalizeTagKey(tag)) || 0;
-        return `<button type="button" onclick="toggleSubmitTag('${escapeHtml(tag)}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition ${
+        return `<button type="button" onclick="toggleSubmitTag(${htmlJsArg(tag)})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition ${
           selected
             ? 'bg-indigo-50 text-indigo-700 border-indigo-300 font-semibold'
             : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'
@@ -982,16 +1239,16 @@
               : `<span class="text-[11px] text-slate-400">${cnt} posts</span>`;
 
         return `
-          <button type="button" onclick="pickDropdownTag('${escapeHtml(item.label)}', '${escapeHtml(raw.trim())}')" class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between hover:bg-indigo-50 transition ${already ? 'opacity-60' : ''}">
+          <button type="button" onclick="pickDropdownTag(${htmlJsArg(item.label)}, ${htmlJsArg(raw.trim())})" class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between hover:bg-indigo-50 transition ${already ? 'opacity-60' : ''}">
             <span class="font-semibold text-slate-800">#${escapeHtml(item.label)}</span>
             ${badge}
           </button>
         `;
       }).join('');
 
-      if (!tagPool.has(norm)) {
+      if (!tagPool.has(norm) && fuzzyMatches.length === 0) {
         html += `
-          <button type="button" onclick="forceCreateTag('${escapeHtml(raw.trim())}')" class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between bg-slate-50 hover:bg-indigo-50 border-t border-slate-100 transition">
+          <button type="button" onclick="forceCreateTag(${htmlJsArg(raw.trim())})" class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between bg-slate-50 hover:bg-indigo-50 border-t border-slate-100 transition">
             <span class="font-semibold text-indigo-700">+ Create #${escapeHtml(norm)}</span>
             <span class="text-[11px] text-slate-400">New tag</span>
           </button>
@@ -1109,6 +1366,12 @@
     function handleFilePreview(e) {
       const file = e.target.files[0];
       if (!file) return;
+      const allowedImageTypes = new Set(['image/png', 'image/jpeg', 'image/webp']);
+      if (!allowedImageTypes.has(file.type)) {
+        showToast('Please choose a PNG, JPG, or WebP image.');
+        e.target.value = '';
+        return;
+      }
       if (file.size > 5 * 1024 * 1024) {
         showToast('Please choose an image smaller than 5 MB.');
         e.target.value = '';
@@ -1138,36 +1401,117 @@
         document.getElementById('tagError').classList.remove('hidden');
         return;
       }
-      const nextNum = 109 + state.mnemonics.length;
-      const author = state.role === 'moderator' ? '@mod.team' : '@lior';
-      state.mnemonics.unshift({
-        id: `MH-${nextNum}`,
+      const author = getCurrentDemoAuthor();
+      if (state.blockedAuthors[author]) {
+        showToast('This demo account is blocked from posting.');
+        return;
+      }
+      if ((state.authorStrikes[author] || 0) >= 3) {
+        showToast('This demo account is suspended from posting.');
+        return;
+      }
+
+      const payload = {
         title: document.getElementById('inputTitle').value.trim(),
         hook: document.getElementById('inputHook').value.trim(),
         explanation: document.getElementById('inputExplanation').value.trim(),
         tags: [...state.submitSelectedTags],
         author,
+        imageData: state.attachedImageData
+      };
+      const flaggedTerms = findPotentiallyInappropriateTerms([payload.title, payload.hook, payload.explanation].join(' '));
+      if (flaggedTerms.length > 0) {
+        state.pendingSubmission = { payload, flaggedTerms };
+        document.getElementById('flaggedLanguageTerms').innerHTML = flaggedTerms.map(term =>
+          `<span class="rounded-full border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900">${escapeHtml(term[0] + '•'.repeat(Math.max(2, term.length - 1)))}</span>`
+        ).join('');
+        document.getElementById('languageReviewModal').classList.remove('hidden');
+        return;
+      }
+
+      completeMnemonicSubmission(payload, []);
+    }
+
+    function cancelFlaggedSubmission() {
+      state.pendingSubmission = null;
+      document.getElementById('languageReviewModal').classList.add('hidden');
+      document.getElementById('inputHook').focus();
+    }
+
+    function confirmFlaggedSubmission() {
+      if (!state.pendingSubmission) return;
+      const pending = state.pendingSubmission;
+      state.pendingSubmission = null;
+      document.getElementById('languageReviewModal').classList.add('hidden');
+      completeMnemonicSubmission(pending.payload, pending.flaggedTerms);
+    }
+
+    function completeMnemonicSubmission(payload, flaggedTerms) {
+      const requiresReview = flaggedTerms.length > 0;
+      const nextNum = 109 + state.mnemonics.length;
+      const postId = `MH-${nextNum}`;
+      const post = {
+        id: postId,
+        title: payload.title,
+        hook: payload.hook,
+        explanation: payload.explanation,
+        tags: [...payload.tags],
+        author: payload.author,
+        createdAt: new Date().toISOString(),
         upvotes: 1,
         upvoted: true,
-        imageData: state.attachedImageData
-      });
-      if (state.authorStrikes[author] === undefined) state.authorStrikes[author] = 0;
+        imageData: payload.imageData,
+        status: requiresReview ? 'pending' : 'published',
+        automatedLanguageFlag: requiresReview,
+        automatedLanguageTerms: [...flaggedTerms]
+      };
+      state.mnemonics.unshift(post);
+      if (state.authorStrikes[payload.author] === undefined) state.authorStrikes[payload.author] = 0;
+
+      if (requiresReview) {
+        const now = new Date();
+        state.reports.unshift({
+          caseId: `R-${103 + state.reports.length + state.auditLog.length}`,
+          postId,
+          reason: 'Potentially inappropriate language/content (automated flag)',
+          explanation: 'The automated language screen flagged potentially offensive wording. Please review the full mnemonic in context; this is not an automatic finding of misconduct.',
+          reporterName: 'Automated content check',
+          reporterEmail: 'Not applicable',
+          timestamp: `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`,
+          automated: true,
+          flaggedTerms: [...flaggedTerms]
+        });
+      }
 
       document.getElementById('submitForm').reset();
       state.submitSelectedTags = [];
       hideTypoPrompt();
       clearFile();
       toggleSubmitButton();
-      showToast('Mnemonic published!');
-      switchTab('browse');
+      if (requiresReview) {
+        updateBadges();
+        showToast('Submitted for moderator review. It is not public yet.');
+        openProfile(payload.author);
+      } else {
+        showToast('Mnemonic published!');
+        switchTab('browse');
+      }
     }
 
     // Report Modal
+    function updateReportReasonNotices() {
+      const reason = document.getElementById('reportReason').value;
+      document.getElementById('medicalAccuracyNotice').classList.toggle('hidden', reason !== 'Inaccurate medical info');
+      document.getElementById('tagRelevanceNotice').classList.toggle('hidden', reason !== 'Irrelevant, excessive, or misleading tags');
+      document.getElementById('inappropriateContentNotice').classList.toggle('hidden', reason !== 'Inappropriate or offensive language/content');
+    }
+
     function openReportModal(postId) {
       document.getElementById('reportForm').classList.remove('hidden');
       document.getElementById('reportConfirmation').classList.add('hidden');
       document.getElementById('reportForm').reset();
       document.getElementById('reportPostId').value = postId || '';
+      updateReportReasonNotices();
       document.getElementById('reportModal').classList.remove('hidden');
     }
 
@@ -1177,9 +1521,9 @@
 
     function handleReportSubmit(e) {
       e.preventDefault();
-      const raw = document.getElementById('reportPostId').value.trim();
-      const match = raw.match(/MH-\d+/i);
-      const postId = match ? match[0].toUpperCase() : raw;
+      const submittedReference = document.getElementById('reportPostId').value.trim();
+      const match = submittedReference.match(/MH-\d+/i);
+      const postId = match ? match[0].toUpperCase() : submittedReference;
       const now = new Date();
       const ts = `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`;
 
@@ -1188,7 +1532,9 @@
         postId,
         reason: document.getElementById('reportReason').value,
         explanation: document.getElementById('reportExplanation').value.trim(),
+        reporterName: document.getElementById('reporterName').value.trim(),
         reporterEmail: document.getElementById('reportEmail').value.trim(),
+        postUrl: /^https?:\/\//i.test(submittedReference) ? submittedReference : '',
         timestamp: ts
       });
       updateBadges();
@@ -1214,6 +1560,167 @@
       });
     }
 
+    function getModeratorTagDraft(post) {
+      if (!state.moderatorTagDrafts[post.id]) {
+        state.moderatorTagDrafts[post.id] = [...post.tags];
+      }
+      return state.moderatorTagDrafts[post.id];
+    }
+
+    function removeModeratorTagDraft(postId, tag) {
+      const post = state.mnemonics.find(item => item.id === postId);
+      if (!post) return;
+      const tags = getModeratorTagDraft(post);
+      const key = normalizeTagKey(tag);
+      state.moderatorTagDrafts[postId] = tags.filter(item => normalizeTagKey(item) !== key);
+      renderModeratorQueue();
+    }
+
+    function addModeratorTagDraft(postId) {
+      const post = state.mnemonics.find(item => item.id === postId);
+      if (!post) return;
+      const input = document.getElementById(`modTagInput-${postId}`);
+      const raw = input ? input.value.trim() : '';
+      const key = normalizeTagKey(raw);
+      if (!key) {
+        showToast('Enter a valid tag first.');
+        return;
+      }
+      const tags = getModeratorTagDraft(post);
+      if (tags.some(item => normalizeTagKey(item) === key)) {
+        showToast('That tag is already on this mnemonic.');
+        return;
+      }
+      const label = tagPool.get(key) || raw.replace(/\s+/g, ' ');
+      state.moderatorTagDrafts[postId] = [...tags, label];
+      renderModeratorQueue();
+    }
+
+    function recordModeratorAudit(report, post, action, notification) {
+      const now = new Date();
+      state.auditLog.unshift({
+        timestamp: `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`,
+        postId: report.postId,
+        action,
+        moderator: state.role === 'moderator' ? 'Demo moderator' : 'Demo role (invalid in production)',
+        notification
+      });
+    }
+
+    function recordAuthorNotice(report, post, type, message) {
+      state.authorNotices.unshift({
+        postId: post.id,
+        author: post.author,
+        type,
+        message,
+        timestamp: new Date().toISOString(),
+        delivery: 'Not sent in prototype'
+      });
+    }
+
+    function saveModeratorTagChanges(caseId) {
+      const report = state.reports.find(item => item.caseId === caseId);
+      if (!report) return;
+      const post = state.mnemonics.find(item => item.id === report.postId);
+      if (!post) {
+        showToast('The reported mnemonic could not be found.');
+        return;
+      }
+      if (report.tagsUpdated) {
+        showToast('Tag changes have already been saved for this report.');
+        return;
+      }
+
+      const nextTags = getModeratorTagDraft(post);
+      if (nextTags.length === 0) {
+        showToast('Keep at least one relevant tag, or add a suitable replacement.');
+        return;
+      }
+      const before = [...post.tags];
+      const changed = before.length !== nextTags.length ||
+        before.some((tag, index) => normalizeTagKey(tag) !== normalizeTagKey(nextTags[index]));
+      if (!changed) {
+        showToast('No tag changes to save.');
+        return;
+      }
+
+      post.tags = [...nextTags];
+      post.tags.forEach(tag => tagPool.set(normalizeTagKey(tag), tag));
+      delete state.moderatorTagDrafts[post.id];
+      report.tagsUpdated = true;
+
+      const message = 'A moderator adjusted the tags on your mnemonic to improve relevance and discoverability. Please keep future tags closely connected to the mnemonic content.';
+      recordAuthorNotice(report, post, 'tag-change', message);
+      recordModeratorAudit(report, post, `Updated mnemonic tags: ${before.join(', ')} → ${nextTags.join(', ')}`, 'Change notice prepared; not sent in prototype');
+
+      renderModeratorQueue();
+      renderBrowse();
+      showToast('Tags updated. A student notice was prepared (not sent in prototype).');
+    }
+
+    function warnReportedAuthor(caseId) {
+      const report = state.reports.find(item => item.caseId === caseId);
+      if (!report || report.authorWarned) return;
+      const post = state.mnemonics.find(item => item.id === report.postId);
+      if (!post) return;
+
+      state.authorWarnings[post.author] = (state.authorWarnings[post.author] || 0) + 1;
+      report.authorWarned = true;
+      const message = 'Please use only tags that accurately describe your mnemonic. Adding unrelated tags to gain extra exposure is considered abuse of the community tagging system and is unfair to other students. Further misuse may lead to posting restrictions.';
+      recordAuthorNotice(report, post, 'tag-abuse-warning', message);
+      recordModeratorAudit(report, post, 'Issued tag-abuse conduct warning', 'Warning prepared; not sent in prototype');
+
+      renderModeratorQueue();
+      showToast('Conduct warning prepared (not sent in prototype).');
+    }
+
+    function setReportedAuthorBlock(caseId, shouldBlock) {
+      const report = state.reports.find(item => item.caseId === caseId);
+      if (!report) return;
+      const post = state.mnemonics.find(item => item.id === report.postId);
+      if (!post) return;
+
+      const currentlyBlocked = Boolean(state.blockedAuthors[post.author]);
+      if (currentlyBlocked === shouldBlock) return;
+      if (shouldBlock && !window.confirm(`Block ${post.author} from submitting new mnemonics in this demo?`)) return;
+      if (shouldBlock) state.blockedAuthors[post.author] = true;
+      else delete state.blockedAuthors[post.author];
+
+      const action = shouldBlock ? 'Blocked author from posting' : 'Restored author posting access';
+      const message = shouldBlock
+        ? 'Posting access has been blocked by the moderators following misuse of the community tagging system. Contact the student organization moderation team to request a review.'
+        : 'Your posting access has been restored by the moderators. Please keep all future tags relevant to the mnemonic content.';
+      recordAuthorNotice(report, post, shouldBlock ? 'posting-block' : 'posting-restored', message);
+      recordModeratorAudit(report, post, action, 'Account notice prepared; not sent in prototype');
+
+      renderModeratorQueue();
+      showToast(shouldBlock ? 'Demo posting block applied.' : 'Demo posting block removed.');
+    }
+
+    function unblockAuthorPosting(author) {
+      if (!state.blockedAuthors[author]) return;
+      delete state.blockedAuthors[author];
+      const message = 'Your posting access has been restored by the moderators. Please keep all future tags relevant to the mnemonic content.';
+      state.authorNotices.unshift({
+        postId: '',
+        author,
+        type: 'posting-restored',
+        message,
+        timestamp: new Date().toISOString(),
+        delivery: 'Not sent in prototype'
+      });
+      const now = new Date();
+      state.auditLog.unshift({
+        timestamp: `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`,
+        postId: '—',
+        action: `Restored posting access for ${author}`,
+        moderator: state.role === 'moderator' ? 'Demo moderator' : 'Demo role (invalid in production)',
+        notification: 'Restoration notice prepared; not sent in prototype'
+      });
+      renderModeratorQueue();
+      showToast('Posting access restored in this demo.');
+    }
+
     function renderModeratorQueue() {
       updateBadges();
       switchModTab(state.activeModTab);
@@ -1224,6 +1731,9 @@
       } else {
         reportsEl.innerHTML = state.reports.map(r => {
           const post = state.mnemonics.find(m => m.id === r.postId);
+          const isTagReport = /tag/i.test(r.reason);
+          const tagDraft = post ? getModeratorTagDraft(post) : [];
+          const authorBlocked = post ? Boolean(state.blockedAuthors[post.author]) : false;
           return `
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1234,29 +1744,79 @@
                 <span class="text-xs text-slate-400 font-mono">${escapeHtml(r.timestamp)}</span>
               </div>
               <p class="text-sm font-medium text-slate-800">${post ? escapeHtml(post.title) : '(Post removed)'}</p>
+              ${r.automated ? `<p class="text-xs font-semibold text-amber-800">Automated language flag — post hidden until review. Matched terms: ${escapeHtml((r.flaggedTerms || []).join(', '))}</p>` : ''}
               <p class="text-xs text-slate-600">${escapeHtml(r.explanation)}</p>
-              <p class="text-xs text-slate-400">Reporter: ${escapeHtml(r.reporterEmail)}</p>
+              <p class="text-xs text-slate-400">Reporter: ${escapeHtml(r.reporterName || 'Name not supplied')} · ${escapeHtml(r.reporterEmail)}</p>
+              ${post && isTagReport ? `
+                <div class="rounded-xl border ${isTagReport ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-slate-50'} p-3 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs font-bold text-slate-800">Review mnemonic tags</p>
+                    <span class="text-[10px] text-slate-500">Remove irrelevant tags or add accurate ones</span>
+                  </div>
+                  <p class="text-[11px] leading-relaxed text-slate-500">Prototype demo only: edits, warnings, and posting blocks update local demo state. No student email is sent from this page.</p>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${tagDraft.map(tag => `<span class="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-1 text-[11px] text-slate-700">${escapeHtml(tag)}
+                      <button type="button" ${r.tagsUpdated ? 'disabled' : ''} aria-label="Remove tag ${escapeHtml(tag)}" onclick="removeModeratorTagDraft(${htmlJsArg(post.id)}, ${htmlJsArg(tag)})" class="font-bold text-slate-400 hover:text-rose-600 disabled:opacity-40">&times;</button>
+                    </span>`).join('')}
+                  </div>
+                  <div class="flex gap-2">
+                    <input id="modTagInput-${escapeHtml(post.id)}" type="text" maxlength="80" ${r.tagsUpdated ? 'disabled' : ''} placeholder="Add a relevant tag" class="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30" onkeydown="if(event.key==='Enter'){event.preventDefault();addModeratorTagDraft(${htmlJsArg(post.id)})}" />
+                    <button type="button" ${r.tagsUpdated ? 'disabled' : ''} onclick="addModeratorTagDraft(${htmlJsArg(post.id)})" class="px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">Add</button>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[11px] ${r.tagsUpdated ? 'text-emerald-700' : 'text-slate-500'}">${r.tagsUpdated ? 'Tags saved; change notice prepared.' : 'Review the draft before saving.'}</span>
+                    <button type="button" ${r.tagsUpdated ? 'disabled' : ''} onclick="saveModeratorTagChanges(${htmlJsArg(r.caseId)})" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold">Save tags &amp; notify student</button>
+                  </div>
+                  <details class="text-[11px] text-slate-500">
+                    <summary class="cursor-pointer font-semibold">Preview change notice</summary>
+                    <p class="mt-1 leading-relaxed">A moderator adjusted the tags on your mnemonic to improve relevance and discoverability. Please keep future tags closely connected to the mnemonic content.</p>
+                  </details>
+                </div>
+                <div class="rounded-xl border border-slate-200 p-3 space-y-2">
+                  <p class="text-xs font-bold text-slate-800">Student conduct</p>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" ${r.authorWarned ? 'disabled' : ''} onclick="warnReportedAuthor(${htmlJsArg(r.caseId)})" class="px-3 py-2 rounded-lg border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-semibold">${r.authorWarned ? 'Warning recorded' : 'Send conduct warning'}</button>
+                    <button type="button" onclick="setReportedAuthorBlock(${htmlJsArg(r.caseId)}, ${!authorBlocked})" class="px-3 py-2 rounded-lg ${authorBlocked ? 'border border-emerald-200 bg-emerald-50 text-emerald-800' : 'bg-rose-600 hover:bg-rose-700 text-white'} text-xs font-semibold">${authorBlocked ? 'Unblock posting' : 'Block posting'}</button>
+                  </div>
+                  <p class="text-[11px] text-slate-500">${escapeHtml(post.author)} · ${authorBlocked ? 'Posting blocked in this demo' : 'Posting allowed'} · ${state.authorWarnings[post.author] || 0} conduct warning(s)</p>
+                  <details class="text-[11px] text-slate-500">
+                    <summary class="cursor-pointer font-semibold">Preview conduct warning</summary>
+                    <p class="mt-1 leading-relaxed">Please use only tags that accurately describe your mnemonic. Adding unrelated tags to gain extra exposure is considered abuse of the community tagging system and is unfair to other students. Further misuse may lead to posting restrictions.</p>
+                  </details>
+                </div>
+              ` : ''}
+              ${r.postUrl ? `<p class="text-xs text-slate-400 break-all">Submitted URL: ${escapeHtml(r.postUrl)}</p>` : ''}
               <div class="flex flex-wrap gap-2 pt-2">
-                <button type="button" onclick="resolveReport('${escapeHtml(r.caseId)}', 'keep')" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
-                  Approve / Dismiss
+                <button type="button" onclick="resolveReport(${htmlJsArg(r.caseId)}, 'keep')" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+                  ${r.automated ? 'Approve &amp; Publish' : 'Approve / Dismiss'}
                 </button>
-                <button type="button" onclick="resolveReport('${escapeHtml(r.caseId)}', 'remove')" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
-                  Remove &amp; Issue Strike
+                  <button type="button" onclick="resolveReport(${htmlJsArg(r.caseId)}, 'remove')" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition">
+                  Remove post
                 </button>
+                ${/copyright|textbook/i.test(r.reason) ? `<button type="button" onclick="resolveReport(${htmlJsArg(r.caseId)}, 'remove-strike')" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">Remove &amp; Issue Strike</button>` : ''}
               </div>
             </div>
           `;
         }).join('');
       }
 
-      document.getElementById('strikesTableBody').innerHTML = Object.entries(state.authorStrikes).map(([author, count]) => {
-        const badge = count === 0 ? 'bg-slate-100 text-slate-600' : count < 3 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
-        const status = count >= 3 ? 'Suspended' : count === 0 ? 'Good standing' : 'Warning issued';
+      const moderatedAuthors = new Set([
+        ...Object.keys(state.authorStrikes),
+        ...Object.keys(state.authorWarnings),
+        ...Object.keys(state.blockedAuthors)
+      ]);
+      document.getElementById('strikesTableBody').innerHTML = Array.from(moderatedAuthors).sort().map(author => {
+        const count = state.authorStrikes[author] || 0;
+        const blocked = Boolean(state.blockedAuthors[author]);
+        const badge = blocked || count >= 3 ? 'bg-rose-100 text-rose-800' : count === 0 && !(state.authorWarnings[author] || 0) ? 'bg-slate-100 text-slate-600' : 'bg-amber-100 text-amber-800';
+        const status = blocked ? 'Posting blocked by moderator' : count >= 3 ? '3-strike suspension' : (state.authorWarnings[author] || 0) > 0 ? `Conduct warning(s): ${state.authorWarnings[author]}` : count === 0 ? 'Good standing' : 'Copyright strike(s)';
         return `
           <tr>
             <td class="px-5 py-3 font-medium text-slate-800">${escapeHtml(author)}</td>
             <td class="px-5 py-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${badge}">${count} / 3</span></td>
+            <td class="px-5 py-3 text-xs text-slate-700">${state.authorWarnings[author] || 0}</td>
             <td class="px-5 py-3 text-xs text-slate-600">${status}</td>
+            <td class="px-5 py-3 text-xs">${blocked ? `<button type="button" onclick="unblockAuthorPosting(${htmlJsArg(author)})" class="text-emerald-700 hover:underline font-semibold">Restore</button>` : '—'}</td>
           </tr>
         `;
       }).join('');
@@ -1266,7 +1826,8 @@
           <td class="px-5 py-3 font-mono text-xs text-slate-500">${escapeHtml(row.timestamp)}</td>
           <td class="px-5 py-3 font-mono text-xs font-semibold text-slate-700">${escapeHtml(row.postId)}</td>
           <td class="px-5 py-3 text-xs text-slate-700">${escapeHtml(row.action)}</td>
-          <td class="px-5 py-3 text-xs"><span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 font-semibold">${escapeHtml(row.notification)}</span></td>
+          <td class="px-5 py-3 text-xs text-slate-700">${escapeHtml(row.moderator || 'Demo moderator')}</td>
+          <td class="px-5 py-3 text-xs"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">${escapeHtml(row.notification || 'Not sent in prototype')}</span></td>
         </tr>
       `).join('');
     }
@@ -1276,16 +1837,28 @@
       if (idx === -1) return;
       const r = state.reports.splice(idx, 1)[0];
       const postIdx = state.mnemonics.findIndex(m => m.id === r.postId);
+      const isCopyrightReport = /copyright|textbook/i.test(r.reason);
+      if (action === 'remove-strike' && !isCopyrightReport) action = 'remove';
       let actionLabel = 'Dismissed report (post kept)';
 
-      if (action === 'remove') {
+      if (action === 'keep' && r.automated && postIdx > -1) {
+        state.mnemonics[postIdx].status = 'published';
+        state.mnemonics[postIdx].automatedLanguageFlag = false;
+        actionLabel = 'Approved flagged mnemonic and published';
+      }
+
+      if (action === 'remove' || action === 'remove-strike') {
         if (postIdx > -1) {
           const author = state.mnemonics[postIdx].author;
           state.mnemonics.splice(postIdx, 1);
-          state.authorStrikes[author] = (state.authorStrikes[author] || 0) + 1;
-          actionLabel = `Removed post & issued strike (${state.authorStrikes[author]}/3)`;
+          if (action === 'remove-strike') {
+            state.authorStrikes[author] = (state.authorStrikes[author] || 0) + 1;
+            actionLabel = `Removed post & issued strike (${state.authorStrikes[author]}/3)`;
+          } else {
+            actionLabel = 'Removed post without issuing a strike';
+          }
         } else {
-          actionLabel = 'Removed post & issued strike';
+          actionLabel = 'Post unavailable; no strike issued';
         }
       }
 
@@ -1295,7 +1868,8 @@
         timestamp: ts,
         postId: r.postId,
         action: actionLabel,
-        notification: 'Reporter notified'
+        moderator: state.role === 'moderator' ? 'Demo moderator' : 'Demo role (invalid in production)',
+        notification: 'Not sent in prototype'
       });
 
       renderModeratorQueue();

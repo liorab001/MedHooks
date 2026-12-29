@@ -1,0 +1,168 @@
+# Security, reporting, and production operations
+
+This document is an implementation checklist, not a legal opinion or a claim
+that the prototype complies with any law.
+
+## Report and notice intake
+
+The public report route must remain available without sign-in. The form should
+collect:
+
+- Exact URL or stable post identifier (and preserve the submitted reference)
+- A reason/category and a clear explanation
+- Reporter name and a reliable contact address
+- A good-faith confirmation
+- For a formal copyright notice, the additional declarations and information
+  required by the law applicable to the operator and the type of notice
+
+A general community report and a formal copyright takedown notice are not the
+same thing. The production workflow should distinguish them and present the
+appropriate notice fields when a reporter selects copyright infringement.
+
+For EU deployment, assess the hosting provider's obligations under the
+Digital Services Act (Regulation (EU) 2022/2065). Article 16 addresses accessible,
+user-friendly electronic notice-and-action mechanisms and sufficiently precise
+and adequately substantiated notices. Article 17 addresses statements of
+reasons for certain restrictions. The applicable obligations depend on the
+service/operator classification and facts; confirm the design with qualified
+counsel before launch.
+
+For a U.S. DMCA workflow, do not assume that a generic "good faith" checkbox is
+enough. Section 512 notices have prescribed elements and a provider seeking
+the relevant safe-harbor protection must designate and keep current an agent
+with the U.S. Copyright Office and publish the agent's contact details.
+Counter-notice and restoration handling also need a documented procedure.
+
+Primary references:
+- EU Digital Services Act, Regulation (EU) 2022/2065:
+  https://eur-lex.europa.eu/eli/reg/2022/2065/oj/eng
+- U.S. Copyright Office, Section 512 resources:
+  https://www.copyright.gov/512/
+- U.S. Copyright Office, DMCA designated agent directory:
+  https://www.copyright.gov/dmca-directory/
+
+## Moderator decision workflow
+
+Every decision should be attributable and transactional:
+
+1. Verify the moderator's role on the server.
+2. Load the report and target post; do not trust a submitted client-side post
+   title or author.
+3. Allow distinct decisions: dismiss, remove without strike, or remove and
+   issue a strike.
+4. Record the moderator, report, post, timestamp, decision, reason, and
+   resulting notification state in an append-only audit record.
+5. Notify the reporter and contributor when policy/law requires it; record
+   queued/sent/failed status rather than claiming delivery.
+6. For suspensions, provide an operator-defined review/appeal path and record
+   reinstatement as a separate audit event.
+
+The exact strike threshold and consequences are policy decisions. Do not
+silently equate every content removal with a copyright strike; distinguish
+copyright infringement from medical accuracy, spam, harassment, irrelevant
+tags, and other community issues.
+
+## Tag relevance and student conduct
+
+Encourage contributors to add all tags that genuinely describe a mnemonic:
+body system, specialty, condition, drug/class, mechanism, and relevant exam
+topic. More accurate tags improve discovery. Do not encourage indiscriminate
+tag volume: unrelated tags make search less useful and unfairly boost a post.
+
+The public report form should include a reason for irrelevant, excessive, or
+misleading tags. Moderators should be able to:
+
+1. Review the post's existing tags and prepare a revised list, removing
+   irrelevant tags and adding accurate ones.
+2. Save the corrected tags and issue a tag-change notice to the contributor.
+3. Issue a separate conduct warning when the pattern appears intentional or
+   exploitative. Explain that tags must accurately describe the content and
+   that repeated abuse may result in posting restrictions.
+4. Apply an account-level posting block when warranted, and later restore
+   posting access where appropriate.
+
+A tag correction or conduct warning is not a copyright strike. Keep these
+outcomes separate in account history and the audit log. Store the actor,
+report, post, old/new tags, reason, timestamp, and notification delivery
+status. Use a documented and proportionate moderation policy, with an
+appropriate review/appeal path for account blocks. Do not publicly expose
+private reporter or contributor information.
+
+The prototype only simulates the notices and posting blocks in browser state.
+Production must persist the changes and enforce blocks on the server for every
+post-submission endpoint. A notice is sent only after the configured mail
+provider confirms delivery; do not infer delivery from a moderator clicking a
+button.
+
+## Profiles and inappropriate-language review
+
+Public contributor profiles should expose only a display name, published
+mnemonics, and upvote aggregates for published posts. Do not expose email
+addresses, moderation history, reports, posting blocks, or pending content.
+Pending-review and removed posts must be excluded from public profile totals.
+A contributor may see their own pending-review count after authentication.
+
+The submission language screen is a conservative heuristic, not a complete
+profanity, harassment, or hate-speech classifier. Match whole tokens to avoid
+false positives from substrings within medical words. Start with a small,
+maintained list of obvious profanity; review false positives and false
+negatives before expanding it. Detection should trigger an explanatory prompt
+and offer edit-or-submit-for-review choices. It must not silently delete a
+post, publish flagged content, or automatically punish an author.
+
+Flagged submissions should be stored with pending status, remain unavailable
+in public browse/search/profile results, and appear in a moderator review
+queue with the matched terms visible only to authorized moderators. A
+moderator may approve and publish or remove the post. The detector's output
+alone must never generate a copyright strike or conduct warning.
+
+The public report form should also accept reports of inappropriate or
+offensive language/content on existing posts. A human moderator must assess
+the wording in context: mnemonics may use informal or mildly profane wordplay
+for educational recall, but gratuitously offensive, discriminatory, targeted,
+or unrelated language may be restricted under the published community policy.
+
+## Upload handling
+
+- Accept only raster formats required by the product (PNG, JPEG, WebP).
+- Reject SVG and active formats unless a separate hardened sanitization process
+  is explicitly designed and reviewed.
+- Verify file signatures server-side; never trust the filename or browser MIME.
+- Enforce a strict byte limit, pixel/dimension limit, and decompression-bomb
+  protection.
+- Re-encode raster images where appropriate, strip metadata, scan for malware,
+  and serve with a safe content type and X-Content-Type-Options: nosniff.
+- Store objects outside the application web root and use generated object keys.
+- Keep image alt text optional but encourage concise descriptions.
+
+The existing prototype accepts SVG and keeps image bytes in browser memory.
+Those behaviors are demo-only and must not be copied into production.
+
+## Account, application, and data security
+
+- Use OIDC authorization code flow with PKCE through a maintained auth library.
+- Validate issuer, audience, signature, nonce, state, expiry, and callback URL.
+- Bind accounts by issuer + subject; never trust email as a unique identity.
+- Resolve moderator roles from server-controlled claims/allowlists.
+- Enforce authorization and suspension on every mutation endpoint.
+- Use secure, HttpOnly, SameSite cookies; rotate sessions and use CSRF protection.
+- Apply CSP, security headers, dependency scanning, and secret management.
+- Rate-limit anonymous reports, login callbacks, post submission, and votes.
+- Validate and bound all text fields; render user content as text, not HTML.
+- Do not expose reporter emails or private account details in public API payloads.
+- Minimize telemetry and avoid retaining IP addresses unless a documented,
+  lawful security need and retention period are approved.
+
+## Operations
+
+Before launch, assign owners for:
+
+- PostgreSQL backups, restore drills, migrations, and access review
+- Object storage lifecycle and deletion requests
+- Email delivery failures and retry queue
+- Moderator onboarding and offboarding
+- Incident response and security contact
+- Privacy requests and data retention
+- Copyright notices, counter-notices, and designated-agent renewal where
+  applicable
+- Status page and user-facing service announcements

@@ -91,3 +91,24 @@ test("moderators can view full reported posts, mark inaccurate words, explain is
   assert.match(script, /post\.inaccuracyFlag\.studentRevisedAt = post\.updatedAt/);
   assert.match(html, /id="editInaccuracyBanner"/);
 });
+
+test("prototype includes dark mode, dark logo assets, collapsible search hero, and dominant tag coloring", () => {
+  const { existsSync } = require("node:fs");
+  const root = path.join(__dirname, "..");
+  assert.ok(existsSync(path.join(root, "assets", "medhooks-logo-horizontal-dark.png")));
+  assert.ok(existsSync(path.join(root, "assets", "medhooks-logo-stacked-dark.png")));
+
+  assert.match(html, /darkMode:\s*'class'/);
+  assert.match(html, /id="themeToggleBtn"/);
+  assert.match(script, /function toggleTheme\(\)/);
+
+  assert.match(html, /id="searchHeroCollapse"/);
+  assert.match(html, /id="headerBrandSlot"/);
+  assert.match(html, /id="headerSearchBtn"/);
+  assert.match(script, /function updateScrollChrome\(\)/);
+  assert.match(script, /function scrollToAndFocusSearch\(\)/);
+
+  assert.match(html, /<script src="\.\/tag-colors\.js"><\/script>/);
+  assert.match(script, /getPostColorFamily\(m\.tags, tagCounts, normalizeTagKey\)/);
+  assert.match(script, /getPrimaryTagForPost\(m\.tags, tagCounts, normalizeTagKey\)/);
+});

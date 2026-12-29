@@ -30,6 +30,10 @@ test("tag search remains available when content search is disabled", () => {
   assert.equal(matchesMnemonic(sample[1], "receptors", false, normalizeTagKey), false);
 });
 
+test("overlong search input does not match every tag", () => {
+  assert.equal(matchesMnemonic(sample[1], "x".repeat(90), false, normalizeTagKey), false);
+});
+
 test("prefix autocomplete suggests words from post content and tags", () => {
   const suggestions = getSearchSuggestions(sample, "cuc", true);
   assert.equal(suggestions[0].term, "cucumber");

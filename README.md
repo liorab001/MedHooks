@@ -66,7 +66,11 @@ change, especially for medical terms and acronyms that naturally end in "s".
   and typo suggestions that never silently merge tags.
 - Prefix autocomplete from words in tags and mnemonic content, plus an enabled-
   by-default option to search titles, hooks, and explanations instead of tags only.
-- Public report submission without requiring a login.
+- Public report submission without requiring a login, including a reason
+  for irrelevant or manipulative tags.
+- Broad but relevant tagging to improve mnemonic discoverability, with
+  moderator tag correction, contributor notices, conduct warnings, and
+  account-level posting blocks in the production design.
 - Account-linked contributions and server-enforced moderator roles in
   production.
 - Minimal collection of personal data and no ads or commercial tracking.

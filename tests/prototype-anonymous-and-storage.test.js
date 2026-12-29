@@ -181,5 +181,9 @@ test("prototype features full-bleed search hero, scroll progress bar, bookmarks,
   assert.match(html, /\.site-header\.is-scrolled/);
   assert.match(script, /header\.classList\.toggle\('is-scrolled'/);
   assert.match(html, /Created by <a href="https:\/\/github\.com\/liorab001"/);
+  assert.match(html, /data-tab="about"/);
+  assert.match(html, /id="view-about"/);
+  assert.match(html, /Israeli medical student community/);
+  assert.match(script, /function renderAboutStats\(\)/);
 });
 

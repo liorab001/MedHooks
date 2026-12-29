@@ -619,6 +619,9 @@
           <button type="button" data-tab="profile" onclick="openProfile(getCurrentDemoAuthor())" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
             My Profile
           </button>
+          <button type="button" data-tab="about" onclick="switchTab('about')" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
+            About
+          </button>
           <button type="button" id="modNavBtn" data-tab="moderator" onclick="switchTab('moderator')" class="hidden nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition flex items-center gap-2">
             <span>Moderator Queue</span>
             <span id="pendingBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">1</span>
@@ -1056,6 +1059,95 @@
         </div>
       </div>
     </section>
+    <!-- ===== VIEW: ABOUT ===== -->
+    <section id="view-about" class="hidden fade-in max-w-4xl mx-auto space-y-6">
+      <!-- Hero Banner -->
+      <div class="rounded-3xl overflow-hidden border border-teal-900/15 dark:border-teal-400/20 shadow-lg bg-white dark:bg-slate-900">
+        <div class="px-6 sm:px-10 py-8 sm:py-10 flex flex-col sm:flex-row items-center gap-6" style="background: radial-gradient(rgba(15, 76, 92, 0.12) 1px, transparent 1px), linear-gradient(125deg, #b8dfd9 0%, #c4e1e6 52%, #c7dcf0 100%); background-size: 18px 18px, 100% 100%;">
+          <div class="w-24 sm:w-28 shrink-0 bg-white/85 rounded-2xl p-3 shadow-sm">
+            <img src="./assets/medhooks-logo-stacked.png" alt="MedHooks" class="w-full h-auto object-contain" />
+          </div>
+          <div class="text-center sm:text-left space-y-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-900/10 text-teal-950 text-[11px] font-bold uppercase tracking-wider">Open-Source · Student-Run</span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Built by Students, for a Unified Medical Community</h1>
+            <p class="text-sm text-slate-700 leading-relaxed max-w-2xl">
+              One open, welcoming space to share the memory hooks, creative ideas, and quick mnemonics that actually help us get through medical school together.
+            </p>
+          </div>
+        </div>
+
+        <!-- Live Community Snapshot -->
+        <div class="grid grid-cols-3 divide-x divide-slate-100 dark:divide-slate-800 border-t border-teal-900/10 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div class="py-4 px-3 text-center">
+            <p id="aboutPostCount" class="text-xl sm:text-2xl font-extrabold text-teal-700 dark:text-teal-400">0</p>
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mt-0.5">Mnemonics</p>
+          </div>
+          <div class="py-4 px-3 text-center">
+            <p id="aboutTagCount" class="text-xl sm:text-2xl font-extrabold text-indigo-700 dark:text-indigo-400">0</p>
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mt-0.5">Topics</p>
+          </div>
+          <div class="py-4 px-3 text-center">
+            <p id="aboutUpvoteCount" class="text-xl sm:text-2xl font-extrabold text-violet-700 dark:text-violet-400">0</p>
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mt-0.5">Upvotes Given</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vision Narrative -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 sm:p-8 space-y-5">
+        <div class="space-y-2">
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100">Our Vision</h2>
+          <p class="text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed">
+            Medical school is demanding enough without every student reinventing the wheel alone at midnight before an exam. MedHooks started from a simple idea: <strong class="text-slate-900 dark:text-slate-100">what if the cleverest mnemonic written in one study group could instantly help thousands of other students?</strong>
+          </p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-teal-50/70 dark:bg-teal-950/35 border border-teal-200/80 dark:border-teal-800/60 space-y-2">
+          <h3 class="text-sm font-bold text-teal-950 dark:text-teal-200">For Our Community — and the Israeli Medical Student Community</h3>
+          <p class="text-sm text-teal-900/90 dark:text-teal-100/85 leading-relaxed">
+            We are especially passionate about giving the <strong>Israeli medical student community</strong> — studying both in Israel and abroad — a shared, open-source home where everyone can trade mnemonics, ideas, and explanations freely. Regardless of which faculty, year, or study track you are in, we believe in a <strong>unified, supportive community</strong> where knowledge moves openly and helping the person next to you makes all of us stronger future physicians.
+          </p>
+        </div>
+
+        <!-- 4 Pillars -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 space-y-1.5">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">Open-Source &amp; Free</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">No paywalls, no gatekeeping. Our code is MIT-licensed and student contributions are shared under CC BY-SA 4.0 so learning stays accessible to everyone.</p>
+          </div>
+          <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 space-y-1.5">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">One Unified Community</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Whether you prefer posting under your name or anonymously, every helpful hook contributes to a shared library built on mutual respect and generosity.</p>
+          </div>
+          <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 space-y-1.5">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">Accurate &amp; Constructive</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Community moderation and inline inaccuracy markers help catch errors quickly and kindly, giving authors a fair window to refine their posts.</p>
+          </div>
+          <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 space-y-1.5">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">Original &amp; Student-Made</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">We celebrate creativity—original hooks, quick explanations, and hand-drawn diagrams—while respecting copyright and keeping textbook scans out.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Open Source & Creator Card + CTAs -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div class="space-y-1">
+          <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">Created by <a href="https://github.com/liorab001" target="_blank" rel="noopener noreferrer" class="text-teal-700 dark:text-teal-400 hover:underline">liorab001</a></h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            Want to contribute a mnemonic, suggest a feature, or collaborate? MedHooks is open-source on GitHub.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button type="button" onclick="switchTab('browse')" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-teal-400 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 transition active:scale-[0.97]">
+            Browse Mnemonics
+          </button>
+          <button type="button" onclick="switchTab('submit')" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.97]">
+            + Share a Mnemonic
+          </button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- ===================== FOOTER ===================== -->
@@ -1066,6 +1158,7 @@
         <p class="mt-1 text-[11px] text-slate-400">Educational study aid only — not medical advice or patient-care guidance. Code: MIT · Contributions: CC BY-SA 4.0. <span id="storageStatusText" class="text-slate-500"></span></p>
       </div>
       <div class="flex flex-wrap items-center gap-4">
+        <button type="button" onclick="switchTab('about')" class="hover:text-teal-700 transition">About</button>
         <button type="button" onclick="openStorageModal()" class="hover:text-indigo-700 transition">Saved Data &amp; Media</button>
         <button type="button" onclick="switchTab('legal')" class="hover:text-slate-800 transition">Terms &amp; Policies</button>
         <button type="button" onclick="openReportModal('')" class="hover:text-rose-600 transition">Report a Post</button>
@@ -1341,7 +1434,10 @@
 
       const headerScrolled = onBrowse ? heroCollapsed : y > 40;
       if (header) header.classList.toggle('is-scrolled', headerScrolled);
-      if (hero) hero.classList.toggle('is-collapsed', heroCollapsed);
+      if (hero) {
+        hero.classList.toggle('hidden', !onBrowse);
+        hero.classList.toggle('is-collapsed', heroCollapsed);
+      }
       if (brandSlot) brandSlot.classList.toggle('is-hidden-top', onBrowse && !heroCollapsed);
       if (searchBtn) searchBtn.classList.toggle('is-visible', heroCollapsed);
     }
@@ -2506,7 +2602,7 @@
         resetMnemonicFormMode();
       }
       state.activeTab = tab;
-      ['browse', 'submit', 'profile', 'moderator', 'legal'].forEach(t => {
+      ['browse', 'submit', 'profile', 'about', 'moderator', 'legal'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -2519,9 +2615,23 @@
       if (tab === 'browse') renderBrowse();
       if (tab === 'submit') renderSubmitTags();
       if (tab === 'profile') renderProfile();
+      if (tab === 'about') renderAboutStats();
       if (tab === 'moderator') renderModeratorQueue();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       updateScrollChrome();
+    }
+
+    function renderAboutStats() {
+      const published = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed');
+      const totalUpvotes = published.reduce((sum, m) => sum + (Number(m.upvotes) || 0), 0);
+      const uniqueTopics = new Set();
+      published.forEach(m => (m.tags || []).forEach(t => uniqueTopics.add(normalizeTagKey(t))));
+      const postEl = document.getElementById('aboutPostCount');
+      const tagEl = document.getElementById('aboutTagCount');
+      const upEl = document.getElementById('aboutUpvoteCount');
+      if (postEl) postEl.textContent = String(published.length);
+      if (tagEl) tagEl.textContent = String(uniqueTopics.size);
+      if (upEl) upEl.textContent = String(totalUpvotes);
     }
 
     function setRole(role) {

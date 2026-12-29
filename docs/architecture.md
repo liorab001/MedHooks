@@ -69,6 +69,7 @@ See database-schema.sql for the initial relational model:
 - moderation_actions: append-only audit events
 - moderator_notices: attributable student notices with delivery status
 - uploaded_assets: verified upload metadata
+- public_user_profile_stats: published mnemonic and received-upvote aggregates
 
 The tag normalizer is shared with the static prototype and regression tests.
 Production writes must call it on the server, create/resolve the canonical tag
@@ -84,6 +85,7 @@ near match or discard a user's explicitly confirmed new tag.
 | GET | /api/tags | Public | Canonical tags and live published-post counts |
 | POST | /api/mnemonics | Signed-in student | Validate and submit one atomic mnemonic |
 | GET | /api/mnemonics/:id | Public | Read one published mnemonic |
+| GET | /api/users/:id/profile | Public | Read contributor profile, published post count, post list, and received-upvote totals |
 | POST | /api/mnemonics/:id/votes | Signed-in student | Create/remove the user's unique vote |
 | POST | /api/reports | Public | Submit a report/notice without login |
 | GET | /api/moderation/reports | Moderator | List pending reports |
@@ -106,6 +108,12 @@ rate limiting on public report submission and authenticated write endpoints.
   cannot be created by concurrent requests.
 - A report decision, post status change, optional strike, and audit event are
   written atomically.
+- Profile aggregates count published mnemonics and sum votes on published
+  posts; pending-review and removed posts are excluded from public profiles.
+- Automated language detection is a conservative pre-publication review aid.
+  Candidate posts enter pending status and stay out of public browse/profile
+  results until a moderator approves them or removes them. Detection itself
+  does not establish a policy violation or issue a strike.
 - A moderator tag correction replaces the tag associations and writes the
   old/new tag lists to the audit record in the same transaction.
 - Tag-change notices and conduct warnings are separate from copyright strikes.
@@ -118,6 +126,27 @@ rate limiting on public report submission and authenticated write endpoints.
 - Student and reporter notifications are queued side effects with their own
   status, retry count, and delivery timestamp. Never claim a notice was sent
   until the email provider confirms delivery.
+
+## Contributor profiles
+
+Public contributor profiles show the published mnemonic count, total upvotes
+received across published posts, and a list of the contributor's published
+mnemonics with each post's upvote count. Pending-review and removed content is
+not included in public profile totals. The signed-in contributor may see a
+separate count of their own pending-review submissions. The recommended
+public profile endpoint is GET /api/users/:id/profile and can use the
+public_user_profile_stats view.
+
+## Inappropriate language review
+
+The submission flow may run a conservative exact-token language screen over
+the title, hook, and explanation. When it flags terms, the contributor can
+edit the wording or submit the mnemonic for moderator review. A flagged
+submission remains pending and is not visible in Browse or public profiles
+until a moderator approves it. The detector is a heuristic, not a complete
+profanity/slur classifier: it must not automatically reject content, issue
+strikes, or replace human context review. The report form also accepts
+inappropriate/offensive-content reports for posts already published.
 
 ## Search
 

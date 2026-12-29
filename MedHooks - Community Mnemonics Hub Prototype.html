@@ -443,7 +443,7 @@
 
         <div>
           <label for="reportReason" class="block text-xs font-semibold text-slate-700 mb-1">Reason <span class="text-rose-500">*</span></label>
-          <select id="reportReason" required onchange="updateMedicalAccuracyNotice()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 bg-white">
+          <select id="reportReason" required onchange="updateReportReasonNotices()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 bg-white">
             <option value="Copyrighted text or commercial art">Copyrighted text or commercial art</option>
             <option value="Scanned textbook page">Scanned textbook page</option>
             <option value="Inaccurate medical info">Inaccurate medical info</option>
@@ -452,6 +452,9 @@
           </select>
           <div id="medicalAccuracyNotice" class="hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
             Mnemonics are allowed to simplify or omit details to make information easier to remember. Please report omissions when they make a post misleading; factual errors that teach a false or materially inaccurate medical concept will be reviewed.
+          </div>
+          <div id="tagRelevanceNotice" class="hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+            Use this option when tags are unrelated to the mnemonic, added mainly to attract unrelated searches, or excessively repetitive. Suggest the tags that would more accurately describe the post in your explanation.
           </div>
         </div>
 
@@ -1298,9 +1301,10 @@
     }
 
     // Report Modal
-    function updateMedicalAccuracyNotice() {
+    function updateReportReasonNotices() {
       const reason = document.getElementById('reportReason').value;
       document.getElementById('medicalAccuracyNotice').classList.toggle('hidden', reason !== 'Inaccurate medical info');
+      document.getElementById('tagRelevanceNotice').classList.toggle('hidden', reason !== 'Irrelevant, excessive, or misleading tags');
     }
 
     function openReportModal(postId) {
@@ -1308,7 +1312,7 @@
       document.getElementById('reportConfirmation').classList.add('hidden');
       document.getElementById('reportForm').reset();
       document.getElementById('reportPostId').value = postId || '';
-      updateMedicalAccuracyNotice();
+      updateReportReasonNotices();
       document.getElementById('reportModal').classList.remove('hidden');
     }
 
@@ -1448,7 +1452,7 @@
 
       const message = 'A moderator adjusted the tags on your mnemonic to improve relevance and discoverability. Please keep future tags closely connected to the mnemonic content.';
       recordAuthorNotice(report, post, 'tag-change', message);
-      recordModeratorAudit(report, post, 'Updated mnemonic tags', 'Change notice prepared; not sent in prototype');
+      recordModeratorAudit(report, post, `Updated mnemonic tags: ${before.join(', ')} → ${nextTags.join(', ')}`, 'Change notice prepared; not sent in prototype');
 
       renderModeratorQueue();
       renderBrowse();
@@ -1519,7 +1523,7 @@
               <p class="text-sm font-medium text-slate-800">${post ? escapeHtml(post.title) : '(Post removed)'}</p>
               <p class="text-xs text-slate-600">${escapeHtml(r.explanation)}</p>
               <p class="text-xs text-slate-400">Reporter: ${escapeHtml(r.reporterName || 'Name not supplied')} · ${escapeHtml(r.reporterEmail)}</p>
-              ${post ? `
+              ${post && isTagReport ? `
                 <div class="rounded-xl border ${isTagReport ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-slate-50'} p-3 space-y-2.5">
                   <div class="flex items-center justify-between gap-2">
                     <p class="text-xs font-bold text-slate-800">Review mnemonic tags</p>

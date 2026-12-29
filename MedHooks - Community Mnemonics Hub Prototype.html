@@ -38,7 +38,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       color-scheme: light;
@@ -476,9 +476,25 @@
     }
     html[dir="rtl"] #filterTagContainer button,
     html[dir="rtl"] article button[onclick*="toggleFilterTag"],
-    html[dir="rtl"] #mnemonicDetailSheet button[onclick*="toggleFilterTag"] {
+    html[dir="rtl"] #mnemonicDetailSheet button[onclick*="toggleFilterTag"],
+    html[dir="rtl"] #studyCardContainer .flex-wrap span {
       direction: ltr;
       unicode-bidi: isolate;
+    }
+    html[dir="rtl"] .rtl-flip {
+      transform: scaleX(-1);
+    }
+    /* Modern, subtle geometric sans-serif for Hebrew (replaces serif fallbacks like David/Frank Ruhl) */
+    html[lang="he"],
+    html[lang="he"] body {
+      font-family: 'Heebo', 'Segoe UI', 'Arial Hebrew', system-ui, -apple-system, sans-serif !important;
+    }
+    html[lang="he"] h1,
+    html[lang="he"] h2,
+    html[lang="he"] h3 {
+      font-family: 'Heebo', 'Segoe UI', 'Arial Hebrew', system-ui, -apple-system, sans-serif !important;
+      font-weight: 700;
+      letter-spacing: -0.015em;
     }
     .bidi-auto {
       unicode-bidi: isolate;
@@ -1116,12 +1132,6 @@
             <button type="button" data-sort="top" onclick="setBrowseSort('top')" class="sort-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold transition" data-i18n="sortTop">Top</button>
             <button type="button" data-sort="az" onclick="setBrowseSort('az')" class="sort-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold transition" data-i18n="sortAZ">A–Z</button>
           </div>
-          <button type="button" onclick="openStudyMode()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition active:scale-[0.97]">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" />
-            </svg>
-            <span data-i18n="studyMode">Study Mode</span>
-          </button>
         </div>
       </div>
 
@@ -1136,7 +1146,12 @@
           <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Contributor Profile</h1>
           <p class="text-sm text-slate-500 mt-1">A snapshot of published mnemonics and the upvotes they have received.</p>
         </div>
-        <button type="button" onclick="switchTab('browse')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50">← Back to Library</button>
+        <button type="button" onclick="switchTab('browse')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50">
+          <svg class="rtl-flip w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+          </svg>
+          <span data-i18n="profileBackBtn">Back to Library</span>
+        </button>
       </div>
       <div id="profileHeader" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm"></div>
       <div id="profileStats" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
@@ -1432,8 +1447,11 @@
           <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Terms &amp; Policies</h1>
           <p class="text-sm text-slate-500 mt-1">Licensing, copyright, moderation, and privacy details in one place.</p>
         </div>
-        <button type="button" onclick="switchTab('browse')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">
-          ← Back to Library
+        <button type="button" onclick="switchTab('browse')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">
+          <svg class="rtl-flip w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+          </svg>
+          <span data-i18n="profileBackBtn">Back to Library</span>
         </button>
       </div>
 
@@ -1769,16 +1787,16 @@
     <div class="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
       <div class="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
         <div class="min-w-0">
-          <h2 id="studyModeHeading" class="text-base font-bold text-slate-900 dark:text-slate-100">Flashcard Study Mode</h2>
+          <h2 id="studyModeHeading" class="text-base font-bold text-slate-900 dark:text-slate-100" data-i18n="studyTitle">Flashcard Study Mode</h2>
           <p id="studyDeckSubtitle" class="text-[11px] text-slate-500">Click the card or press Space to flip</p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <span id="studyCounter" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono font-bold text-slate-700 dark:text-slate-200">1 / 1</span>
+          <span id="studyCounter" dir="ltr" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono font-bold text-slate-700 dark:text-slate-200">1 / 1</span>
           <button type="button" onclick="shuffleStudyDeck()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-400 text-xs font-semibold text-slate-600 dark:text-slate-200 transition" title="Shuffle deck">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
             </svg>
-            <span class="hidden sm:inline">Shuffle</span>
+            <span class="hidden sm:inline" data-i18n="studyShuffle">Shuffle</span>
           </button>
           <button type="button" onclick="closeStudyMode()" aria-label="Close study mode" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 transition">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1797,13 +1815,19 @@
 
         <div class="flex flex-wrap items-center justify-between gap-3">
           <button type="button" onclick="stepStudyCard(-1)" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-teal-400 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 transition active:scale-[0.97]">
-            <span>← Prev</span>
+            <svg class="rtl-flip w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+            <span data-i18n="studyPrev">Prev</span>
           </button>
           <button type="button" onclick="flipStudyCard()" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.97]">
-            <span>Flip Card</span>
+            <span data-i18n="studyFlip">Flip Card</span>
           </button>
           <button type="button" onclick="stepStudyCard(1)" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-teal-400 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 transition active:scale-[0.97]">
-            <span>Next →</span>
+            <span data-i18n="studyNext">Next</span>
+            <svg class="rtl-flip w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+            </svg>
           </button>
         </div>
 
@@ -2232,38 +2256,42 @@
       if (counter) counter.textContent = `${studyIndex + 1} / ${studyDeck.length}`;
       if (progress) progress.style.width = `${(((studyIndex + 1) / studyDeck.length) * 100).toFixed(1)}%`;
 
+      const titleDir = detectTextDir(post.title);
+      const hookDir = detectTextDir(post.hook);
+      const expDir = detectTextDir(post.explanation);
+
       container.innerHTML = `
         <div class="study-card cursor-pointer ${studyFlipped ? 'is-flipped' : ''}" role="button" tabindex="0" aria-label="Flashcard: click or press Space to flip">
           <!-- Front -->
           <div class="study-face mh-card mh-card-${colorFamily} rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg flex flex-col">
             <div class="mh-band mh-band-${colorFamily} px-6 py-4 flex items-center justify-between gap-2">
-              <span class="relative z-10 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider text-white">Prompt · Front</span>
-              <span class="relative z-10 px-2 py-0.5 rounded-full bg-black/15 text-[11px] font-mono font-semibold text-white">${escapeHtml(post.id)}</span>
+              <span class="relative z-10 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider text-white">${escapeHtml(t('studyFront'))}</span>
+              <span dir="ltr" class="relative z-10 px-2 py-0.5 rounded-full bg-black/15 text-[11px] font-mono font-semibold text-white">${escapeHtml(post.id)}</span>
             </div>
             <div class="flex-1 p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-4">
-              <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(post.title)}</h3>
+              <h3 dir="${titleDir}" class="bidi-auto text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(post.title)}</h3>
               <div class="flex flex-wrap justify-center gap-1.5">
                 ${post.tags.map(t => {
                   const isPrimary = normalizeTagKey(t) === primaryTag;
                   const fam = getTagColorFamily(t, normalizeTagKey);
-                  return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${isPrimary ? `mh-pill-${fam}` : 'bg-slate-100 border-slate-200 text-slate-600'}">#${escapeHtml(t)}</span>`;
+                  return `<span dir="ltr" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${isPrimary ? `mh-pill-${fam}` : 'bg-slate-100 border-slate-200 text-slate-600'}">#${escapeHtml(t)}</span>`;
                 }).join('')}
               </div>
-              <p class="text-xs font-medium text-slate-400 pt-2">Tap card or press Space to reveal hook &amp; explanation</p>
+              <p class="text-xs font-medium text-slate-400 pt-2">${escapeHtml(t('studyTapHint'))}</p>
             </div>
           </div>
 
           <!-- Back -->
           <div class="study-face study-back mh-card mh-card-${colorFamily} rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg flex flex-col">
             <div class="mh-band mh-band-${colorFamily} px-6 py-3.5 flex items-center justify-between gap-2">
-              <span class="relative z-10 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider text-white">Answer · Back</span>
-              <span class="relative z-10 text-xs font-bold text-white/95 truncate">${escapeHtml(post.title)}</span>
+              <span class="relative z-10 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider text-white">${escapeHtml(t('studyBack'))}</span>
+              <span dir="${titleDir}" class="bidi-auto relative z-10 text-xs font-bold text-white/95 truncate">${escapeHtml(post.title)}</span>
             </div>
             <div class="flex-1 p-5 sm:p-6 overflow-y-auto space-y-4">
               <div class="p-4 rounded-xl mh-hook-${colorFamily} border">
-                <p class="text-base font-bold text-indigo-950 leading-relaxed">${escapeHtml(post.hook)}</p>
+                <div dir="${hookDir}" class="bidi-auto text-base font-bold text-indigo-950 leading-relaxed">${renderRichValue(post.hook, [])}</div>
               </div>
-              <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHtml(post.explanation)}</p>
+              <div dir="${expDir}" class="bidi-auto text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${renderRichValue(post.explanation, [])}</div>
               ${post.imageData ? `<div class="flex justify-center"><img src="${post.imageData}" alt="Diagram for ${escapeHtml(post.title)}" class="rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" /></div>` : ''}
             </div>
           </div>
@@ -2609,12 +2637,12 @@
         }
         if (e.key === 'ArrowRight') {
           e.preventDefault();
-          stepStudyCard(1);
+          stepStudyCard(document.documentElement.dir === 'rtl' ? -1 : 1);
           return;
         }
         if (e.key === 'ArrowLeft') {
           e.preventDefault();
-          stepStudyCard(-1);
+          stepStudyCard(document.documentElement.dir === 'rtl' ? 1 : -1);
           return;
         }
       }

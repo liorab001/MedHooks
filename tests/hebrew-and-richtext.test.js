@@ -85,3 +85,16 @@ test("Anki exports always target the unified MedHook deck and Browse shows bilin
   assert.match(html, /יש לך מנמוניקה טובה שבא לך לשתף\?/);
   assert.match(html, /function openSubmitWithActiveTags\(\)/);
 });
+
+test("RTL arrows mirror cleanly, Hebrew uses modern Heebo font, and Study Mode lives exclusively in Profile Saved deck", () => {
+  assert.match(html, /family=Heebo:/);
+  assert.match(html, /html\[lang="he"\][\s\S]*?'Heebo'/);
+  assert.match(html, /html\[dir="rtl"\] \.rtl-flip\s*\{\s*transform:\s*scaleX\(-1\);/);
+  assert.match(html, /stepStudyCard\(document\.documentElement\.dir === 'rtl' \? -1 : 1\)/);
+  assert.doesNotMatch(html, /<span>← Prev<\/span>/);
+  assert.doesNotMatch(html, /<span>Next →<\/span>/);
+  const toolbarStart = html.indexOf('id="browseToolbar"');
+  const toolbarEnd = html.indexOf('id="cardsGrid"');
+  assert.doesNotMatch(html.slice(toolbarStart, toolbarEnd), /openStudyMode\(/);
+  assert.match(html, /onclick="openSavedStudyDeck\(\)"/);
+});

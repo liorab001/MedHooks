@@ -98,3 +98,16 @@ test("RTL arrows mirror cleanly, Hebrew uses modern Heebo font, and Study Mode l
   assert.doesNotMatch(html.slice(toolbarStart, toolbarEnd), /openStudyMode\(/);
   assert.match(html, /onclick="openSavedStudyDeck\(\)"/);
 });
+
+test("Submit Tags section translates to Hebrew with תגים title and English-only note", () => {
+  assert.equal(getTranslation("he", "submitTagsLabel"), "תגים");
+  assert.match(getTranslation("he", "submitTagsTipTitle"), /עזרו ליותר סטודנטים/);
+  assert.match(getTranslation("he", "submitTagsTipBody"), /רלוונטיים/);
+  assert.match(getTranslation("he", "submitTagsEnglishOnly"), /באנגלית בלבד/);
+  assert.match(html, /data-i18n="submitTagsLabel"/);
+  assert.match(html, /data-i18n="submitTagsHint"/);
+  assert.match(html, /data-i18n="submitTagsTipTitle"/);
+  assert.match(html, /data-i18n-html="submitTagsTipBody"/);
+  assert.match(html, /data-i18n="submitTagsEnglishOnly"/);
+  assert.match(html, /data-i18n-placeholder="submitTagsPlaceholder"/);
+});

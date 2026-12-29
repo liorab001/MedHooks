@@ -31,14 +31,14 @@ test("profile summaries display post counts and received upvotes", () => {
 });
 
 test("pending and removed posts are excluded from public browse results", () => {
-  assert.match(script, /m\.status !== 'pending-review' && m\.status !== 'removed'/);
+  assert.match(script, /m\.status !== 'pending' && m\.status !== 'removed'/);
 });
 
 test("inappropriate language is reportable and flagged submissions require moderator review", () => {
   assert.match(html, /value="Inappropriate or offensive language\/content"/);
   assert.match(html, /id="inappropriateContentNotice"/);
   assert.match(script, /findPotentiallyInappropriateTerms\(\[payload\.title, payload\.hook, payload\.explanation\]/);
-  assert.match(script, /status: requiresReview \? 'pending-review' : 'published'/);
+  assert.match(script, /status: requiresReview \? 'pending' : 'published'/);
   assert.match(script, /r\.automated \? /);
   assert.match(script, /Approved flagged mnemonic and published/);
 });

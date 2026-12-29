@@ -94,6 +94,34 @@ post-submission endpoint. A notice is sent only after the configured mail
 provider confirms delivery; do not infer delivery from a moderator clicking a
 button.
 
+## Profiles and inappropriate-language review
+
+Public contributor profiles should expose only a display name, published
+mnemonics, and upvote aggregates for published posts. Do not expose email
+addresses, moderation history, reports, posting blocks, or pending content.
+Pending-review and removed posts must be excluded from public profile totals.
+A contributor may see their own pending-review count after authentication.
+
+The submission language screen is a conservative heuristic, not a complete
+profanity, harassment, or hate-speech classifier. Match whole tokens to avoid
+false positives from substrings within medical words. Start with a small,
+maintained list of obvious profanity; review false positives and false
+negatives before expanding it. Detection should trigger an explanatory prompt
+and offer edit-or-submit-for-review choices. It must not silently delete a
+post, publish flagged content, or automatically punish an author.
+
+Flagged submissions should be stored with pending status, remain unavailable
+in public browse/search/profile results, and appear in a moderator review
+queue with the matched terms visible only to authorized moderators. A
+moderator may approve and publish or remove the post. The detector's output
+alone must never generate a copyright strike or conduct warning.
+
+The public report form should also accept reports of inappropriate or
+offensive language/content on existing posts. A human moderator must assess
+the wording in context: mnemonics may use informal or mildly profane wordplay
+for educational recall, but gratuitously offensive, discriminatory, targeted,
+or unrelated language may be restricted under the published community policy.
+
 ## Upload handling
 
 - Accept only raster formats required by the product (PNG, JPEG, WebP).

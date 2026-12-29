@@ -9,9 +9,27 @@ CREATE TYPE moderator_action_type AS ENUM (
   'report_dismissed',
   'post_removed',
   'post_removed_with_strike',
+  'mnemonic_tags_updated',
+  'author_warned',
+  'author_blocked',
+  'author_unblocked',
   'account_suspended',
   'account_reinstated',
   'reporter_notified'
+);
+
+CREATE TYPE moderator_notice_type AS ENUM (
+  'tag_change',
+  'tag_abuse_warning',
+  'posting_block',
+  'posting_restored'
+);
+
+CREATE TYPE notice_delivery_status AS ENUM (
+  'not_sent',
+  'queued',
+  'sent',
+  'failed'
 );
 
 CREATE TABLE users (
@@ -22,6 +40,8 @@ CREATE TABLE users (
   display_name text NOT NULL,
   role medhooks_role NOT NULL DEFAULT 'student',
   suspended_at timestamptz,
+  posting_blocked_at timestamptz,
+  posting_block_reason text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (oidc_issuer, oidc_subject)
@@ -138,6 +158,25 @@ CREATE TABLE moderation_actions (
 
 CREATE INDEX moderation_actions_created_idx
   ON moderation_actions (created_at DESC);
+
+-- Moderation messages are distinct from copyright strikes. Delivery status
+-- must reflect the mail provider's actual result, not an in-app UI action.
+CREATE TABLE moderator_notices (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  recipient_user_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  report_id uuid REFERENCES reports(id) ON DELETE SET NULL,
+  mnemonic_id uuid REFERENCES mnemonics(id) ON DELETE SET NULL,
+  notice_type moderator_notice_type NOT NULL,
+  message text NOT NULL,
+  delivery_status notice_delivery_status NOT NULL DEFAULT 'not_sent',
+  created_by uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  queued_at timestamptz,
+  delivered_at timestamptz
+);
+
+CREATE INDEX moderator_notices_recipient_created_idx
+  ON moderator_notices (recipient_user_id, created_at DESC);
 
 -- Intentionally do not store reporter IP addresses or raw authentication
 -- tokens in these tables. Apply retention and access controls at deployment.

@@ -24,7 +24,7 @@
 
     const normalizedQuery = normalizeTagKey(query);
     const tags = Array.isArray(mnemonic.tags) ? mnemonic.tags : [];
-    const matchesTag = tags.some(tag => {
+    const matchesTag = Boolean(normalizedQuery) && tags.some(tag => {
       const key = normalizeTagKey(tag);
       return key === normalizedQuery || key.includes(normalizedQuery);
     });

@@ -22,7 +22,7 @@
       .replace(/-+/g, "-")
       .replace(/^-+|-+$/g, "");
 
-    if (!clean) return "";
+    if (!clean || clean.length > 80) return "";
 
     const parts = clean.split("-");
     const last = parts[parts.length - 1];

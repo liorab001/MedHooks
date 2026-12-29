@@ -18,7 +18,7 @@
       .trim()
       .replace(/^#+/, "")
       .toLowerCase()
-      .replace(/[\\s_]+/g, "-")
+      .replace(/[\s_]+/g, "-")
       .replace(/-+/g, "-")
       .replace(/^-+|-+$/g, "");
 

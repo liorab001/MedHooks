@@ -44,7 +44,7 @@
     const input = String(rawQuery ?? "");
     // A trailing whitespace means the current word is complete and the user
     // has moved on to the next word; do not keep suggesting the previous one.
-    if (!input || /\\s$/u.test(input)) return [];
+    if (!input || /\s$/u.test(input)) return [];
     const trimmed = input.trimEnd();
     if (!trimmed) return [];
     const rawPrefix = trimmed.split(/\s+/).pop() || "";

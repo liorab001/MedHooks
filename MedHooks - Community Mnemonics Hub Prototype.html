@@ -1074,7 +1074,7 @@
         suggestionEl.innerHTML = '';
       }
 
-      const list = state.mnemonics.filter(m => m.status !== 'pending-review' && m.status !== 'removed').filter(m => {
+      const list = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed').filter(m => {
         const tagKeys = m.tags.map(t => normalizeTagKey(t));
         const matchDirect = !q || matchesMnemonic(m, rawQ, includePostContent, normalizeTagKey);
         const matchFuzzy = bestFuzzy && tagKeys.includes(bestFuzzy.key);
@@ -1458,7 +1458,7 @@
         upvotes: 1,
         upvoted: true,
         imageData: payload.imageData,
-        status: requiresReview ? 'pending-review' : 'published',
+        status: requiresReview ? 'pending' : 'published',
         automatedLanguageFlag: requiresReview,
         automatedLanguageTerms: [...flaggedTerms]
       };

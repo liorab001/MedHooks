@@ -25,6 +25,11 @@ test("content search finds a word that is not one of the post tags", () => {
   assert.equal(matchesMnemonic(sample[0], "cucumber", false, normalizeTagKey), false);
 });
 
+test("multi-word content searches match terms across a post", () => {
+  assert.equal(matchesMnemonic(sample[0], "renal cucumber", true, normalizeTagKey), true);
+  assert.equal(matchesMnemonic(sample[0], "renal cucumber", false, normalizeTagKey), false);
+});
+
 test("tag search remains available when content search is disabled", () => {
   assert.equal(matchesMnemonic(sample[1], "pharma", false, normalizeTagKey), true);
   assert.equal(matchesMnemonic(sample[1], "receptors", false, normalizeTagKey), false);

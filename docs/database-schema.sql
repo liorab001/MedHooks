@@ -45,6 +45,9 @@ CREATE TABLE mnemonics (
   title varchar(180) NOT NULL,
   hook varchar(600) NOT NULL,
   explanation varchar(1600) NOT NULL,
+  search_document tsvector GENERATED ALWAYS AS (
+    to_tsvector('english', coalesce(title, '') || ' ' || coalesce(hook, '') || ' ' || coalesce(explanation, ''))
+  ) STORED,
   status mnemonic_status NOT NULL DEFAULT 'pending',
   image_asset_id uuid REFERENCES uploaded_assets(id) ON DELETE SET NULL,
   content_license text NOT NULL DEFAULT 'CC-BY-SA-4.0'
@@ -58,6 +61,9 @@ CREATE TABLE mnemonics (
 CREATE INDEX mnemonics_published_created_idx
   ON mnemonics (published_at DESC)
   WHERE status = 'published';
+
+CREATE INDEX mnemonics_search_document_idx
+  ON mnemonics USING GIN (search_document);
 
 CREATE TABLE tags (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

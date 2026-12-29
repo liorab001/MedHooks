@@ -132,9 +132,12 @@ test("prototype supports 3D paper-fold Post-it modal, metallic tag bands, hyster
   assert.match(html, /\.mh-band::after/);
   assert.match(script, /mh-band mh-band-\$\{colorFamily\}/);
 
-  assert.match(script, /scrollableSpace < 420/);
-  assert.match(script, /!heroCollapsed && y > 180/);
-  assert.match(script, /heroCollapsed && y < 40/);
+  assert.match(script, /hero\.getBoundingClientRect\(\)\.bottom/);
+  assert.match(script, /heroBottom <= headerHeight \+ 8/);
+  assert.match(script, /heroBottom > headerHeight \+ 28/);
+  assert.match(html, /id="headerInlineNav"/);
+  assert.match(script, /inlineNav\.classList\.toggle\('is-hidden-scrolled', compactHeader\)/);
+  assert.match(script, /sidebarToggle\.classList\.toggle\('is-hidden-top', !compactHeader\)/);
 
   assert.match(script, /function handleCardClick\(event, postId\)/);
   assert.match(script, /function openMnemonicModal\(postId, sourceEl = null\)/);

@@ -399,21 +399,8 @@
       box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.78);
     }
     .search-hero-collapse {
-      overflow: hidden;
-      max-height: 460px;
-      opacity: 1;
-      transform: translateY(0);
-      transition:
-        max-height 0.44s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.28s ease,
-        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: max-height, opacity, transform;
-    }
-    .search-hero-collapse.is-collapsed {
-      max-height: 0;
-      opacity: 0;
-      transform: translateY(-16px);
-      pointer-events: none;
+      position: relative;
+      /* Scrolls naturally with the page to avoid sudden layout displacement of cards below */
     }
 
     /* Scroll Progress Bar */
@@ -457,19 +444,69 @@
       transform: rotateY(180deg);
     }
 
-    /* Header horizontal logo reveal on scroll */
+    /* Contextual Header: inline horizontal nav when hero is expanded, sidebar toggle + horizontal logo when scrolled/collapsed */
+    .header-sidebar-toggle {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+      transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .header-sidebar-toggle.is-hidden-top {
+      display: none !important;
+    }
     .header-brand-slot {
       opacity: 1;
       transform: translateX(0) scale(1);
       max-width: 240px;
-      transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.26s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .header-brand-slot.is-hidden-top {
-      opacity: 0;
-      transform: translateX(-10px) scale(0.94);
-      max-width: 0;
-      overflow: hidden;
-      pointer-events: none;
+      display: none !important;
+    }
+    .header-inline-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      flex-wrap: nowrap;
+    }
+    .header-inline-nav.is-hidden-scrolled {
+      display: none !important;
+    }
+    .inline-nav-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #134e4a;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .inline-nav-tab:hover {
+      background-color: rgba(255, 255, 255, 0.52);
+      color: #0f172a;
+    }
+    .inline-nav-tab:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px #0f766e;
+    }
+    .inline-nav-tab.is-active {
+      background-color: #0f766e;
+      color: #ffffff;
+      box-shadow: 0 2px 8px -2px rgba(15, 118, 110, 0.45);
+    }
+    html.dark .inline-nav-tab {
+      color: #cbd5e1;
+    }
+    html.dark .inline-nav-tab:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+    }
+    html.dark .inline-nav-tab.is-active {
+      background-color: #14b8a6;
+      color: #042f2e;
     }
     .header-search-btn {
       opacity: 0;
@@ -685,21 +722,33 @@
   <header id="siteHeader" class="site-header sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="header-inner flex items-center justify-between gap-3">
-        <!-- Left: 3-line collapsible sidebar toggle + horizontal logo -->
+        <!-- Left: contextual navigation (inline horizontal nav when hero is expanded; 3-line sidebar toggle + horizontal logo when scrolled) -->
         <div class="flex items-center gap-2.5 min-w-0">
-          <button type="button" id="sidebarToggleBtn" onclick="toggleNavSidebar()" aria-label="Open navigation menu" aria-expanded="false" aria-controls="navSidebar" title="Navigation menu" class="inline-flex items-center justify-center w-9 h-9 rounded-xl transition active:scale-[0.95] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 shrink-0">
+          <button type="button" id="sidebarToggleBtn" onclick="toggleNavSidebar()" aria-label="Open navigation menu" aria-expanded="false" aria-controls="navSidebar" title="Navigation menu" class="header-sidebar-toggle inline-flex items-center justify-center w-9 h-9 rounded-xl transition active:scale-[0.95] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
             </svg>
           </button>
 
-          <!-- Brand (reveals compact horizontal logo when search hero collapses or on non-browse tabs) -->
+          <!-- Brand (reveals compact horizontal logo when search hero scrolls past or on non-browse tabs) -->
           <div id="headerBrandSlot" class="header-brand-slot self-center shrink-0">
             <button type="button" onclick="switchTab('browse')" class="flex items-center text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/50 rounded-xl" aria-label="MedHooks Home">
               <img src="./assets/medhooks-logo-horizontal.png" alt="MedHooks" class="logo-light h-8 sm:h-9 w-auto object-contain transition group-hover:opacity-90" />
               <img src="./assets/medhooks-logo-horizontal-dark.png" alt="MedHooks" class="logo-dark h-8 sm:h-9 w-auto object-contain transition group-hover:opacity-90" />
             </button>
           </div>
+
+          <!-- Inline horizontal navigation (shown only while search hero is expanded at top of Browse) -->
+          <nav id="headerInlineNav" class="header-inline-nav" aria-label="Top navigation">
+            <button type="button" data-tab="browse" onclick="switchTab('browse')" class="nav-tab inline-nav-tab">Browse</button>
+            <button type="button" data-tab="submit" onclick="switchTab('submit')" class="nav-tab inline-nav-tab">Submit</button>
+            <button type="button" data-tab="profile" onclick="openProfile(getCurrentDemoAuthor())" class="nav-tab inline-nav-tab">My Profile</button>
+            <button type="button" data-tab="about" onclick="switchTab('about')" class="nav-tab inline-nav-tab">About</button>
+            <button type="button" data-tab="moderator" onclick="switchTab('moderator')" class="nav-tab mod-nav-btn inline-nav-tab hidden">
+              <span>Moderator</span>
+              <span class="mod-pending-badge inline-flex items-center justify-center min-w-[18px] h-4 px-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">1</span>
+            </button>
+          </nav>
         </div>
 
         <!-- Actions: Quick Search (when scrolled) + Theme Toggle + Role Switcher -->
@@ -1547,12 +1596,14 @@
       if (btn) btn.setAttribute('aria-pressed', String(isDark));
     }
 
-    // Smooth Collapsible Search Hero + Horizontal Header Logo Reveal + Scroll Progress Bar
+    // Smooth Natural Hero Scroll + Contextual Navigation (inline top nav when hero visible; sidebar + horizontal logo when scrolled)
     let heroCollapsed = false;
     function updateScrollChrome() {
       const header = document.getElementById('siteHeader');
       const hero = document.getElementById('searchHeroCollapse');
       const brandSlot = document.getElementById('headerBrandSlot');
+      const sidebarToggle = document.getElementById('sidebarToggleBtn');
+      const inlineNav = document.getElementById('headerInlineNav');
       const searchBtn = document.getElementById('headerSearchBtn');
       const progressBar = document.getElementById('scrollProgressBar');
       const onBrowse = state.activeTab === 'browse';
@@ -1564,25 +1615,32 @@
         progressBar.style.width = `${pct.toFixed(1)}%`;
       }
 
+      if (hero) {
+        hero.classList.toggle('hidden', !onBrowse);
+      }
+
       if (!onBrowse) {
-        heroCollapsed = false;
-      } else if (scrollableSpace < 420) {
-        // Avoid collapse/expand jump loops when only a few notes match the current filter.
-        heroCollapsed = false;
-      } else if (!heroCollapsed && y > 180) {
         heroCollapsed = true;
-      } else if (heroCollapsed && y < 40) {
+      } else if (hero) {
+        const headerHeight = header ? header.getBoundingClientRect().height : 56;
+        const heroBottom = hero.getBoundingClientRect().bottom;
+        // Natural scroll position check with small dead zone: zero layout jump or card displacement!
+        if (!heroCollapsed && heroBottom <= headerHeight + 8) {
+          heroCollapsed = true;
+        } else if (heroCollapsed && heroBottom > headerHeight + 28) {
+          heroCollapsed = false;
+        }
+      } else {
         heroCollapsed = false;
       }
 
-      const headerScrolled = onBrowse ? heroCollapsed : y > 40;
-      if (header) header.classList.toggle('is-scrolled', headerScrolled);
-      if (hero) {
-        hero.classList.toggle('hidden', !onBrowse);
-        hero.classList.toggle('is-collapsed', heroCollapsed);
-      }
-      if (brandSlot) brandSlot.classList.toggle('is-hidden-top', onBrowse && !heroCollapsed);
-      if (searchBtn) searchBtn.classList.toggle('is-visible', heroCollapsed);
+      const compactHeader = !onBrowse || heroCollapsed;
+      if (header) header.classList.toggle('is-scrolled', compactHeader);
+      if (brandSlot) brandSlot.classList.toggle('is-hidden-top', !compactHeader);
+      if (sidebarToggle) sidebarToggle.classList.toggle('is-hidden-top', !compactHeader);
+      if (inlineNav) inlineNav.classList.toggle('is-hidden-scrolled', compactHeader);
+      if (searchBtn) searchBtn.classList.toggle('is-visible', onBrowse && heroCollapsed);
+      if (!compactHeader) closeNavSidebar();
     }
 
     // Bookmarks, Sort, Saved Deck & 3D Flashcard Study Mode State
@@ -2787,7 +2845,7 @@
       });
       document.querySelectorAll('.nav-tab').forEach(btn => {
         const active = btn.dataset.tab === tab;
-        const hiddenMod = btn.id === 'modNavBtn' && state.role !== 'moderator';
+        const hiddenMod = (btn.id === 'modNavBtn' || btn.classList.contains('mod-nav-btn')) && state.role !== 'moderator';
         btn.classList.toggle('hidden', hiddenMod);
         btn.classList.toggle('is-active', active);
         btn.setAttribute('aria-current', active ? 'page' : 'false');
@@ -2820,6 +2878,7 @@
       if (state.activeTab === 'profile') state.profileAuthor = getCurrentDemoAuthor();
       const isMod = role === 'moderator';
       document.getElementById('modNavBtn').classList.toggle('hidden', !isMod);
+      document.querySelectorAll('.mod-nav-btn').forEach(el => el.classList.toggle('hidden', !isMod));
       if (!isMod && state.activeTab === 'moderator') switchTab('browse');
       else switchTab(state.activeTab);
     }
@@ -3759,6 +3818,7 @@
     function updateBadges() {
       const n = state.reports.length;
       document.getElementById('pendingBadge').textContent = n;
+      document.querySelectorAll('.mod-pending-badge').forEach(el => { el.textContent = n; });
       document.getElementById('modReportsCount').textContent = n;
     }
 

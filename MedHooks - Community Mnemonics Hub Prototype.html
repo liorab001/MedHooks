@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedHooks — Student Mnemonics Library</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ===================== WELCOME GATE ===================== -->
+  <div id="welcomeGate" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full p-8 text-center space-y-6 fade-in">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-teal-500 flex items-center justify-center text-white shadow-lg shadow-indigo-200 mx-auto">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+        </svg>
+      </div>
+
+      <div class="space-y-2">
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Welcome to MedHooks</h1>
+        <p class="text-sm font-medium text-indigo-600">A student-run library of quick medical mnemonics</p>
+        <p class="text-sm text-slate-600 leading-relaxed pt-2">
+          All posts are student-submitted under <strong>CC BY-SA 4.0</strong> and must be original or widely shared factual hooks.
+          By continuing, you agree to our
+          <button type="button" onclick="enterLibrary(); switchTab('legal');" class="text-indigo-600 hover:underline font-medium">Terms &amp; Policies</button>.
+        </p>
+      </div>
+
+      <div class="space-y-4 pt-1">
+        <button type="button" onclick="enterLibrary()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-md shadow-indigo-200 transition">
+          Continue to MedHooks
+        </button>
+
+        <label class="inline-flex items-center gap-2 text-xs text-slate-500 cursor-pointer select-none">
+          <input id="dontShowAgain" type="checkbox" class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span>Don't show this again</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+        <!-- Brand -->
+        <button type="button" onclick="switchTab('browse')" class="flex items-center gap-3 text-left group self-start">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-teal-500 flex items-center justify-center text-white shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+            </svg>
+          </div>
+          <span class="text-lg font-extrabold tracking-tight text-slate-900 group-hover:text-indigo-700 transition">MedHooks</span>
+        </button>
+
+        <!-- Navigation -->
+        <nav class="flex items-center gap-1 overflow-x-auto">
+          <button type="button" data-tab="browse" onclick="switchTab('browse')" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
+            Browse
+          </button>
+          <button type="button" data-tab="submit" onclick="switchTab('submit')" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
+            Submit
+          </button>
+          <button type="button" id="modNavBtn" data-tab="moderator" onclick="switchTab('moderator')" class="hidden nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition flex items-center gap-2">
+            <span>Moderator Queue</span>
+            <span id="pendingBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">1</span>
+          </button>
+        </nav>
+
+        <!-- Simulated Org SSO Role Switcher -->
+        <div class="flex items-center gap-2 self-start md:self-auto">
+          <label for="roleSelect" class="text-xs text-slate-500 hidden sm:inline">Org SSO:</label>
+          <select id="roleSelect" onchange="setRole(this.value)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 cursor-pointer">
+            <option value="student">Student (Lior)</option>
+            <option value="moderator">Moderator</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN ===================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- ===== VIEW: BROWSE ===== -->
+    <section id="view-browse" class="fade-in space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Quick Medical Mnemonics</h1>
+          <p class="text-sm text-slate-500 mt-1">Short, focused memory hooks shared by students. Search by topic or filter by tag.</p>
+        </div>
+        <button type="button" onclick="switchTab('submit')" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition self-start sm:self-auto">
+          <span>+ Submit Mnemonic</span>
+        </button>
+      </div>
+
+      <!-- Search & Tag Filters -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3.5">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input id="searchInput" type="text" oninput="renderBrowse()" placeholder="Search concepts, drugs, or tags (typos welcome)..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm bg-slate-50/50" />
+          </div>
+          <button type="button" id="clearFiltersBtn" onclick="clearFilters()" class="hidden px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition whitespace-nowrap">
+            Clear filters
+          </button>
+        </div>
+
+        <!-- Fuzzy Search Suggestion Banner -->
+        <div id="searchFuzzySuggestion" class="hidden flex flex-wrap items-center gap-2 text-xs text-slate-600"></div>
+
+        <!-- Canonical Tag Filter Bar -->
+        <div id="filterTagContainer" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Cards Grid -->
+      <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- ===== VIEW: SUBMIT ===== -->
+    <section id="view-submit" class="hidden fade-in max-w-2xl mx-auto space-y-6">
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Submit a Mnemonic</h1>
+        <p class="text-sm text-slate-500 mt-1">Keep it focused—one clear memory hook per post.</p>
+      </div>
+
+      <form id="submitForm" onsubmit="handleMnemonicSubmit(event)" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-sm space-y-5">
+        <div>
+          <label for="inputTitle" class="block text-sm font-semibold text-slate-800 mb-1.5">Concept / Term <span class="text-rose-500">*</span></label>
+          <input id="inputTitle" type="text" required placeholder="e.g., Drugs causing Disulfiram-like reaction" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm" />
+        </div>
+
+        <div>
+          <label for="inputHook" class="block text-sm font-semibold text-slate-800 mb-1.5">Mnemonic Hook <span class="text-rose-500">*</span></label>
+          <textarea id="inputHook" rows="2" required placeholder="Your short phrase, acronym, or memory cue" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm font-medium"></textarea>
+        </div>
+
+        <div>
+          <label for="inputExplanation" class="block text-sm font-semibold text-slate-800 mb-1.5">Brief Explanation <span class="text-rose-500">*</span></label>
+          <textarea id="inputExplanation" rows="3" required placeholder="1–2 crisp sentences explaining the fact behind the hook" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm"></textarea>
+        </div>
+
+        <!-- Adaptive Canonical Tag Input -->
+        <div>
+          <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
+            <label for="customTagInput" class="block text-sm font-semibold text-slate-800">Tags <span class="text-rose-500">*</span></label>
+            <span class="text-xs text-slate-400">Auto-matches case, singular/plural, and typos.</span>
+          </div>
+
+          <!-- Selected removable chips -->
+          <div id="selectedTagChips" class="hidden flex flex-wrap gap-2 mb-2.5"></div>
+
+          <!-- Adaptive Input with Live Suggestions Dropdown -->
+          <div class="relative">
+            <div class="flex gap-2">
+              <input
+                id="customTagInput"
+                type="text"
+                autocomplete="off"
+                oninput="handleTagInput()"
+                onkeydown="handleTagKeydown(event)"
+                placeholder="Type a tag (try: pharmacolgy, Beta-Blockers, sepsis)..."
+                class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500"
+              />
+              <button type="button" onclick="attemptAddTag()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition whitespace-nowrap">
+                + Add
+              </button>
+            </div>
+            <div id="tagSuggestionsDropdown" class="hidden absolute z-20 left-0 right-16 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-56 overflow-y-auto"></div>
+          </div>
+
+          <!-- Typo Confirmation Prompt (paused before adding) -->
+          <div id="typoPrompt" class="hidden mt-3 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 fade-in">
+            <p id="typoPromptText" class="text-xs sm:text-sm text-amber-900 font-medium"></p>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" id="typoUseBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition"></button>
+              <button type="button" id="typoCreateBtn" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold transition">Create new anyway</button>
+            </div>
+          </div>
+
+          <!-- Inline Mapping / Feedback Note -->
+          <div id="tagFeedback" class="hidden mt-2.5"></div>
+
+          <!-- Quick-pick Pool Pills -->
+          <div class="mt-3">
+            <p class="text-[11px] font-medium text-slate-400 mb-1.5">Or pick from existing tags:</p>
+            <div id="submitTagPills" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <p id="tagError" class="hidden text-xs text-rose-600 mt-1.5 font-medium">Please add at least one tag.</p>
+        </div>
+
+        <!-- Optional Image Upload -->
+        <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-semibold text-slate-800">Optional Sketch or Diagram</p>
+              <p class="text-xs text-slate-500">One small image (PNG/JPG/SVG, max 5 MB). Original drawings only.</p>
+            </div>
+            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-700 shadow-sm transition">
+              <span>Upload image</span>
+              <input id="mediaInput" type="file" accept=".png,.jpg,.jpeg,.svg" class="hidden" onchange="handleFilePreview(event)" />
+            </label>
+          </div>
+          <div id="filePreview" class="hidden pt-2 flex items-center gap-3">
+            <img id="filePreviewImg" src="" alt="Preview" class="w-16 h-16 rounded-lg object-cover border border-slate-200 bg-white" />
+            <div class="flex-1 min-w-0">
+              <p id="filePreviewName" class="text-xs font-medium text-slate-700 truncate"></p>
+              <button type="button" onclick="clearFile()" class="text-xs text-rose-600 hover:underline font-medium mt-0.5">Remove</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Plain-English Copyright Checkbox -->
+        <div class="pt-1">
+          <label class="flex items-start gap-3 cursor-pointer p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <input id="legalCheckbox" type="checkbox" onchange="toggleSubmitButton()" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              I confirm this is my own original work or a widely shared factual acronym (no textbook scans or commercial art), and I agree to share it under CC BY-SA 4.0.
+            </span>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-1">
+          <button type="button" onclick="switchTab('browse')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            Cancel
+          </button>
+          <button id="submitMnemonicBtn" type="submit" disabled class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+            Submit
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===== VIEW: MODERATOR QUEUE ===== -->
+    <section id="view-moderator" class="hidden fade-in space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Moderator Queue</h1>
+          <p class="text-sm text-slate-500 mt-1">Review reported posts, track repeat-infringer strikes, and keep a simple audit log.</p>
+        </div>
+        <div class="inline-flex p-1 rounded-xl bg-slate-200/70 self-start">
+          <button type="button" onclick="switchModTab('reports')" id="modTabReports" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">
+            Reports (<span id="modReportsCount">1</span>)
+          </button>
+          <button type="button" onclick="switchModTab('strikes')" id="modTabStrikes" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+            Strikes
+          </button>
+          <button type="button" onclick="switchModTab('audit')" id="modTabAudit" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+            Audit Log
+          </button>
+        </div>
+      </div>
+
+      <div id="modPanelReports" class="space-y-4"></div>
+
+      <div id="modPanelStrikes" class="hidden bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100">
+          <h2 class="text-sm font-bold text-slate-900">Repeat-Infringer Strikes (3-Strike Policy)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Accounts reaching 3 strikes are suspended from posting.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+              <tr>
+                <th class="px-5 py-3 font-semibold">Member Account</th>
+                <th class="px-5 py-3 font-semibold">Strikes</th>
+                <th class="px-5 py-3 font-semibold">Status</th>
+              </tr>
+            </thead>
+            <tbody id="strikesTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="modPanelAudit" class="hidden bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100">
+          <h2 class="text-sm font-bold text-slate-900">Moderation Audit Log</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Timestamped record of moderation actions.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+              <tr>
+                <th class="px-5 py-3 font-semibold">Timestamp</th>
+                <th class="px-5 py-3 font-semibold">Post ID</th>
+                <th class="px-5 py-3 font-semibold">Action Taken</th>
+                <th class="px-5 py-3 font-semibold">Notification</th>
+              </tr>
+            </thead>
+            <tbody id="auditLogBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== VIEW: TERMS & POLICIES ===== -->
+    <section id="view-legal" class="hidden fade-in max-w-3xl mx-auto space-y-6">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Terms &amp; Policies</h1>
+          <p class="text-sm text-slate-500 mt-1">Licensing, copyright, moderation, and privacy details in one place.</p>
+        </div>
+        <button type="button" onclick="switchTab('browse')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">
+          ← Back to Library
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
+          <h2 class="text-base font-bold text-slate-900">1. Community Role</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            MedHooks is a student-run mnemonic library hosted through our student organization. Posts are community-submitted study aids and do not replace official coursework or clinical guidance.
+          </p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
+          <h2 class="text-base font-bold text-slate-900">2. Licensing (Content &amp; Code)</h2>
+          <ul class="text-sm text-slate-600 space-y-1.5 list-disc list-inside">
+            <li><strong>Mnemonics &amp; Diagrams (CC BY-SA 4.0):</strong> Contributors retain attribution while allowing others to share and adapt posts under the same license.</li>
+            <li><strong>Platform Source Code (MIT License):</strong> The website software is open-source under the MIT License so future student cohorts can maintain it.</li>
+          </ul>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
+          <h2 class="text-base font-bold text-slate-900">3. Prohibited Content &amp; Notice-and-Takedown</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Do not upload scanned textbook pages, paid/commercial illustrations, or verbatim compilations copied from a book. Only original hooks, original diagrams, or widely shared factual acronyms are permitted.
+          </p>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            To report suspected infringement or inaccurate content, use the
+            <button type="button" onclick="openReportModal('')" class="text-indigo-600 hover:underline font-medium">Report a Post</button>
+            form linked in the footer. Confirmed notices are removed promptly and recorded in the moderation log.
+          </p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
+          <h2 class="text-base font-bold text-slate-900">4. Repeat-Infringer Policy</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Accounts are linked to our organization's SSO. Confirmed copyright violations add a strike: <strong>1st strike</strong> removes the post with a warning; <strong>2nd strike</strong> issues a final warning; <strong>3rd strike</strong> suspends posting access.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="border-t border-slate-200/80 bg-white mt-12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <p>MedHooks · Student-run medical mnemonics library</p>
+      <div class="flex flex-wrap items-center gap-4">
+        <button type="button" onclick="switchTab('legal')" class="hover:text-slate-800 transition">Terms &amp; Policies</button>
+        <button type="button" onclick="openReportModal('')" class="hover:text-rose-600 transition">Report a Post</button>
+        <button type="button" onclick="showWelcomeGate()" class="hover:text-slate-800 transition">Welcome Info</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================== REPORT MODAL ===================== -->
+  <div id="reportModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full max-h-[92vh] overflow-y-auto fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Report a Post</h2>
+        <button type="button" onclick="closeReportModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="reportForm" onsubmit="handleReportSubmit(event)" class="p-6 space-y-4">
+        <div>
+          <label for="reportPostId" class="block text-xs font-semibold text-slate-700 mb-1">Post ID <span class="text-rose-500">*</span></label>
+          <input id="reportPostId" type="text" required placeholder="e.g., MH-102" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 font-mono" />
+        </div>
+
+        <div>
+          <label for="reportReason" class="block text-xs font-semibold text-slate-700 mb-1">Reason <span class="text-rose-500">*</span></label>
+          <select id="reportReason" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 bg-white">
+            <option value="Copyrighted text or commercial art">Copyrighted text or commercial art</option>
+            <option value="Scanned textbook page">Scanned textbook page</option>
+            <option value="Inaccurate medical info">Inaccurate medical info</option>
+            <option value="Spam or off-topic">Spam or off-topic</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="reportExplanation" class="block text-xs font-semibold text-slate-700 mb-1">Brief Explanation <span class="text-rose-500">*</span></label>
+          <textarea id="reportExplanation" rows="3" required placeholder="Briefly explain the issue..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></textarea>
+        </div>
+
+        <div>
+          <label for="reportEmail" class="block text-xs font-semibold text-slate-700 mb-1">Your Email <span class="text-rose-500">*</span></label>
+          <input id="reportEmail" type="email" required placeholder="you@example.org" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+        </div>
+
+        <label class="flex items-start gap-2.5 cursor-pointer p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <input id="reportGoodFaith" type="checkbox" required class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span class="text-xs text-slate-600">I confirm this report is submitted in good faith and is accurate to the best of my knowledge.</span>
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeReportModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">Send Report</button>
+        </div>
+      </form>
+
+      <div id="reportConfirmation" class="hidden p-7 text-center space-y-4">
+        <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
+        </div>
+        <p class="text-sm font-semibold text-slate-900">Report received — our moderators will review it shortly.</p>
+        <button type="button" onclick="closeReportModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg fade-in">
+    <span id="toastMessage"></span>
+  </div>
+
+  <script>
+    // Words that must NOT have a trailing 's' stripped during singularization
+    const SINGULAR_EXCEPTIONS = new Set([
+      'stress', 'status', 'sepsis', 'pancreas', 'sinus', 'plexus',
+      'cns', 'ans', 'diabetes', 'herpes', 'lupus', 'syphilis'
+    ]);
+
+    /**
+     * Normalizes a raw tag into a canonical key:
+     * trims, lowercases, strips leading '#', collapses spaces/underscores to hyphens,
+     * and safely strips trailing plural 's' / 'es'.
+     */
+    function normalizeTagKey(raw) {
+      let clean = String(raw || '')
+        .trim()
+        .replace(/^#+/, '')
+        .toLowerCase()
+        .replace(/[\s_]+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-+|-+$/g, '');
+
+      if (!clean) return '';
+
+      const parts = clean.split('-');
+      const last = parts[parts.length - 1];
+
+      if (last.length > 3 && !SINGULAR_EXCEPTIONS.has(last)) {
+        if (last.endsWith('es') && /(ches|shes|xes|zes|sses)$/.test(last)) {
+          parts[parts.length - 1] = last.slice(0, -2);
+        } else if (
+          last.endsWith('s') &&
+          !last.endsWith('ss') &&
+          !last.endsWith('us') &&
+          !last.endsWith('is')
+        ) {
+          parts[parts.length - 1] = last.slice(0, -1);
+        }
+      }
+
+      return parts.join('-');
+    }
+
+    /**
+     * Computes Levenshtein edit distance between two strings.
+     */
+    function levenshtein(a, b) {
+      const m = a.length;
+      const n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,
+            dp[i][j - 1] + 1,
+            dp[i - 1][j - 1] + cost
+          );
+        }
+      }
+      return dp[m][n];
+    }
+
+    /**
+     * Returns dynamic typo threshold based on query length.
+     */
+    function typoThreshold(len) {
+      if (len >= 11) return 3;
+      if (len >= 6) return 2;
+      if (len >= 3) return 1;
+      return 0;
+    }
+
+    // Seed canonical tag pool
+    const INITIAL_TAGS = [
+      'pharmacology', 'beta-blocker', 'autonomic', 'cardiology',
+      'renal', 'diuretic', 'antibiotic', 'neurology', 'parkinson',
+      'microbiology', 'psychiatry', 'antidepressant', 'endocrine',
+      'sepsis', 'cns', 'ans', 'stress'
+    ];
+
+    const tagPool = new Map();
+    INITIAL_TAGS.forEach(t => {
+      const k = normalizeTagKey(t);
+      if (k) tagPool.set(k, k);
+    });
+
+    function ensureTagInPool(raw) {
+      const key = normalizeTagKey(raw);
+      if (!key) return null;
+      if (!tagPool.has(key)) tagPool.set(key, key);
+      return tagPool.get(key);
+    }
+
+    function getTagCounts() {
+      const counts = new Map();
+      tagPool.forEach((_, k) => counts.set(k, 0));
+      state.mnemonics.forEach(m => {
+        const seen = new Set();
+        m.tags.forEach(t => {
+          const k = normalizeTagKey(t);
+          if (!seen.has(k)) {
+            seen.add(k);
+            counts.set(k, (counts.get(k) || 0) + 1);
+          }
+        });
+      });
+      return counts;
+    }
+
+    /**
+     * Finds fuzzy typo matches against tagPool keys.
+     */
+    function findFuzzyTagMatches(raw) {
+      const norm = normalizeTagKey(raw);
+      if (!norm || norm.length < 3 || tagPool.has(norm)) return [];
+      const threshold = typoThreshold(norm.length);
+      const matches = [];
+      tagPool.forEach((label, key) => {
+        const dist = levenshtein(norm, key);
+        if (dist > 0 && dist <= threshold) {
+          matches.push({ key, label, dist });
+        }
+      });
+      matches.sort((a, b) => a.dist - b.dist || a.label.localeCompare(b.label));
+      return matches;
+    }
+
+    // Application State
+    let state = {
+      activeTab: 'browse',
+      activeModTab: 'reports',
+      role: 'student',
+      selectedFilterTags: [],
+      submitSelectedTags: [],
+      attachedImageData: null,
+      attachedFileName: null,
+      authorStrikes: {
+        '@lior': 0,
+        '@maya.k': 0,
+        '@tomas.r': 1,
+        '@elena.v': 0,
+        '@jakub.n': 0
+      },
+      mnemonics: [
+        {
+          id: 'MH-101',
+          title: 'Beta-2 Receptor Actions',
+          hook: '“β2 gives 2 big relaxations: Airways & Arteries (+ Uterus)”',
+          explanation: 'Gs-coupled ↑cAMP causes bronchodilation, skeletal muscle vasodilation (↓ diastolic BP), uterine relaxation (tocolysis), and K⁺ shift into cells.',
+          tags: ['pharmacology', 'autonomic', 'beta-blocker', 'ans'],
+          author: '@lior',
+          upvotes: 28,
+          upvoted: false
+        },
+        {
+          id: 'MH-102',
+          title: 'ACE Inhibitors & ARBs in Pregnancy',
+          hook: '“PRIL & SARTAN shrink fetal kidneys”',
+          explanation: 'Causes fetal hypotension, renal dysplasia, and oligohydramnios. Use methyldopa, labetalol, or nifedipine instead.',
+          tags: ['pharmacology', 'cardiology', 'renal'],
+          author: '@maya.k',
+          upvotes: 24,
+          upvoted: false
+        },
+        {
+          id: 'MH-103',
+          title: 'Doxycycline Renal Safety',
+          hook: '“DOXY exits via the stool”',
+          explanation: 'Unlike tetracycline, doxycycline is primarily fecally excreted and does not require dose reduction in kidney failure.',
+          tags: ['pharmacology', 'microbiology', 'antibiotic', 'renal'],
+          author: '@tomas.r',
+          upvotes: 19,
+          upvoted: false
+        },
+        {
+          id: 'MH-104',
+          title: 'Loop Diuretic Side Effects',
+          hook: '“OH DANG! — Ototoxicity, Hypokalemia, Dehydration, Allergy, Nephritis, Gout”',
+          explanation: 'Furosemide inhibits NKCC2 in the thick ascending limb, causing potent diuresis and electrolyte wasting.',
+          tags: ['pharmacology', 'renal', 'diuretic', 'cardiology'],
+          author: '@elena.v',
+          upvotes: 31,
+          upvoted: false
+        },
+        {
+          id: 'MH-105',
+          title: 'Central Dopamine Breakdown (Post-BBB)',
+          hook: '“Selegiline & Rasagiline: MAO-B keeps the Brain’s dopamine”',
+          explanation: 'Selective MAO-B inhibitors cross the blood-brain barrier to slow central dopamine breakdown in Parkinson’s disease.',
+          tags: ['pharmacology', 'neurology', 'parkinson', 'cns'],
+          author: '@jakub.n',
+          upvotes: 15,
+          upvoted: false
+        },
+        {
+          id: 'MH-106',
+          title: 'Mirtazapine Alpha-2 Mechanism',
+          hook: '“Cuts the α2 brake → more NE & 5-HT”',
+          explanation: 'Blocks presynaptic α2 autoreceptors to boost NE and serotonin release, with H1 blockade causing sedation and weight gain.',
+          tags: ['pharmacology', 'psychiatry', 'antidepressant', 'cns'],
+          author: '@maya.k',
+          upvotes: 22,
+          upvoted: false
+        },
+        {
+          id: 'MH-107',
+          title: 'Quick Sepsis Screen (qSOFA)',
+          hook: '“HAT: Hypotension (≤100), Altered mentation, Tachypnea (≥22)”',
+          explanation: 'Bedside tool flagging higher risk of poor outcome in patients with suspected infection and systemic stress.',
+          tags: ['microbiology', 'sepsis', 'stress'],
+          author: '@lior',
+          upvotes: 27,
+          upvoted: false
+        },
+        {
+          id: 'MH-108',
+          title: 'SIADH Core Lab Pattern',
+          hook: '“Soaked Inside: low serum Na⁺, concentrated urine”',
+          explanation: 'Excess ADH retains free water: hyponatremia, low serum osmolality, and inappropriately high urine osmolality (>100 mOsm/kg).',
+          tags: ['endocrine', 'renal'],
+          author: '@elena.v',
+          upvotes: 20,
+          upvoted: false
+        }
+      ],
+      reports: [
+        {
+          caseId: 'R-102',
+          postId: 'MH-103',
+          reason: 'Copyrighted text or commercial art',
+          explanation: 'Quick moderator check requested to confirm original phrasing.',
+          reporterEmail: 'c.novak@example.org',
+          timestamp: '2026-12-29 14:20'
+        }
+      ],
+      auditLog: [
+        {
+          timestamp: '2026-12-21 09:45',
+          postId: 'MH-088',
+          action: 'Removed post & logged 1 strike',
+          notification: 'Reporter notified'
+        }
+      ]
+    };
+
+    // Helpers
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    // Welcome Gate
+    function showWelcomeGate() {
+      document.getElementById('welcomeGate').classList.remove('hidden');
+    }
+
+    function enterLibrary() {
+      if (document.getElementById('dontShowAgain').checked) {
+        try { localStorage.setItem('medhooks_hide_welcome', '1'); } catch (e) {}
+      }
+      document.getElementById('welcomeGate').classList.add('hidden');
+    }
+
+    // Navigation & Role Switcher
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['browse', 'submit', 'moderator', 'legal'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        const hiddenCls = btn.id === 'modNavBtn' && state.role !== 'moderator' ? 'hidden ' : '';
+        btn.className = `${hiddenCls}nav-tab px-3.5 py-2 rounded-xl text-sm whitespace-nowrap transition flex items-center gap-2 ${
+          active ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium'
+        }`;
+      });
+      if (tab === 'browse') renderBrowse();
+      if (tab === 'submit') renderSubmitTags();
+      if (tab === 'moderator') renderModeratorQueue();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setRole(role) {
+      state.role = role;
+      document.getElementById('roleSelect').value = role;
+      const isMod = role === 'moderator';
+      document.getElementById('modNavBtn').classList.toggle('hidden', !isMod);
+      if (!isMod && state.activeTab === 'moderator') switchTab('browse');
+      else switchTab(state.activeTab);
+    }
+
+    // Browse View
+    function renderFilterTags() {
+      const counts = getTagCounts();
+      const entries = Array.from(tagPool.entries()).sort((a, b) => {
+        const diff = (counts.get(b[0]) || 0) - (counts.get(a[0]) || 0);
+        return diff !== 0 ? diff : a[1].localeCompare(b[1]);
+      });
+
+      document.getElementById('filterTagContainer').innerHTML = entries.map(([key, label]) => {
+        const count = counts.get(key) || 0;
+        const active = state.selectedFilterTags.includes(key);
+        return `<button type="button" onclick="toggleFilterTag('${escapeHtml(label)}')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition ${
+          active
+            ? 'bg-indigo-600 text-white border-indigo-600'
+            : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700'
+        }"><span>#${escapeHtml(label)}</span><span class="text-[10px] ${active ? 'text-indigo-100' : 'text-slate-400'}">${count}</span></button>`;
+      }).join('');
+    }
+
+    function toggleFilterTag(tag) {
+      const key = normalizeTagKey(tag);
+      const i = state.selectedFilterTags.indexOf(key);
+      if (i > -1) state.selectedFilterTags.splice(i, 1);
+      else state.selectedFilterTags.push(key);
+      renderBrowse();
+    }
+
+    function applySearchTagSuggestion(tag) {
+      document.getElementById('searchInput').value = '';
+      const key = normalizeTagKey(tag);
+      if (!state.selectedFilterTags.includes(key)) state.selectedFilterTags.push(key);
+      renderBrowse();
+    }
+
+    function clearFilters() {
+      state.selectedFilterTags = [];
+      document.getElementById('searchInput').value = '';
+      renderBrowse();
+    }
+
+    function toggleUpvote(id) {
+      const m = state.mnemonics.find(x => x.id === id);
+      if (!m) return;
+      m.upvoted = !m.upvoted;
+      m.upvotes += m.upvoted ? 1 : -1;
+      renderBrowse();
+    }
+
+    function renderBrowse() {
+      renderFilterTags();
+      const rawQ = document.getElementById('searchInput').value.trim();
+      const q = rawQ.toLowerCase();
+      const normQ = normalizeTagKey(rawQ);
+      document.getElementById('clearFiltersBtn').classList.toggle('hidden', !q && state.selectedFilterTags.length === 0);
+
+      // Fuzzy typo detection for search bar
+      const fuzzyMatches = rawQ && !tagPool.has(normQ) ? findFuzzyTagMatches(rawQ) : [];
+      const bestFuzzy = fuzzyMatches[0] || null;
+      const suggestionEl = document.getElementById('searchFuzzySuggestion');
+
+      if (bestFuzzy) {
+        suggestionEl.innerHTML = `<span>Did you mean</span><button type="button" onclick="applySearchTagSuggestion('${escapeHtml(bestFuzzy.label)}')" class="px-2.5 py-0.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold transition">#${escapeHtml(bestFuzzy.label)}</button><span>?</span>`;
+        suggestionEl.classList.remove('hidden');
+      } else {
+        suggestionEl.classList.add('hidden');
+        suggestionEl.innerHTML = '';
+      }
+
+      const list = state.mnemonics.filter(m => {
+        const tagKeys = m.tags.map(t => normalizeTagKey(t));
+        const matchDirect = !q ||
+          m.title.toLowerCase().includes(q) ||
+          m.hook.toLowerCase().includes(q) ||
+          m.explanation.toLowerCase().includes(q) ||
+          (normQ && tagKeys.some(k => k === normQ || k.includes(normQ)));
+        const matchFuzzy = bestFuzzy && tagKeys.includes(bestFuzzy.key);
+        const matchT = state.selectedFilterTags.every(k => tagKeys.includes(k));
+        return (matchDirect || matchFuzzy) && matchT;
+      });
+
+      const grid = document.getElementById('cardsGrid');
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-500">No mnemonics match your filters.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(m => `
+        <article class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <h2 class="text-base font-bold text-slate-900 leading-snug">${escapeHtml(m.title)}</h2>
+              <span class="text-[11px] font-mono text-slate-400 shrink-0">${escapeHtml(m.id)}</span>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-gradient-to-r from-indigo-50/90 to-teal-50/70 border border-indigo-100/70">
+              <p class="text-sm sm:text-[15px] font-semibold text-indigo-950">${escapeHtml(m.hook)}</p>
+            </div>
+
+            <p class="text-sm text-slate-600 leading-relaxed">${escapeHtml(m.explanation)}</p>
+
+            ${m.imageData ? `<img src="${m.imageData}" alt="Student diagram" class="rounded-xl border border-slate-200 max-h-40 object-contain bg-slate-50" />` : ''}
+
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${m.tags.map(t => `<button type="button" onclick="toggleFilterTag('${escapeHtml(t)}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 transition">#${escapeHtml(t)}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-400 font-medium">${escapeHtml(m.author)}</span>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="openReportModal('${escapeHtml(m.id)}')" class="text-[11px] font-medium text-slate-400 hover:text-rose-600 transition">
+                Report
+              </button>
+              <button type="button" onclick="toggleUpvote('${escapeHtml(m.id)}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-semibold transition ${
+                m.upvoted
+                  ? 'bg-indigo-600 text-white border-indigo-600'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700'
+              }">
+                <span>▲</span>
+                <span>${m.upvotes}</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    // Submit Form — Adaptive Tag Input with Typo Prompt
+    let tagFeedbackTimer = null;
+
+    function showTagFeedback(message, tone = 'teal') {
+      const el = document.getElementById('tagFeedback');
+      const cls = tone === 'amber'
+        ? 'bg-amber-50 text-amber-800 border-amber-200'
+        : tone === 'indigo'
+          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+          : 'bg-teal-50 text-teal-700 border-teal-200';
+      el.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${cls}">${escapeHtml(message)}</span>`;
+      el.classList.remove('hidden');
+      clearTimeout(tagFeedbackTimer);
+      tagFeedbackTimer = setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+
+    function hideTypoPrompt() {
+      document.getElementById('typoPrompt').classList.add('hidden');
+    }
+
+    function renderSubmitTags() {
+      const chipsEl = document.getElementById('selectedTagChips');
+      if (state.submitSelectedTags.length === 0) {
+        chipsEl.classList.add('hidden');
+        chipsEl.innerHTML = '';
+      } else {
+        chipsEl.classList.remove('hidden');
+        chipsEl.innerHTML = state.submitSelectedTags.map(tag => `
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-600 text-white shadow-sm">
+            <span>#${escapeHtml(tag)}</span>
+            <button type="button" onclick="removeSubmitTag('${escapeHtml(tag)}')" aria-label="Remove tag" class="text-indigo-200 hover:text-white leading-none">&times;</button>
+          </span>
+        `).join('');
+      }
+
+      const counts = getTagCounts();
+      const all = Array.from(tagPool.values()).sort((a, b) => a.localeCompare(b));
+      document.getElementById('submitTagPills').innerHTML = all.map(tag => {
+        const selected = state.submitSelectedTags.includes(tag);
+        const cnt = counts.get(normalizeTagKey(tag)) || 0;
+        return `<button type="button" onclick="toggleSubmitTag('${escapeHtml(tag)}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition ${
+          selected
+            ? 'bg-indigo-50 text-indigo-700 border-indigo-300 font-semibold'
+            : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'
+        }"><span>#${escapeHtml(tag)}</span><span class="text-[10px] text-slate-400">${cnt}</span></button>`;
+      }).join('');
+    }
+
+    function removeSubmitTag(tag) {
+      const i = state.submitSelectedTags.indexOf(tag);
+      if (i > -1) state.submitSelectedTags.splice(i, 1);
+      renderSubmitTags();
+    }
+
+    function toggleSubmitTag(tag) {
+      const canonical = ensureTagInPool(tag);
+      if (state.submitSelectedTags.includes(canonical)) {
+        removeSubmitTag(canonical);
+      } else {
+        state.submitSelectedTags.push(canonical);
+        document.getElementById('tagError').classList.add('hidden');
+        renderSubmitTags();
+      }
+    }
+
+    function handleTagInput() {
+      hideTypoPrompt();
+      const input = document.getElementById('customTagInput');
+      const raw = input.value;
+      const dropdown = document.getElementById('tagSuggestionsDropdown');
+      const norm = normalizeTagKey(raw);
+
+      if (!raw.trim() || !norm) {
+        dropdown.classList.add('hidden');
+        dropdown.innerHTML = '';
+        return;
+      }
+
+      const counts = getTagCounts();
+      const directMatches = [];
+      const seenKeys = new Set();
+
+      tagPool.forEach((label, key) => {
+        if (key === norm || key.startsWith(norm) || key.includes(norm)) {
+          directMatches.push({ key, label, type: key === norm ? 'exact' : 'prefix' });
+          seenKeys.add(key);
+        }
+      });
+
+      const fuzzyMatches = findFuzzyTagMatches(raw)
+        .filter(m => !seenKeys.has(m.key))
+        .map(m => ({ key: m.key, label: m.label, type: 'typo' }));
+
+      const combined = [...directMatches.slice(0, 5), ...fuzzyMatches.slice(0, 4)];
+
+      let html = combined.map(item => {
+        const already = state.submitSelectedTags.includes(item.label);
+        const cnt = counts.get(item.key) || 0;
+        const badge = already
+          ? `<span class="text-[11px] text-slate-400">Added</span>`
+          : item.type === 'typo'
+            ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">Typo match</span>`
+            : item.type === 'exact'
+              ? `<span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 text-[10px] font-semibold">Exact · ${cnt}</span>`
+              : `<span class="text-[11px] text-slate-400">${cnt} posts</span>`;
+
+        return `
+          <button type="button" onclick="pickDropdownTag('${escapeHtml(item.label)}', '${escapeHtml(raw.trim())}')" class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between hover:bg-indigo-50 transition ${already ? 'opacity-60' : ''}">
+            <span class="font-semibold text-slate-800">#${escapeHtml(item.label)}</span>
+            ${badge}
+          </button>
+        `;
+      }).join('');
+
+      if (!tagPool.has(norm)) {
+        html += `
+          <button type="button" onclick="forceCreateTag('${escapeHtml(raw.trim())}')" class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between bg-slate-50 hover:bg-indigo-50 border-t border-slate-100 transition">
+            <span class="font-semibold text-indigo-700">+ Create #${escapeHtml(norm)}</span>
+            <span class="text-[11px] text-slate-400">New tag</span>
+          </button>
+        `;
+      }
+
+      dropdown.innerHTML = html;
+      dropdown.classList.remove('hidden');
+    }
+
+    function handleTagKeydown(e) {
+      if (e.key === 'Enter' || e.key === ',') {
+        e.preventDefault();
+        attemptAddTag();
+      } else if (e.key === 'Escape') {
+        document.getElementById('tagSuggestionsDropdown').classList.add('hidden');
+      }
+    }
+
+    function pickDropdownTag(canonicalLabel, rawInput) {
+      document.getElementById('tagSuggestionsDropdown').classList.add('hidden');
+      document.getElementById('customTagInput').value = '';
+      hideTypoPrompt();
+
+      if (state.submitSelectedTags.includes(canonicalLabel)) {
+        showTagFeedback(`#${canonicalLabel} is already added`, 'amber');
+        return;
+      }
+
+      state.submitSelectedTags.push(canonicalLabel);
+      document.getElementById('tagError').classList.add('hidden');
+      if (rawInput && rawInput.replace(/^#+/, '') !== canonicalLabel) {
+        showTagFeedback(`Mapped "${rawInput}" → #${canonicalLabel}`, 'teal');
+      }
+      renderSubmitTags();
+    }
+
+    function forceCreateTag(raw) {
+      const dropdown = document.getElementById('tagSuggestionsDropdown');
+      dropdown.classList.add('hidden');
+      document.getElementById('customTagInput').value = '';
+      hideTypoPrompt();
+
+      const canonical = ensureTagInPool(raw);
+      if (!canonical) return;
+
+      if (state.submitSelectedTags.includes(canonical)) {
+        showTagFeedback(`#${canonical} is already added`, 'amber');
+        return;
+      }
+
+      state.submitSelectedTags.push(canonical);
+      document.getElementById('tagError').classList.add('hidden');
+      showTagFeedback(`Created new tag #${canonical}`, 'indigo');
+      renderSubmitTags();
+    }
+
+    function attemptAddTag() {
+      const input = document.getElementById('customTagInput');
+      const dropdown = document.getElementById('tagSuggestionsDropdown');
+      const raw = input.value.trim().replace(/,+$/, '');
+      dropdown.classList.add('hidden');
+      if (!raw) return;
+
+      const norm = normalizeTagKey(raw);
+      if (!norm) return;
+
+      // Case 1: Exact or normalized (case/plural) match in pool
+      if (tagPool.has(norm)) {
+        const canonical = tagPool.get(norm);
+        input.value = '';
+        hideTypoPrompt();
+        if (state.submitSelectedTags.includes(canonical)) {
+          showTagFeedback(`#${canonical} is already added`, 'amber');
+          return;
+        }
+        state.submitSelectedTags.push(canonical);
+        document.getElementById('tagError').classList.add('hidden');
+        if (raw.replace(/^#+/, '') !== canonical) {
+          showTagFeedback(`Mapped "${raw}" → #${canonical}`, 'teal');
+        }
+        renderSubmitTags();
+        return;
+      }
+
+      // Case 2: Likely typo detected — pause & ask confirmation
+      const fuzzy = findFuzzyTagMatches(raw);
+      if (fuzzy.length > 0) {
+        const best = fuzzy[0].label;
+        document.getElementById('typoPromptText').innerHTML = `Did you mean <strong>#${escapeHtml(best)}</strong> instead of "${escapeHtml(raw)}"?`;
+        const useBtn = document.getElementById('typoUseBtn');
+        useBtn.textContent = `Use #${best}`;
+        useBtn.onclick = () => pickDropdownTag(best, raw);
+        document.getElementById('typoCreateBtn').onclick = () => forceCreateTag(raw);
+        document.getElementById('typoPrompt').classList.remove('hidden');
+        return;
+      }
+
+      // Case 3: Genuine new tag
+      forceCreateTag(raw);
+    }
+
+    document.addEventListener('click', e => {
+      const dropdown = document.getElementById('tagSuggestionsDropdown');
+      const input = document.getElementById('customTagInput');
+      if (dropdown && input && !dropdown.contains(e.target) && e.target !== input) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+    function toggleSubmitButton() {
+      document.getElementById('submitMnemonicBtn').disabled = !document.getElementById('legalCheckbox').checked;
+    }
+
+    function handleFilePreview(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('Please choose an image smaller than 5 MB.');
+        e.target.value = '';
+        return;
+      }
+      state.attachedFileName = file.name;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        state.attachedImageData = ev.target.result;
+        document.getElementById('filePreviewImg').src = ev.target.result;
+        document.getElementById('filePreviewName').textContent = file.name;
+        document.getElementById('filePreview').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearFile() {
+      state.attachedImageData = null;
+      state.attachedFileName = null;
+      document.getElementById('mediaInput').value = '';
+      document.getElementById('filePreview').classList.add('hidden');
+    }
+
+    function handleMnemonicSubmit(e) {
+      e.preventDefault();
+      if (state.submitSelectedTags.length === 0) {
+        document.getElementById('tagError').classList.remove('hidden');
+        return;
+      }
+      const nextNum = 109 + state.mnemonics.length;
+      const author = state.role === 'moderator' ? '@mod.team' : '@lior';
+      state.mnemonics.unshift({
+        id: `MH-${nextNum}`,
+        title: document.getElementById('inputTitle').value.trim(),
+        hook: document.getElementById('inputHook').value.trim(),
+        explanation: document.getElementById('inputExplanation').value.trim(),
+        tags: [...state.submitSelectedTags],
+        author,
+        upvotes: 1,
+        upvoted: true,
+        imageData: state.attachedImageData
+      });
+      if (state.authorStrikes[author] === undefined) state.authorStrikes[author] = 0;
+
+      document.getElementById('submitForm').reset();
+      state.submitSelectedTags = [];
+      hideTypoPrompt();
+      clearFile();
+      toggleSubmitButton();
+      showToast('Mnemonic published!');
+      switchTab('browse');
+    }
+
+    // Report Modal
+    function openReportModal(postId) {
+      document.getElementById('reportForm').classList.remove('hidden');
+      document.getElementById('reportConfirmation').classList.add('hidden');
+      document.getElementById('reportForm').reset();
+      document.getElementById('reportPostId').value = postId || '';
+      document.getElementById('reportModal').classList.remove('hidden');
+    }
+
+    function closeReportModal() {
+      document.getElementById('reportModal').classList.add('hidden');
+    }
+
+    function handleReportSubmit(e) {
+      e.preventDefault();
+      const raw = document.getElementById('reportPostId').value.trim();
+      const match = raw.match(/MH-\d+/i);
+      const postId = match ? match[0].toUpperCase() : raw;
+      const now = new Date();
+      const ts = `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`;
+
+      state.reports.unshift({
+        caseId: `R-${103 + state.reports.length + state.auditLog.length}`,
+        postId,
+        reason: document.getElementById('reportReason').value,
+        explanation: document.getElementById('reportExplanation').value.trim(),
+        reporterEmail: document.getElementById('reportEmail').value.trim(),
+        timestamp: ts
+      });
+      updateBadges();
+      document.getElementById('reportForm').classList.add('hidden');
+      document.getElementById('reportConfirmation').classList.remove('hidden');
+    }
+
+    function updateBadges() {
+      const n = state.reports.length;
+      document.getElementById('pendingBadge').textContent = n;
+      document.getElementById('modReportsCount').textContent = n;
+    }
+
+    // Moderator Queue
+    function switchModTab(tab) {
+      state.activeModTab = tab;
+      ['reports', 'strikes', 'audit'].forEach(t => {
+        document.getElementById(`modPanel${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`modTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        btn.className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+          t === tab ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+        }`;
+      });
+    }
+
+    function renderModeratorQueue() {
+      updateBadges();
+      switchModTab(state.activeModTab);
+
+      const reportsEl = document.getElementById('modPanelReports');
+      if (state.reports.length === 0) {
+        reportsEl.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">All caught up — no pending reports.</div>`;
+      } else {
+        reportsEl.innerHTML = state.reports.map(r => {
+          const post = state.mnemonics.find(m => m.id === r.postId);
+          return `
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-slate-100 font-mono text-xs font-semibold text-slate-700">${escapeHtml(r.postId)}</span>
+                  <span class="text-xs font-semibold text-rose-600">${escapeHtml(r.reason)}</span>
+                </div>
+                <span class="text-xs text-slate-400 font-mono">${escapeHtml(r.timestamp)}</span>
+              </div>
+              <p class="text-sm font-medium text-slate-800">${post ? escapeHtml(post.title) : '(Post removed)'}</p>
+              <p class="text-xs text-slate-600">${escapeHtml(r.explanation)}</p>
+              <p class="text-xs text-slate-400">Reporter: ${escapeHtml(r.reporterEmail)}</p>
+              <div class="flex flex-wrap gap-2 pt-2">
+                <button type="button" onclick="resolveReport('${escapeHtml(r.caseId)}', 'keep')" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+                  Approve / Dismiss
+                </button>
+                <button type="button" onclick="resolveReport('${escapeHtml(r.caseId)}', 'remove')" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
+                  Remove &amp; Issue Strike
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('strikesTableBody').innerHTML = Object.entries(state.authorStrikes).map(([author, count]) => {
+        const badge = count === 0 ? 'bg-slate-100 text-slate-600' : count < 3 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
+        const status = count >= 3 ? 'Suspended' : count === 0 ? 'Good standing' : 'Warning issued';
+        return `
+          <tr>
+            <td class="px-5 py-3 font-medium text-slate-800">${escapeHtml(author)}</td>
+            <td class="px-5 py-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${badge}">${count} / 3</span></td>
+            <td class="px-5 py-3 text-xs text-slate-600">${status}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('auditLogBody').innerHTML = state.auditLog.map(row => `
+        <tr>
+          <td class="px-5 py-3 font-mono text-xs text-slate-500">${escapeHtml(row.timestamp)}</td>
+          <td class="px-5 py-3 font-mono text-xs font-semibold text-slate-700">${escapeHtml(row.postId)}</td>
+          <td class="px-5 py-3 text-xs text-slate-700">${escapeHtml(row.action)}</td>
+          <td class="px-5 py-3 text-xs"><span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 font-semibold">${escapeHtml(row.notification)}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function resolveReport(caseId, action) {
+      const idx = state.reports.findIndex(r => r.caseId === caseId);
+      if (idx === -1) return;
+      const r = state.reports.splice(idx, 1)[0];
+      const postIdx = state.mnemonics.findIndex(m => m.id === r.postId);
+      let actionLabel = 'Dismissed report (post kept)';
+
+      if (action === 'remove') {
+        if (postIdx > -1) {
+          const author = state.mnemonics[postIdx].author;
+          state.mnemonics.splice(postIdx, 1);
+          state.authorStrikes[author] = (state.authorStrikes[author] || 0) + 1;
+          actionLabel = `Removed post & issued strike (${state.authorStrikes[author]}/3)`;
+        } else {
+          actionLabel = 'Removed post & issued strike';
+        }
+      }
+
+      const now = new Date();
+      const ts = `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`;
+      state.auditLog.unshift({
+        timestamp: ts,
+        postId: r.postId,
+        action: actionLabel,
+        notification: 'Reporter notified'
+      });
+
+      renderModeratorQueue();
+      showToast(actionLabel);
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      setRole('student');
+      updateBadges();
+      switchTab('browse');
+      let hide = false;
+      try { hide = localStorage.getItem('medhooks_hide_welcome') === '1'; } catch (e) {}
+      if (!hide) showWelcomeGate();
+    });
+  </script>
+</body>
+</html>

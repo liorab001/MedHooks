@@ -177,5 +177,9 @@ test("prototype features full-bleed search hero, scroll progress bar, bookmarks,
   assert.match(script, /function shuffleStudyDeck\(\)/);
   assert.match(script, /e\.key === '\/'/);
   assert.match(script, /progressBar\.style\.width/);
+  assert.match(html, /id="siteHeader"/);
+  assert.match(html, /\.site-header\.is-scrolled/);
+  assert.match(script, /header\.classList\.toggle\('is-scrolled'/);
+  assert.match(html, /Created by <a href="https:\/\/github\.com\/liorab001"/);
 });
 

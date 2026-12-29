@@ -40,9 +40,12 @@ Requires Node.js 20 or newer. Run:
 
     npm test
 
-The canonical tag normalizer in tag-normalization.js is shared by the browser
-prototype and Node tests. Add regression cases whenever normalization rules
-change, especially for medical terms and acronyms that naturally end in "s".
+The canonical tag normalizer in tag-normalization.js and search helpers in
+search-utils.js are shared by the browser prototype and Node tests. The suite
+also syntax-checks the prototype's inline script and protects the tag
+moderation, conduct-warning, and posting-block workflows. Add regression cases
+whenever normalization or moderation rules change, especially for medical
+terms and acronyms that naturally end in "s".
 
 ## Key files
 

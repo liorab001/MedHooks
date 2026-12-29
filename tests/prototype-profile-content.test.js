@@ -63,3 +63,24 @@ test("inappropriate language is reportable and flagged submissions require moder
   assert.match(script, /r\.automated \? /);
   assert.match(script, /Approved flagged mnemonic and published/);
 });
+
+test("flagged posts stay hidden until fixed and moderator clears flag, with high-contrast dark mode marks", () => {
+  assert.match(html, /html\.dark mark\.inaccuracy-mark/);
+  assert.match(html, /background-color:\s*#facc15;\s*color:\s*#0f172a;/);
+  assert.match(script, /class="inaccuracy-mark rounded bg-amber-200\/95/);
+  assert.match(script, /class="inaccuracy-chip px-2 py-0\.5 rounded bg-amber-200\/90/);
+
+  const { getAuthorSummary } = require("../profile-utils.js");
+  const summary = getAuthorSummary([
+    { id: "1", author: "@a", status: "published", upvotes: 5 },
+    { id: "2", author: "@a", status: "flagged", upvotes: 3, inaccuracyFlag: { active: true } }
+  ], "@a");
+  assert.equal(summary.postCount, 1);
+  assert.equal(summary.pendingReviewCount, 1);
+
+  assert.match(script, /post\.status = 'flagged';/);
+  assert.match(script, /m\.status !== 'pending' && m\.status !== 'removed' && m\.status !== 'flagged'/);
+  assert.match(script, /revisionNotice:\s*true/);
+  assert.match(script, /Clear flag &amp; republish/);
+  assert.match(script, /post\.status === 'flagged'\) \{\s*post\.status = 'published';/);
+});

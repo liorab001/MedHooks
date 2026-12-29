@@ -842,6 +842,16 @@
     html.dark .text-amber-900 { color: #fde68a; }
     html.dark .text-amber-900\/90 { color: rgba(253, 230, 138, 0.90); }
     html.dark .text-amber-800 { color: #fcd34d; }
+    html.dark .bg-amber-200,
+    html.dark .bg-amber-200\/90,
+    html.dark .bg-amber-200\/95,
+    html.dark .bg-amber-300,
+    html.dark mark.inaccuracy-mark,
+    html.dark .inaccuracy-chip {
+      background-color: #facc15;
+      color: #0f172a;
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.55);
+    }
     html.dark .bg-sky-50\/90 { background-color: rgba(12, 74, 110, 0.32); }
     html.dark .border-sky-200 { border-color: rgba(56, 189, 248, 0.30); }
     html.dark .text-sky-950 { color: #e0f2fe; }
@@ -2019,7 +2029,7 @@
     }
 
     async function exportSavedDeckToAnki() {
-      const saved = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed' && bookmarkedIds.has(m.id));
+      const saved = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed' && m.status !== 'flagged' && bookmarkedIds.has(m.id));
       if (saved.length === 0) {
         showToast('Save at least one mnemonic first to export your deck.');
         return;
@@ -2048,7 +2058,7 @@
     }
 
     function openSavedStudyDeck() {
-      const saved = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed' && bookmarkedIds.has(m.id));
+      const saved = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed' && m.status !== 'flagged' && bookmarkedIds.has(m.id));
       if (saved.length === 0) {
         showToast('Save a mnemonic first to study your Saved deck.');
         return;
@@ -2216,7 +2226,7 @@
       const includePostContent = includeEl ? includeEl.checked : true;
 
       const filtered = state.mnemonics
-        .filter(m => m.status !== 'pending' && m.status !== 'removed')
+        .filter(m => m.status !== 'pending' && m.status !== 'removed' && m.status !== 'flagged')
         .filter(m => {
           if (showSavedOnly && !bookmarkedIds.has(m.id)) return false;
           const tagKeys = m.tags.map(t => normalizeTagKey(t));
@@ -2417,6 +2427,7 @@
               ${aiBadgeHtml(post)}
               ${primaryTag ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/15 text-white text-[11px] font-semibold">#${escapeHtml(primaryTag)}</span>` : ''}
               ${post.status === 'pending' ? `<span class="px-2 py-0.5 rounded-full bg-amber-300 text-amber-950 text-[10px] font-bold">Pending review</span>` : ''}
+              ${post.status === 'flagged' ? `<span class="px-2 py-0.5 rounded-full bg-amber-300 text-amber-950 text-[10px] font-bold">${post.inaccuracyFlag && post.inaccuracyFlag.studentRevisedAt ? 'Fixed · Awaiting mod review' : 'Hidden until fixed'}</span>` : ''}
             </div>
             <h2 id="detailPostTitle" dir="${titleDir}" class="bidi-auto text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-snug drop-shadow-sm">${renderHighlightedText(post.title, flaggedTerms)}</h2>
           </div>
@@ -2501,8 +2512,10 @@
         return;
       }
       const isOwner = post.author === getCurrentDemoAuthor();
-      if (post.status === 'pending' && !isOwner && state.role !== 'moderator') {
-        showToast('This mnemonic is pending moderator review.');
+      if ((post.status === 'pending' || post.status === 'flagged') && !isOwner && state.role !== 'moderator') {
+        showToast(post.status === 'flagged'
+          ? 'This mnemonic is temporarily hidden while the author fixes a flagged inaccuracy.'
+          : 'This mnemonic is pending moderator review.');
         return;
       }
 
@@ -3224,7 +3237,7 @@
       const pattern = new RegExp(`(${safeTerms.map(escapeRegExp).join('|')})`, 'gi');
       return raw.split(pattern).map((part, idx) =>
         idx % 2 === 1
-          ? `<mark class="rounded bg-amber-200/95 px-0.5 text-amber-950 font-semibold">${escapeHtml(part)}</mark>`
+          ? `<mark class="inaccuracy-mark rounded bg-amber-200/95 px-0.5 text-amber-950 font-semibold">${escapeHtml(part)}</mark>`
           : escapeHtml(part)
       ).join('');
     }
@@ -3238,7 +3251,7 @@
         const isMarked = normalizedSet.has(cleanWord.toLowerCase());
         return `<button type="button" onclick="toggleModeratorMarkedTerm(${htmlJsArg(postId)}, ${htmlJsArg(cleanWord)})" class="inline rounded px-0.5 transition cursor-pointer ${
           isMarked
-            ? 'bg-amber-300 text-amber-950 font-semibold ring-1 ring-amber-400'
+            ? 'inaccuracy-chip bg-amber-300 text-amber-950 font-semibold ring-1 ring-amber-400'
             : 'hover:bg-amber-100 hover:text-amber-950'
         }" title="${isMarked ? 'Click to unmark' : 'Click to mark as inaccurate'}">${escapeHtml(token)}</button>`;
       }).join('');
@@ -3250,14 +3263,15 @@
       const dueText = flag.editDueAt ? formatPostTimestamp(flag.editDueAt) : 'within 7 days';
       const revised = Boolean(flag.studentRevisedAt);
       const markedHtml = Array.isArray(flag.markedTerms) && flag.markedTerms.length > 0
-        ? `<div class="flex flex-wrap gap-1 pt-0.5">${flag.markedTerms.map(t => `<span class="px-2 py-0.5 rounded bg-amber-200/90 text-amber-950 text-[10px] font-semibold">${escapeHtml(t)}</span>`).join('')}</div>`
+        ? `<div class="flex flex-wrap gap-1 pt-0.5">${flag.markedTerms.map(t => `<span class="inaccuracy-chip px-2 py-0.5 rounded bg-amber-200/90 text-amber-950 text-[10px] font-semibold">${escapeHtml(t)}</span>`).join('')}</div>`
         : '';
       return `
         <div class="rounded-xl border ${revised ? 'border-sky-200 bg-sky-50/90 text-sky-950' : 'border-amber-200 bg-amber-50/90 text-amber-950'} px-3 py-2.5 text-xs space-y-1">
-          <p class="font-bold">${revised ? 'Author updated this post — awaiting moderator re-check' : `Inaccuracy flagged · please revise by ${escapeHtml(dueText)}`}</p>
+          <p class="font-bold">${revised ? 'Fix submitted · hidden while awaiting moderator re-check' : `Inaccuracy flagged (hidden until fixed) · please revise by ${escapeHtml(dueText)}`}</p>
           ${flag.explanation ? `<p class="leading-relaxed ${revised ? 'text-sky-900' : 'text-amber-900'}">${escapeHtml(flag.explanation)}</p>` : ''}
           ${markedHtml}
-          ${isOwner && !revised ? `<p class="text-[11px] text-amber-800">Notification queued for the student organization portal (simulated in prototype). Use <strong>Edit</strong> to update your mnemonic.</p>` : ''}
+          ${isOwner && !revised ? `<p class="text-[11px] text-amber-800">This post is hidden from public Browse until fixed and re-approved. Use <strong>Edit</strong> to update your mnemonic.</p>` : ''}
+          ${isOwner && revised ? `<p class="text-[11px] text-sky-800">Moderators have been notified that your fix is uploaded and will review it soon.</p>` : ''}
         </div>
       `;
     }
@@ -3380,7 +3394,9 @@
         ? [
             ...summary.pendingPosts.map(post => renderProfilePostCard(
               post,
-              `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-semibold">Pending review</span>`
+              post.status === 'flagged'
+                ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-300 text-amber-950 inaccuracy-chip text-[10px] font-semibold">${post.inaccuracyFlag && post.inaccuracyFlag.studentRevisedAt ? 'Fix uploaded · Awaiting review' : 'Hidden until fixed'}</span>`
+                : `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-semibold">Pending review</span>`
             )),
             ...summary.anonymousPosts.map(post => renderProfilePostCard(
               post,
@@ -3400,7 +3416,7 @@
       if (savedSection) {
         savedSection.classList.toggle('hidden', !isOwnProfile);
         if (isOwnProfile) {
-          const savedPosts = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed' && bookmarkedIds.has(m.id));
+          const savedPosts = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed' && m.status !== 'flagged' && bookmarkedIds.has(m.id));
           const savedCap = document.getElementById('profileSavedCaption');
           if (savedCap) {
             savedCap.textContent = `${savedPosts.length} saved ${savedPosts.length === 1 ? 'mnemonic' : 'mnemonics'} in your personal study deck`;
@@ -3490,7 +3506,7 @@
     }
 
     function renderAboutStats() {
-      const published = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed');
+      const published = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed' && m.status !== 'flagged');
       const totalUpvotes = published.reduce((sum, m) => sum + (Number(m.upvotes) || 0), 0);
       const uniqueTopics = new Set();
       published.forEach(m => (m.tags || []).forEach(t => uniqueTopics.add(normalizeTagKey(t))));
@@ -3662,7 +3678,7 @@
 
       // Update Interactive Browse Toolbar
       const countEl = document.getElementById('browseCountText');
-      const totalPublished = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed').length;
+      const totalPublished = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed' && m.status !== 'flagged').length;
       if (countEl) {
         countEl.textContent = showSavedOnly
           ? `Showing ${list.length} saved ${list.length === 1 ? 'mnemonic' : 'mnemonics'}`
@@ -3672,7 +3688,7 @@
       }
       const savedCountEl = document.getElementById('savedCountBadge');
       if (savedCountEl) {
-        const validSavedCount = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed' && bookmarkedIds.has(m.id)).length;
+        const validSavedCount = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed' && m.status !== 'flagged' && bookmarkedIds.has(m.id)).length;
         savedCountEl.textContent = String(validSavedCount);
       }
       const savedBtn = document.getElementById('savedFilterBtn');
@@ -4360,8 +4376,31 @@
         post.tags = [...payload.tags];
         post.isAnonymous = Boolean(payload.isAnonymous);
         post.updatedAt = new Date().toISOString();
-        if (post.inaccuracyFlag && post.inaccuracyFlag.active) {
+        const wasFlagged = Boolean(post.inaccuracyFlag && post.inaccuracyFlag.active);
+        if (wasFlagged) {
           post.inaccuracyFlag.studentRevisedAt = post.updatedAt;
+          post.status = 'flagged';
+          const alreadyNotified = state.reports.some(r => r.revisionNotice && r.postId === post.id);
+          const now = new Date();
+          if (!alreadyNotified) {
+            state.reports.unshift({
+              caseId: `R-${103 + state.reports.length + state.auditLog.length}`,
+              postId: post.id,
+              reason: 'Fixed post uploaded — awaiting moderator re-check',
+              explanation: `The author (${post.author}) uploaded a revised version of this flagged mnemonic. Please review it soon and clear the flag to republish it.`,
+              reporterName: 'Revision notification',
+              reporterEmail: 'Not applicable',
+              timestamp: `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`,
+              revisionNotice: true
+            });
+          }
+          state.auditLog.unshift({
+            caseId: `REV-${post.id}`,
+            postId: post.id,
+            action: `Author uploaded fix for flagged post — moderator notified to review`,
+            noticeStatus: 'Hidden until moderator clears flag',
+            timestamp: `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`
+          });
         }
         post.automatedLanguageFlag = requiresReview;
         post.automatedLanguageTerms = [...flaggedTerms];
@@ -4382,7 +4421,7 @@
               flaggedTerms: [...flaggedTerms]
             });
           }
-        } else if (post.status === 'pending') {
+        } else if (!wasFlagged && post.status === 'pending') {
           post.status = 'published';
         }
 
@@ -4393,6 +4432,10 @@
         if (requiresReview) {
           updateBadges();
           showToast('Changes saved and sent for moderator review.');
+          openProfile(payload.author);
+        } else if (wasFlagged) {
+          updateBadges();
+          showToast('Fix uploaded! Moderators were notified to review it — your post stays hidden until approved.');
           openProfile(payload.author);
         } else {
           showToast('Mnemonic updated and saved!');
@@ -4802,6 +4845,7 @@
       const editWindowDays = Math.max(1, Number(draft.editWindowDays) || 7);
       const now = new Date();
       const due = new Date(now.getTime() + editWindowDays * 24 * 60 * 60 * 1000);
+      post.status = 'flagged';
       post.inaccuracyFlag = {
         active: true,
         markedTerms: [...draft.markedTerms],
@@ -4814,18 +4858,18 @@
       };
 
       const markedSummary = draft.markedTerms.length > 0 ? ` Marked: ${draft.markedTerms.join(', ')}.` : '';
-      const message = `A moderator flagged a potential inaccuracy in your mnemonic (${post.id}).${markedSummary} ${explanation ? `Note: ${explanation} ` : ''}Please review and edit your post by ${formatPostTimestamp(due.toISOString())} (${editWindowDays} days).`;
+      const message = `A moderator flagged a potential inaccuracy in your mnemonic (${post.id}).${markedSummary} ${explanation ? `Note: ${explanation} ` : ''}Your post is hidden until fixed. Please review and edit it by ${formatPostTimestamp(due.toISOString())} (${editWindowDays} days).`;
       recordAuthorNotice(report, post, 'inaccuracy-flag', message);
       recordModeratorAudit(
         report,
         post,
-        `Flagged inaccuracy for revision (${editWindowDays}-day window)${draft.markedTerms.length ? ` · Marked: ${draft.markedTerms.join(', ')}` : ''}`,
+        `Flagged inaccuracy — post hidden until fixed (${editWindowDays}-day window)${draft.markedTerms.length ? ` · Marked: ${draft.markedTerms.join(', ')}` : ''}`,
         'Portal notice prepared; not sent in prototype'
       );
       persistAppState();
       renderModeratorQueue();
       renderBrowse();
-      showToast(`Inaccuracy flagged. Student has ${editWindowDays} days to edit (portal notice prepared).`);
+      showToast(`Inaccuracy flagged — post hidden until fixed. Student has ${editWindowDays} days to edit.`);
     }
 
     function clearInaccuracyFlag(caseId) {
@@ -4835,11 +4879,16 @@
       if (!post || !post.inaccuracyFlag) return;
       delete post.inaccuracyFlag;
       delete state.modInaccuracyDrafts[post.id];
-      recordModeratorAudit(report, post, 'Cleared inaccuracy flag', 'No portal notice required');
+      if (post.status === 'flagged') {
+        post.status = 'published';
+      }
+      state.reports = state.reports.filter(r => !(r.revisionNotice && r.postId === post.id));
+      recordModeratorAudit(report, post, 'Cleared inaccuracy flag and republished post', 'Post visible in Browse again');
       persistAppState();
+      updateBadges();
       renderModeratorQueue();
       renderBrowse();
-      showToast('Inaccuracy flag cleared.');
+      showToast('Inaccuracy flag cleared — post republished to Browse.');
     }
 
     function renderModeratorQueue() {
@@ -4900,7 +4949,7 @@
                 <p class="text-[11px] text-amber-900/90">Turn <strong>Marker ON</strong> to click inaccurate words above, highlight text and click <strong>Mark selected text</strong>, or add a phrase manually below.</p>
                 <div class="flex flex-wrap gap-1.5">
                   ${inaccDraft.markedTerms.length > 0
-                    ? inaccDraft.markedTerms.map(term => `<span class="inline-flex items-center gap-1 rounded-full bg-amber-200/90 border border-amber-300 px-2.5 py-0.5 text-[11px] font-semibold text-amber-950">${escapeHtml(term)}<button type="button" onclick="toggleModeratorMarkedTerm(${htmlJsArg(post.id)}, ${htmlJsArg(term)})" aria-label="Remove marked term" class="hover:text-rose-700 font-bold">&times;</button></span>`).join('')
+                    ? inaccDraft.markedTerms.map(term => `<span class="inaccuracy-chip inline-flex items-center gap-1 rounded-full bg-amber-200/90 border border-amber-300 px-2.5 py-0.5 text-[11px] font-semibold text-amber-950">${escapeHtml(term)}<button type="button" onclick="toggleModeratorMarkedTerm(${htmlJsArg(post.id)}, ${htmlJsArg(term)})" aria-label="Remove marked term" class="hover:text-rose-700 font-bold">&times;</button></span>`).join('')
                     : `<span class="text-[11px] text-amber-800/80 italic">No words marked yet.</span>`}
                 </div>
                 <div class="flex gap-2">
@@ -4921,7 +4970,7 @@
                     </select>
                   </label>
                   <div class="flex flex-wrap items-center gap-2">
-                    ${hasActiveFlag ? `<button type="button" onclick="clearInaccuracyFlag(${htmlJsArg(r.caseId)})" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">Clear flag</button>` : ''}
+                    ${hasActiveFlag ? `<button type="button" onclick="clearInaccuracyFlag(${htmlJsArg(r.caseId)})" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">Clear flag &amp; republish</button>` : ''}
                     <button type="button" onclick="saveInaccuracyFlag(${htmlJsArg(r.caseId)})" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Flag inaccuracy &amp; notify student</button>
                   </div>
                 </div>
@@ -4930,17 +4979,17 @@
             </div>
           ` : '';
           return `
-            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+            <div class="bg-white border ${r.revisionNotice ? 'border-sky-300 dark:border-sky-500/50' : 'border-slate-200'} rounded-2xl p-5 shadow-sm space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <span class="px-2 py-0.5 rounded bg-slate-100 font-mono text-xs font-semibold text-slate-700">${escapeHtml(r.postId)}</span>
-                  <span class="text-xs font-semibold text-rose-600">${escapeHtml(r.reason)}</span>
+                  <span class="text-xs font-semibold ${r.revisionNotice ? 'text-sky-700 dark:text-sky-300' : 'text-rose-600'}">${escapeHtml(r.reason)}</span>
                 </div>
                 <span class="text-xs text-slate-400 font-mono">${escapeHtml(r.timestamp)}</span>
               </div>
               <p class="text-sm font-medium text-slate-800">${post ? escapeHtml(post.title) : '(Post removed)'}</p>
               ${uploaderMarkup}
-              ${hasActiveFlag ? `<p class="text-xs font-semibold text-amber-800">${post.inaccuracyFlag.studentRevisedAt ? 'Student edited this post after flag — ready for re-review.' : `Inaccuracy flagged · revision due ${escapeHtml(formatPostTimestamp(post.inaccuracyFlag.editDueAt))}`}</p>` : ''}
+              ${hasActiveFlag ? `<p class="text-xs font-semibold ${post.inaccuracyFlag.studentRevisedAt ? 'text-sky-700 dark:text-sky-300' : 'text-amber-800'}">${post.inaccuracyFlag.studentRevisedAt ? 'Fix uploaded after flag — hidden until you clear the flag and republish.' : `Inaccuracy flagged (hidden until fixed) · revision due ${escapeHtml(formatPostTimestamp(post.inaccuracyFlag.editDueAt))}`}</p>` : ''}
               ${post && post.imageData ? `<img src="${post.imageData}" alt="Reported post diagram" class="rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" />` : ''}
               ${r.automated ? `<p class="text-xs font-semibold text-amber-800">Automated language flag — post hidden until review. Matched terms: ${escapeHtml((r.flaggedTerms || []).join(', '))}</p>` : ''}
               <p class="text-xs text-slate-600">${escapeHtml(r.explanation)}</p>

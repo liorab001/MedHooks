@@ -54,7 +54,9 @@ terms and acronyms that naturally end in "s".
 | MedHooks - Community Mnemonics Hub Prototype.html | Current visual and interaction prototype |
 | tag-normalization.js | Shared canonical tag normalization |
 | search-utils.js | Prefix autocomplete and optional content-search helpers |
-| tests/ | Search and tag-normalization regression tests |
+| content-policy.js | Conservative inappropriate-language screening helper |
+| profile-utils.js | Contributor post and upvote aggregation |
+| tests/ | Search, profile, content-policy, and moderation regression tests |
 | docs/database-schema.sql | Proposed initial PostgreSQL schema; not applied |
 | docs/architecture.md | Recommended application, SSO, data, and API architecture |
 | docs/security-and-operations.md | Reporting, moderation, upload, privacy, and operations checklist |
@@ -69,11 +71,14 @@ terms and acronyms that naturally end in "s".
   and typo suggestions that never silently merge tags.
 - Prefix autocomplete from words in tags and mnemonic content, plus an enabled-
   by-default option to search titles, hooks, and explanations instead of tags only.
-- Public report submission without requiring a login, including a reason
-  for irrelevant or manipulative tags.
+- Public report submission without requiring a login, including reasons
+  for irrelevant tags and inappropriate/offensive content.
+- Contributor profiles with published-post overviews and received-upvote totals.
 - Broad but relevant tagging to improve mnemonic discoverability, with
   moderator tag correction, contributor notices, conduct warnings, and
   account-level posting blocks in the production design.
+- Conservative language screening that sends flagged submissions to human
+  review rather than silently rejecting or publishing them.
 - Account-linked contributions and server-enforced moderator roles in
   production.
 - Minimal collection of personal data and no ads or commercial tracking.

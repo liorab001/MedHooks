@@ -298,15 +298,16 @@
 
       <div id="modPanelStrikes" class="hidden bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100">
-          <h2 class="text-sm font-bold text-slate-900">Repeat-Infringer Strikes (3-Strike Policy)</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Accounts reaching 3 strikes are suspended from posting.</p>
+          <h2 class="text-sm font-bold text-slate-900">Account Moderation</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Copyright strikes, conduct warnings, and moderator-applied posting blocks are tracked separately.</p>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
               <tr>
                 <th class="px-5 py-3 font-semibold">Member Account</th>
-                <th class="px-5 py-3 font-semibold">Strikes</th>
+                <th class="px-5 py-3 font-semibold">Copyright Strikes</th>
+                <th class="px-5 py-3 font-semibold">Conduct Warnings</th>
                 <th class="px-5 py-3 font-semibold">Status</th>
               </tr>
             </thead>
@@ -1478,6 +1479,7 @@
 
       const currentlyBlocked = Boolean(state.blockedAuthors[post.author]);
       if (currentlyBlocked === shouldBlock) return;
+      if (shouldBlock && !window.confirm(`Block ${post.author} from submitting new mnemonics in this demo?`)) return;
       if (shouldBlock) state.blockedAuthors[post.author] = true;
       else delete state.blockedAuthors[post.author];
 
@@ -1584,6 +1586,7 @@
           <tr>
             <td class="px-5 py-3 font-medium text-slate-800">${escapeHtml(author)}</td>
             <td class="px-5 py-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${badge}">${count} / 3</span></td>
+            <td class="px-5 py-3 text-xs text-slate-700">${state.authorWarnings[author] || 0}</td>
             <td class="px-5 py-3 text-xs text-slate-600">${status}</td>
           </tr>
         `;

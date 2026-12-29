@@ -36,8 +36,15 @@
       mnemonic.hook,
       mnemonic.explanation
     ].map(value => String(value ?? "").toLocaleLowerCase()).join(" ");
+    if (searchableText.includes(query)) return true;
 
-    return searchableText.includes(query);
+    // Multi-word searches are AND matches: every entered word must appear
+    // somewhere in the post, but the words do not have to be adjacent.
+    const queryWords = tokenize(query);
+    const contentWords = new Set(tokenize(searchableText));
+    return queryWords.length > 0 && queryWords.every(word =>
+      Array.from(contentWords).some(contentWord => contentWord.includes(word))
+    );
   }
 
   function getSearchSuggestions(mnemonics, rawQuery, includePostContent = true, limit = 7) {

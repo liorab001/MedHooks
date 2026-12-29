@@ -178,37 +178,82 @@
       }
     }
 
-    /* Collapsible Search Hero */
+    /* Full-Bleed Edge-to-Edge Collapsible Search Hero */
     .search-hero-shell {
-      background: linear-gradient(135deg, #e6f4f3 0%, #eaf0fb 55%, #f0f9f8 100%);
-      border: 1px solid rgba(13, 148, 136, 0.22);
-      box-shadow: 0 10px 30px -16px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      position: relative;
+      background:
+        radial-gradient(circle at 12% 20%, rgba(20, 184, 166, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 80%, rgba(99, 102, 241, 0.14), transparent 42%),
+        linear-gradient(135deg, #e4f3f2 0%, #eaf0fc 52%, #eef8f7 100%);
+      border-bottom: 1px solid rgba(13, 148, 136, 0.22);
+      box-shadow: 0 12px 32px -22px rgba(15, 23, 42, 0.28);
       transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
     }
     html.dark .search-hero-shell {
-      background: linear-gradient(135deg, #0d222c 0%, #111c34 55%, #0f2930 100%);
-      border-color: rgba(45, 212, 191, 0.22);
-      box-shadow: 0 14px 36px -16px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      background:
+        radial-gradient(circle at 12% 20%, rgba(45, 212, 191, 0.14), transparent 44%),
+        radial-gradient(circle at 88% 80%, rgba(99, 102, 241, 0.16), transparent 44%),
+        linear-gradient(135deg, #0a1f28 0%, #0f172a 52%, #0c262d 100%);
+      border-bottom-color: rgba(45, 212, 191, 0.22);
+      box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.72);
     }
     .search-hero-collapse {
       overflow: hidden;
       max-height: 460px;
       opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: translateY(0);
       transition:
-        max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        max-height 0.44s cubic-bezier(0.22, 1, 0.36, 1),
         opacity 0.28s ease,
-        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        margin 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: max-height, opacity, transform;
     }
     .search-hero-collapse.is-collapsed {
       max-height: 0;
       opacity: 0;
-      transform: translateY(-18px) scale(0.975);
-      margin-top: 0 !important;
-      margin-bottom: 0 !important;
+      transform: translateY(-16px);
       pointer-events: none;
+    }
+
+    /* Scroll Progress Bar */
+    .scroll-progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: transparent;
+      pointer-events: none;
+    }
+    .scroll-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0d9488 0%, #6366f1 60%, #14b8a6 100%);
+      transition: width 0.08s linear;
+    }
+
+    /* 3D Flashcard Study Mode */
+    .study-scene {
+      perspective: 1400px;
+    }
+    .study-card {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+      min-height: 300px;
+    }
+    .study-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .study-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      min-height: 300px;
+    }
+    .study-back {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(180deg);
     }
 
     /* Header horizontal logo reveal on scroll */
@@ -490,68 +535,101 @@
         </div>
       </div>
     </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div id="scrollProgressBar" class="scroll-progress-fill"></div>
+    </div>
   </header>
+
+  <!-- ===== FULL-BLEED SEARCH HERO (continuous edge-to-edge, collapses on scroll on Browse) ===== -->
+  <div id="searchHeroCollapse" class="search-hero-collapse w-full">
+    <div class="search-hero-shell w-full">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center gap-5">
+          <!-- Square/stacked brand mark merged with the search bar -->
+          <div class="flex items-center md:flex-col md:justify-center gap-3.5 shrink-0 md:pr-6 md:border-r border-teal-900/10 dark:border-teal-200/15">
+            <img src="./assets/medhooks-logo-stacked.png" alt="MedHooks" class="logo-light w-16 sm:w-20 md:w-24 h-auto object-contain drop-shadow-sm" />
+            <img src="./assets/medhooks-logo-stacked-dark.png" alt="MedHooks" class="logo-dark w-16 sm:w-20 md:w-24 h-auto object-contain drop-shadow-sm" />
+            <div class="md:hidden">
+              <h1 class="text-xl font-extrabold tracking-tight text-slate-900">Quick Medical Mnemonics</h1>
+              <p class="text-xs text-slate-600 mt-0.5">Search memory hooks or filter by topic.</p>
+            </div>
+          </div>
+
+          <!-- Search Controls -->
+          <div class="flex-1 space-y-3 min-w-0">
+            <div class="hidden md:flex items-end justify-between gap-4">
+              <div>
+                <h1 class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900">Quick Medical Mnemonics</h1>
+                <p class="text-xs text-slate-600 mt-0.5">Short, focused memory hooks shared by students. Search any word or filter by topic.</p>
+              </div>
+              <button type="button" onclick="switchTab('submit')" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.97] shrink-0">
+                <span>+ Submit Mnemonic</span>
+              </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <div class="relative flex-1">
+                <svg class="w-4 h-4 text-teal-600 dark:text-teal-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                </svg>
+                <input id="searchInput" type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchAutocomplete" oninput="state.searchActiveIndex=-1; renderBrowse()" onkeydown="handleSearchKeydown(event)" placeholder="Search any word, concept, or tag..." class="w-full pl-10 pr-12 py-2.5 rounded-2xl border border-teal-900/15 dark:border-teal-300/20 bg-white/95 dark:bg-slate-900/80 shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 text-sm transition" />
+                <kbd aria-hidden="true" title="Press / to focus search" class="hidden sm:inline-flex items-center justify-center w-6 h-6 rounded-md border border-slate-300/80 dark:border-slate-600 bg-slate-100/90 dark:bg-slate-800 text-[11px] font-mono font-semibold text-slate-500 dark:text-slate-300 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">/</kbd>
+                <div id="searchAutocomplete" role="listbox" aria-label="Search word suggestions" class="hidden absolute z-30 top-full left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-64 overflow-y-auto"></div>
+              </div>
+              <button type="button" onclick="switchTab('submit')" class="md:hidden inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-sm transition active:scale-[0.97]">
+                <span>+ Submit Mnemonic</span>
+              </button>
+              <button type="button" id="clearFiltersBtn" onclick="clearFilters()" class="hidden px-3.5 py-2.5 rounded-2xl border border-teal-900/15 dark:border-teal-300/20 bg-white/80 dark:bg-slate-900/60 text-xs font-semibold text-slate-700 hover:bg-white transition whitespace-nowrap">
+                Clear filters
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="includePostContent" type="checkbox" checked onchange="state.searchActiveIndex=-1; renderBrowse()" class="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
+                <span class="text-xs font-semibold text-slate-700">Search post text too</span>
+                <span class="hidden sm:inline text-[11px] text-slate-500">— titles, hooks &amp; explanations</span>
+              </label>
+              <div id="searchFuzzySuggestion" class="hidden flex flex-wrap items-center gap-2 text-xs text-slate-600"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Canonical Tag Filter Bar (solid metallic topic color pills) -->
+        <div id="filterTagContainer" class="flex flex-wrap gap-2 pt-3 border-t border-teal-900/10 dark:border-teal-200/10"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- ===================== MAIN ===================== -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
 
     <!-- ===== VIEW: BROWSE ===== -->
-    <section id="view-browse" class="fade-in space-y-6">
-      <!-- Merged Square-Logo Hero + Search Panel (collapses smoothly upward on scroll) -->
-      <div id="searchHeroCollapse" class="search-hero-collapse">
-        <div class="search-hero-shell rounded-3xl p-5 sm:p-6 space-y-4">
-          <div class="flex flex-col md:flex-row md:items-center gap-5">
-            <!-- Square/stacked brand mark merged with the search bar -->
-            <div class="flex items-center md:flex-col md:justify-center gap-3.5 shrink-0 md:pr-5 md:border-r border-teal-900/10 dark:border-teal-200/15">
-              <img src="./assets/medhooks-logo-stacked.png" alt="MedHooks" class="logo-light w-16 sm:w-20 md:w-24 h-auto object-contain drop-shadow-sm" />
-              <img src="./assets/medhooks-logo-stacked-dark.png" alt="MedHooks" class="logo-dark w-16 sm:w-20 md:w-24 h-auto object-contain drop-shadow-sm" />
-              <div class="md:hidden">
-                <h1 class="text-xl font-extrabold tracking-tight text-slate-900">Quick Medical Mnemonics</h1>
-                <p class="text-xs text-slate-600 mt-0.5">Search memory hooks or filter by topic.</p>
-              </div>
-            </div>
+    <section id="view-browse" class="fade-in space-y-5">
+      <!-- Interactive Browse Toolbar -->
+      <div id="browseToolbar" class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <p id="browseCountText" class="text-xs font-semibold text-slate-500"></p>
+          <button type="button" id="savedFilterBtn" onclick="toggleSavedFilter()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:border-amber-400 text-xs font-semibold text-slate-600 transition active:scale-[0.97]">
+            <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
+            </svg>
+            <span>Saved (<span id="savedCountBadge">0</span>)</span>
+          </button>
+        </div>
 
-            <!-- Search Controls -->
-            <div class="flex-1 space-y-3 min-w-0">
-              <div class="hidden md:flex items-end justify-between gap-4">
-                <div>
-                  <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Quick Medical Mnemonics</h1>
-                  <p class="text-xs text-slate-600 mt-0.5">Short, focused memory hooks shared by students. Search any word or filter by topic.</p>
-                </div>
-                <button type="button" onclick="switchTab('submit')" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.97] shrink-0">
-                  <span>+ Submit Mnemonic</span>
-                </button>
-              </div>
-
-              <div class="flex flex-col sm:flex-row gap-2.5">
-                <div class="relative flex-1">
-                  <svg class="w-4 h-4 text-teal-600 dark:text-teal-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                  </svg>
-                  <input id="searchInput" type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchAutocomplete" oninput="state.searchActiveIndex=-1; renderBrowse()" onkeydown="handleSearchKeydown(event)" placeholder="Search any word, concept, or tag..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-teal-900/15 dark:border-teal-300/20 bg-white/95 dark:bg-slate-900/80 shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 text-sm transition" />
-                  <div id="searchAutocomplete" role="listbox" aria-label="Search word suggestions" class="hidden absolute z-30 top-full left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-64 overflow-y-auto"></div>
-                </div>
-                <button type="button" onclick="switchTab('submit')" class="md:hidden inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-sm transition active:scale-[0.97]">
-                  <span>+ Submit Mnemonic</span>
-                </button>
-                <button type="button" id="clearFiltersBtn" onclick="clearFilters()" class="hidden px-3.5 py-2.5 rounded-2xl border border-teal-900/15 dark:border-teal-300/20 bg-white/80 dark:bg-slate-900/60 text-xs font-semibold text-slate-700 hover:bg-white transition whitespace-nowrap">
-                  Clear filters
-                </button>
-              </div>
-
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                  <input id="includePostContent" type="checkbox" checked onchange="state.searchActiveIndex=-1; renderBrowse()" class="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
-                  <span class="text-xs font-semibold text-slate-700">Search post text too</span>
-                  <span class="hidden sm:inline text-[11px] text-slate-500">— titles, hooks &amp; explanations</span>
-                </label>
-                <div id="searchFuzzySuggestion" class="hidden flex flex-wrap items-center gap-2 text-xs text-slate-600"></div>
-              </div>
-            </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div role="group" aria-label="Sort mnemonics" class="inline-flex p-0.5 rounded-xl bg-slate-200/70 border border-slate-200/80">
+            <button type="button" data-sort="newest" onclick="setBrowseSort('newest')" class="sort-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Newest</button>
+            <button type="button" data-sort="top" onclick="setBrowseSort('top')" class="sort-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Top</button>
+            <button type="button" data-sort="az" onclick="setBrowseSort('az')" class="sort-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">A–Z</button>
           </div>
-
-          <!-- Canonical Tag Filter Bar (non-strict topic color pills) -->
-          <div id="filterTagContainer" class="flex flex-wrap gap-2 pt-3 border-t border-teal-900/10 dark:border-teal-200/10"></div>
+          <button type="button" onclick="openStudyMode()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition active:scale-[0.97]">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" />
+            </svg>
+            <span>Study Mode</span>
+          </button>
         </div>
       </div>
 
@@ -1037,6 +1115,54 @@
     </div>
   </div>
 
+  <!-- STUDY MODE MODAL (3D Flashcard Deck) -->
+  <div id="studyModeModal" onclick="if(event.target === this) closeStudyMode()" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm fade-in" role="dialog" aria-modal="true" aria-labelledby="studyModeHeading">
+    <div class="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 id="studyModeHeading" class="text-base font-bold text-slate-900 dark:text-slate-100">Flashcard Study Mode</h2>
+          <p id="studyDeckSubtitle" class="text-[11px] text-slate-500">Click the card or press Space to flip</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="studyCounter" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono font-bold text-slate-700 dark:text-slate-200">1 / 1</span>
+          <button type="button" onclick="shuffleStudyDeck()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-400 text-xs font-semibold text-slate-600 dark:text-slate-200 transition" title="Shuffle deck">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+            </svg>
+            <span class="hidden sm:inline">Shuffle</span>
+          </button>
+          <button type="button" onclick="closeStudyMode()" aria-label="Close study mode" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="h-1 bg-slate-100 dark:bg-slate-800">
+        <div id="studyProgressFill" class="h-full bg-gradient-to-r from-teal-500 via-indigo-500 to-violet-500 transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-5">
+        <div id="studyCardContainer" class="study-scene min-h-[290px] sm:min-h-[320px]" onclick="flipStudyCard()"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <button type="button" onclick="stepStudyCard(-1)" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-teal-400 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 transition active:scale-[0.97]">
+            <span>← Prev</span>
+          </button>
+          <button type="button" onclick="flipStudyCard()" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.97]">
+            <span>Flip Card</span>
+          </button>
+          <button type="button" onclick="stepStudyCard(1)" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-teal-400 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 transition active:scale-[0.97]">
+            <span>Next →</span>
+          </button>
+        </div>
+
+        <p class="text-center text-[11px] text-slate-400">Shortcuts: <kbd class="px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 font-mono text-[10px]">Space</kbd> Flip · <kbd class="px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 font-mono text-[10px]">←</kbd> <kbd class="px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 font-mono text-[10px]">→</kbd> Navigate · <kbd class="px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 font-mono text-[10px]">Esc</kbd> Close</p>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg fade-in">
     <span id="toastMessage"></span>
@@ -1069,15 +1195,21 @@
       if (btn) btn.setAttribute('aria-pressed', String(isDark));
     }
 
-    // Smooth Collapsible Search Hero + Horizontal Header Logo Reveal
+    // Smooth Collapsible Search Hero + Horizontal Header Logo Reveal + Scroll Progress Bar
     let heroCollapsed = false;
     function updateScrollChrome() {
       const hero = document.getElementById('searchHeroCollapse');
       const brandSlot = document.getElementById('headerBrandSlot');
       const searchBtn = document.getElementById('headerSearchBtn');
+      const progressBar = document.getElementById('scrollProgressBar');
       const onBrowse = state.activeTab === 'browse';
       const y = window.scrollY || document.documentElement.scrollTop || 0;
       const scrollableSpace = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+      if (progressBar) {
+        const pct = scrollableSpace > 0 ? Math.min(100, Math.max(0, (y / scrollableSpace) * 100)) : 0;
+        progressBar.style.width = `${pct.toFixed(1)}%`;
+      }
 
       if (!onBrowse) {
         heroCollapsed = false;
@@ -1093,6 +1225,206 @@
       if (hero) hero.classList.toggle('is-collapsed', heroCollapsed);
       if (brandSlot) brandSlot.classList.toggle('is-hidden-top', onBrowse && !heroCollapsed);
       if (searchBtn) searchBtn.classList.toggle('is-visible', heroCollapsed);
+    }
+
+    // Bookmarks, Sort, Saved Deck & 3D Flashcard Study Mode State
+    const BOOKMARKS_KEY = 'medhooks_bookmarks';
+    let bookmarkedIds = new Set();
+    try {
+      const rawBookmarks = JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || '[]');
+      if (Array.isArray(rawBookmarks)) bookmarkedIds = new Set(rawBookmarks.filter(Boolean));
+    } catch (e) {}
+
+    let browseSort = 'newest';
+    let showSavedOnly = false;
+    let studyDeck = [];
+    let studyIndex = 0;
+    let studyFlipped = false;
+
+    function persistBookmarks() {
+      try {
+        localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(Array.from(bookmarkedIds)));
+      } catch (e) {}
+    }
+
+    function toggleBookmark(postId) {
+      if (bookmarkedIds.has(postId)) {
+        bookmarkedIds.delete(postId);
+        showToast('Removed from Saved deck');
+      } else {
+        bookmarkedIds.add(postId);
+        showToast('Saved to your study deck');
+      }
+      persistBookmarks();
+      if (activeDetailPostId === postId) {
+        const post = state.mnemonics.find(m => m.id === postId);
+        if (post) renderMnemonicDetailContent(post);
+      }
+      renderBrowse();
+      if (state.activeTab === 'profile') renderProfile();
+    }
+
+    function bookmarkButtonHtml(postId, compact = false) {
+      const saved = bookmarkedIds.has(postId);
+      const cls = compact
+        ? `p-1.5 rounded-lg border transition active:scale-[0.92] ${saved ? 'border-amber-300 bg-amber-50 text-amber-600' : 'border-transparent text-slate-400 hover:text-amber-500 hover:bg-amber-50/70'}`
+        : `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-semibold transition active:scale-[0.95] ${saved ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-600 hover:border-amber-400 hover:text-amber-700'}`;
+      return `<button type="button" onclick="toggleBookmark(${htmlJsArg(postId)})" aria-label="${saved ? 'Remove bookmark' : 'Save mnemonic'}" aria-pressed="${saved}" title="${saved ? 'Remove from Saved deck' : 'Save to study deck'}" class="${cls}">
+        <svg class="w-3.5 h-3.5" fill="${saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
+        </svg>
+        ${compact ? '' : `<span>${saved ? 'Saved' : 'Save'}</span>`}
+      </button>`;
+    }
+
+    function setBrowseSort(mode) {
+      browseSort = ['newest', 'top', 'az'].includes(mode) ? mode : 'newest';
+      renderBrowse();
+    }
+
+    function toggleSavedFilter() {
+      showSavedOnly = !showSavedOnly;
+      renderBrowse();
+    }
+
+    function getFilteredBrowseList(bestFuzzy = null) {
+      const searchEl = document.getElementById('searchInput');
+      const includeEl = document.getElementById('includePostContent');
+      const rawQ = searchEl ? searchEl.value.trim() : '';
+      const q = rawQ.toLowerCase();
+      const includePostContent = includeEl ? includeEl.checked : true;
+
+      const filtered = state.mnemonics
+        .filter(m => m.status !== 'pending' && m.status !== 'removed')
+        .filter(m => {
+          if (showSavedOnly && !bookmarkedIds.has(m.id)) return false;
+          const tagKeys = m.tags.map(t => normalizeTagKey(t));
+          const matchDirect = !q || matchesMnemonic(m, rawQ, includePostContent, normalizeTagKey);
+          const matchFuzzy = bestFuzzy && tagKeys.includes(bestFuzzy.key);
+          const matchT = state.selectedFilterTags.every(k => tagKeys.includes(k));
+          return (matchDirect || matchFuzzy) && matchT;
+        });
+
+      const sorted = [...filtered];
+      if (browseSort === 'top') {
+        sorted.sort((a, b) => (Number(b.upvotes) || 0) - (Number(a.upvotes) || 0));
+      } else if (browseSort === 'az') {
+        sorted.sort((a, b) => String(a.title || '').localeCompare(String(b.title || '')));
+      } else {
+        sorted.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      }
+      return sorted;
+    }
+
+    function openStudyMode() {
+      const rawQ = document.getElementById('searchInput')?.value.trim() || '';
+      const normQ = normalizeTagKey(rawQ);
+      const fuzzyMatches = rawQ && !tagPool.has(normQ) ? findFuzzyTagMatches(rawQ) : [];
+      const deck = getFilteredBrowseList(fuzzyMatches[0] || null);
+      if (deck.length === 0) {
+        showToast(showSavedOnly ? 'Save a mnemonic first to study your Saved deck.' : 'No mnemonics match the current filter to study.');
+        return;
+      }
+      studyDeck = deck;
+      studyIndex = 0;
+      studyFlipped = false;
+      const subtitle = document.getElementById('studyDeckSubtitle');
+      if (subtitle) {
+        subtitle.textContent = showSavedOnly
+          ? `Studying your Saved deck (${deck.length})`
+          : `Studying ${deck.length} matching ${deck.length === 1 ? 'mnemonic' : 'mnemonics'}`;
+      }
+      document.getElementById('studyModeModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      renderStudyCard();
+    }
+
+    function closeStudyMode() {
+      const modal = document.getElementById('studyModeModal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      if (!activeDetailPostId) document.body.style.overflow = '';
+    }
+
+    function flipStudyCard() {
+      if (studyDeck.length === 0) return;
+      studyFlipped = !studyFlipped;
+      const card = document.querySelector('#studyCardContainer .study-card');
+      if (card) card.classList.toggle('is-flipped', studyFlipped);
+    }
+
+    function stepStudyCard(delta) {
+      if (studyDeck.length === 0) return;
+      studyIndex = (studyIndex + delta + studyDeck.length) % studyDeck.length;
+      studyFlipped = false;
+      renderStudyCard();
+    }
+
+    function shuffleStudyDeck() {
+      if (studyDeck.length < 2) return;
+      const arr = [...studyDeck];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      studyDeck = arr;
+      studyIndex = 0;
+      studyFlipped = false;
+      renderStudyCard();
+      showToast('Study deck shuffled');
+    }
+
+    function renderStudyCard() {
+      const container = document.getElementById('studyCardContainer');
+      const counter = document.getElementById('studyCounter');
+      const progress = document.getElementById('studyProgressFill');
+      if (!container || studyDeck.length === 0) return;
+
+      const post = studyDeck[studyIndex];
+      const tagCounts = getTagCounts();
+      const primaryTag = getPrimaryTagForPost(post.tags, tagCounts, normalizeTagKey);
+      const colorFamily = getPostColorFamily(post.tags, tagCounts, normalizeTagKey);
+
+      if (counter) counter.textContent = `${studyIndex + 1} / ${studyDeck.length}`;
+      if (progress) progress.style.width = `${(((studyIndex + 1) / studyDeck.length) * 100).toFixed(1)}%`;
+
+      container.innerHTML = `
+        <div class="study-card cursor-pointer ${studyFlipped ? 'is-flipped' : ''}" role="button" tabindex="0" aria-label="Flashcard: click or press Space to flip">
+          <!-- Front -->
+          <div class="study-face mh-card mh-card-${colorFamily} rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg flex flex-col">
+            <div class="mh-band mh-band-${colorFamily} px-6 py-4 flex items-center justify-between gap-2">
+              <span class="relative z-10 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider text-white">Prompt · Front</span>
+              <span class="relative z-10 px-2 py-0.5 rounded-full bg-black/15 text-[11px] font-mono font-semibold text-white">${escapeHtml(post.id)}</span>
+            </div>
+            <div class="flex-1 p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-4">
+              <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(post.title)}</h3>
+              <div class="flex flex-wrap justify-center gap-1.5">
+                ${post.tags.map(t => {
+                  const isPrimary = normalizeTagKey(t) === primaryTag;
+                  const fam = getTagColorFamily(t, normalizeTagKey);
+                  return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${isPrimary ? `mh-pill-${fam}` : 'bg-slate-100 border-slate-200 text-slate-600'}">#${escapeHtml(t)}</span>`;
+                }).join('')}
+              </div>
+              <p class="text-xs font-medium text-slate-400 pt-2">Tap card or press Space to reveal hook &amp; explanation</p>
+            </div>
+          </div>
+
+          <!-- Back -->
+          <div class="study-face study-back mh-card mh-card-${colorFamily} rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg flex flex-col">
+            <div class="mh-band mh-band-${colorFamily} px-6 py-3.5 flex items-center justify-between gap-2">
+              <span class="relative z-10 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider text-white">Answer · Back</span>
+              <span class="relative z-10 text-xs font-bold text-white/95 truncate">${escapeHtml(post.title)}</span>
+            </div>
+            <div class="flex-1 p-5 sm:p-6 overflow-y-auto space-y-4">
+              <div class="p-4 rounded-xl mh-hook-${colorFamily} border">
+                <p class="text-base font-bold text-indigo-950 leading-relaxed">${escapeHtml(post.hook)}</p>
+              </div>
+              <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHtml(post.explanation)}</p>
+              ${post.imageData ? `<div class="flex justify-center"><img src="${post.imageData}" alt="Diagram for ${escapeHtml(post.title)}" class="rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" /></div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
     }
 
     function scrollToAndFocusSearch() {
@@ -1381,7 +1713,16 @@
     }
 
     document.addEventListener('keydown', e => {
+      const studyModal = document.getElementById('studyModeModal');
+      const studyOpen = studyModal && !studyModal.classList.contains('hidden');
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
+
       if (e.key === 'Escape') {
+        if (studyOpen) {
+          closeStudyMode();
+          return;
+        }
         const shareModal = document.getElementById('shareModal');
         if (shareModal && !shareModal.classList.contains('hidden')) {
           closeShareModal();
@@ -1391,6 +1732,30 @@
         if (detailModal && !detailModal.classList.contains('hidden')) {
           closeMnemonicModal();
         }
+        return;
+      }
+
+      if (studyOpen && !isTyping) {
+        if (e.key === ' ' || e.code === 'Space') {
+          e.preventDefault();
+          flipStudyCard();
+          return;
+        }
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stepStudyCard(1);
+          return;
+        }
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepStudyCard(-1);
+          return;
+        }
+      }
+
+      if (e.key === '/' && !isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        scrollToAndFocusSearch();
       }
     });
 
@@ -1970,6 +2335,7 @@
             <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
               <span class="text-[11px] text-slate-400">${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
               <div class="flex items-center gap-2 shrink-0">
+                ${bookmarkButtonHtml(post.id, true)}
                 <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-500 transition">Share</button>
                 ${isOwnProfile ? `<button type="button" onclick="openEditPost(${htmlJsArg(post.id)}, 'profile')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-600 transition">Edit</button>` : ''}
                 <span class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700"><span>▲</span>${Number(post.upvotes) || 0} upvotes</span>
@@ -2194,17 +2560,45 @@
         suggestionEl.innerHTML = '';
       }
 
-      const list = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed').filter(m => {
-        const tagKeys = m.tags.map(t => normalizeTagKey(t));
-        const matchDirect = !q || matchesMnemonic(m, rawQ, includePostContent, normalizeTagKey);
-        const matchFuzzy = bestFuzzy && tagKeys.includes(bestFuzzy.key);
-        const matchT = state.selectedFilterTags.every(k => tagKeys.includes(k));
-        return (matchDirect || matchFuzzy) && matchT;
+      const list = getFilteredBrowseList(bestFuzzy);
+
+      // Update Interactive Browse Toolbar
+      const countEl = document.getElementById('browseCountText');
+      const totalPublished = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed').length;
+      if (countEl) {
+        countEl.textContent = showSavedOnly
+          ? `Showing ${list.length} saved ${list.length === 1 ? 'mnemonic' : 'mnemonics'}`
+          : list.length === totalPublished
+            ? `${totalPublished} ${totalPublished === 1 ? 'mnemonic' : 'mnemonics'} available`
+            : `Showing ${list.length} of ${totalPublished} mnemonics`;
+      }
+      const savedCountEl = document.getElementById('savedCountBadge');
+      if (savedCountEl) {
+        const validSavedCount = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed' && bookmarkedIds.has(m.id)).length;
+        savedCountEl.textContent = String(validSavedCount);
+      }
+      const savedBtn = document.getElementById('savedFilterBtn');
+      if (savedBtn) {
+        savedBtn.classList.toggle('bg-amber-50', showSavedOnly);
+        savedBtn.classList.toggle('border-amber-400', showSavedOnly);
+        savedBtn.classList.toggle('text-amber-800', showSavedOnly);
+        savedBtn.classList.toggle('bg-white', !showSavedOnly);
+        savedBtn.classList.toggle('border-slate-200', !showSavedOnly);
+        savedBtn.classList.toggle('text-slate-600', !showSavedOnly);
+        savedBtn.setAttribute('aria-pressed', String(showSavedOnly));
+      }
+      document.querySelectorAll('.sort-pill').forEach(btn => {
+        const active = btn.getAttribute('data-sort') === browseSort;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('text-slate-900', active);
+        btn.classList.toggle('shadow-sm', active);
+        btn.classList.toggle('text-slate-500', !active);
+        btn.classList.toggle('hover:text-slate-700', !active);
       });
 
       const grid = document.getElementById('cardsGrid');
       if (list.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-500">No mnemonics match your filters.</div>`;
+        grid.innerHTML = `<div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-500">${showSavedOnly ? 'No saved mnemonics yet. Click the bookmark icon on any card to build your study deck.' : 'No mnemonics match your filters.'}</div>`;
         return;
       }
 
@@ -2254,7 +2648,8 @@
 
             <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
               <span class="text-slate-400 font-medium">${authorMarkup} · ${escapeHtml(formatPostTimestamp(m.createdAt))}${m.updatedAt ? ` · Edited` : ''}</span>
-              <div class="flex items-center gap-2.5 shrink-0">
+              <div class="flex items-center gap-2 shrink-0">
+                ${bookmarkButtonHtml(m.id, true)}
                 <button type="button" onclick="openShareModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 transition">
                   Share
                 </button>

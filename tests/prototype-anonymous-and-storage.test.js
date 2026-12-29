@@ -148,3 +148,34 @@ test("prototype supports 3D paper-fold Post-it modal, metallic tag bands, hyster
   assert.match(script, /function buildShareMessage\(post\)/);
   assert.match(script, /function openPostFromHash\(\)/);
 });
+
+test("prototype features full-bleed search hero, scroll progress bar, bookmarks, sort toolbar, 3D Study Mode, and / shortcut", () => {
+  const heroIdx = html.indexOf('id="searchHeroCollapse"');
+  const mainIdx = html.indexOf("<main ");
+  assert.ok(heroIdx > -1 && mainIdx > -1 && heroIdx < mainIdx, "searchHeroCollapse should sit full-bleed outside <main>");
+
+  assert.match(html, /id="scrollProgressBar"/);
+  assert.match(html, /id="browseToolbar"/);
+  assert.match(html, /id="savedFilterBtn"/);
+  assert.match(html, /id="savedCountBadge"/);
+  assert.match(html, /data-sort="newest"/);
+  assert.match(html, /data-sort="top"/);
+  assert.match(html, /data-sort="az"/);
+  assert.match(html, /id="studyModeModal"/);
+  assert.match(html, /id="studyCardContainer"/);
+  assert.match(html, /\.study-card\.is-flipped/);
+
+  assert.match(script, /const BOOKMARKS_KEY = 'medhooks_bookmarks'/);
+  assert.match(script, /function toggleBookmark\(postId\)/);
+  assert.match(script, /function bookmarkButtonHtml\(postId/);
+  assert.match(script, /function setBrowseSort\(mode\)/);
+  assert.match(script, /function toggleSavedFilter\(\)/);
+  assert.match(script, /function getFilteredBrowseList\(/);
+  assert.match(script, /function openStudyMode\(\)/);
+  assert.match(script, /function flipStudyCard\(\)/);
+  assert.match(script, /function stepStudyCard\(delta\)/);
+  assert.match(script, /function shuffleStudyDeck\(\)/);
+  assert.match(script, /e\.key === '\/'/);
+  assert.match(script, /progressBar\.style\.width/);
+});
+

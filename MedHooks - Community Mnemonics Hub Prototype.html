@@ -848,7 +848,7 @@
           <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white flex items-center justify-center text-lg font-extrabold shadow-sm">${escapeHtml(initials)}</div>
           <div class="min-w-0">
             <p class="text-lg font-bold text-slate-900">${escapeHtml(author)}</p>
-            <p class="text-xs text-slate-500 mt-0.5">MedHooks contributor · Member since first contribution</p>
+            <p class="text-xs text-slate-500 mt-0.5">MedHooks community contributor · Student-created memory aids</p>
           </div>
         </div>
       `;
@@ -879,7 +879,7 @@
           </div>
           <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(post.explanation)}</p>
           <div class="flex flex-wrap gap-1.5">
-            ${post.tags.map(tag => `<button type="button" onclick="switchTab('browse'); document.getElementById('searchInput').value=''; toggleFilterTag(${htmlJsArg(tag)})" class="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600 hover:bg-indigo-50">#${escapeHtml(tag)}</button>`).join('')}
+            ${post.tags.map(tag => `<button type="button" onclick="switchTab('browse'); clearFilters(); toggleFilterTag(${htmlJsArg(tag)})" class="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600 hover:bg-indigo-50">#${escapeHtml(tag)}</button>`).join('')}
           </div>
           <div class="flex items-center justify-between border-t border-slate-100 pt-2">
             <span class="text-[11px] text-slate-400">${escapeHtml(formatPostTimestamp(post.createdAt))}</span>
@@ -924,6 +924,7 @@
     function setRole(role) {
       state.role = role;
       document.getElementById('roleSelect').value = role;
+      if (state.activeTab === 'profile') state.profileAuthor = getCurrentDemoAuthor();
       const isMod = role === 'moderator';
       document.getElementById('modNavBtn').classList.toggle('hidden', !isMod);
       if (!isMod && state.activeTab === 'moderator') switchTab('browse');

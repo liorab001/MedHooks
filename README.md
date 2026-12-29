@@ -50,7 +50,8 @@ change, especially for medical terms and acronyms that naturally end in "s".
 |---|---|
 | MedHooks - Community Mnemonics Hub Prototype.html | Current visual and interaction prototype |
 | tag-normalization.js | Shared canonical tag normalization |
-| tests/ | Regression tests |
+| search-utils.js | Prefix autocomplete and optional content-search helpers |
+| tests/ | Search and tag-normalization regression tests |
 | docs/database-schema.sql | Proposed initial PostgreSQL schema; not applied |
 | docs/architecture.md | Recommended application, SSO, data, and API architecture |
 | docs/security-and-operations.md | Reporting, moderation, upload, privacy, and operations checklist |
@@ -63,6 +64,8 @@ change, especially for medical terms and acronyms that naturally end in "s".
 - One mnemonic hook per post, with a short explanation.
 - A canonical shared tag pool with conservative singular/plural normalization
   and typo suggestions that never silently merge tags.
+- Prefix autocomplete from words in tags and mnemonic content, plus an enabled-
+  by-default option to search titles, hooks, and explanations instead of tags only.
 - Public report submission without requiring a login.
 - Account-linked contributions and server-enforced moderator roles in
   production.

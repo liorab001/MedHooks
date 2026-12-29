@@ -109,11 +109,17 @@ rate limiting on public report submission and authenticated write endpoints.
 
 ## Search
 
-Start with PostgreSQL full-text search over title, hook, and explanation, plus
-canonical tag filtering. Add trigram indexes only if measured query behavior
-requires them. Always filter out removed/unpublished content from public
-queries. Keep tag suggestion separate from the post query so fuzzy correction
-never silently changes a user's search.
+The browse UI supports prefix autocomplete from words used in tags and mnemonic
+content. Its content-search toggle is enabled by default and lets a user limit
+the query to tags when desired. Suggestions complete the final word being
+typed, show the number of matching posts, and can be selected by keyboard or
+pointer.
+
+For the production service, start with PostgreSQL full-text search over title,
+hook, and explanation, plus canonical tag filtering. Add trigram indexes only
+if measured query behavior requires them. Always filter out removed/unpublished
+content from public queries. Keep tag suggestion separate from the post query
+so fuzzy correction never silently changes a user's search.
 
 ## Launch choices still required
 

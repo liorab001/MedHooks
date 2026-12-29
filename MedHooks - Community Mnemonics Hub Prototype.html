@@ -1624,6 +1624,13 @@
     const storageClient = createStorageClient();
     const mediaObjectUrls = new Map();
 
+    async function resolveAnkiMedia(post) {
+      if (!post || !post.imageId) return null;
+      const record = await storageClient.getMedia(post.imageId);
+      if (!record) return null;
+      return record.blob || record.dataUrl || null;
+    }
+
     async function exportPostToAnki(postId) {
       const post = state.mnemonics.find(m => m.id === postId);
       if (!post) {
@@ -1632,9 +1639,10 @@
       }
       showToast('Preparing Anki card…');
       try {
-        const result = await exportPostsToAnki([post]);
+        const result = await exportPostsToAnki([post], { resolveMedia: resolveAnkiMedia });
         if (result.format === 'apkg') {
-          showToast(`Downloaded ${result.filename} — import directly into Anki!`);
+          const mediaNote = result.mediaCount > 0 ? ' with image' : '';
+          showToast(`Downloaded ${result.filename}${mediaNote} — import directly into Anki!`);
         } else {
           showToast(`Downloaded ${result.filename} (offline Anki import with tags).`);
         }
@@ -1651,9 +1659,14 @@
       }
       showToast(`Exporting ${saved.length} saved card${saved.length === 1 ? '' : 's'}…`);
       try {
-        const result = await exportPostsToAnki(saved, { filename: 'medhooks-saved-deck', deckName: 'MedHooks Saved' });
+        const result = await exportPostsToAnki(saved, {
+          filename: 'medhooks-saved-deck',
+          deckName: 'MedHooks Saved',
+          resolveMedia: resolveAnkiMedia
+        });
         if (result.format === 'apkg') {
-          showToast(`Downloaded ${result.filename} (${result.count} cards) for Anki!`);
+          const mediaNote = result.mediaCount > 0 ? `, ${result.mediaCount} image${result.mediaCount === 1 ? '' : 's'}` : '';
+          showToast(`Downloaded ${result.filename} (${result.count} cards${mediaNote}) for Anki!`);
         } else {
           showToast(`Downloaded ${result.filename} (${result.count} cards, offline Anki import).`);
         }

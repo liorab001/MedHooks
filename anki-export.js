@@ -49,11 +49,21 @@
     return base || fallback;
   }
 
+  function extFromMime(mime) {
+    const m = String(mime || '').toLowerCase();
+    if (m === 'image/jpeg' || m === 'image/jpg') return 'jpg';
+    if (m === 'image/webp') return 'webp';
+    if (m === 'image/gif') return 'gif';
+    if (m === 'image/png') return 'png';
+    return null;
+  }
+
   function dataUrlToBytes(dataUrl) {
-    const match = String(dataUrl || '').match(/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/i);
+    const match = String(dataUrl || '').match(/^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,(.+)$/i);
     if (!match) return null;
     const mime = match[1].toLowerCase();
-    const ext = mime === 'image/jpeg' ? 'jpg' : mime === 'image/webp' ? 'webp' : 'png';
+    const ext = extFromMime(mime);
+    if (!ext) return null;
     const b64 = match[2];
     if (typeof atob === 'function') {
       const bin = atob(b64);
@@ -65,6 +75,58 @@
       const buf = Buffer.from(b64, 'base64');
       return { bytes: new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength), ext, mime };
     }
+    return null;
+  }
+
+  async function resolvePostMedia(post, options = {}) {
+    if (!post) return null;
+
+    // 1. Direct data URL (newly uploaded or localStorage fallback)
+    if (post.imageData && /^data:image\//i.test(post.imageData)) {
+      return dataUrlToBytes(post.imageData);
+    }
+
+    // 2. Optional resolver callback (e.g. reading record.blob or record.dataUrl from IndexedDB)
+    if (typeof options.resolveMedia === 'function') {
+      try {
+        const resolved = await options.resolveMedia(post);
+        if (resolved) {
+          if (resolved.bytes instanceof Uint8Array && resolved.ext) {
+            return resolved;
+          }
+          if (typeof Blob !== 'undefined' && resolved instanceof Blob) {
+            const ext = extFromMime(resolved.type);
+            if (ext) {
+              const buf = await resolved.arrayBuffer();
+              return { bytes: new Uint8Array(buf), ext, mime: resolved.type };
+            }
+          }
+          if (typeof resolved === 'string' && /^data:image\//i.test(resolved)) {
+            return dataUrlToBytes(resolved);
+          }
+        }
+      } catch (err) {
+        // Fall through to blob: fetch attempt below
+      }
+    }
+
+    // 3. blob: object URL (reloaded from IndexedDB)
+    if (post.imageData && /^blob:/i.test(post.imageData) && typeof fetch === 'function') {
+      try {
+        const res = await fetch(post.imageData);
+        if (res.ok) {
+          const blob = await res.blob();
+          const ext = extFromMime(blob.type);
+          if (ext) {
+            const buf = await blob.arrayBuffer();
+            return { bytes: new Uint8Array(buf), ext, mime: blob.type };
+          }
+        }
+      } catch (err) {
+        return null;
+      }
+    }
+
     return null;
   }
 
@@ -235,7 +297,7 @@
     return Math.abs(h >>> 0) % 1000000000 + 1000000000;
   }
 
-  function buildAnkiApkgBytes(posts, SQL, deckName = 'MedHooks') {
+  function buildAnkiApkgBytes(posts, SQL, deckName = 'MedHooks', resolvedMedia = null) {
     const db = new SQL.Database();
     const nowSec = Math.floor(Date.now() / 1000);
     const nowMs = Date.now();
@@ -420,14 +482,14 @@
 
     posts.forEach((post, idx) => {
       let mediaFilename = null;
-      if (post.imageData) {
-        const decoded = dataUrlToBytes(post.imageData);
-        if (decoded) {
-          mediaFilename = `medhooks-${sanitizeFilename(post.id || idx)}.${decoded.ext}`;
-          mediaMap[String(mediaIndex)] = mediaFilename;
-          zipEntries.push({ name: String(mediaIndex), data: decoded.bytes });
-          mediaIndex += 1;
-        }
+      const decoded = Array.isArray(resolvedMedia) && resolvedMedia[idx]
+        ? resolvedMedia[idx]
+        : (post.imageData ? dataUrlToBytes(post.imageData) : null);
+      if (decoded && decoded.bytes && decoded.ext) {
+        mediaFilename = `medhooks-${sanitizeFilename(post.id || idx)}.${decoded.ext}`;
+        mediaMap[String(mediaIndex)] = mediaFilename;
+        zipEntries.push({ name: String(mediaIndex), data: decoded.bytes });
+        mediaIndex += 1;
       }
 
       const fields = buildAnkiNoteFields(post, { mediaFilename });
@@ -503,17 +565,19 @@
     }
     const baseName = sanitizeFilename(options.filename || (list.length === 1 ? `${list[0].id || 'card'}-${list[0].title || ''}` : 'medhooks-saved-deck'));
     const deckName = options.deckName || (list.length === 1 ? `MedHooks::${list[0].title || 'Mnemonic'}` : 'MedHooks Saved');
+    const resolvedMedia = await Promise.all(list.map(post => resolvePostMedia(post, options)));
+    const mediaCount = resolvedMedia.filter(Boolean).length;
 
     try {
       const SQL = await loadSqlJs();
-      const apkgBytes = buildAnkiApkgBytes(list, SQL, deckName);
+      const apkgBytes = buildAnkiApkgBytes(list, SQL, deckName, resolvedMedia);
       triggerDownload(apkgBytes, `${baseName}.apkg`, 'application/apkg');
-      return { format: 'apkg', filename: `${baseName}.apkg`, count: list.length };
+      return { format: 'apkg', filename: `${baseName}.apkg`, count: list.length, mediaCount };
     } catch (err) {
       // Offline / blocked-CDN fallback: Anki's native tab-separated import with tags
       const txt = buildAnkiTxtExport(list);
       triggerDownload(txt, `${baseName}-anki.txt`, 'text/tab-separated-values;charset=utf-8');
-      return { format: 'txt', filename: `${baseName}-anki.txt`, count: list.length };
+      return { format: 'txt', filename: `${baseName}-anki.txt`, count: list.length, mediaCount: 0 };
     }
   }
 
@@ -521,6 +585,9 @@
     escapeHtml,
     normalizeAnkiTags,
     sanitizeFilename,
+    extFromMime,
+    dataUrlToBytes,
+    resolvePostMedia,
     buildAnkiNoteFields,
     buildAnkiTxtExport,
     buildZipArchive,

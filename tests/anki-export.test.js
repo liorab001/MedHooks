@@ -5,6 +5,9 @@ const path = require("node:path");
 
 const {
   normalizeAnkiTags,
+  extFromMime,
+  dataUrlToBytes,
+  resolvePostMedia,
   buildAnkiNoteFields,
   buildAnkiTxtExport,
   buildZipArchive,
@@ -77,4 +80,34 @@ test("prototype wires Anki export, restores detail modal Save button, adds Profi
   assert.match(html, /id="profileSavedPosts"/);
   assert.match(html, /onclick="exportSavedDeckToAnki\(\)"/);
   assert.match(html, /onclick="openSavedStudyDeck\(\)"/);
+  assert.match(html, /async function resolveAnkiMedia\(post\)/);
+  assert.match(html, /resolveMedia: resolveAnkiMedia/);
+});
+
+test("extFromMime and dataUrlToBytes handle PNG, JPEG, WebP, GIF and reject SVG", () => {
+  assert.equal(extFromMime("image/png"), "png");
+  assert.equal(extFromMime("image/jpeg"), "jpg");
+  assert.equal(extFromMime("image/webp"), "webp");
+  assert.equal(extFromMime("image/gif"), "gif");
+  assert.equal(extFromMime("image/svg+xml"), null);
+
+  const gif = dataUrlToBytes("data:image/gif;base64,R0lGODlhAQABAAAAACw=");
+  assert.ok(gif && gif.ext === "gif" && gif.bytes.length > 0);
+  assert.equal(dataUrlToBytes("data:image/svg+xml;base64,PHN2Zz4="), null);
+});
+
+test("resolvePostMedia resolves direct data URLs and IndexedDB Blob records via resolveMedia", async () => {
+  const fromData = await resolvePostMedia({
+    imageData: "data:image/png;base64,iVBORw0KGgo="
+  });
+  assert.equal(fromData.ext, "png");
+  assert.ok(fromData.bytes instanceof Uint8Array && fromData.bytes.length > 0);
+
+  const fakeBlob = new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" });
+  const fromResolver = await resolvePostMedia(
+    { id: "MH-200", imageId: "media-mh-200", imageData: "blob:http://localhost/fake" },
+    { resolveMedia: async () => fakeBlob }
+  );
+  assert.equal(fromResolver.ext, "png");
+  assert.deepEqual(Array.from(fromResolver.bytes), [137, 80, 78, 71]);
 });

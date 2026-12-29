@@ -112,3 +112,21 @@ test("prototype includes dark mode, dark logo assets, collapsible search hero, a
   assert.match(script, /getPostColorFamily\(m\.tags, tagCounts, normalizeTagKey\)/);
   assert.match(script, /getPrimaryTagForPost\(m\.tags, tagCounts, normalizeTagKey\)/);
 });
+
+test("prototype supports centered Post-it mnemonic modal and rich link share preview", () => {
+  assert.match(html, /property="og:image" content="\.\/assets\/medhooks-app-icon\.jpg"/);
+  assert.match(html, /name="twitter:card" content="summary_large_image"/);
+  assert.match(html, /id="mnemonicDetailModal"/);
+  assert.match(html, /id="shareModal"/);
+  assert.match(html, /@keyframes postitLiftIn/);
+  assert.match(html, /@keyframes postitLiftOut/);
+
+  assert.match(script, /function handleCardClick\(event, postId\)/);
+  assert.match(script, /function openMnemonicModal\(postId, sourceEl = null\)/);
+  assert.match(script, /function closeMnemonicModal\(\)/);
+  assert.match(script, /function openShareModal\(postId\)/);
+  assert.match(script, /function buildShareUrl\(postId\)/);
+  assert.match(script, /function buildShareMessage\(post\)/);
+  assert.match(script, /function openPostFromHash\(\)/);
+  assert.match(script, /student organization portal/i);
+});

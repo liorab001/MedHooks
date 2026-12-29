@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MedHooks — Student Mnemonics Library</title>
+  <meta name="description" content="A student-run library of quick, focused medical mnemonics. Sign in through your student organization portal to explore and share memory hooks." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="MedHooks" />
+  <meta property="og:title" content="MedHooks — Quick Medical Mnemonics" />
+  <meta property="og:description" content="A student shared a medical mnemonic with you on MedHooks. Sign in through your student organization portal to view it up close." />
+  <meta property="og:image" content="./assets/medhooks-app-icon.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MedHooks — Quick Medical Mnemonics" />
+  <meta name="twitter:description" content="A student shared a medical mnemonic with you on MedHooks. Sign in through your student organization portal to view it up close." />
+  <meta name="twitter:image" content="./assets/medhooks-app-icon.jpg" />
   <link rel="icon" type="image/png" href="./assets/medhooks-icon.png" />
   <link rel="apple-touch-icon" href="./assets/medhooks-app-icon.jpg" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -80,6 +90,58 @@
       100% { transform: scale(1); }
     }
     .upvote-pop { animation: upvotePop 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Post-it Lift & Center Modal Animation */
+    .postit-backdrop {
+      opacity: 0;
+      transition: opacity 0.26s ease;
+    }
+    .postit-backdrop.is-open {
+      opacity: 1;
+    }
+    .postit-sheet {
+      --lift-dx: 0px;
+      --lift-dy: 32px;
+      --lift-sx: 0.88;
+      --lift-sy: 0.88;
+      --lift-rot: -2deg;
+      transform-origin: center center;
+      box-shadow: 0 32px 70px -20px rgba(15, 23, 42, 0.42), 0 10px 24px -10px rgba(15, 23, 42, 0.20);
+      will-change: transform, opacity;
+    }
+    html.dark .postit-sheet {
+      box-shadow: 0 34px 80px -20px rgba(0, 0, 0, 0.78), 0 10px 28px -8px rgba(0, 0, 0, 0.55);
+    }
+    .postit-sheet.is-lifting {
+      animation: postitLiftIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .postit-sheet.is-closing {
+      animation: postitLiftOut 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+    @keyframes postitLiftIn {
+      0% {
+        opacity: 0.45;
+        transform: translate3d(var(--lift-dx), var(--lift-dy), 0) scale(var(--lift-sx), var(--lift-sy)) rotate(var(--lift-rot));
+      }
+      55% {
+        opacity: 1;
+        transform: translate3d(0, -10px, 0) scale(1.03) rotate(0.6deg);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+      }
+    }
+    @keyframes postitLiftOut {
+      0% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(var(--lift-dx), var(--lift-dy), 0) scale(var(--lift-sx), var(--lift-sy)) rotate(var(--lift-rot));
+      }
+    }
 
     /* Collapsible Search Hero */
     .search-hero-shell {
@@ -895,6 +957,29 @@
     </div>
   </div>
 
+  <!-- ===================== POST-IT DETAIL MODAL ===================== -->
+  <div id="mnemonicDetailModal" class="hidden postit-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/50 backdrop-blur-sm" onclick="if(event.target===this) closeMnemonicModal()">
+    <div id="mnemonicDetailSheet" role="dialog" aria-modal="true" aria-labelledby="detailPostTitle" class="postit-sheet relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white border border-slate-200 rounded-3xl p-6 sm:p-8"></div>
+  </div>
+
+  <!-- ===================== SHARE LINK MODAL ===================== -->
+  <div id="shareModal" class="hidden fixed inset-0 z-[55] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onclick="if(event.target===this) closeShareModal()">
+    <div role="dialog" aria-modal="true" aria-labelledby="shareModalHeading" class="bg-white border border-slate-200 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 id="shareModalHeading" class="text-base font-bold text-slate-900">Share Mnemonic</h2>
+          <p class="text-[11px] text-slate-500">Send a link preview to a friend or study group.</p>
+        </div>
+        <button type="button" onclick="closeShareModal()" aria-label="Close share dialog" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="shareModalBody" class="p-6 space-y-4"></div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg fade-in">
     <span id="toastMessage"></span>
@@ -952,6 +1037,299 @@
         if (input) input.focus({ preventScroll: true });
       }, 320);
     }
+
+    // Post-it Centered Detail Modal & Share Preview
+    let activeDetailPostId = null;
+    let activeSharePostId = null;
+    let detailCloseTimer = null;
+
+    function buildShareUrl(postId) {
+      const base = `${window.location.origin}${window.location.pathname}${window.location.search}`;
+      return `${base}#post=${encodeURIComponent(postId)}`;
+    }
+
+    function buildShareMessage(post) {
+      const shortTitle = String(post.title || 'this mnemonic').trim();
+      const snippet = String(post.hook || '').replace(/\s+/g, ' ').trim();
+      const previewHook = snippet.length > 100 ? `${snippet.slice(0, 97)}...` : snippet;
+      return `I found a super helpful medical mnemonic on MedHooks: "${shortTitle}"${previewHook ? ` — ${previewHook}` : ''}. Sign in through your student organization portal to view it up close!`;
+    }
+
+    function handleCardClick(event, postId) {
+      if (event.target && event.target.closest('button, a, input, textarea, select, label')) {
+        return;
+      }
+      openMnemonicModal(postId, event.currentTarget);
+    }
+
+    function renderMnemonicDetailContent(post) {
+      const tagCounts = getTagCounts();
+      const currentAuthor = getCurrentDemoAuthor();
+      const isOwner = post.author === currentAuthor;
+      const flaggedTerms = post.inaccuracyFlag && post.inaccuracyFlag.active ? post.inaccuracyFlag.markedTerms : [];
+      const primaryTag = getPrimaryTagForPost(post.tags, tagCounts, normalizeTagKey);
+      const colorFamily = getPostColorFamily(post.tags, tagCounts, normalizeTagKey);
+      const authorMarkup = post.isAnonymous
+        ? `<span class="text-slate-500 font-medium">Anonymous</span>${state.role === 'moderator' ? ` <span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold" title="Visible to moderators only">Mod view: ${escapeHtml(post.author)}</span>` : ''}`
+        : `<button type="button" onclick="closeMnemonicModal(); openProfile(${htmlJsArg(post.author)})" class="hover:text-teal-600 dark:hover:text-teal-400 hover:underline font-semibold">${escapeHtml(post.author)}</button>`;
+
+      const sheet = document.getElementById('mnemonicDetailSheet');
+      sheet.className = `postit-sheet mh-card mh-card-${colorFamily} relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-5`;
+      sheet.innerHTML = `
+        <div class="flex items-start justify-between gap-4">
+          <div class="space-y-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-slate-100 font-mono text-[11px] font-semibold text-slate-500">${escapeHtml(post.id)}</span>
+              ${primaryTag ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border mh-pill-${colorFamily} text-[11px] font-semibold"><span class="w-1.5 h-1.5 rounded-full mh-dot-${colorFamily}"></span>#${escapeHtml(primaryTag)}</span>` : ''}
+              ${post.status === 'pending' ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-semibold">Pending review</span>` : ''}
+            </div>
+            <h2 id="detailPostTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 leading-snug pt-1">${renderHighlightedText(post.title, flaggedTerms)}</h2>
+          </div>
+          <button type="button" onclick="closeMnemonicModal()" aria-label="Close mnemonic view" class="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-500 transition shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="p-5 rounded-2xl mh-hook-${colorFamily} border">
+          <p class="text-base sm:text-lg font-bold text-indigo-950 leading-relaxed">${renderHighlightedText(post.hook, flaggedTerms)}</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Explanation</p>
+          <p class="text-sm sm:text-[15px] text-slate-700 leading-relaxed">${renderHighlightedText(post.explanation, flaggedTerms)}</p>
+        </div>
+
+        ${renderInaccuracyBanner(post, isOwner)}
+
+        ${post.imageData ? `
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 flex justify-center">
+            <img src="${post.imageData}" alt="Student diagram for ${escapeHtml(post.title)}" class="rounded-xl max-h-80 w-auto object-contain" />
+          </div>
+        ` : ''}
+
+        <div class="flex flex-wrap gap-2 pt-1">
+          ${post.tags.map(t => {
+            const tagKey = normalizeTagKey(t);
+            const tagFamily = getTagColorFamily(t, normalizeTagKey);
+            const isPrimary = tagKey === primaryTag;
+            return `<button type="button" onclick="closeMnemonicModal(); switchTab('browse'); clearFilters(); toggleFilterTag(${htmlJsArg(t)})" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border transition active:scale-[0.96] ${
+              isPrimary
+                ? `mh-pill-${tagFamily} font-semibold`
+                : 'bg-slate-100 border-transparent hover:border-slate-300 text-slate-600'
+            }">${isPrimary ? `<span class="w-1.5 h-1.5 rounded-full mh-dot-${tagFamily}"></span>` : ''}#${escapeHtml(t)}</button>`;
+          }).join('')}
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <span class="text-slate-400 font-medium">${authorMarkup} · ${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-teal-200 dark:border-teal-500/40 bg-teal-50/80 dark:bg-teal-900/30 text-teal-800 dark:text-teal-200 hover:bg-teal-100 font-semibold transition active:scale-[0.96]">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
+              </svg>
+              <span>Share</span>
+            </button>
+            ${isOwner ? `<button type="button" onclick="closeMnemonicModal(); openEditPost(${htmlJsArg(post.id)}, state.activeTab)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:border-teal-400 text-slate-700 font-semibold transition">Edit</button>` : ''}
+            <button type="button" onclick="closeMnemonicModal(); openReportModal(${htmlJsArg(post.id)})" class="px-2.5 py-1.5 rounded-xl text-slate-400 hover:text-rose-500 font-medium transition">Report</button>
+            <button type="button" onclick="toggleUpvote(${htmlJsArg(post.id)}); if (activeDetailPostId === ${htmlJsArg(post.id)}) renderMnemonicDetailContent(state.mnemonics.find(x => x.id === ${htmlJsArg(post.id)}));" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-semibold transition active:scale-[0.93] ${
+              post.upvoted
+                ? 'bg-teal-600 text-white border-teal-600 shadow-sm upvote-pop'
+                : 'bg-white text-slate-600 border-slate-200 hover:border-teal-400 hover:text-teal-700'
+            }">
+              <span>▲</span>
+              <span>${post.upvotes}</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function openMnemonicModal(postId, sourceEl = null) {
+      const post = state.mnemonics.find(m => m.id === postId);
+      if (!post || post.status === 'removed') {
+        showToast('That mnemonic could not be found.');
+        return;
+      }
+      const isOwner = post.author === getCurrentDemoAuthor();
+      if (post.status === 'pending' && !isOwner && state.role !== 'moderator') {
+        showToast('This mnemonic is pending moderator review.');
+        return;
+      }
+
+      clearTimeout(detailCloseTimer);
+      activeDetailPostId = post.id;
+      const backdrop = document.getElementById('mnemonicDetailModal');
+      const sheet = document.getElementById('mnemonicDetailSheet');
+
+      renderMnemonicDetailContent(post);
+
+      // Compute lift origin from clicked card so it lifts gently like a Post-it note.
+      let dx = 0;
+      let dy = 36;
+      let sx = 0.88;
+      let sy = 0.88;
+      let rot = -2;
+      if (sourceEl && typeof sourceEl.getBoundingClientRect === 'function') {
+        const rect = sourceEl.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        dx = Math.round(cx - window.innerWidth / 2);
+        dy = Math.round(cy - window.innerHeight / 2);
+        sx = Math.max(0.55, Math.min(0.95, rect.width / Math.min(672, window.innerWidth - 32)));
+        sy = Math.max(0.55, Math.min(0.95, rect.height / Math.min(500, window.innerHeight * 0.85)));
+        rot = dx >= 0 ? 2.2 : -2.2;
+      }
+      sheet.style.setProperty('--lift-dx', `${dx}px`);
+      sheet.style.setProperty('--lift-dy', `${dy}px`);
+      sheet.style.setProperty('--lift-sx', sx.toFixed(3));
+      sheet.style.setProperty('--lift-sy', sy.toFixed(3));
+      sheet.style.setProperty('--lift-rot', `${rot}deg`);
+
+      backdrop.classList.remove('hidden');
+      sheet.classList.remove('is-closing', 'is-lifting');
+      void sheet.offsetWidth;
+      backdrop.classList.add('is-open');
+      sheet.classList.add('is-lifting');
+      document.body.style.overflow = 'hidden';
+
+      try {
+        history.replaceState(null, '', `#post=${encodeURIComponent(post.id)}`);
+      } catch (e) {}
+    }
+
+    function closeMnemonicModal() {
+      const backdrop = document.getElementById('mnemonicDetailModal');
+      const sheet = document.getElementById('mnemonicDetailSheet');
+      if (!backdrop || backdrop.classList.contains('hidden')) return;
+      backdrop.classList.remove('is-open');
+      sheet.classList.remove('is-lifting');
+      sheet.classList.add('is-closing');
+      document.body.style.overflow = '';
+      clearTimeout(detailCloseTimer);
+      detailCloseTimer = setTimeout(() => {
+        backdrop.classList.add('hidden');
+        sheet.classList.remove('is-closing');
+        activeDetailPostId = null;
+      }, 220);
+      try {
+        if (window.location.hash.startsWith('#post=')) {
+          history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+        }
+      } catch (e) {}
+    }
+
+    function openShareModal(postId) {
+      const post = state.mnemonics.find(m => m.id === postId);
+      if (!post) return;
+      activeSharePostId = post.id;
+      const shareUrl = buildShareUrl(post.id);
+      const shareMessage = buildShareMessage(post);
+      const fullText = `${shareMessage}\n${shareUrl}`;
+      const tagCounts = getTagCounts();
+      const colorFamily = getPostColorFamily(post.tags, tagCounts, normalizeTagKey);
+      const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+      const body = document.getElementById('shareModalBody');
+      body.innerHTML = `
+        <!-- Designed Link Preview Card -->
+        <div class="rounded-2xl border border-slate-200 overflow-hidden shadow-sm mh-card mh-card-${colorFamily}">
+          <div class="flex items-center gap-3 p-4 bg-slate-50 border-b border-slate-100">
+            <img src="./assets/medhooks-app-icon.jpg" alt="MedHooks logo" class="w-14 h-14 rounded-2xl object-cover shrink-0 shadow-sm" />
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">MedHooks · Shared Mnemonic</p>
+              <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(post.title)}</p>
+              <p class="text-[11px] text-slate-500 truncate">${escapeHtml(post.id)} · Medical study aid</p>
+            </div>
+          </div>
+          <div class="p-4 space-y-2 bg-white">
+            <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(shareMessage)}</p>
+            <p class="text-[11px] font-mono text-slate-400 break-all bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">${escapeHtml(shareUrl)}</p>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-500 leading-relaxed rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+          Friends opening this link will sign in or register through your <strong>student organization portal</strong> first before accessing the full mnemonic.
+        </p>
+
+        <div class="space-y-2">
+          <button type="button" onclick="copyShareText(${htmlJsArg(fullText)}, 'Copied message & link!')" class="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-sm transition active:scale-[0.98]">
+            Copy message &amp; link
+          </button>
+          <div class="grid ${canNativeShare ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
+            <button type="button" onclick="copyShareText(${htmlJsArg(shareUrl)}, 'Copied direct link!')" class="py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition active:scale-[0.98]">
+              Copy link only
+            </button>
+            ${canNativeShare ? `<button type="button" onclick="triggerNativeShare(${htmlJsArg(post.id)})" class="py-2.5 px-3 rounded-xl border border-teal-200 bg-teal-50/70 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition active:scale-[0.98]">Share via device</button>` : ''}
+          </div>
+        </div>
+      `;
+      document.getElementById('shareModal').classList.remove('hidden');
+    }
+
+    function closeShareModal() {
+      const modal = document.getElementById('shareModal');
+      if (modal) modal.classList.add('hidden');
+      activeSharePostId = null;
+    }
+
+    async function copyShareText(text, toastLabel) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const area = document.createElement('textarea');
+          area.value = text;
+          area.style.position = 'fixed';
+          area.style.opacity = '0';
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand('copy');
+          area.remove();
+        }
+        showToast(toastLabel || 'Copied to clipboard!');
+      } catch (err) {
+        showToast('Copy failed — you can select the link above manually.');
+      }
+    }
+
+    async function triggerNativeShare(postId) {
+      const post = state.mnemonics.find(m => m.id === postId);
+      if (!post || !navigator.share) return;
+      try {
+        await navigator.share({
+          title: `MedHooks — ${post.title}`,
+          text: buildShareMessage(post),
+          url: buildShareUrl(post.id)
+        });
+      } catch (err) {
+        // User cancelled share sheet
+      }
+    }
+
+    function openPostFromHash() {
+      const match = String(window.location.hash || '').match(/^#post=([^&]+)$/);
+      if (!match) return;
+      const postId = decodeURIComponent(match[1]);
+      if (postId && state.mnemonics.some(m => m.id === postId)) {
+        openMnemonicModal(postId, null);
+      }
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        const shareModal = document.getElementById('shareModal');
+        if (shareModal && !shareModal.classList.contains('hidden')) {
+          closeShareModal();
+          return;
+        }
+        const detailModal = document.getElementById('mnemonicDetailModal');
+        if (detailModal && !detailModal.classList.contains('hidden')) {
+          closeMnemonicModal();
+        }
+      }
+    });
 
     /**
      * Computes Levenshtein edit distance between two strings.
@@ -1501,7 +1879,7 @@
         const primaryTag = getPrimaryTagForPost(post.tags, profileTagCounts, normalizeTagKey);
         const colorFamily = getPostColorFamily(post.tags, profileTagCounts, normalizeTagKey);
         return `
-        <article class="mh-card mh-card-${colorFamily} bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow-md space-y-3">
+        <article onclick="handleCardClick(event, ${htmlJsArg(post.id)})" class="cursor-pointer mh-card mh-card-${colorFamily} bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow-md space-y-3" title="Click to lift and view up close">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0 space-y-1">
               <h3 class="text-sm font-bold text-slate-900">${renderHighlightedText(post.title, flaggedTerms)}</h3>
@@ -1526,6 +1904,7 @@
           <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
             <span class="text-[11px] text-slate-400">${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
             <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-500 transition">Share</button>
               ${isOwnProfile ? `<button type="button" onclick="openEditPost(${htmlJsArg(post.id)}, 'profile')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-600 transition">Edit</button>` : ''}
               <span class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700"><span>▲</span>${Number(post.upvotes) || 0} upvotes</span>
             </div>
@@ -1774,7 +2153,7 @@
           ? `<span class="text-slate-500 font-medium">Anonymous</span>${state.role === 'moderator' ? ` <span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold" title="Visible to moderators only">Mod view: ${escapeHtml(m.author)}</span>` : ''}`
           : `<button type="button" onclick="openProfile(${htmlJsArg(m.author)})" class="hover:text-teal-600 dark:hover:text-teal-400 hover:underline">${escapeHtml(m.author)}</button>`;
         return `
-        <article style="animation-delay:${delayMs}ms" class="card-enter mh-card mh-card-${colorFamily} bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-lg flex flex-col justify-between gap-4">
+        <article onclick="handleCardClick(event, ${htmlJsArg(m.id)})" style="animation-delay:${delayMs}ms" class="cursor-pointer card-enter mh-card mh-card-${colorFamily} bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-lg flex flex-col justify-between gap-4" title="Click to lift and view up close">
           <div class="space-y-3">
             <div class="flex items-start justify-between gap-2">
               <h2 class="text-base font-bold text-slate-900 leading-snug">${renderHighlightedText(m.title, flaggedTerms)}</h2>
@@ -1807,7 +2186,10 @@
 
           <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
             <span class="text-slate-400 font-medium">${authorMarkup} · ${escapeHtml(formatPostTimestamp(m.createdAt))}${m.updatedAt ? ` · Edited` : ''}</span>
-            <div class="flex items-center gap-3 shrink-0">
+            <div class="flex items-center gap-2.5 shrink-0">
+              <button type="button" onclick="openShareModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 transition">
+                Share
+              </button>
               ${isOwner ? `<button type="button" onclick="openEditPost(${htmlJsArg(m.id)}, 'browse')" class="text-[11px] font-semibold text-teal-600 dark:text-teal-400 hover:underline transition">Edit</button>` : ''}
               <button type="button" onclick="openReportModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-rose-500 transition">
                 Report
@@ -3085,9 +3467,11 @@
       updateBadges();
       switchTab('browse');
       updateScrollChrome();
+      window.addEventListener('hashchange', openPostFromHash);
+      openPostFromHash();
       let hide = false;
       try { hide = localStorage.getItem('medhooks_hide_welcome') === '1'; } catch (e) {}
-      if (!hide) showWelcomeGate();
+      if (!hide && !activeDetailPostId) showWelcomeGate();
     });
   </script>
 </body>

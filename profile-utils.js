@@ -3,8 +3,8 @@
   function getAuthorSummary(mnemonics, author) {
     const authored = (Array.isArray(mnemonics) ? mnemonics : [])
       .filter(post => post.author === author && post.status !== "removed");
-    const publishedPosts = authored.filter(post => post.status !== "pending-review");
-    const pendingPosts = authored.filter(post => post.status === "pending-review");
+    const publishedPosts = authored.filter(post => post.status !== "pending");
+    const pendingPosts = authored.filter(post => post.status === "pending");
     return {
       author,
       posts: publishedPosts,

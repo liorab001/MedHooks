@@ -14,7 +14,12 @@
       postCount: publishedPosts.length,
       anonymousCount: anonymousPosts.length,
       pendingReviewCount: pendingPosts.length,
-      totalUpvotes: publishedPosts.reduce((sum, post) => sum + Math.max(0, Number(post.upvotes) || 0), 0)
+      totalUpvotes: publishedPosts.reduce((sum, post) => sum + Math.max(0, Number(post.upvotes) || 0), 0),
+      totalSaves: publishedPosts.reduce((sum, post) => sum + Math.max(0, Math.floor(Number(post.savesCount) || 0)), 0),
+      totalShares: publishedPosts.reduce((sum, post) => sum + Math.max(0, Math.floor(Number(post.sharesCount) || 0)), 0),
+      totalAnkiExports: publishedPosts.reduce((sum, post) => sum + Math.max(0, Math.floor(Number(post.ankiExportsCount) || 0)), 0),
+      totalExports: publishedPosts.reduce((sum, post) =>
+        sum + Math.max(0, Math.floor(Number(post.sharesCount) || 0)) + Math.max(0, Math.floor(Number(post.ankiExportsCount) || 0)), 0)
     };
   }
 

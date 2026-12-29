@@ -1154,7 +1154,7 @@
         </button>
       </div>
       <div id="profileHeader" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm"></div>
-      <div id="profileStats" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      <div id="profileStats" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
       <div class="flex items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold text-slate-900">Mnemonics</h2>
@@ -1956,6 +1956,44 @@
       return record.blob || record.dataUrl || null;
     }
 
+    function getPostEngagementCount(post, field) {
+      return Math.max(0, Math.floor(Number(post && post[field]) || 0));
+    }
+
+    function recordPostEngagement(postId, field, delta = 1) {
+      const post = state.mnemonics.find(m => m.id === postId);
+      if (!post) return;
+      const next = Math.max(0, getPostEngagementCount(post, field) + delta);
+      post[field] = next;
+      persistAppState();
+      if (activeDetailPostId === postId) {
+        renderMnemonicDetailContent(post);
+      }
+      if (state.activeTab === 'profile') {
+        renderProfile();
+      }
+    }
+
+    function renderEngagementStripHtml(post) {
+      const saves = getPostEngagementCount(post, 'savesCount');
+      const shares = getPostEngagementCount(post, 'sharesCount');
+      const anki = getPostEngagementCount(post, 'ankiExportsCount');
+      return `<div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+        <span class="inline-flex items-center gap-1" title="${escapeHtml(t('statSavedLabel'))}">
+          <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" /></svg>
+          <span>${saves} ${escapeHtml(t('statSavedLabel'))}</span>
+        </span>
+        <span class="inline-flex items-center gap-1" title="${escapeHtml(t('statSharedLabel'))}">
+          <svg class="w-3.5 h-3.5 text-teal-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" /></svg>
+          <span>${shares} ${escapeHtml(t('statSharedLabel'))}</span>
+        </span>
+        <span class="inline-flex items-center gap-1" title="${escapeHtml(t('statAnkiLabel'))}">
+          <svg class="w-3.5 h-3.5 text-sky-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+          <span>${anki} Anki</span>
+        </span>
+      </div>`;
+    }
+
     async function exportPostToAnki(postId) {
       const post = state.mnemonics.find(m => m.id === postId);
       if (!post) {
@@ -1965,6 +2003,10 @@
       showToast('Preparing Anki card…');
       try {
         const result = await exportPostsToAnki([post], { deckName: 'MedHook', resolveMedia: resolveAnkiMedia });
+        post.ankiExportsCount = getPostEngagementCount(post, 'ankiExportsCount') + 1;
+        persistAppState();
+        if (activeDetailPostId === postId) renderMnemonicDetailContent(post);
+        if (state.activeTab === 'profile') renderProfile();
         if (result.format === 'apkg') {
           const mediaNote = result.mediaCount > 0 ? ' with image' : '';
           showToast(`Downloaded ${result.filename}${mediaNote} — import directly into Anki!`);
@@ -1989,6 +2031,11 @@
           deckName: 'MedHook',
           resolveMedia: resolveAnkiMedia
         });
+        saved.forEach(post => {
+          post.ankiExportsCount = getPostEngagementCount(post, 'ankiExportsCount') + 1;
+        });
+        persistAppState();
+        if (state.activeTab === 'profile') renderProfile();
         if (result.format === 'apkg') {
           const mediaNote = result.mediaCount > 0 ? `, ${result.mediaCount} image${result.mediaCount === 1 ? '' : 's'}` : '';
           showToast(`Downloaded ${result.filename} (${result.count} cards${mediaNote}) for Anki!`);
@@ -2119,17 +2166,20 @@
     }
 
     function toggleBookmark(postId) {
+      const post = state.mnemonics.find(m => m.id === postId);
       if (bookmarkedIds.has(postId)) {
         bookmarkedIds.delete(postId);
+        if (post) post.savesCount = Math.max(0, getPostEngagementCount(post, 'savesCount') - 1);
         showToast('Removed from Saved deck');
       } else {
         bookmarkedIds.add(postId);
+        if (post) post.savesCount = getPostEngagementCount(post, 'savesCount') + 1;
         showToast('Saved to your study deck');
       }
       persistBookmarks();
-      if (activeDetailPostId === postId) {
-        const post = state.mnemonics.find(m => m.id === postId);
-        if (post) renderMnemonicDetailContent(post);
+      persistAppState();
+      if (activeDetailPostId === postId && post) {
+        renderMnemonicDetailContent(post);
       }
       renderBrowse();
       if (state.activeTab === 'profile') renderProfile();
@@ -2408,6 +2458,10 @@
             }).join('')}
           </div>
 
+          <div class="pt-1">
+            ${renderEngagementStripHtml(post)}
+          </div>
+
           <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
             <span class="text-slate-400 font-medium">${authorMarkup} · ${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
             <div class="flex flex-wrap items-center gap-2">
@@ -2545,7 +2599,7 @@
           </div>
         </div>
 
-        <button type="button" onclick="copyShareText(${htmlJsArg(fullText)}, 'Link copied!')" class="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm transition active:scale-[0.98] inline-flex items-center justify-center gap-2">
+        <button type="button" onclick="copyShareText(${htmlJsArg(fullText)}, 'Link copied!', ${htmlJsArg(post.id)})" class="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm transition active:scale-[0.98] inline-flex items-center justify-center gap-2">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
           </svg>
@@ -2561,7 +2615,7 @@
       activeSharePostId = null;
     }
 
-    async function copyShareText(text, toastLabel) {
+    async function copyShareText(text, toastLabel, postId = null) {
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(text);
@@ -2575,6 +2629,7 @@
           document.execCommand('copy');
           area.remove();
         }
+        if (postId) recordPostEngagement(postId, 'sharesCount', 1);
         showToast(toastLabel || 'Copied to clipboard!');
       } catch (err) {
         showToast('Copy failed — you can select the link above manually.');
@@ -2590,6 +2645,7 @@
           text: buildShareMessage(post),
           url: buildShareUrl(post.id)
         });
+        recordPostEngagement(postId, 'sharesCount', 1);
       } catch (err) {
         // User cancelled share sheet
       }
@@ -2786,7 +2842,10 @@
           tags: ['pharmacology', 'autonomic', 'beta-blocker', 'ans'],
           author: '@lior',
           upvotes: 28,
-          upvoted: false
+          upvoted: false,
+          savesCount: 14,
+          sharesCount: 6,
+          ankiExportsCount: 9
         },
         {
           id: 'MH-102',
@@ -2797,7 +2856,10 @@
           tags: ['pharmacology', 'cardiology', 'renal'],
           author: '@maya.k',
           upvotes: 24,
-          upvoted: false
+          upvoted: false,
+          savesCount: 11,
+          sharesCount: 4,
+          ankiExportsCount: 7
         },
         {
           id: 'MH-103',
@@ -2808,7 +2870,10 @@
           tags: ['pharmacology', 'microbiology', 'antibiotic', 'renal'],
           author: '@tomas.r',
           upvotes: 19,
-          upvoted: false
+          upvoted: false,
+          savesCount: 8,
+          sharesCount: 3,
+          ankiExportsCount: 5
         },
         {
           id: 'MH-104',
@@ -2819,7 +2884,10 @@
           tags: ['pharmacology', 'renal', 'diuretic', 'cardiology'],
           author: '@elena.v',
           upvotes: 31,
-          upvoted: false
+          upvoted: false,
+          savesCount: 17,
+          sharesCount: 8,
+          ankiExportsCount: 12
         },
         {
           id: 'MH-105',
@@ -2830,7 +2898,10 @@
           tags: ['pharmacology', 'neurology', 'parkinson', 'cns'],
           author: '@jakub.n',
           upvotes: 15,
-          upvoted: false
+          upvoted: false,
+          savesCount: 6,
+          sharesCount: 2,
+          ankiExportsCount: 4
         },
         {
           id: 'MH-106',
@@ -2841,7 +2912,10 @@
           tags: ['pharmacology', 'psychiatry', 'antidepressant', 'cns'],
           author: '@maya.k',
           upvotes: 22,
-          upvoted: false
+          upvoted: false,
+          savesCount: 9,
+          sharesCount: 3,
+          ankiExportsCount: 6
         },
         {
           id: 'MH-107',
@@ -2852,7 +2926,10 @@
           tags: ['microbiology', 'sepsis', 'stress'],
           author: '@lior',
           upvotes: 27,
-          upvoted: false
+          upvoted: false,
+          savesCount: 13,
+          sharesCount: 5,
+          ankiExportsCount: 8
         },
         {
           id: 'MH-108',
@@ -2863,7 +2940,10 @@
           tags: ['endocrine', 'renal'],
           author: '@elena.v',
           upvotes: 20,
-          upvoted: false
+          upvoted: false,
+          savesCount: 9,
+          sharesCount: 4,
+          ankiExportsCount: 6
         },
         {
           id: 'MH-109',
@@ -2875,7 +2955,10 @@
           author: '@medhooks.ai',
           isAiGenerated: true,
           upvotes: 34,
-          upvoted: false
+          upvoted: false,
+          savesCount: 18,
+          sharesCount: 7,
+          ankiExportsCount: 11
         },
         {
           id: 'MH-110',
@@ -2887,7 +2970,10 @@
           author: '@medhooks.ai',
           isAiGenerated: true,
           upvotes: 41,
-          upvoted: false
+          upvoted: false,
+          savesCount: 22,
+          sharesCount: 9,
+          ankiExportsCount: 15
         },
         {
           id: 'MH-111',
@@ -2899,7 +2985,10 @@
           author: '@medhooks.ai',
           isAiGenerated: true,
           upvotes: 38,
-          upvoted: false
+          upvoted: false,
+          savesCount: 19,
+          sharesCount: 8,
+          ankiExportsCount: 13
         }
       ],
       reports: [
@@ -3226,13 +3315,16 @@
           <p class="mt-1 text-[11px] text-slate-400">${helper}</p>
         </div>`;
       document.getElementById('profileStats').innerHTML = [
-        statCard('Published mnemonics', summary.postCount, 'Visible contributions'),
-        statCard('Upvotes received', summary.totalUpvotes, 'Across published mnemonics'),
-        statCard('Pending review', isOwnProfile ? summary.pendingReviewCount : '—', isOwnProfile ? 'Awaiting moderator review' : 'Visible to the contributor')
+        statCard(t('statPublishedLabel'), summary.postCount, t('statPublishedHelper')),
+        statCard(t('statUpvotesLabel'), summary.totalUpvotes, t('statUpvotesHelper')),
+        statCard(t('statSavedLabel'), summary.totalSaves, t('statSavedHelper')),
+        statCard(t('statSharedLabel'), summary.totalShares, t('statSharedHelper')),
+        statCard(t('statAnkiLabel'), summary.totalAnkiExports, t('statAnkiHelper')),
+        statCard(t('statPendingLabel'), isOwnProfile ? summary.pendingReviewCount : '—', isOwnProfile ? t('statPendingHelper') : t('statPendingPrivate'))
       ].join('');
 
       document.getElementById('profilePostsCaption').textContent =
-        `${summary.postCount} published ${summary.postCount === 1 ? 'mnemonic' : 'mnemonics'} · ${summary.totalUpvotes} total upvotes`;
+        `${summary.postCount} published ${summary.postCount === 1 ? 'mnemonic' : 'mnemonics'} · ${summary.totalUpvotes} upvotes · ${summary.totalSaves} saved · ${summary.totalShares} shared · ${summary.totalAnkiExports} Anki`;
 
       const profileTagCounts = getTagCounts();
       const renderProfilePostCard = (post, badgeMarkup = '') => {
@@ -3265,14 +3357,17 @@
                 }).join('')}
               </div>
             </div>
-            <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
-              <span class="text-[11px] text-slate-400">${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
-              <div class="flex items-center gap-2 shrink-0">
-                ${bookmarkButtonHtml(post.id, true)}
-                <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-500 transition">Share</button>
-                <button type="button" onclick="exportPostToAnki(${htmlJsArg(post.id)})" title="Download as Anki card (.apkg) with tags" class="px-2 py-1 rounded-lg border border-sky-200 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-900/30 hover:border-sky-400 text-[11px] font-semibold text-sky-700 dark:text-sky-200 transition">Anki</button>
-                ${post.author === getCurrentDemoAuthor() ? `<button type="button" onclick="openEditPost(${htmlJsArg(post.id)}, 'profile')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-600 transition">Edit</button>` : ''}
-                <span class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700"><span>▲</span>${Number(post.upvotes) || 0} upvotes</span>
+            <div class="space-y-2 border-t border-slate-100 pt-2">
+              ${renderEngagementStripHtml(post)}
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-400">${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${bookmarkButtonHtml(post.id, true)}
+                  <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-500 transition">Share</button>
+                  <button type="button" onclick="exportPostToAnki(${htmlJsArg(post.id)})" title="Download as Anki card (.apkg) with tags" class="px-2 py-1 rounded-lg border border-sky-200 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-900/30 hover:border-sky-400 text-[11px] font-semibold text-sky-700 dark:text-sky-200 transition">Anki</button>
+                  ${post.author === getCurrentDemoAuthor() ? `<button type="button" onclick="openEditPost(${htmlJsArg(post.id)}, 'profile')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-600 transition">Edit</button>` : ''}
+                  <span class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700"><span>▲</span>${Number(post.upvotes) || 0} upvotes</span>
+                </div>
               </div>
             </div>
           </div>

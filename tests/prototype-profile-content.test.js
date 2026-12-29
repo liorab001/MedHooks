@@ -25,9 +25,30 @@ test("profiles are reachable from navigation and contributor names", () => {
 
 test("profile summaries display post counts and received upvotes", () => {
   assert.match(script, /getAuthorSummary\(state\.mnemonics, author\)/);
-  assert.match(script, /Published mnemonics/);
-  assert.match(script, /Upvotes received/);
+  assert.match(script, /t\('statPublishedLabel'\)/);
+  assert.match(script, /t\('statUpvotesLabel'\)/);
   assert.match(script, /\$\{Number\(post\.upvotes\) \|\| 0\} upvotes/);
+});
+
+test("profile and card modal track and display saved, shared, and Anki export counts", () => {
+  const { getAuthorSummary } = require("../profile-utils.js");
+  const summary = getAuthorSummary([
+    { id: "1", author: "@a", status: "published", upvotes: 5, savesCount: 10, sharesCount: 3, ankiExportsCount: 4 },
+    { id: "2", author: "@a", status: "published", upvotes: 2, savesCount: 5, sharesCount: 1, ankiExportsCount: 2 },
+    { id: "3", author: "@a", status: "pending", upvotes: 9, savesCount: 99, sharesCount: 99, ankiExportsCount: 99 }
+  ], "@a");
+  assert.equal(summary.totalSaves, 15);
+  assert.equal(summary.totalShares, 4);
+  assert.equal(summary.totalAnkiExports, 6);
+  assert.equal(summary.totalExports, 10);
+
+  assert.match(script, /function renderEngagementStripHtml\(post\)/);
+  assert.match(script, /post\.savesCount =/);
+  assert.match(script, /recordPostEngagement\(postId, 'sharesCount', 1\)/);
+  assert.match(script, /post\.ankiExportsCount = getPostEngagementCount\(post, 'ankiExportsCount'\) \+ 1/);
+  assert.match(script, /t\('statSavedLabel'\)/);
+  assert.match(script, /t\('statSharedLabel'\)/);
+  assert.match(script, /t\('statAnkiLabel'\)/);
 });
 
 test("pending and removed posts are excluded from public browse results", () => {

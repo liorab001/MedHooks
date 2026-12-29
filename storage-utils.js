@@ -33,6 +33,9 @@
       isAnonymous: Boolean(post.isAnonymous),
       upvotes: Math.max(0, Number(post.upvotes) || 0),
       upvoted: Boolean(post.upvoted),
+      savesCount: Math.max(0, Math.floor(Number(post.savesCount) || 0)),
+      sharesCount: Math.max(0, Math.floor(Number(post.sharesCount) || 0)),
+      ankiExportsCount: Math.max(0, Math.floor(Number(post.ankiExportsCount) || 0)),
       status: post.status || "published"
     };
     if (post.updatedAt) copy.updatedAt = String(post.updatedAt);

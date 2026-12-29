@@ -217,11 +217,11 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p class="text-sm font-semibold text-slate-800">Optional Sketch or Diagram</p>
-              <p class="text-xs text-slate-500">One small image (PNG/JPG/SVG, max 5 MB). Original drawings only.</p>
+              <p class="text-xs text-slate-500">One small original image (PNG/JPG/WebP, max 5 MB). No scans or commercial artwork.</p>
             </div>
             <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 text-xs font-semibold text-slate-700 shadow-sm transition">
               <span>Upload image</span>
-              <input id="mediaInput" type="file" accept=".png,.jpg,.jpeg,.svg" class="hidden" onchange="handleFilePreview(event)" />
+              <input id="mediaInput" type="file" accept=".png,.jpg,.jpeg,.webp" class="hidden" onchange="handleFilePreview(event)" />
             </label>
           </div>
           <div id="filePreview" class="hidden pt-2 flex items-center gap-3">
@@ -1119,6 +1119,12 @@
     function handleFilePreview(e) {
       const file = e.target.files[0];
       if (!file) return;
+      const allowedImageTypes = new Set(['image/png', 'image/jpeg', 'image/webp']);
+      if (!allowedImageTypes.has(file.type)) {
+        showToast('Please choose a PNG, JPG, or WebP image.');
+        e.target.value = '';
+        return;
+      }
       if (file.size > 5 * 1024 * 1024) {
         showToast('Please choose an image smaller than 5 MB.');
         e.target.value = '';

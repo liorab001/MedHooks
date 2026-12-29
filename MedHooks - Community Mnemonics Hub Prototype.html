@@ -309,6 +309,7 @@
                 <th class="px-5 py-3 font-semibold">Copyright Strikes</th>
                 <th class="px-5 py-3 font-semibold">Conduct Warnings</th>
                 <th class="px-5 py-3 font-semibold">Status</th>
+                <th class="px-5 py-3 font-semibold">Action</th>
               </tr>
             </thead>
             <tbody id="strikesTableBody" class="divide-y divide-slate-100"></tbody>
@@ -1498,6 +1499,30 @@
       showToast(shouldBlock ? 'Demo posting block applied.' : 'Demo posting block removed.');
     }
 
+    function unblockAuthorPosting(author) {
+      if (!state.blockedAuthors[author]) return;
+      delete state.blockedAuthors[author];
+      const message = 'Your posting access has been restored by the moderators. Please keep all future tags relevant to the mnemonic content.';
+      state.authorNotices.unshift({
+        postId: '',
+        author,
+        type: 'posting-restored',
+        message,
+        timestamp: new Date().toISOString(),
+        delivery: 'Not sent in prototype'
+      });
+      const now = new Date();
+      state.auditLog.unshift({
+        timestamp: `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`,
+        postId: '—',
+        action: `Restored posting access for ${author}`,
+        moderator: state.role === 'moderator' ? 'Demo moderator' : 'Demo role (invalid in production)',
+        notification: 'Restoration notice prepared; not sent in prototype'
+      });
+      renderModeratorQueue();
+      showToast('Posting access restored in this demo.');
+    }
+
     function renderModeratorQueue() {
       updateBadges();
       switchModTab(state.activeModTab);
@@ -1531,12 +1556,12 @@
                   </div>
                   <div class="flex flex-wrap gap-1.5">
                     ${tagDraft.map(tag => `<span class="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-1 text-[11px] text-slate-700">${escapeHtml(tag)}
-                      <button type="button" aria-label="Remove tag ${escapeHtml(tag)}" onclick="removeModeratorTagDraft(${htmlJsArg(post.id)}, ${htmlJsArg(tag)})" class="font-bold text-slate-400 hover:text-rose-600">&times;</button>
+                      <button type="button" ${r.tagsUpdated ? 'disabled' : ''} aria-label="Remove tag ${escapeHtml(tag)}" onclick="removeModeratorTagDraft(${htmlJsArg(post.id)}, ${htmlJsArg(tag)})" class="font-bold text-slate-400 hover:text-rose-600 disabled:opacity-40">&times;</button>
                     </span>`).join('')}
                   </div>
                   <div class="flex gap-2">
-                    <input id="modTagInput-${escapeHtml(post.id)}" type="text" maxlength="80" placeholder="Add a relevant tag" class="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30" onkeydown="if(event.key==='Enter'){event.preventDefault();addModeratorTagDraft(${htmlJsArg(post.id)})}" />
-                    <button type="button" onclick="addModeratorTagDraft(${htmlJsArg(post.id)})" class="px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Add</button>
+                    <input id="modTagInput-${escapeHtml(post.id)}" type="text" maxlength="80" ${r.tagsUpdated ? 'disabled' : ''} placeholder="Add a relevant tag" class="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30" onkeydown="if(event.key==='Enter'){event.preventDefault();addModeratorTagDraft(${htmlJsArg(post.id)})}" />
+                    <button type="button" ${r.tagsUpdated ? 'disabled' : ''} onclick="addModeratorTagDraft(${htmlJsArg(post.id)})" class="px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">Add</button>
                   </div>
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="text-[11px] ${r.tagsUpdated ? 'text-emerald-700' : 'text-slate-500'}">${r.tagsUpdated ? 'Tags saved; change notice prepared.' : 'Review the draft before saving.'}</span>
@@ -1560,7 +1585,6 @@
                   </details>
                 </div>
               ` : ''}
-              ${r.postUrl ? `<p class="text-xs text-slate-400 break-all">Submitted URL: ${escapeHtml(r.postUrl)}</p>` : ''}
               ${r.postUrl ? `<p class="text-xs text-slate-400 break-all">Submitted URL: ${escapeHtml(r.postUrl)}</p>` : ''}
               <div class="flex flex-wrap gap-2 pt-2">
                 <button type="button" onclick="resolveReport(${htmlJsArg(r.caseId)}, 'keep')" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
@@ -1592,6 +1616,7 @@
             <td class="px-5 py-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${badge}">${count} / 3</span></td>
             <td class="px-5 py-3 text-xs text-slate-700">${state.authorWarnings[author] || 0}</td>
             <td class="px-5 py-3 text-xs text-slate-600">${status}</td>
+            <td class="px-5 py-3 text-xs">${blocked ? `<button type="button" onclick="unblockAuthorPosting(${htmlJsArg(author)})" class="text-emerald-700 hover:underline font-semibold">Restore</button>` : '—'}</td>
           </tr>
         `;
       }).join('');

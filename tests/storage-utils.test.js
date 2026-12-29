@@ -122,7 +122,8 @@ test("buildPersistableSnapshot strips inline imageData when imageId is stored se
         upvoted: true,
         imageId: "media-MH-109-1",
         imageName: "diagram.png",
-        imageData: SAMPLE_PNG_DATA_URL
+        imageData: SAMPLE_PNG_DATA_URL,
+        updatedAt: "2026-12-29T12:00:00.000Z"
       }
     ],
     reports: [],
@@ -135,6 +136,7 @@ test("buildPersistableSnapshot strips inline imageData when imageId is stored se
 
   assert.equal(snapshot.mnemonics.length, 1);
   assert.equal(snapshot.mnemonics[0].isAnonymous, true);
+  assert.equal(snapshot.mnemonics[0].updatedAt, "2026-12-29T12:00:00.000Z");
   assert.equal(snapshot.mnemonics[0].imageId, "media-MH-109-1");
   assert.equal(snapshot.mnemonics[0].imageData, undefined);
   assert.deepEqual(snapshot.tags, ["renal", "cardiology"]);

@@ -35,6 +35,7 @@
       upvoted: Boolean(post.upvoted),
       status: post.status || "published"
     };
+    if (post.updatedAt) copy.updatedAt = String(post.updatedAt);
     if (post.automatedLanguageFlag) copy.automatedLanguageFlag = true;
     if (Array.isArray(post.automatedLanguageTerms) && post.automatedLanguageTerms.length > 0) {
       copy.automatedLanguageTerms = post.automatedLanguageTerms.map(t => String(t));

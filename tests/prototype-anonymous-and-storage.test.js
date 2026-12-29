@@ -59,3 +59,22 @@ test("prototype uses MedHooks logo assets for header, welcome gate, and favicon"
   assert.match(html, /src="\.\/assets\/medhooks-logo-stacked\.png"/);
   assert.doesNotMatch(script, /medhooks-icon\.png|medhooks-logo-/);
 });
+
+test("report form exposes standard autofill attributes for browser email and name suggestions", () => {
+  assert.match(html, /<form id="reportForm" autocomplete="on"/);
+  assert.match(html, /id="reporterName" name="name"[^>]*autocomplete="name"/);
+  assert.match(html, /id="reportEmail" name="email" type="email" required autocomplete="email" inputmode="email"/);
+});
+
+test("users can edit their own mnemonics including anonymous and pending posts", () => {
+  assert.match(html, /id="submitViewTitle"/);
+  assert.match(html, /id="editingPostBadge"/);
+  assert.match(html, /onclick="cancelMnemonicForm\(\)"/);
+  assert.match(script, /function openEditPost\(postId, returnTab = 'browse'\)/);
+  assert.match(script, /if \(post\.author !== author\)/);
+  assert.match(script, /function resetMnemonicFormMode\(\)/);
+  assert.match(script, /const isOwner = m\.author === currentAuthor;/);
+  assert.match(script, /openEditPost\(\$\{htmlJsArg\(m\.id\)\}, 'browse'\)/);
+  assert.match(script, /openEditPost\(\$\{htmlJsArg\(post\.id\)\}, 'profile'\)/);
+  assert.match(script, /post\.updatedAt = new Date\(\)\.toISOString\(\)/);
+});

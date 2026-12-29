@@ -175,9 +175,12 @@
 
     <!-- ===== VIEW: SUBMIT ===== -->
     <section id="view-submit" class="hidden fade-in max-w-2xl mx-auto space-y-6">
-      <div>
-        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Submit a Mnemonic</h1>
-        <p class="text-sm text-slate-500 mt-1">Keep it focused—one clear memory hook per post.</p>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 id="submitViewTitle" class="text-2xl font-extrabold tracking-tight text-slate-900">Submit a Mnemonic</h1>
+          <p id="submitViewSubtitle" class="text-sm text-slate-500 mt-1">Keep it focused—one clear memory hook per post.</p>
+        </div>
+        <span id="editingPostBadge" class="hidden px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-mono font-semibold"></span>
       </div>
 
       <form id="submitForm" onsubmit="handleMnemonicSubmit(event)" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-sm space-y-5">
@@ -302,7 +305,7 @@
         </div>
 
         <div class="flex items-center justify-end gap-3 pt-1">
-          <button type="button" onclick="switchTab('browse')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+          <button type="button" onclick="cancelMnemonicForm()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
             Cancel
           </button>
           <button id="submitMnemonicBtn" type="submit" disabled class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
@@ -506,7 +509,7 @@
         </button>
       </div>
 
-      <form id="reportForm" onsubmit="handleReportSubmit(event)" class="p-6 space-y-4">
+      <form id="reportForm" autocomplete="on" onsubmit="handleReportSubmit(event)" class="p-6 space-y-4">
         <div>
           <label for="reportPostId" class="block text-xs font-semibold text-slate-700 mb-1">Post URL or ID <span class="text-rose-500">*</span></label>
           <input id="reportPostId" type="text" required placeholder="Paste the post link or enter MH-102" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 font-mono" />
@@ -540,12 +543,12 @@
 
         <div>
           <label for="reporterName" class="block text-xs font-semibold text-slate-700 mb-1">Your Name <span class="text-rose-500">*</span></label>
-          <input id="reporterName" type="text" required maxlength="120" autocomplete="name" placeholder="Your name" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+          <input id="reporterName" name="name" type="text" required maxlength="120" autocomplete="name" placeholder="Your name" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
         </div>
 
         <div>
           <label for="reportEmail" class="block text-xs font-semibold text-slate-700 mb-1">Your Email <span class="text-rose-500">*</span></label>
-          <input id="reportEmail" type="email" required placeholder="you@example.org" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+          <input id="reportEmail" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.org" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
         </div>
 
         <label class="flex items-start gap-2.5 cursor-pointer p-3 rounded-xl bg-slate-50 border border-slate-200">
@@ -720,6 +723,10 @@
       searchActiveIndex: -1,
       profileAuthor: null,
       pendingSubmission: null,
+      editingPostId: null,
+      editingReturnTab: 'browse',
+      editingOriginalImageId: null,
+      editingRemoveImage: false,
       submitSelectedTags: [],
       attachedImageData: null,
       attachedFile: null,
@@ -1102,10 +1109,13 @@
       document.getElementById('profilePostsCaption').textContent =
         `${summary.postCount} published ${summary.postCount === 1 ? 'mnemonic' : 'mnemonics'} · ${summary.totalUpvotes} total upvotes`;
 
-      const cards = summary.posts.map(post => `
+      const renderProfilePostCard = (post, badgeMarkup = '') => `
         <article class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
           <div class="flex items-start justify-between gap-2">
-            <h3 class="text-sm font-bold text-slate-900">${escapeHtml(post.title)}</h3>
+            <div class="min-w-0 space-y-1">
+              <h3 class="text-sm font-bold text-slate-900">${escapeHtml(post.title)}</h3>
+              ${badgeMarkup}
+            </div>
             <span class="text-[10px] font-mono text-slate-400 shrink-0">${escapeHtml(post.id)}</span>
           </div>
           <div class="rounded-xl bg-indigo-50/80 border border-indigo-100 px-3 py-2.5">
@@ -1116,13 +1126,31 @@
           <div class="flex flex-wrap gap-1.5">
             ${post.tags.map(tag => `<button type="button" onclick="switchTab('browse'); clearFilters(); toggleFilterTag(${htmlJsArg(tag)})" class="rounded-full bg-slate-100 px-2 py-1 text-[10px] text-slate-600 hover:bg-indigo-50">#${escapeHtml(tag)}</button>`).join('')}
           </div>
-          <div class="flex items-center justify-between border-t border-slate-100 pt-2">
-            <span class="text-[11px] text-slate-400">${escapeHtml(formatPostTimestamp(post.createdAt))}</span>
-            <span class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700"><span>▲</span>${Number(post.upvotes) || 0} upvotes</span>
+          <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+            <span class="text-[11px] text-slate-400">${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
+            <div class="flex items-center gap-2 shrink-0">
+              ${isOwnProfile ? `<button type="button" onclick="openEditPost(${htmlJsArg(post.id)}, 'profile')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-indigo-300 hover:text-indigo-700 text-[11px] font-semibold text-slate-600 transition">Edit</button>` : ''}
+              <span class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700"><span>▲</span>${Number(post.upvotes) || 0} upvotes</span>
+            </div>
           </div>
         </article>
-      `).join('');
-      document.getElementById('profilePosts').innerHTML = cards || `
+      `;
+
+      const cards = summary.posts.map(post => renderProfilePostCard(post)).join('');
+      const privateCards = isOwnProfile
+        ? [
+            ...summary.pendingPosts.map(post => renderProfilePostCard(
+              post,
+              `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-semibold">Pending review</span>`
+            )),
+            ...summary.anonymousPosts.map(post => renderProfilePostCard(
+              post,
+              `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold">Anonymous · Private to you</span>`
+            ))
+          ].join('')
+        : '';
+
+      document.getElementById('profilePosts').innerHTML = (cards + privateCards) || `
         <div class="col-span-full bg-white border border-slate-200 rounded-2xl p-8 text-center">
           <p class="text-sm font-semibold text-slate-800">No published mnemonics yet</p>
           <p class="text-xs text-slate-500 mt-1">${isOwnProfile ? 'Your contributions and their upvotes will appear here.' : 'This contributor has not published a mnemonic yet.'}</p>
@@ -1144,7 +1172,10 @@
     }
 
     // Navigation & Role Switcher
-    function switchTab(tab) {
+    function switchTab(tab, options = {}) {
+      if (tab === 'submit' && !options.preserveEdit && state.editingPostId) {
+        resetMnemonicFormMode();
+      }
       state.activeTab = tab;
       ['browse', 'submit', 'profile', 'moderator', 'legal'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
@@ -1331,7 +1362,9 @@
         return;
       }
 
+      const currentAuthor = getCurrentDemoAuthor();
       grid.innerHTML = list.map(m => {
+        const isOwner = m.author === currentAuthor;
         const authorMarkup = m.isAnonymous
           ? `<span class="text-slate-500 font-medium">Anonymous</span>${state.role === 'moderator' ? ` <span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold" title="Visible to moderators only">Mod view: ${escapeHtml(m.author)}</span>` : ''}`
           : `<button type="button" onclick="openProfile(${htmlJsArg(m.author)})" class="hover:text-indigo-700 hover:underline">${escapeHtml(m.author)}</button>`;
@@ -1357,8 +1390,9 @@
           </div>
 
           <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-            <span class="text-slate-400 font-medium">${authorMarkup} · ${escapeHtml(formatPostTimestamp(m.createdAt))}</span>
+            <span class="text-slate-400 font-medium">${authorMarkup} · ${escapeHtml(formatPostTimestamp(m.createdAt))}${m.updatedAt ? ` · Edited` : ''}</span>
             <div class="flex items-center gap-3 shrink-0">
+              ${isOwner ? `<button type="button" onclick="openEditPost(${htmlJsArg(m.id)}, 'browse')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 hover:underline transition">Edit</button>` : ''}
               <button type="button" onclick="openReportModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-rose-600 transition">
                 Report
               </button>
@@ -1631,6 +1665,7 @@
         e.target.value = '';
         return;
       }
+      state.editingRemoveImage = false;
       state.attachedFile = file;
       state.attachedFileName = file.name;
       const reader = new FileReader();
@@ -1644,11 +1679,100 @@
     }
 
     function clearFile() {
+      if (state.editingPostId && state.editingOriginalImageId) {
+        state.editingRemoveImage = true;
+      }
       state.attachedImageData = null;
       state.attachedFile = null;
       state.attachedFileName = null;
       document.getElementById('mediaInput').value = '';
       document.getElementById('filePreview').classList.add('hidden');
+    }
+
+    function resetMnemonicFormMode() {
+      state.editingPostId = null;
+      state.editingReturnTab = 'browse';
+      state.editingOriginalImageId = null;
+      state.editingRemoveImage = false;
+      state.pendingSubmission = null;
+      document.getElementById('submitForm').reset();
+      state.submitSelectedTags = [];
+      hideTypoPrompt();
+      clearFile();
+      updateAnonymousNotice();
+      const titleEl = document.getElementById('submitViewTitle');
+      const subtitleEl = document.getElementById('submitViewSubtitle');
+      const badgeEl = document.getElementById('editingPostBadge');
+      const submitBtn = document.getElementById('submitMnemonicBtn');
+      if (titleEl) titleEl.textContent = 'Submit a Mnemonic';
+      if (subtitleEl) subtitleEl.textContent = 'Keep it focused—one clear memory hook per post.';
+      if (badgeEl) {
+        badgeEl.textContent = '';
+        badgeEl.classList.add('hidden');
+      }
+      if (submitBtn) submitBtn.textContent = 'Submit';
+      toggleSubmitButton();
+    }
+
+    function cancelMnemonicForm() {
+      const returnTab = state.editingPostId ? (state.editingReturnTab || 'browse') : 'browse';
+      resetMnemonicFormMode();
+      if (returnTab === 'profile') openProfile(getCurrentDemoAuthor());
+      else switchTab('browse');
+    }
+
+    function openEditPost(postId, returnTab = 'browse') {
+      const post = state.mnemonics.find(m => m.id === postId);
+      if (!post || post.status === 'removed') {
+        showToast('That mnemonic is no longer available.');
+        return;
+      }
+      const author = getCurrentDemoAuthor();
+      if (post.author !== author) {
+        showToast('You can only edit your own mnemonics.');
+        return;
+      }
+
+      state.editingPostId = post.id;
+      state.editingReturnTab = returnTab;
+      state.editingOriginalImageId = post.imageId || null;
+      state.editingRemoveImage = false;
+      state.submitSelectedTags = [...post.tags];
+      state.attachedFile = null;
+      state.attachedImageData = post.imageData || null;
+      state.attachedFileName = post.imageName || (post.imageData ? 'Current diagram' : null);
+
+      document.getElementById('inputTitle').value = post.title;
+      document.getElementById('inputHook').value = post.hook;
+      document.getElementById('inputExplanation').value = post.explanation;
+      document.getElementById('postAnonymously').checked = Boolean(post.isAnonymous);
+      document.getElementById('legalCheckbox').checked = true;
+      document.getElementById('tagError').classList.add('hidden');
+      document.getElementById('mediaInput').value = '';
+      hideTypoPrompt();
+      updateAnonymousNotice();
+
+      if (post.imageData) {
+        document.getElementById('filePreviewImg').src = post.imageData;
+        document.getElementById('filePreviewName').textContent = state.attachedFileName || 'Current diagram';
+        document.getElementById('filePreview').classList.remove('hidden');
+      } else {
+        document.getElementById('filePreview').classList.add('hidden');
+      }
+
+      const titleEl = document.getElementById('submitViewTitle');
+      const subtitleEl = document.getElementById('submitViewSubtitle');
+      const badgeEl = document.getElementById('editingPostBadge');
+      const submitBtn = document.getElementById('submitMnemonicBtn');
+      if (titleEl) titleEl.textContent = 'Edit Mnemonic';
+      if (subtitleEl) subtitleEl.textContent = 'Update your memory hook, explanation, tags, image, or anonymity setting.';
+      if (badgeEl) {
+        badgeEl.textContent = `Editing ${post.id}`;
+        badgeEl.classList.remove('hidden');
+      }
+      if (submitBtn) submitBtn.textContent = 'Save changes';
+      toggleSubmitButton();
+      switchTab('submit', { preserveEdit: true });
     }
 
     function handleMnemonicSubmit(e) {
@@ -1658,13 +1782,23 @@
         return;
       }
       const author = getCurrentDemoAuthor();
-      if (state.blockedAuthors[author]) {
-        showToast('This demo account is blocked from posting.');
-        return;
-      }
-      if ((state.authorStrikes[author] || 0) >= 3) {
-        showToast('This demo account is suspended from posting.');
-        return;
+      if (state.editingPostId) {
+        const existing = state.mnemonics.find(m => m.id === state.editingPostId);
+        if (!existing || existing.author !== author) {
+          showToast('You can only edit your own mnemonics.');
+          resetMnemonicFormMode();
+          switchTab('browse');
+          return;
+        }
+      } else {
+        if (state.blockedAuthors[author]) {
+          showToast('This demo account is blocked from posting.');
+          return;
+        }
+        if ((state.authorStrikes[author] || 0) >= 3) {
+          showToast('This demo account is suspended from posting.');
+          return;
+        }
       }
 
       const payload = {
@@ -1673,10 +1807,12 @@
         explanation: document.getElementById('inputExplanation').value.trim(),
         tags: [...state.submitSelectedTags],
         author,
+        editingPostId: state.editingPostId,
         isAnonymous: Boolean(document.getElementById('postAnonymously').checked),
         imageData: state.attachedImageData,
         imageFile: state.attachedFile,
-        imageName: state.attachedFileName
+        imageName: state.attachedFileName,
+        removeImage: state.editingRemoveImage
       };
       const flaggedTerms = findPotentiallyInappropriateTerms([payload.title, payload.hook, payload.explanation].join(' '));
       if (flaggedTerms.length > 0) {
@@ -1715,6 +1851,103 @@
 
     async function completeMnemonicSubmission(payload, flaggedTerms) {
       const requiresReview = flaggedTerms.length > 0;
+      const isEdit = Boolean(payload.editingPostId);
+      const returnTab = state.editingReturnTab || 'browse';
+
+      if (isEdit) {
+        const post = state.mnemonics.find(m => m.id === payload.editingPostId);
+        if (!post || post.author !== payload.author) {
+          showToast('Unable to update that mnemonic.');
+          resetMnemonicFormMode();
+          switchTab('browse');
+          return;
+        }
+
+        const oldImageId = post.imageId || null;
+        if (payload.imageFile) {
+          const newImageId = createMediaId(post.id);
+          const newImageName = payload.imageName || 'diagram';
+          const newImageMimeType = payload.imageFile.type || '';
+          const mediaResult = await storageClient.saveMedia({
+            id: newImageId,
+            blob: payload.imageFile,
+            dataUrl: payload.imageData || '',
+            fileName: newImageName,
+            mimeType: newImageMimeType,
+            size: payload.imageFile.size || 0
+          });
+          if (oldImageId) {
+            await storageClient.deleteMedia(oldImageId);
+            const cachedUrl = mediaObjectUrls.get(oldImageId);
+            if (cachedUrl) {
+              try { URL.revokeObjectURL(cachedUrl); } catch (e) {}
+              mediaObjectUrls.delete(oldImageId);
+            }
+          }
+          post.imageId = mediaResult.persisted ? newImageId : null;
+          post.imageName = newImageName;
+          post.imageMimeType = newImageMimeType;
+          post.imageData = payload.imageData;
+        } else if (payload.removeImage) {
+          if (oldImageId) {
+            await storageClient.deleteMedia(oldImageId);
+            const cachedUrl = mediaObjectUrls.get(oldImageId);
+            if (cachedUrl) {
+              try { URL.revokeObjectURL(cachedUrl); } catch (e) {}
+              mediaObjectUrls.delete(oldImageId);
+            }
+          }
+          post.imageId = null;
+          post.imageName = null;
+          post.imageMimeType = null;
+          post.imageData = null;
+        }
+
+        post.title = payload.title;
+        post.hook = payload.hook;
+        post.explanation = payload.explanation;
+        post.tags = [...payload.tags];
+        post.isAnonymous = Boolean(payload.isAnonymous);
+        post.updatedAt = new Date().toISOString();
+        post.automatedLanguageFlag = requiresReview;
+        post.automatedLanguageTerms = [...flaggedTerms];
+        if (requiresReview) {
+          post.status = 'pending';
+          const alreadyQueued = state.reports.some(r => r.automated && r.postId === post.id);
+          if (!alreadyQueued) {
+            const now = new Date();
+            state.reports.unshift({
+              caseId: `R-${103 + state.reports.length + state.auditLog.length}`,
+              postId: post.id,
+              reason: 'Potentially inappropriate language/content (automated flag)',
+              explanation: 'The automated language screen flagged potentially offensive wording after an edit. Please review the full mnemonic in context; this is not an automatic finding of misconduct.',
+              reporterName: 'Automated content check',
+              reporterEmail: 'Not applicable',
+              timestamp: `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`,
+              automated: true,
+              flaggedTerms: [...flaggedTerms]
+            });
+          }
+        } else if (post.status === 'pending') {
+          post.status = 'published';
+        }
+
+        delete state.moderatorTagDrafts[post.id];
+        await persistAppState();
+        resetMnemonicFormMode();
+
+        if (requiresReview) {
+          updateBadges();
+          showToast('Changes saved and sent for moderator review.');
+          openProfile(payload.author);
+        } else {
+          showToast('Mnemonic updated and saved!');
+          if (returnTab === 'profile') openProfile(payload.author);
+          else switchTab('browse');
+        }
+        return;
+      }
+
       const nextNum = getNextPostNumber();
       const postId = `MH-${nextNum}`;
       let imageId = null;
@@ -1777,12 +2010,7 @@
 
       await persistAppState();
 
-      document.getElementById('submitForm').reset();
-      state.submitSelectedTags = [];
-      hideTypoPrompt();
-      clearFile();
-      updateAnonymousNotice();
-      toggleSubmitButton();
+      resetMnemonicFormMode();
       if (requiresReview) {
         updateBadges();
         showToast('Submitted for moderator review and saved. It is not public yet.');

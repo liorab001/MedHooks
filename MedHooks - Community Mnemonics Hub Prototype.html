@@ -292,6 +292,24 @@
       background-color: #0f172a;
       color: #e2e8f0;
     }
+    html.dark .site-header #headerSearchBtn,
+    html.dark .site-header #themeToggleBtn,
+    html.dark .site-header #roleSelect {
+      background-color: rgba(15, 23, 42, 0.72) !important;
+      border-color: rgba(94, 234, 212, 0.28) !important;
+      color: #e2e8f0 !important;
+    }
+    html.dark .site-header #headerSearchBtn:hover,
+    html.dark .site-header #themeToggleBtn:hover,
+    html.dark .site-header #roleSelect:hover {
+      background-color: rgba(20, 184, 166, 0.2) !important;
+      border-color: rgba(94, 234, 212, 0.5) !important;
+      color: #ffffff !important;
+    }
+    html.dark .site-header #roleSelect option {
+      background-color: #0f172a;
+      color: #e2e8f0;
+    }
     .site-header.is-scrolled #sidebarToggleBtn {
       background-color: rgba(255, 255, 255, 0.08);
       border-color: rgba(148, 163, 184, 0.28);
@@ -966,6 +984,25 @@
         </div>
       </div>
       <div id="profilePosts" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+      <!-- Saved Mnemonics Deck (visible on own profile) -->
+      <div id="profileSavedSection" class="hidden pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">Saved Mnemonics</h2>
+            <p id="profileSavedCaption" class="text-xs text-slate-500 mt-1"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openSavedStudyDeck()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition active:scale-[0.97]">
+              <span>Study Saved</span>
+            </button>
+            <button type="button" onclick="exportSavedDeckToAnki()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sky-300 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-900/30 hover:bg-sky-100 text-sky-800 dark:text-sky-200 text-xs font-semibold transition active:scale-[0.97]">
+              <span>Export Anki (.apkg)</span>
+            </button>
+          </div>
+        </div>
+        <div id="profileSavedPosts" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
     </section>
 
     <!-- ===== VIEW: SUBMIT ===== -->
@@ -1575,6 +1612,7 @@
   <script src="./content-policy.js"></script>
   <script src="./profile-utils.js"></script>
   <script src="./storage-utils.js"></script>
+  <script src="./anki-export.js"></script>
   <script>
     const { normalizeTagKey } = window.MedHooksTags;
     const { getTagColorFamily, getPrimaryTagForPost, getPostColorFamily } = window.MedHooksTagColors;
@@ -1582,8 +1620,63 @@
     const { findPotentiallyInappropriateTerms } = window.MedHooksContentPolicy;
     const { getAuthorSummary } = window.MedHooksProfiles;
     const { createMediaId, createStorageClient } = window.MedHooksStorage;
+    const { exportPostsToAnki } = window.MedHooksAnki;
     const storageClient = createStorageClient();
     const mediaObjectUrls = new Map();
+
+    async function exportPostToAnki(postId) {
+      const post = state.mnemonics.find(m => m.id === postId);
+      if (!post) {
+        showToast('Could not find that mnemonic to export.');
+        return;
+      }
+      showToast('Preparing Anki card…');
+      try {
+        const result = await exportPostsToAnki([post]);
+        if (result.format === 'apkg') {
+          showToast(`Downloaded ${result.filename} — import directly into Anki!`);
+        } else {
+          showToast(`Downloaded ${result.filename} (offline Anki import with tags).`);
+        }
+      } catch (err) {
+        showToast('Anki export failed.');
+      }
+    }
+
+    async function exportSavedDeckToAnki() {
+      const saved = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed' && bookmarkedIds.has(m.id));
+      if (saved.length === 0) {
+        showToast('Save at least one mnemonic first to export your deck.');
+        return;
+      }
+      showToast(`Exporting ${saved.length} saved card${saved.length === 1 ? '' : 's'}…`);
+      try {
+        const result = await exportPostsToAnki(saved, { filename: 'medhooks-saved-deck', deckName: 'MedHooks Saved' });
+        if (result.format === 'apkg') {
+          showToast(`Downloaded ${result.filename} (${result.count} cards) for Anki!`);
+        } else {
+          showToast(`Downloaded ${result.filename} (${result.count} cards, offline Anki import).`);
+        }
+      } catch (err) {
+        showToast('Anki deck export failed.');
+      }
+    }
+
+    function openSavedStudyDeck() {
+      const saved = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed' && bookmarkedIds.has(m.id));
+      if (saved.length === 0) {
+        showToast('Save a mnemonic first to study your Saved deck.');
+        return;
+      }
+      studyDeck = saved;
+      studyIndex = 0;
+      studyFlipped = false;
+      const subtitle = document.getElementById('studyDeckSubtitle');
+      if (subtitle) subtitle.textContent = `Studying your Saved deck (${saved.length})`;
+      document.getElementById('studyModeModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      renderStudyCard();
+    }
 
     // Theme Toggle (Light / Dark)
     function toggleTheme() {
@@ -1683,8 +1776,8 @@
     function bookmarkButtonHtml(postId, compact = false) {
       const saved = bookmarkedIds.has(postId);
       const cls = compact
-        ? `p-1.5 rounded-lg border transition active:scale-[0.92] ${saved ? 'border-amber-300 bg-amber-50 text-amber-600' : 'border-transparent text-slate-400 hover:text-amber-500 hover:bg-amber-50/70'}`
-        : `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-semibold transition active:scale-[0.95] ${saved ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-600 hover:border-amber-400 hover:text-amber-700'}`;
+        ? `p-1.5 rounded-lg border transition active:scale-[0.92] ${saved ? 'border-amber-300 dark:border-amber-500/50 bg-amber-50 dark:bg-amber-900/35 text-amber-600 dark:text-amber-300' : 'border-transparent text-slate-400 hover:text-amber-500 hover:bg-amber-50/70 dark:hover:bg-amber-900/25'}`
+        : `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-semibold transition active:scale-[0.95] ${saved ? 'border-amber-300 dark:border-amber-500/50 bg-amber-50 dark:bg-amber-900/35 text-amber-700 dark:text-amber-200' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-200 hover:border-amber-400 hover:text-amber-700'}`;
       return `<button type="button" onclick="toggleBookmark(${htmlJsArg(postId)})" aria-label="${saved ? 'Remove bookmark' : 'Save mnemonic'}" aria-pressed="${saved}" title="${saved ? 'Remove from Saved deck' : 'Save to study deck'}" class="${cls}">
         <svg class="w-3.5 h-3.5" fill="${saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
@@ -1944,11 +2037,18 @@
           <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
             <span class="text-slate-400 font-medium">${authorMarkup} · ${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
             <div class="flex flex-wrap items-center gap-2">
+              ${bookmarkButtonHtml(post.id, false)}
               <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-teal-200 dark:border-teal-500/40 bg-teal-50/80 dark:bg-teal-900/30 text-teal-800 dark:text-teal-200 hover:bg-teal-100 font-semibold transition active:scale-[0.96]">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
                 </svg>
                 <span>Share</span>
+              </button>
+              <button type="button" onclick="exportPostToAnki(${htmlJsArg(post.id)})" title="Download as Anki card (.apkg) with tags" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sky-200 dark:border-sky-500/40 bg-sky-50/90 dark:bg-sky-900/30 text-sky-800 dark:text-sky-200 hover:bg-sky-100 font-semibold transition active:scale-[0.96]">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                <span>Anki</span>
               </button>
               ${isOwner ? `<button type="button" onclick="closeMnemonicModal(); openEditPost(${htmlJsArg(post.id)}, state.activeTab)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:border-teal-400 text-slate-700 font-semibold transition">Edit</button>` : ''}
               <button type="button" onclick="closeMnemonicModal(); openReportModal(${htmlJsArg(post.id)})" class="px-2.5 py-1.5 rounded-xl text-slate-400 hover:text-rose-500 font-medium transition">Report</button>
@@ -2758,7 +2858,8 @@
               <div class="flex items-center gap-2 shrink-0">
                 ${bookmarkButtonHtml(post.id, true)}
                 <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-500 transition">Share</button>
-                ${isOwnProfile ? `<button type="button" onclick="openEditPost(${htmlJsArg(post.id)}, 'profile')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-600 transition">Edit</button>` : ''}
+                <button type="button" onclick="exportPostToAnki(${htmlJsArg(post.id)})" title="Download as Anki card (.apkg) with tags" class="px-2 py-1 rounded-lg border border-sky-200 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-900/30 hover:border-sky-400 text-[11px] font-semibold text-sky-700 dark:text-sky-200 transition">Anki</button>
+                ${post.author === getCurrentDemoAuthor() ? `<button type="button" onclick="openEditPost(${htmlJsArg(post.id)}, 'profile')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-600 transition">Edit</button>` : ''}
                 <span class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700"><span>▲</span>${Number(post.upvotes) || 0} upvotes</span>
               </div>
             </div>
@@ -2786,6 +2887,28 @@
           <p class="text-sm font-semibold text-slate-800">No published mnemonics yet</p>
           <p class="text-xs text-slate-500 mt-1">${isOwnProfile ? 'Your contributions and their upvotes will appear here.' : 'This contributor has not published a mnemonic yet.'}</p>
         </div>`;
+
+      // Saved Mnemonics section on own profile
+      const savedSection = document.getElementById('profileSavedSection');
+      if (savedSection) {
+        savedSection.classList.toggle('hidden', !isOwnProfile);
+        if (isOwnProfile) {
+          const savedPosts = state.mnemonics.filter(m => m.status !== 'pending' && m.status !== 'removed' && bookmarkedIds.has(m.id));
+          const savedCap = document.getElementById('profileSavedCaption');
+          if (savedCap) {
+            savedCap.textContent = `${savedPosts.length} saved ${savedPosts.length === 1 ? 'mnemonic' : 'mnemonics'} in your personal study deck`;
+          }
+          const savedGrid = document.getElementById('profileSavedPosts');
+          if (savedGrid) {
+            savedGrid.innerHTML = savedPosts.length
+              ? savedPosts.map(post => renderProfilePostCard(post, `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-200/90 text-amber-950 text-[10px] font-semibold">Saved</span>`)).join('')
+              : `<div class="col-span-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center">
+                  <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">No saved mnemonics yet</p>
+                  <p class="text-xs text-slate-500 mt-1">Click the bookmark icon on any mnemonic to save it here for quick studying or Anki export.</p>
+                </div>`;
+          }
+        }
+      }
 
       if (isOwnProfile && summary.anonymousCount > 0) {
         const anonNote = document.createElement('div');
@@ -3120,6 +3243,9 @@
                 ${bookmarkButtonHtml(m.id, true)}
                 <button type="button" onclick="openShareModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 transition">
                   Share
+                </button>
+                <button type="button" onclick="exportPostToAnki(${htmlJsArg(m.id)})" title="Download as Anki card (.apkg) with tags" class="text-[11px] font-medium text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 transition">
+                  Anki
                 </button>
                 ${isOwner ? `<button type="button" onclick="openEditPost(${htmlJsArg(m.id)}, 'browse')" class="text-[11px] font-semibold text-teal-600 dark:text-teal-400 hover:underline transition">Edit</button>` : ''}
                 <button type="button" onclick="openReportModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-rose-500 transition">

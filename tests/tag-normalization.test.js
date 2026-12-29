@@ -35,4 +35,5 @@ test("is idempotent and returns an empty key for empty input", () => {
   }
   assert.equal(normalizeTagKey("   "), "");
   assert.equal(normalizeTagKey("###"), "");
+  assert.equal(normalizeTagKey("x".repeat(81)), "");
 });

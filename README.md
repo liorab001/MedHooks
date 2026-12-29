@@ -1,105 +1,152 @@
 # MedHooks
 
-**MedHooks** is an open-source, non-commercial, zero-ads library for medical
-students to share and discover atomic medical mnemonics: one focused memory
-hook per post.
+**A student-run, open-source library of medical mnemonics.** Share one focused memory hook at a time, discover useful hooks by topic or text, and learn together — without ads or commercial tracking.
 
-The intended home is a medical student organization's website. The production
-service is designed to reuse the organization's sign-in system and give
-designated volunteer moderators a shared report queue and audit trail.
+MedHooks is designed for medical students and the student communities that support them. The goal is a calm, searchable home for memorable explanations and mnemonics: useful enough to revisit, simple enough to contribute to, and transparent about who created and reviewed its content.
 
-## Current repository status
+> **Project status:** MedHooks is currently a browser-based prototype with regression tests and a proposed production architecture. It is **not yet a production multi-user service**. Read [Current status and limitations](#current-status-and-limitations) before using or deploying it.
 
-This repository currently contains a browser-based product prototype plus
-foundational tests and production architecture notes. It is **not yet a
-production multi-user service**:
+---
 
-- The prototype stores posts, votes, reports, and strikes in in-memory
-  JavaScript state.
-- Its role selector is a demonstration control, not SSO or authorization.
-- The report and moderation flows do not send email or persist server records.
-- There is no live database, production authentication, object storage, or
-  deployment configuration in this repository yet.
+## What MedHooks is
 
-Do not deploy the prototype as a public contribution service or treat its
-client-side moderation controls as security boundaries.
+A mnemonic should make one idea easier to remember. MedHooks organizes contributions as small, focused posts rather than long-form notes or textbook chapters.
 
-## Run the prototype
+The project is guided by a few principles:
 
-The prototype uses Tailwind's CDN and Google Fonts. From the repository root,
-run:
+- **Student-led and non-commercial:** no advertisements, paid placements, or commercial tracking.
+- **Focused contributions:** one memorable hook, supported by a concise explanation.
+- **Discoverable knowledge:** shared canonical tags and search across mnemonic content.
+- **Community accountability:** public reporting, contextual human moderation, and transparent review records in the production design.
+- **Respect for contributors:** profile pages summarize published contributions and the upvotes they receive.
+- **Responsible study support:** mnemonics are memory aids, not substitutes for authoritative sources or clinical judgment.
 
-    python -m http.server 8000
+## Features in the current prototype
 
-Open:
-http://localhost:8000/MedHooks%20-%20Community%20Mnemonics%20Hub%20Prototype.html
+The existing HTML prototype demonstrates the main community experience:
 
-## Run regression tests
-
-Requires Node.js 20 or newer. Run:
-
-    npm test
-
-The canonical tag normalizer in tag-normalization.js and search helpers in
-search-utils.js are shared by the browser prototype and Node tests. The suite
-also syntax-checks the prototype's inline script and protects the tag
-moderation, conduct-warning, and posting-block workflows. Add regression cases
-whenever normalization or moderation rules change, especially for medical
-terms and acronyms that naturally end in "s".
-
-## Key files
-
-| Path | Purpose |
+| Area | What it demonstrates |
 |---|---|
-| MedHooks - Community Mnemonics Hub Prototype.html | Current visual and interaction prototype |
-| tag-normalization.js | Shared canonical tag normalization |
-| search-utils.js | Prefix autocomplete and optional content-search helpers |
-| content-policy.js | Conservative inappropriate-language screening helper |
-| profile-utils.js | Contributor post and upvote aggregation |
-| tests/ | Search, profile, content-policy, and moderation regression tests |
-| docs/database-schema.sql | Proposed initial PostgreSQL schema; not applied |
-| docs/architecture.md | Recommended application, SSO, data, and API architecture |
-| docs/security-and-operations.md | Reporting, moderation, upload, privacy, and operations checklist |
-| CONTENT-LICENSE.md | Separation of software and contributed-content licensing |
-| LICENSE | MIT license for the application code |
+| Browse | Explore mnemonic cards and filter content using tags or text search. |
+| Search | Prefix suggestions are drawn from tags and mnemonic text; multi-word content search looks across titles, hooks, and explanations. |
+| Tags | A shared tag pool, conservative singular/plural normalization, and typo suggestions. Similar tags are suggested rather than silently merged. |
+| Contributor profiles | View a contributor's published-post count, total received upvotes, and each published post with its own upvote count. |
+| Contributions | Submit a focused mnemonic with a title, hook, explanation, and tags. |
+| Reporting | Submit a report, including reports about irrelevant tags or inappropriate/offensive content. |
+| Moderation demo | Review reports, make moderation decisions, and demonstrate tag corrections and contributor notices. |
+| Language review | A conservative first-pass language check can send a submission to a human moderator instead of automatically rejecting it. |
 
-## Product principles
+**Important:** these are prototype interactions. Posts, votes, reports, profile totals, and moderation state are held in browser memory and are not shared or persisted between users.
 
-- Calm, fast, readable, mobile-friendly browsing.
-- One mnemonic hook per post, with a short explanation.
-- A canonical shared tag pool with conservative singular/plural normalization
-  and typo suggestions that never silently merge tags.
-- Prefix autocomplete from words in tags and mnemonic content, plus an enabled-
-  by-default option to search titles, hooks, and explanations instead of tags only.
-- Public report submission without requiring a login, including reasons
-  for irrelevant tags and inappropriate/offensive content.
-- Contributor profiles with published-post overviews and received-upvote totals.
-- Broad but relevant tagging to improve mnemonic discoverability, with
-  moderator tag correction, contributor notices, conduct warnings, and
-  account-level posting blocks in the production design.
-- Conservative language screening that sends flagged submissions to human
-  review rather than silently rejecting or publishing them.
-- Account-linked contributions and server-enforced moderator roles in
-  production.
-- Minimal collection of personal data and no ads or commercial tracking.
+## Current status and limitations
+
+The repository contains:
+
+- A standalone HTML/CSS/JavaScript product prototype.
+- Small shared JavaScript helpers for tag normalization, search, contributor-profile aggregation, and language screening.
+- Node.js regression tests and a GitHub Actions test workflow.
+- Initial documentation for a future database, authentication, API, security, and operations model.
+
+It does **not** yet contain a production backend or live integrations:
+
+- No persistent database or server API is connected.
+- No organization SSO/OIDC provider is configured.
+- The prototype's role selector is a demonstration control, not authentication or authorization.
+- Votes and reports are not saved to a shared server.
+- Moderation actions and notices do not provide real account enforcement or send email.
+- There is no production object storage, hosting, or deployment configuration.
+
+Do not deploy the prototype as a public contribution service or rely on its client-side controls for security. The production design requires server-side identity, validation, authorization, persistence, and audit records.
+
+## Run locally
+
+The prototype is a standalone HTML file. Python 3 can serve the repository directory:
+
+```bash
+python -m http.server 8000
+```
+
+Then open:
+
+[http://localhost:8000/MedHooks%20-%20Community%20Mnemonics%20Hub%20Prototype.html](http://localhost:8000/MedHooks%20-%20Community%20Mnemonics%20Hub%20Prototype.html)
+
+The prototype loads Tailwind CSS from its CDN and uses Google Fonts, so those resources require an internet connection.
+
+## Run the tests
+
+Requires **Node.js 20 or newer**. No application build step or package installation is currently required.
+
+```bash
+npm test
+```
+
+The test suite uses Node's built-in test runner. It covers shared tag and search helpers, profile aggregation, language-screening behavior, moderation-related regressions, and syntax/behavior checks for the prototype.
+
+When changing normalization, search, profiles, or moderation rules, add regression tests for the behavior being changed. Be especially careful with medical terms and acronyms that may resemble ordinary suffixes or flagged language.
+
+## Content and community standards
+
+MedHooks is intended for educational memory aids, not for replacing textbooks, lectures, clinical guidelines, or professional judgment. Contributors should make the underlying medical idea clear and avoid presenting a mnemonic as a complete explanation where important nuance is missing.
+
+A memorable hook may use informal or mildly profane wording. That alone does not make it inappropriate. Content that is gratuitously offensive, discriminatory, threatening, targeted, sexually explicit, or unrelated to the educational purpose may be reported and reviewed.
+
+The prototype's language detector is deliberately limited: it checks a small set of English terms and can miss slurs, spelling variations, coded language, and other languages. It can also flag wording whose context is acceptable. **A flag is a request for human review, not a finding of misconduct.** It does not automatically issue a strike or decide that content violates policy.
+
+Reports about medical accuracy should distinguish a harmless simplification used to aid recall from a materially misleading or unsafe claim. Reporters should include the post link or identifier and enough context for a moderator to assess the concern.
 
 ## Licensing
 
-- Application source code: MIT; see LICENSE.
-- Community mnemonic content and original diagrams: intended to be shared
-  under CC BY-SA 4.0, subject to the contributor's rights and the full license
-  terms; see CONTENT-LICENSE.md.
+The project separates application code from community contributions:
 
-Full license: https://creativecommons.org/licenses/by-sa/4.0/
+- **Application source code:** [MIT License](./LICENSE).
+- **Mnemonic text, explanations, and original diagrams:** intended to be contributed under [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/), subject to the contributor's rights and the full license terms.
 
-## Production implementation
+See [CONTENT-LICENSE.md](./CONTENT-LICENSE.md) for the project-level explanation. Do not contribute textbook scans, paid illustrations, copied question-bank material, or anything you do not have permission to share. The future production submission flow must record explicit acceptance of the applicable content license.
 
-Read docs/architecture.md and docs/security-and-operations.md before starting
-the backend. The organization must still provide its OIDC provider details,
-moderator group/allowlist, hosting destination, database and storage providers,
-email provider, role-based contact addresses, and approved privacy and
-retention policy.
+## Repository guide
 
-The target architecture deliberately keeps identity, moderation, and data
-integrity on the server. A browser role selector or locally stored state must
-never be used as proof of identity or authorization.
+| Path | Purpose |
+|---|---|
+| `MedHooks - Community Mnemonics Hub Prototype.html` | Current visual and interaction prototype |
+| `tag-normalization.js` | Shared canonical tag normalization |
+| `search-utils.js` | Prefix suggestions and content-search helpers |
+| `profile-utils.js` | Published-post and received-upvote aggregation |
+| `content-policy.js` | Conservative inappropriate-language screening helper |
+| `tests/` | Regression tests |
+| `docs/database-schema.sql` | Proposed PostgreSQL schema; not yet applied |
+| `docs/architecture.md` | Recommended application, identity, data, and API architecture |
+| `docs/security-and-operations.md` | Reporting, moderation, upload, privacy, and operations guidance |
+| `CONTENT-LICENSE.md` | Community contribution licensing |
+| `LICENSE` | MIT license for application code |
+
+## Production direction
+
+The proposed production design is documented in [docs/architecture.md](./docs/architecture.md), with operational and security considerations in [docs/security-and-operations.md](./docs/security-and-operations.md).
+
+The recommended direction is a same-origin **Next.js and TypeScript** application, organization-managed **OpenID Connect (OIDC)** sign-in, and **PostgreSQL** persistence. Uploads would use managed object storage, and notification delivery would be handled by a mail service with recorded delivery status.
+
+Identity, permissions, votes, publication state, reports, and moderation decisions must be enforced on the server. In particular:
+
+- Public profile totals must include only published contributions.
+- Language screening must remain a review aid, with flagged posts held for human approval.
+- Moderator privileges must come from server-controlled organization permissions, never a browser role selector.
+- Reports, decisions, post status changes, and audit events must be recorded consistently.
+- Reporter or contributor notices must not be described as sent until delivery is confirmed.
+
+A production launch still depends on decisions and credentials from the adopting student organization, including its identity provider, moderator authorization model, hosting destination, database and storage providers, email service, privacy notice, and retention policy.
+
+## Contributing
+
+MedHooks is intended to grow through student contributions. Before contributing code or content:
+
+1. Check the existing prototype and documentation so changes fit the project's current scope.
+2. Keep mnemonic contributions focused, understandable, and appropriately sourced.
+3. Respect the separate software and community-content licenses described above.
+4. Add or update regression tests when changing shared helpers or moderation behavior.
+5. Be explicit in pull requests about what is implemented in the prototype and what still requires production infrastructure.
+
+For substantial product or backend work, start with the architecture and security documents rather than treating the prototype's in-browser behavior as a production implementation.
+
+---
+
+**MedHooks is a study aid built by and for the medical student community.** The aim is to make good memory hooks easier to share, find, and improve — openly and responsibly.

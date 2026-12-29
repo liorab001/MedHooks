@@ -185,5 +185,11 @@ test("prototype features full-bleed search hero, scroll progress bar, bookmarks,
   assert.match(html, /id="view-about"/);
   assert.match(html, /Israeli medical student community/);
   assert.match(script, /function renderAboutStats\(\)/);
+  assert.match(html, /id="sidebarToggleBtn"/);
+  assert.match(html, /id="navSidebar"/);
+  assert.match(html, /\.sidebar-nav-item\.is-active/);
+  assert.match(script, /function toggleNavSidebar\(\)/);
+  const aboutSection = html.slice(html.indexOf('id="view-about"'), html.indexOf("</main>"));
+  assert.doesNotMatch(aboutSection, /Created by/);
 });
 

@@ -292,6 +292,91 @@
       background-color: #0f172a;
       color: #e2e8f0;
     }
+    .site-header.is-scrolled #sidebarToggleBtn {
+      background-color: rgba(255, 255, 255, 0.08);
+      border-color: rgba(148, 163, 184, 0.28);
+      color: #e2e8f0;
+    }
+    .site-header.is-scrolled #sidebarToggleBtn:hover {
+      background-color: rgba(20, 184, 166, 0.22);
+      border-color: rgba(94, 234, 212, 0.5);
+      color: #ffffff;
+    }
+    .site-header #sidebarToggleBtn {
+      background-color: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(19, 78, 74, 0.18);
+      color: #134e4a;
+    }
+    .site-header #sidebarToggleBtn:hover {
+      background-color: rgba(255, 255, 255, 0.9);
+      border-color: #0f766e;
+    }
+    html.dark .site-header:not(.is-scrolled) #sidebarToggleBtn {
+      background-color: rgba(15, 23, 42, 0.55);
+      border-color: rgba(94, 234, 212, 0.25);
+      color: #e2e8f0;
+    }
+
+    /* Collapsible Vertical Navigation Sidebar */
+    .nav-sidebar-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+    .nav-sidebar-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .nav-sidebar {
+      transform: translateX(-100%);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .nav-sidebar.is-open {
+      transform: translateX(0);
+    }
+    .sidebar-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 0.68rem 0.9rem;
+      border-radius: 0.85rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #334155;
+      background-color: transparent;
+      border: 1px solid transparent;
+      text-align: left;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+    .sidebar-nav-item:hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .sidebar-nav-item:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px #14b8a6;
+    }
+    .sidebar-nav-item.is-active {
+      background-color: #ccfbf1;
+      border-color: #5eead4;
+      color: #115e59;
+      font-weight: 700;
+    }
+    html.dark .sidebar-nav-item {
+      color: #cbd5e1;
+    }
+    html.dark .sidebar-nav-item:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+    }
+    html.dark .sidebar-nav-item.is-active {
+      background-color: rgba(20, 184, 166, 0.22);
+      border-color: rgba(94, 234, 212, 0.45);
+      color: #5eead4;
+      font-weight: 700;
+    }
 
     .search-hero-shell {
       position: relative;
@@ -599,37 +684,26 @@
   <!-- ===================== HEADER ===================== -->
   <header id="siteHeader" class="site-header sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="header-inner flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <!-- Brand (reveals compact horizontal logo when search hero collapses or on non-browse tabs) -->
-        <div id="headerBrandSlot" class="header-brand-slot self-start">
-          <button type="button" onclick="switchTab('browse')" class="flex items-center text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/50 rounded-xl" aria-label="MedHooks Home">
-            <img src="./assets/medhooks-logo-horizontal.png" alt="MedHooks" class="logo-light h-8 sm:h-9 w-auto object-contain transition group-hover:opacity-90" />
-            <img src="./assets/medhooks-logo-horizontal-dark.png" alt="MedHooks" class="logo-dark h-8 sm:h-9 w-auto object-contain transition group-hover:opacity-90" />
+      <div class="header-inner flex items-center justify-between gap-3">
+        <!-- Left: 3-line collapsible sidebar toggle + horizontal logo -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" id="sidebarToggleBtn" onclick="toggleNavSidebar()" aria-label="Open navigation menu" aria-expanded="false" aria-controls="navSidebar" title="Navigation menu" class="inline-flex items-center justify-center w-9 h-9 rounded-xl transition active:scale-[0.95] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
+            </svg>
           </button>
+
+          <!-- Brand (reveals compact horizontal logo when search hero collapses or on non-browse tabs) -->
+          <div id="headerBrandSlot" class="header-brand-slot self-center shrink-0">
+            <button type="button" onclick="switchTab('browse')" class="flex items-center text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/50 rounded-xl" aria-label="MedHooks Home">
+              <img src="./assets/medhooks-logo-horizontal.png" alt="MedHooks" class="logo-light h-8 sm:h-9 w-auto object-contain transition group-hover:opacity-90" />
+              <img src="./assets/medhooks-logo-horizontal-dark.png" alt="MedHooks" class="logo-dark h-8 sm:h-9 w-auto object-contain transition group-hover:opacity-90" />
+            </button>
+          </div>
         </div>
 
-        <!-- Navigation -->
-        <nav class="flex items-center gap-1 overflow-x-auto">
-          <button type="button" data-tab="browse" onclick="switchTab('browse')" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
-            Browse
-          </button>
-          <button type="button" data-tab="submit" onclick="switchTab('submit')" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
-            Submit
-          </button>
-          <button type="button" data-tab="profile" onclick="openProfile(getCurrentDemoAuthor())" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
-            My Profile
-          </button>
-          <button type="button" data-tab="about" onclick="switchTab('about')" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
-            About
-          </button>
-          <button type="button" id="modNavBtn" data-tab="moderator" onclick="switchTab('moderator')" class="hidden nav-tab px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition flex items-center gap-2">
-            <span>Moderator Queue</span>
-            <span id="pendingBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">1</span>
-          </button>
-        </nav>
-
         <!-- Actions: Quick Search (when scrolled) + Theme Toggle + Role Switcher -->
-        <div class="flex items-center gap-2 self-start md:self-auto">
+        <div class="flex items-center gap-2 shrink-0">
           <button type="button" id="headerSearchBtn" onclick="scrollToAndFocusSearch()" aria-label="Search mnemonics" title="Scroll to search" class="header-search-btn inline-flex items-center gap-1.5 py-1.5 rounded-xl border-teal-900/15 bg-white/75 hover:border-teal-500 text-xs font-semibold text-slate-700 transition active:scale-[0.97]">
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
@@ -658,6 +732,75 @@
       <div id="scrollProgressBar" class="scroll-progress-fill"></div>
     </div>
   </header>
+
+  <!-- ===================== COLLAPSIBLE NAVIGATION SIDEBAR ===================== -->
+  <div id="navSidebarBackdrop" onclick="closeNavSidebar()" class="nav-sidebar-backdrop fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-[2px]" aria-hidden="true"></div>
+  <aside id="navSidebar" class="nav-sidebar fixed top-0 left-0 bottom-0 z-50 w-72 max-w-[85vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col" aria-label="Primary navigation">
+    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+      <button type="button" onclick="switchTab('browse'); closeNavSidebar();" class="flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded-xl">
+        <img src="./assets/medhooks-logo-horizontal.png" alt="MedHooks" class="logo-light h-8 w-auto object-contain" />
+        <img src="./assets/medhooks-logo-horizontal-dark.png" alt="MedHooks" class="logo-dark h-8 w-auto object-contain" />
+      </button>
+      <button type="button" onclick="closeNavSidebar()" aria-label="Close navigation menu" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+      <p class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Navigation</p>
+      <button type="button" data-tab="browse" onclick="switchTab('browse'); closeNavSidebar();" class="nav-tab sidebar-nav-item">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+        </svg>
+        <span>Browse</span>
+      </button>
+      <button type="button" data-tab="submit" onclick="switchTab('submit'); closeNavSidebar();" class="nav-tab sidebar-nav-item">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <span>Submit</span>
+      </button>
+      <button type="button" data-tab="profile" onclick="openProfile(getCurrentDemoAuthor()); closeNavSidebar();" class="nav-tab sidebar-nav-item">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+        </svg>
+        <span>My Profile</span>
+      </button>
+      <button type="button" data-tab="about" onclick="switchTab('about'); closeNavSidebar();" class="nav-tab sidebar-nav-item">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+        </svg>
+        <span>About</span>
+      </button>
+      <button type="button" id="modNavBtn" data-tab="moderator" onclick="switchTab('moderator'); closeNavSidebar();" class="hidden nav-tab sidebar-nav-item justify-between">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+          </svg>
+          <span>Moderator Queue</span>
+        </span>
+        <span id="pendingBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">1</span>
+      </button>
+
+      <div class="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+        <p class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">More</p>
+        <button type="button" onclick="openStorageModal(); closeNavSidebar();" class="sidebar-nav-item">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
+          </svg>
+          <span>Saved Data &amp; Media</span>
+        </button>
+        <button type="button" data-tab="legal" onclick="switchTab('legal'); closeNavSidebar();" class="nav-tab sidebar-nav-item">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          </svg>
+          <span>Terms &amp; Policies</span>
+        </button>
+      </div>
+    </nav>
+  </aside>
 
   <!-- ===== FULL-BLEED SEARCH HERO (continuous edge-to-edge, collapses on scroll on Browse) ===== -->
   <div id="searchHeroCollapse" class="search-hero-collapse w-full">
@@ -1130,12 +1273,12 @@
         </div>
       </div>
 
-      <!-- Open Source & Creator Card + CTAs -->
+      <!-- Contribute CTA Card -->
       <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div class="space-y-1">
-          <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">Created by <a href="https://github.com/liorab001" target="_blank" rel="noopener noreferrer" class="text-teal-700 dark:text-teal-400 hover:underline">liorab001</a></h2>
+          <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">Help Grow the Library</h2>
           <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            Want to contribute a mnemonic, suggest a feature, or collaborate? MedHooks is open-source on GitHub.
+            Have a clever memory hook or diagram that helped you ace an exam? Share it with fellow students.
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -1934,6 +2077,11 @@
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
 
       if (e.key === 'Escape') {
+        const navSidebar = document.getElementById('navSidebar');
+        if (navSidebar && navSidebar.classList.contains('is-open')) {
+          closeNavSidebar();
+          return;
+        }
         if (studyOpen) {
           closeStudyMode();
           return;
@@ -2596,6 +2744,38 @@
       }
     }
 
+    // Collapsible Vertical Navigation Sidebar
+    function openNavSidebar() {
+      const sidebar = document.getElementById('navSidebar');
+      const backdrop = document.getElementById('navSidebarBackdrop');
+      const toggleBtn = document.getElementById('sidebarToggleBtn');
+      if (sidebar) sidebar.classList.add('is-open');
+      if (backdrop) backdrop.classList.add('is-open');
+      if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeNavSidebar() {
+      const sidebar = document.getElementById('navSidebar');
+      const backdrop = document.getElementById('navSidebarBackdrop');
+      const toggleBtn = document.getElementById('sidebarToggleBtn');
+      if (sidebar) sidebar.classList.remove('is-open');
+      if (backdrop) backdrop.classList.remove('is-open');
+      if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+      const studyModal = document.getElementById('studyModeModal');
+      const studyOpen = studyModal && !studyModal.classList.contains('hidden');
+      if (!activeDetailPostId && !studyOpen) document.body.style.overflow = '';
+    }
+
+    function toggleNavSidebar() {
+      const sidebar = document.getElementById('navSidebar');
+      if (sidebar && sidebar.classList.contains('is-open')) {
+        closeNavSidebar();
+      } else {
+        openNavSidebar();
+      }
+    }
+
     // Navigation & Role Switcher
     function switchTab(tab, options = {}) {
       if (tab === 'submit' && !options.preserveEdit && state.editingPostId) {
@@ -2607,10 +2787,10 @@
       });
       document.querySelectorAll('.nav-tab').forEach(btn => {
         const active = btn.dataset.tab === tab;
-        const hiddenCls = btn.id === 'modNavBtn' && state.role !== 'moderator' ? 'hidden ' : '';
-        btn.className = `${hiddenCls}nav-tab px-3.5 py-2 rounded-xl text-sm whitespace-nowrap transition flex items-center gap-2 ${
-          active ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium'
-        }`;
+        const hiddenMod = btn.id === 'modNavBtn' && state.role !== 'moderator';
+        btn.classList.toggle('hidden', hiddenMod);
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-current', active ? 'page' : 'false');
       });
       if (tab === 'browse') renderBrowse();
       if (tab === 'submit') renderSubmitTags();

@@ -16,7 +16,7 @@ test("prototype inline JavaScript parses after profile and content-policy update
 });
 
 test("profiles are reachable from navigation and contributor names", () => {
-  assert.match(html, /data-tab="profile" onclick="openProfile\(getCurrentDemoAuthor\(\)\)"/);
+  assert.match(html, /data-tab="profile" onclick="openProfile\(getCurrentDemoAuthor\(\)\)(?:; closeNavSidebar\(\);)?"/);
   assert.match(html, /id="view-profile"/);
   assert.match(script, /function openProfile\(author\)/);
   assert.match(script, /function renderProfile\(\)/);

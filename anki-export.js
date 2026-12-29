@@ -313,7 +313,7 @@
     return Math.abs(h >>> 0) % 1000000000 + 1000000000;
   }
 
-  function buildAnkiApkgBytes(posts, SQL, deckName = 'MedHooks', resolvedMedia = null) {
+  function buildAnkiApkgBytes(posts, SQL, deckName = 'MedHook', resolvedMedia = null) {
     const db = new SQL.Database();
     const nowSec = Math.floor(Date.now() / 1000);
     const nowMs = Date.now();
@@ -580,7 +580,7 @@
       throw new Error('No cards to export.');
     }
     const baseName = sanitizeFilename(options.filename || (list.length === 1 ? `${list[0].id || 'card'}-${list[0].title || ''}` : 'medhooks-saved-deck'));
-    const deckName = options.deckName || (list.length === 1 ? `MedHooks::${list[0].title || 'Mnemonic'}` : 'MedHooks Saved');
+    const deckName = options.deckName || 'MedHook';
     const resolvedMedia = await Promise.all(list.map(post => resolvePostMedia(post, options)));
     const mediaCount = resolvedMedia.filter(Boolean).length;
 

@@ -73,3 +73,15 @@ test("prototype includes fixed header height, EN/HE switcher, rich-text editors,
   assert.match(html, /isAiGenerated:\s*true/);
   assert.match(html, /class="ai-badge"/);
 });
+
+test("Anki exports always target the unified MedHook deck and Browse shows bilingual low-results invite card", () => {
+  const ankiSrc = fs.readFileSync(path.join(__dirname, "..", "anki-export.js"), "utf8");
+  assert.match(ankiSrc, /const deckName = options\.deckName \|\| 'MedHook';/);
+  assert.doesNotMatch(ankiSrc, /MedHooks Saved/);
+  assert.doesNotMatch(ankiSrc, /MedHooks::/);
+  assert.doesNotMatch(html, /deckName:\s*'MedHooks Saved'/);
+  assert.match(html, /deckName:\s*'MedHook'/);
+  assert.match(html, /Got a good mnemonic you’d like to share\?/);
+  assert.match(html, /יש לך מנמוניקה טובה שבא לך לשתף\?/);
+  assert.match(html, /function openSubmitWithActiveTags\(\)/);
+});

@@ -1937,7 +1937,7 @@
       }
       showToast('Preparing Anki card…');
       try {
-        const result = await exportPostsToAnki([post], { resolveMedia: resolveAnkiMedia });
+        const result = await exportPostsToAnki([post], { deckName: 'MedHook', resolveMedia: resolveAnkiMedia });
         if (result.format === 'apkg') {
           const mediaNote = result.mediaCount > 0 ? ' with image' : '';
           showToast(`Downloaded ${result.filename}${mediaNote} — import directly into Anki!`);
@@ -1959,7 +1959,7 @@
       try {
         const result = await exportPostsToAnki(saved, {
           filename: 'medhooks-saved-deck',
-          deckName: 'MedHooks Saved',
+          deckName: 'MedHook',
           resolveMedia: resolveAnkiMedia
         });
         if (result.format === 'apkg') {
@@ -3569,14 +3569,57 @@
       });
 
       const grid = document.getElementById('cardsGrid');
+      const renderLowResultsInviteCard = () => {
+        const isHe = currentLang === 'he';
+        const prompts = isHe
+          ? [
+              'יש לך מנמוניקה טובה שבא לך לשתף?',
+              'יש לך טריק זיכרון שאת/ה גאה בו?',
+              'מכיר/ה דרך חכמה לזכור את הנושא הזה? עזרו למאגר לגדול.',
+              'מצאת דרך שזה יישב בראש? העבירו את זה הלאה לסטודנטים אחרים.'
+            ]
+          : [
+              'Got a good mnemonic you’d like to share?',
+              'Got some memory trick that you’re proud of?',
+              'Know a clever hook for this topic? Help the library grow.',
+              'Found a way to make this stick? Pass it on to fellow students.'
+            ];
+        const seed = (rawQ.length * 7 + state.selectedFilterTags.join('').length * 3 + list.length) % prompts.length;
+        const heading = prompts[seed];
+        const activeTagLabel = state.selectedFilterTags.length
+          ? state.selectedFilterTags.map(t => `#${t}`).join(' ')
+          : '';
+        const subtitle = isHe
+          ? (activeTagLabel
+              ? `הנושא ${activeTagLabel} עדיין יכול להתרחב — כל עוגן זיכרון קצר עוזר.`
+              : 'הוסיפו עוגן זיכרון משלכם ועזרו להרחיב את הפינה הזו במאגר.')
+          : (activeTagLabel
+              ? `The ${activeTagLabel} section still has room to grow — every short hook helps.`
+              : 'Share your own memory hook and help expand this corner of the library.');
+        const ctaLabel = isHe ? '+ פרסום מנמוניקה' : '+ Share a Mnemonic';
+        return `
+        <div class="col-span-full rounded-2xl border-2 border-dashed border-teal-300/80 dark:border-teal-500/40 bg-gradient-to-br from-teal-50/80 via-white to-indigo-50/70 dark:from-teal-950/35 dark:via-slate-900 dark:to-indigo-950/30 p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-start">
+          <div class="space-y-1.5 min-w-0">
+            <p class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">${escapeHtml(heading)}</p>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(subtitle)}</p>
+          </div>
+          <button type="button" onclick="openSubmitWithActiveTags()" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.97] shrink-0 whitespace-nowrap">
+            ${escapeHtml(ctaLabel)}
+          </button>
+        </div>`;
+      };
+
       if (list.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-500">${showSavedOnly ? 'No saved mnemonics yet. Click the bookmark icon on any card to build your study deck.' : 'No mnemonics match your filters.'}</div>`;
+        const emptyMsg = showSavedOnly
+          ? (currentLang === 'he' ? 'אין עדיין מנמוניקות שמורות. לחצו על סמל הסימנייה בכל כרטיס כדי לבנות את חבילת הלימוד שלכם.' : 'No saved mnemonics yet. Click the bookmark icon on any card to build your study deck.')
+          : (currentLang === 'he' ? 'לא נמצאו מנמוניקות התואמות לסינון.' : 'No mnemonics match your filters.');
+        grid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500">${escapeHtml(emptyMsg)}</div>${showSavedOnly ? '' : renderLowResultsInviteCard()}`;
         return;
       }
 
       const tagCounts = getTagCounts();
       const currentAuthor = getCurrentDemoAuthor();
-      grid.innerHTML = list.map((m, idx) => {
+      const cardsHtml = list.map((m, idx) => {
         const isOwner = m.author === currentAuthor;
         const flaggedTerms = m.inaccuracyFlag && m.inaccuracyFlag.active ? m.inaccuracyFlag.markedTerms : [];
         const primaryTag = getPrimaryTagForPost(m.tags, tagCounts, normalizeTagKey);
@@ -3652,6 +3695,21 @@
         </article>
       `;
       }).join('');
+      grid.innerHTML = cardsHtml + (!showSavedOnly && list.length <= 4 ? renderLowResultsInviteCard() : '');
+    }
+
+    function openSubmitWithActiveTags() {
+      const prefillTags = [...state.selectedFilterTags];
+      switchTab('submit');
+      if (prefillTags.length > 0 && !state.editingPostId) {
+        prefillTags.forEach(tag => {
+          if (!state.submitSelectedTags.includes(tag)) {
+            state.submitSelectedTags.push(tag);
+          }
+        });
+        renderSubmitTags();
+        toggleSubmitButton();
+      }
     }
 
     // Submit Form — Adaptive Tag Input with Typo Prompt

@@ -67,6 +67,7 @@ See database-schema.sql for the initial relational model:
 - reports: public notice submission and review state
 - strikes: attributable repeat-infringer records
 - moderation_actions: append-only audit events
+- moderator_notices: attributable student notices with delivery status
 - uploaded_assets: verified upload metadata
 
 The tag normalizer is shared with the static prototype and regression tests.
@@ -87,7 +88,10 @@ near match or discard a user's explicitly confirmed new tag.
 | POST | /api/reports | Public | Submit a report/notice without login |
 | GET | /api/moderation/reports | Moderator | List pending reports |
 | POST | /api/moderation/reports/:id/decision | Moderator | Dismiss, remove, or remove + strike |
-| GET | /api/moderation/strikes | Moderator | Review strike history and suspension |
+| PUT | /api/moderation/mnemonics/:id/tags | Moderator | Replace tags after review and record before/after state |
+| POST | /api/moderation/users/:id/notices | Moderator | Send a tag-change notice or conduct warning |
+| POST | /api/moderation/users/:id/posting-block | Moderator | Block or restore posting access |
+| GET | /api/moderation/strikes | Moderator | Review copyright strikes, conduct warnings, and posting blocks |
 | GET | /api/moderation/audit | Moderator | Read moderation audit events |
 
 Use server-side schema validation, bounded pagination, parameterized SQL,
@@ -102,10 +106,18 @@ rate limiting on public report submission and authenticated write endpoints.
   cannot be created by concurrent requests.
 - A report decision, post status change, optional strike, and audit event are
   written atomically.
-- Suspension is derived from active strikes or an explicit suspension record;
-  the policy and any appeal/reversal path must be configurable by the operator.
-- Reporter notification is a queued side effect with its own status, retry
-  count, and delivery timestamp.
+- A moderator tag correction replaces the tag associations and writes the
+  old/new tag lists to the audit record in the same transaction.
+- Tag-change notices and conduct warnings are separate from copyright strikes.
+  A conduct warning does not increment the copyright three-strike counter.
+- Posting blocks are account-level server-side controls with a reason,
+  moderator attribution, and an explicit restoration path.
+- Suspension is derived from active copyright strikes or an explicit
+  suspension/block record; the policy and any appeal/reversal path must be
+  configurable by the operator.
+- Student and reporter notifications are queued side effects with their own
+  status, retry count, and delivery timestamp. Never claim a notice was sent
+  until the email provider confirms delivery.
 
 ## Search
 

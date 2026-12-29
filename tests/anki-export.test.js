@@ -34,7 +34,7 @@ test("buildAnkiNoteFields safely escapes content and includes optional media fil
   );
   assert.match(fields.front, /SIADH &lt;Core&gt;/);
   assert.match(fields.back, /Soaked Inside &amp; out/);
-  assert.match(fields.back, /Low serum Na\+/);
+  assert.match(fields.back, /color:#ffffff;[^>]*>Low serum Na\+/);
   assert.match(fields.back, /<img src="medhooks-mh-108\.png"/);
   assert.deepEqual(fields.tags, ["renal", "endocrine", "medhooks"]);
 });

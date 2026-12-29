@@ -88,7 +88,7 @@
       `<div style="padding:12px 14px;border-radius:10px;background:#f0fdfa;border:1px solid #99f6e4;color:#134e4a;font-size:17px;font-weight:700;margin-bottom:12px;">${escapeHtml(hook)}</div>`
     ];
     if (explanation) {
-      backParts.push(`<div style="font-size:14px;color:#334155;margin-bottom:10px;">${escapeHtml(explanation)}</div>`);
+      backParts.push(`<div style="font-size:14px;color:#ffffff;margin-bottom:10px;">${escapeHtml(explanation)}</div>`);
     }
     if (mediaFilename) {
       backParts.push(`<div style="text-align:center;margin-top:10px;"><img src="${escapeHtml(mediaFilename)}" style="max-width:100%;max-height:280px;border-radius:8px;" /></div>`);

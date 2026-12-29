@@ -1,0 +1,75 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const {
+  hasHebrew,
+  detectTextDir,
+  stripHtmlToText,
+  sanitizeRichHtml
+} = require("../rich-text-utils.js");
+const { getTranslation } = require("../i18n.js");
+const { buildAnkiNoteFields, normalizeAnkiTags } = require("../anki-export.js");
+
+const html = fs.readFileSync(
+  path.join(__dirname, "..", "MedHooks - Community Mnemonics Hub Prototype.html"),
+  "utf8"
+);
+
+test("hasHebrew and detectTextDir accurately handle Hebrew, English, and mixed text", () => {
+  assert.equal(hasHebrew("שלום עולם"), true);
+  assert.equal(hasHebrew("Beta-2 agonist"), false);
+  assert.equal(hasHebrew("Cushing — עודף קורטיזול"), true);
+  assert.equal(detectTextDir("עודף cortisol גורם להיפרגליקמיה"), "rtl");
+  assert.equal(detectTextDir("Excess ADH retains free water"), "ltr");
+  assert.equal(detectTextDir("12345"), "auto");
+});
+
+test("sanitizeRichHtml preserves safe formatting and RTL dir while stripping scripts and event handlers", () => {
+  const dirty = '<div dir="rtl" onclick="alert(1)"><b style="color:#0f766e">שלום</b> <script>evil()</script><span style="background-color:#fef08a;background-image:url(x)">world</span></div>';
+  const clean = sanitizeRichHtml(dirty);
+  assert.match(clean, /dir="rtl"/);
+  assert.match(clean, /color:#0f766e/);
+  assert.match(clean, /background-color:#fef08a/);
+  assert.doesNotMatch(clean, /<script/i);
+  assert.doesNotMatch(clean, /onclick/i);
+  assert.doesNotMatch(clean, /url\(/i);
+  assert.equal(stripHtmlToText(clean), "שלום world");
+});
+
+test("i18n provides complete English and Hebrew translations including Israeli community About copy", () => {
+  assert.equal(getTranslation("he", "navBrowse"), "עיון במאגר");
+  assert.match(getTranslation("he", "aboutIsraelBody"), /קהילת הסטודנטים לרפואה בישראל/);
+  assert.equal(getTranslation("en", "navAbout"), "About");
+});
+
+test("Anki exporter preserves Hebrew tags and applies dir=rtl + right alignment on Hebrew fields", () => {
+  assert.deepEqual(normalizeAnkiTags(["עברית", "cardiology"]), ["עברית", "cardiology", "medhooks"]);
+  const fields = buildAnkiNoteFields({
+    id: "MH-111",
+    title: "התקדמות היפרקלמיה",
+    hook: "קודם T מתחדד ואז P נעלם",
+    explanation: "טיפול ראשוני: IV Calcium gluconate",
+    tags: ["cardiology", "עברית"]
+  });
+  assert.match(fields.front, /dir="rtl"/);
+  assert.match(fields.back, /dir="rtl"/);
+  assert.match(fields.back, /text-align:right/);
+  assert.match(fields.back, /color:#ffffff;/);
+});
+
+test("prototype includes fixed header height, EN/HE switcher, rich-text editors, Hebrew share support, and subtle AI demo tags", () => {
+  assert.match(html, /overflow-anchor:\s*none/);
+  assert.match(html, /height:\s*58px;/);
+  assert.match(html, /<script src="\.\/rich-text-utils\.js"><\/script>/);
+  assert.match(html, /<script src="\.\/i18n\.js"><\/script>/);
+  assert.match(html, /onclick="setLanguage\('he'\)"/);
+  assert.match(html, /id="inputHookEditor"/);
+  assert.match(html, /id="inputExplanationEditor"/);
+  assert.match(html, /function execRichCmd\(/);
+  assert.match(html, /function setEditorDir\(/);
+  assert.match(html, /בדקו את המנמוניקה הזו ב-MedHooks/);
+  assert.match(html, /isAiGenerated:\s*true/);
+  assert.match(html, /class="ai-badge"/);
+});

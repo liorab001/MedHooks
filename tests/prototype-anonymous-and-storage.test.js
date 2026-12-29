@@ -133,8 +133,8 @@ test("prototype supports 3D paper-fold Post-it modal, metallic tag bands, hyster
   assert.match(script, /mh-band mh-band-\$\{colorFamily\}/);
 
   assert.match(script, /cachedHeroHeight/);
-  assert.match(script, /const triggerY = Math\.max\(40, cachedHeroHeight - 8\)/);
-  assert.match(script, /y < triggerY - 24/);
+  assert.match(script, /const triggerY = Math\.max\(80, cachedHeroHeight - 8\)/);
+  assert.match(script, /y < triggerY - 90/);
   assert.match(html, /id="headerInlineNav"/);
   assert.match(script, /inlineNav\.classList\.toggle\('is-hidden-scrolled', compactHeader\)/);
   assert.match(script, /sidebarToggle\.classList\.toggle\('is-hidden-top', !compactHeader\)/);
@@ -183,7 +183,7 @@ test("prototype features full-bleed search hero, scroll progress bar, bookmarks,
   assert.match(html, /id="siteHeader"/);
   assert.match(html, /\.site-header\.is-scrolled/);
   assert.match(script, /header\.classList\.toggle\('is-scrolled'/);
-  assert.match(html, /Created by <a href="https:\/\/github\.com\/liorab001"/);
+  assert.match(html, /Created by(?:<\/span>)? <a href="https:\/\/github\.com\/liorab001"/);
   assert.match(html, /data-tab="about"/);
   assert.match(html, /id="view-about"/);
   assert.match(html, /Israeli medical student community/);

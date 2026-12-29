@@ -28,7 +28,7 @@
         .trim()
         .replace(/^#+/, '')
         .toLowerCase()
-        .replace(/[^a-z0-9_.:-]+/g, '_')
+        .replace(/[^\p{L}\p{N}_.:-]+/gu, '_')
         .replace(/^_+|_+$/g, '');
       if (!cleaned || seen.has(cleaned)) continue;
       seen.add(cleaned);
@@ -130,6 +130,16 @@
     return null;
   }
 
+  function detectFieldDir(text) {
+    const clean = String(text || '').replace(/<[^>]+>/g, '');
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i];
+      if (/[\u0590-\u05FF\u0600-\u06FF]/.test(ch)) return 'rtl';
+      if (/[A-Za-z]/.test(ch)) return 'ltr';
+    }
+    return 'auto';
+  }
+
   function buildAnkiNoteFields(post, options = {}) {
     const title = String(post.title || 'MedHooks Mnemonic').trim();
     const hook = String(post.hook || '').trim();
@@ -138,19 +148,25 @@
     const tags = normalizeAnkiTags(post.tags);
     const mediaFilename = options.mediaFilename || null;
 
+    const titleDir = detectFieldDir(title);
+    const hookDir = detectFieldDir(hook);
+    const expDir = detectFieldDir(explanation);
+    const hookAlign = hookDir === 'rtl' ? 'right' : 'left';
+    const expAlign = expDir === 'rtl' ? 'right' : 'left';
+
     const frontHtml = [
       `<div style="font-family:system-ui,-apple-system,sans-serif;text-align:center;">`,
       `<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#0f766e;margin-bottom:8px;">MedHooks${id ? ` · ${escapeHtml(id)}` : ''}</div>`,
-      `<div style="font-size:22px;font-weight:800;line-height:1.3;">${escapeHtml(title)}</div>`,
+      `<div dir="${titleDir}" style="font-size:22px;font-weight:800;line-height:1.3;unicode-bidi:isolate;">${escapeHtml(title)}</div>`,
       `</div>`
     ].join('');
 
     const backParts = [
-      `<div style="font-family:system-ui,-apple-system,sans-serif;text-align:left;line-height:1.5;">`,
-      `<div style="padding:12px 14px;border-radius:10px;background:#f0fdfa;border:1px solid #99f6e4;color:#134e4a;font-size:17px;font-weight:700;margin-bottom:12px;">${escapeHtml(hook)}</div>`
+      `<div style="font-family:system-ui,-apple-system,sans-serif;line-height:1.5;">`,
+      `<div dir="${hookDir}" style="padding:12px 14px;border-radius:10px;background:#f0fdfa;border:1px solid #99f6e4;color:#134e4a;font-size:17px;font-weight:700;margin-bottom:12px;text-align:${hookAlign};unicode-bidi:isolate;">${escapeHtml(hook)}</div>`
     ];
     if (explanation) {
-      backParts.push(`<div style="font-size:14px;color:#ffffff;margin-bottom:10px;">${escapeHtml(explanation)}</div>`);
+      backParts.push(`<div dir="${expDir}" style="font-size:14px;color:#ffffff;margin-bottom:10px;text-align:${expAlign};unicode-bidi:isolate;">${escapeHtml(explanation)}</div>`);
     }
     if (mediaFilename) {
       backParts.push(`<div style="text-align:center;margin-top:10px;"><img src="${escapeHtml(mediaFilename)}" style="max-width:100%;max-height:280px;border-radius:8px;" /></div>`);

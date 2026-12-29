@@ -178,6 +178,10 @@
       }
     }
 
+    html, body {
+      overflow-anchor: none;
+    }
+
     /* Unified Full-Bleed Header & Collapsible Search Hero (solid, non-transparent, subtle texture) */
     .site-header {
       background-color: #c2e2e0;
@@ -186,9 +190,8 @@
         linear-gradient(90deg, #b8dfd9 0%, #c4e1e6 50%, #c7dcf0 100%);
       background-size: 18px 18px, 100% 100%;
       border-bottom: 1px solid transparent;
-      transform: translateZ(0);
-      will-change: transform;
-      transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      contain: layout style paint;
+      transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
     html.dark .site-header {
       background-color: #0b2630;
@@ -198,9 +201,11 @@
       background-size: 18px 18px, 100% 100%;
       border-bottom-color: transparent;
     }
+    /* Fixed height prevents vertical layout shifts and scroll-oscillation feedback loops */
     .site-header .header-inner {
-      padding-top: 0.7rem;
-      padding-bottom: 0.65rem;
+      height: 58px;
+      padding-top: 0;
+      padding-bottom: 0;
     }
     .site-header .nav-tab {
       color: #134e4a;
@@ -238,16 +243,12 @@
       background-image: linear-gradient(90deg, #0b2530 0%, #103240 52%, #132c45 100%);
       background-size: 100% 100%;
       border-bottom: 1px solid rgba(45, 212, 191, 0.28);
-      box-shadow: 0 12px 30px -14px rgba(2, 6, 23, 0.65);
+      box-shadow: 0 10px 24px -14px rgba(2, 6, 23, 0.65);
     }
     html.dark .site-header.is-scrolled {
       background-color: #06141a;
       background-image: linear-gradient(90deg, #06141a 0%, #0a1e28 52%, #0c1a2e 100%);
       border-bottom-color: rgba(45, 212, 191, 0.3);
-    }
-    .site-header.is-scrolled .header-inner {
-      padding-top: 0.42rem;
-      padding-bottom: 0.42rem;
     }
     .site-header.is-scrolled .logo-light {
       display: none !important;
@@ -439,6 +440,160 @@
       transform-origin: left center;
       background: linear-gradient(90deg, #0d9488 0%, #6366f1 60%, #14b8a6 100%);
       will-change: transform;
+    }
+    html[dir="rtl"] .scroll-progress-fill {
+      transform-origin: right center;
+    }
+
+    /* Hebrew RTL Mirroring & Mixed-Language Bidi Isolation */
+    html[dir="rtl"] .nav-sidebar {
+      left: auto;
+      right: 0;
+      transform: translateX(100%);
+      border-right: none;
+      border-left: 1px solid #e2e8f0;
+    }
+    html.dark[dir="rtl"] .nav-sidebar {
+      border-left-color: #1e293b;
+    }
+    html[dir="rtl"] .nav-sidebar.is-open {
+      transform: translateX(0);
+    }
+    html[dir="rtl"] .sidebar-nav-item {
+      text-align: right;
+    }
+    html[dir="rtl"] .search-icon-pos {
+      left: auto !important;
+      right: 0.875rem !important;
+    }
+    html[dir="rtl"] .search-kbd-pos {
+      right: auto !important;
+      left: 0.625rem !important;
+    }
+    html[dir="rtl"] #searchInput {
+      padding-left: 3rem !important;
+      padding-right: 2.5rem !important;
+    }
+    html[dir="rtl"] #filterTagContainer button,
+    html[dir="rtl"] article button[onclick*="toggleFilterTag"],
+    html[dir="rtl"] #mnemonicDetailSheet button[onclick*="toggleFilterTag"] {
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    .bidi-auto {
+      unicode-bidi: isolate;
+      text-align: start;
+    }
+    .ai-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.08rem 0.42rem;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      line-height: 1.3;
+      color: #64748b;
+      background: rgba(241, 245, 249, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    html.dark .ai-badge {
+      color: #94a3b8;
+      background: rgba(30, 41, 59, 0.85);
+      border-color: rgba(100, 116, 139, 0.35);
+    }
+    .mh-band .ai-badge {
+      color: rgba(255, 255, 255, 0.9);
+      background: rgba(0, 0, 0, 0.16);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    /* Rich-Text Formatting Toolbar & Editors */
+    .rt-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.375rem 0.5rem;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
+    }
+    html.dark .rt-toolbar {
+      border-bottom-color: #334155;
+      background: #0f172a;
+    }
+    .rt-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.7rem;
+      height: 1.7rem;
+      padding: 0 0.35rem;
+      border-radius: 0.45rem;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .rt-btn:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    html.dark .rt-btn {
+      color: #cbd5e1;
+    }
+    html.dark .rt-btn:hover {
+      background: #1e293b;
+      color: #f8fafc;
+    }
+    .rt-swatch {
+      width: 1.05rem;
+      height: 1.05rem;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(15, 23, 42, 0.2);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .rt-swatch:hover {
+      transform: scale(1.18);
+    }
+    html.dark .rt-swatch {
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    .rt-editor {
+      min-height: 3.6rem;
+      max-height: 14rem;
+      overflow-y: auto;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.875rem;
+      line-height: 1.55;
+      outline: none;
+      unicode-bidi: plaintext;
+    }
+    .rt-editor:empty::before {
+      content: attr(data-placeholder);
+      color: #94a3b8;
+      pointer-events: none;
+    }
+    .lang-toggle-btn {
+      padding: 0.25rem 0.55rem;
+      border-radius: 0.55rem;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .lang-toggle-btn.is-active {
+      background: #0f766e;
+      color: #ffffff;
+    }
+    html.dark .lang-toggle-btn.is-active,
+    .site-header.is-scrolled .lang-toggle-btn.is-active {
+      background: #14b8a6;
+      color: #042f2e;
     }
 
     /* 3D Flashcard Study Mode */
@@ -761,25 +916,30 @@
 
           <!-- Inline horizontal navigation (shown only while search hero is expanded at top of Browse) -->
           <nav id="headerInlineNav" class="header-inline-nav" aria-label="Top navigation">
-            <button type="button" data-tab="browse" onclick="switchTab('browse')" class="nav-tab inline-nav-tab">Browse</button>
-            <button type="button" data-tab="submit" onclick="switchTab('submit')" class="nav-tab inline-nav-tab">Submit</button>
-            <button type="button" data-tab="profile" onclick="openProfile(getCurrentDemoAuthor())" class="nav-tab inline-nav-tab">My Profile</button>
-            <button type="button" data-tab="about" onclick="switchTab('about')" class="nav-tab inline-nav-tab">About</button>
+            <button type="button" data-tab="browse" onclick="switchTab('browse')" class="nav-tab inline-nav-tab" data-i18n="navBrowse">Browse</button>
+            <button type="button" data-tab="submit" onclick="switchTab('submit')" class="nav-tab inline-nav-tab" data-i18n="navSubmit">Submit</button>
+            <button type="button" data-tab="profile" onclick="openProfile(getCurrentDemoAuthor())" class="nav-tab inline-nav-tab" data-i18n="navProfile">My Profile</button>
+            <button type="button" data-tab="about" onclick="switchTab('about')" class="nav-tab inline-nav-tab" data-i18n="navAbout">About</button>
             <button type="button" data-tab="moderator" onclick="switchTab('moderator')" class="nav-tab mod-nav-btn inline-nav-tab hidden">
-              <span>Moderator</span>
+              <span data-i18n="navModerator">Moderator</span>
               <span class="mod-pending-badge inline-flex items-center justify-center min-w-[18px] h-4 px-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">1</span>
             </button>
           </nav>
         </div>
 
-        <!-- Actions: Quick Search (when scrolled) + Theme Toggle + Role Switcher -->
+        <!-- Actions: Quick Search (when scrolled) + Language Switcher + Theme Toggle + Role Switcher -->
         <div class="flex items-center gap-2 shrink-0">
           <button type="button" id="headerSearchBtn" onclick="scrollToAndFocusSearch()" aria-label="Search mnemonics" title="Scroll to search" class="header-search-btn inline-flex items-center gap-1.5 py-1.5 rounded-xl border-teal-900/15 bg-white/75 hover:border-teal-500 text-xs font-semibold text-slate-700 transition active:scale-[0.97]">
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
             </svg>
-            <span class="hidden sm:inline">Search</span>
+            <span class="hidden sm:inline" data-i18n="searchBtn">Search</span>
           </button>
+
+          <div role="group" aria-label="Language" class="inline-flex items-center p-0.5 rounded-xl border border-teal-900/15 bg-white/65 dark:bg-slate-900/70 dark:border-teal-300/25">
+            <button type="button" data-lang="en" onclick="setLanguage('en')" class="lang-toggle-btn is-active text-slate-700 dark:text-slate-200">EN</button>
+            <button type="button" data-lang="he" onclick="setLanguage('he')" class="lang-toggle-btn text-slate-700 dark:text-slate-200">עב</button>
+          </div>
 
           <button type="button" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle dark mode" class="p-2 rounded-xl border border-teal-900/15 bg-white/75 hover:border-teal-500 text-slate-700 transition active:scale-[0.95]">
             <svg id="themeIconSun" class="w-4 h-4 hidden dark:block text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -790,7 +950,7 @@
             </svg>
           </button>
 
-          <label for="roleSelect" class="header-role-label text-xs font-medium hidden sm:inline" title="Local prototype role switcher; not authentication">Demo role:</label>
+          <label for="roleSelect" class="header-role-label text-xs font-medium hidden md:inline" title="Local prototype role switcher; not authentication" data-i18n="demoRole">Demo role:</label>
           <select id="roleSelect" onchange="setRole(this.value)" class="px-3 py-1.5 rounded-xl border border-teal-900/15 bg-white/80 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/40 cursor-pointer">
             <option value="student">Student (Lior)</option>
             <option value="moderator">Moderator</option>
@@ -819,54 +979,54 @@
     </div>
 
     <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
-      <p class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Navigation</p>
+      <p class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400" data-i18n="navSectionMain">Navigation</p>
       <button type="button" data-tab="browse" onclick="switchTab('browse'); closeNavSidebar();" class="nav-tab sidebar-nav-item">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
         </svg>
-        <span>Browse</span>
+        <span data-i18n="navBrowse">Browse</span>
       </button>
       <button type="button" data-tab="submit" onclick="switchTab('submit'); closeNavSidebar();" class="nav-tab sidebar-nav-item">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
         </svg>
-        <span>Submit</span>
+        <span data-i18n="navSubmit">Submit</span>
       </button>
       <button type="button" data-tab="profile" onclick="openProfile(getCurrentDemoAuthor()); closeNavSidebar();" class="nav-tab sidebar-nav-item">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
         </svg>
-        <span>My Profile</span>
+        <span data-i18n="navProfile">My Profile</span>
       </button>
       <button type="button" data-tab="about" onclick="switchTab('about'); closeNavSidebar();" class="nav-tab sidebar-nav-item">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
         </svg>
-        <span>About</span>
+        <span data-i18n="navAbout">About</span>
       </button>
       <button type="button" id="modNavBtn" data-tab="moderator" onclick="switchTab('moderator'); closeNavSidebar();" class="hidden nav-tab sidebar-nav-item justify-between">
         <span class="flex items-center gap-3">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
           </svg>
-          <span>Moderator Queue</span>
+          <span data-i18n="navModeratorQueue">Moderator Queue</span>
         </span>
         <span id="pendingBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">1</span>
       </button>
 
       <div class="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-        <p class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">More</p>
+        <p class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400" data-i18n="navSectionMore">More</p>
         <button type="button" onclick="openStorageModal(); closeNavSidebar();" class="sidebar-nav-item">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
           </svg>
-          <span>Saved Data &amp; Media</span>
+          <span data-i18n="navSavedData">Saved Data &amp; Media</span>
         </button>
         <button type="button" data-tab="legal" onclick="switchTab('legal'); closeNavSidebar();" class="nav-tab sidebar-nav-item">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
           </svg>
-          <span>Terms &amp; Policies</span>
+          <span data-i18n="navTerms">Terms &amp; Policies</span>
         </button>
       </div>
     </nav>
@@ -878,12 +1038,12 @@
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-4">
         <div class="flex flex-col md:flex-row md:items-center gap-5">
           <!-- Square/stacked brand mark merged with the search bar -->
-          <div class="flex items-center md:flex-col md:justify-center gap-3.5 shrink-0 md:pr-6 md:border-r border-teal-900/10 dark:border-teal-200/15">
+          <div class="flex items-center md:flex-col md:justify-center gap-3.5 shrink-0 md:pe-6 md:border-e border-teal-900/10 dark:border-teal-200/15">
             <img src="./assets/medhooks-logo-stacked.png" alt="MedHooks" class="logo-light w-16 sm:w-20 md:w-24 h-auto object-contain drop-shadow-sm" />
             <img src="./assets/medhooks-logo-stacked-dark.png" alt="MedHooks" class="logo-dark w-16 sm:w-20 md:w-24 h-auto object-contain drop-shadow-sm" />
             <div class="md:hidden">
-              <h1 class="text-xl font-extrabold tracking-tight text-slate-900">Quick Medical Mnemonics</h1>
-              <p class="text-xs text-slate-600 mt-0.5">Search memory hooks or filter by topic.</p>
+              <h1 class="text-xl font-extrabold tracking-tight text-slate-900" data-i18n="heroTitle">Quick Medical Mnemonics</h1>
+              <p class="text-xs text-slate-600 mt-0.5" data-i18n="heroSubtitleMobile">Search memory hooks or filter by topic.</p>
             </div>
           </div>
 
@@ -891,27 +1051,27 @@
           <div class="flex-1 space-y-3 min-w-0">
             <div class="hidden md:flex items-end justify-between gap-4">
               <div>
-                <h1 class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900">Quick Medical Mnemonics</h1>
-                <p class="text-xs text-slate-600 mt-0.5">Short, focused memory hooks shared by students. Search any word or filter by topic.</p>
+                <h1 class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900" data-i18n="heroTitle">Quick Medical Mnemonics</h1>
+                <p class="text-xs text-slate-600 mt-0.5" data-i18n="heroSubtitle">Short, focused memory hooks shared by students. Search any word or filter by topic.</p>
               </div>
               <button type="button" onclick="switchTab('submit')" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.97] shrink-0">
-                <span>+ Submit Mnemonic</span>
+                <span data-i18n="submitBtn">+ Submit Mnemonic</span>
               </button>
             </div>
 
             <div class="flex flex-col sm:flex-row gap-2.5">
               <div class="relative flex-1">
-                <svg class="w-4 h-4 text-teal-600 dark:text-teal-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <svg class="search-icon-pos w-4 h-4 text-teal-600 dark:text-teal-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                 </svg>
-                <input id="searchInput" type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchAutocomplete" oninput="state.searchActiveIndex=-1; renderBrowse()" onkeydown="handleSearchKeydown(event)" placeholder="Search any word, concept, or tag..." class="w-full pl-10 pr-12 py-2.5 rounded-2xl border border-teal-900/15 dark:border-teal-300/20 bg-white/95 dark:bg-slate-900/80 shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 text-sm transition" />
-                <kbd aria-hidden="true" title="Press / to focus search" class="hidden sm:inline-flex items-center justify-center w-6 h-6 rounded-md border border-slate-300/80 dark:border-slate-600 bg-slate-100/90 dark:bg-slate-800 text-[11px] font-mono font-semibold text-slate-500 dark:text-slate-300 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">/</kbd>
+                <input id="searchInput" dir="auto" type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchAutocomplete" oninput="state.searchActiveIndex=-1; renderBrowse()" onkeydown="handleSearchKeydown(event)" placeholder="Search any word, concept, or tag..." data-i18n-placeholder="searchPlaceholder" class="w-full pl-10 pr-12 py-2.5 rounded-2xl border border-teal-900/15 dark:border-teal-300/20 bg-white/95 dark:bg-slate-900/80 shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 text-sm transition" />
+                <kbd aria-hidden="true" title="Press / to focus search" class="search-kbd-pos hidden sm:inline-flex items-center justify-center w-6 h-6 rounded-md border border-slate-300/80 dark:border-slate-600 bg-slate-100/90 dark:bg-slate-800 text-[11px] font-mono font-semibold text-slate-500 dark:text-slate-300 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">/</kbd>
                 <div id="searchAutocomplete" role="listbox" aria-label="Search word suggestions" class="hidden absolute z-30 top-full left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden max-h-64 overflow-y-auto"></div>
               </div>
               <button type="button" onclick="switchTab('submit')" class="md:hidden inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-sm transition active:scale-[0.97]">
-                <span>+ Submit Mnemonic</span>
+                <span data-i18n="submitBtn">+ Submit Mnemonic</span>
               </button>
-              <button type="button" id="clearFiltersBtn" onclick="clearFilters()" class="hidden px-3.5 py-2.5 rounded-2xl border border-teal-900/15 dark:border-teal-300/20 bg-white/80 dark:bg-slate-900/60 text-xs font-semibold text-slate-700 hover:bg-white transition whitespace-nowrap">
+              <button type="button" id="clearFiltersBtn" onclick="clearFilters()" class="hidden px-3.5 py-2.5 rounded-2xl border border-teal-900/15 dark:border-teal-300/20 bg-white/80 dark:bg-slate-900/60 text-xs font-semibold text-slate-700 hover:bg-white transition whitespace-nowrap" data-i18n="clearFilters">
                 Clear filters
               </button>
             </div>
@@ -919,8 +1079,8 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                 <input id="includePostContent" type="checkbox" checked onchange="state.searchActiveIndex=-1; renderBrowse()" class="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
-                <span class="text-xs font-semibold text-slate-700">Search post text too</span>
-                <span class="hidden sm:inline text-[11px] text-slate-500">— titles, hooks &amp; explanations</span>
+                <span class="text-xs font-semibold text-slate-700" data-i18n="searchPostText">Search post text too</span>
+                <span class="hidden sm:inline text-[11px] text-slate-500" data-i18n="searchPostTextHint">— titles, hooks &amp; explanations</span>
               </label>
               <div id="searchFuzzySuggestion" class="hidden flex flex-wrap items-center gap-2 text-xs text-slate-600"></div>
             </div>
@@ -946,21 +1106,21 @@
             <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
             </svg>
-            <span>Saved (<span id="savedCountBadge">0</span>)</span>
+            <span><span data-i18n="savedLabel">Saved</span> (<span id="savedCountBadge">0</span>)</span>
           </button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
           <div role="group" aria-label="Sort mnemonics" class="inline-flex p-0.5 rounded-xl bg-slate-200/70 border border-slate-200/80">
-            <button type="button" data-sort="newest" onclick="setBrowseSort('newest')" class="sort-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Newest</button>
-            <button type="button" data-sort="top" onclick="setBrowseSort('top')" class="sort-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Top</button>
-            <button type="button" data-sort="az" onclick="setBrowseSort('az')" class="sort-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">A–Z</button>
+            <button type="button" data-sort="newest" onclick="setBrowseSort('newest')" class="sort-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold transition" data-i18n="sortNewest">Newest</button>
+            <button type="button" data-sort="top" onclick="setBrowseSort('top')" class="sort-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold transition" data-i18n="sortTop">Top</button>
+            <button type="button" data-sort="az" onclick="setBrowseSort('az')" class="sort-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold transition" data-i18n="sortAZ">A–Z</button>
           </div>
           <button type="button" onclick="openStudyMode()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition active:scale-[0.97]">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" />
             </svg>
-            <span>Study Mode</span>
+            <span data-i18n="studyMode">Study Mode</span>
           </button>
         </div>
       </div>
@@ -1022,18 +1182,66 @@
 
       <form id="submitForm" onsubmit="handleMnemonicSubmit(event)" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-sm space-y-5">
         <div>
-          <label for="inputTitle" class="block text-sm font-semibold text-slate-800 mb-1.5">Concept / Term <span class="text-rose-500">*</span></label>
-          <input id="inputTitle" type="text" maxlength="180" required placeholder="e.g., Drugs causing Disulfiram-like reaction" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm" />
+          <label for="inputTitle" class="block text-sm font-semibold text-slate-800 mb-1.5"><span data-i18n="submitConceptLabel">Concept / Term</span> <span class="text-rose-500">*</span></label>
+          <input id="inputTitle" dir="auto" type="text" maxlength="180" required placeholder="e.g., Drugs causing Disulfiram-like reaction" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm" />
         </div>
 
         <div>
-          <label for="inputHook" class="block text-sm font-semibold text-slate-800 mb-1.5">Mnemonic Hook <span class="text-rose-500">*</span></label>
-          <textarea id="inputHook" rows="2" maxlength="600" required placeholder="Your short phrase, acronym, or memory cue" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm font-medium"></textarea>
+          <label for="inputHook" class="block text-sm font-semibold text-slate-800 mb-1.5"><span data-i18n="submitHookLabel">Mnemonic Hook</span> <span class="text-rose-500">*</span></label>
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900 focus-within:ring-2 focus-within:ring-indigo-500/40 focus-within:border-indigo-500">
+            <div class="rt-toolbar" data-editor="inputHookEditor">
+              <button type="button" class="rt-btn" title="Bold" onmousedown="event.preventDefault(); execRichCmd('inputHookEditor', 'bold')"><b>B</b></button>
+              <button type="button" class="rt-btn" title="Italic" onmousedown="event.preventDefault(); execRichCmd('inputHookEditor', 'italic')"><i>I</i></button>
+              <button type="button" class="rt-btn" title="Underline" onmousedown="event.preventDefault(); execRichCmd('inputHookEditor', 'underline')"><u>U</u></button>
+              <button type="button" class="rt-btn" title="Strikethrough" onmousedown="event.preventDefault(); execRichCmd('inputHookEditor', 'strikeThrough')"><s>S</s></button>
+              <span class="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-0.5"></span>
+              <button type="button" class="rt-btn text-[11px]" title="Small text" onmousedown="event.preventDefault(); execRichCmd('inputHookEditor', 'fontSize', '2')">S</button>
+              <button type="button" class="rt-btn text-[12px]" title="Normal text" onmousedown="event.preventDefault(); execRichCmd('inputHookEditor', 'fontSize', '3')">M</button>
+              <button type="button" class="rt-btn text-[14px]" title="Large text" onmousedown="event.preventDefault(); execRichCmd('inputHookEditor', 'fontSize', '4')">L</button>
+              <span class="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-0.5"></span>
+              <button type="button" class="rt-swatch" style="background:#0f766e" title="Teal" onmousedown="event.preventDefault(); execRichCmd('inputHookEditor', 'foreColor', '#0f766e')"></button>
+              <button type="button" class="rt-swatch" style="background:#4f46e5" title="Indigo" onmousedown="event.preventDefault(); execRichCmd('inputHookEditor', 'foreColor', '#4f46e5')"></button>
+              <button type="button" class="rt-swatch" style="background:#e11d48" title="Rose" onmousedown="event.preventDefault(); execRichCmd('inputHookEditor', 'foreColor', '#e11d48')"></button>
+              <button type="button" class="rt-swatch" style="background:#d97706" title="Amber" onmousedown="event.preventDefault(); execRichCmd('inputHookEditor', 'foreColor', '#d97706')"></button>
+              <button type="button" class="rt-btn text-[11px]" title="Highlight" onmousedown="event.preventDefault(); execRichCmd('inputHookEditor', 'hiliteColor', '#fef08a')"><span class="px-1 rounded bg-yellow-200 text-slate-900">A</span></button>
+              <button type="button" class="rt-btn text-[11px]" title="Clear formatting" onmousedown="event.preventDefault(); execRichCmd('inputHookEditor', 'removeFormat')">✕</button>
+              <span class="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-0.5"></span>
+              <button type="button" class="rt-btn text-[10px]" title="Auto direction" onmousedown="event.preventDefault(); setEditorDir('inputHookEditor', 'auto')">Auto</button>
+              <button type="button" class="rt-btn text-[10px]" title="Right to Left (Hebrew)" onmousedown="event.preventDefault(); setEditorDir('inputHookEditor', 'rtl')">RTL</button>
+              <button type="button" class="rt-btn text-[10px]" title="Left to Right (English)" onmousedown="event.preventDefault(); setEditorDir('inputHookEditor', 'ltr')">LTR</button>
+            </div>
+            <div id="inputHookEditor" contenteditable="true" dir="auto" oninput="syncRichEditor('inputHookEditor', 'inputHook')" data-placeholder="Your short phrase, acronym, or memory cue (English / עברית)" class="rt-editor font-medium"></div>
+          </div>
+          <textarea id="inputHook" rows="2" maxlength="2000" required class="sr-only" tabindex="-1" aria-hidden="true"></textarea>
         </div>
 
         <div>
-          <label for="inputExplanation" class="block text-sm font-semibold text-slate-800 mb-1.5">Brief Explanation <span class="text-rose-500">*</span></label>
-          <textarea id="inputExplanation" rows="3" maxlength="1600" required placeholder="1–2 crisp sentences explaining the fact behind the hook" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 text-sm"></textarea>
+          <label for="inputExplanation" class="block text-sm font-semibold text-slate-800 mb-1.5"><span data-i18n="submitExplanationLabel">Brief Explanation</span> <span class="text-rose-500">*</span></label>
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900 focus-within:ring-2 focus-within:ring-indigo-500/40 focus-within:border-indigo-500">
+            <div class="rt-toolbar" data-editor="inputExplanationEditor">
+              <button type="button" class="rt-btn" title="Bold" onmousedown="event.preventDefault(); execRichCmd('inputExplanationEditor', 'bold')"><b>B</b></button>
+              <button type="button" class="rt-btn" title="Italic" onmousedown="event.preventDefault(); execRichCmd('inputExplanationEditor', 'italic')"><i>I</i></button>
+              <button type="button" class="rt-btn" title="Underline" onmousedown="event.preventDefault(); execRichCmd('inputExplanationEditor', 'underline')"><u>U</u></button>
+              <button type="button" class="rt-btn" title="Strikethrough" onmousedown="event.preventDefault(); execRichCmd('inputExplanationEditor', 'strikeThrough')"><s>S</s></button>
+              <span class="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-0.5"></span>
+              <button type="button" class="rt-btn text-[11px]" title="Small text" onmousedown="event.preventDefault(); execRichCmd('inputExplanationEditor', 'fontSize', '2')">S</button>
+              <button type="button" class="rt-btn text-[12px]" title="Normal text" onmousedown="event.preventDefault(); execRichCmd('inputExplanationEditor', 'fontSize', '3')">M</button>
+              <button type="button" class="rt-btn text-[14px]" title="Large text" onmousedown="event.preventDefault(); execRichCmd('inputExplanationEditor', 'fontSize', '4')">L</button>
+              <span class="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-0.5"></span>
+              <button type="button" class="rt-swatch" style="background:#0f766e" title="Teal" onmousedown="event.preventDefault(); execRichCmd('inputExplanationEditor', 'foreColor', '#0f766e')"></button>
+              <button type="button" class="rt-swatch" style="background:#4f46e5" title="Indigo" onmousedown="event.preventDefault(); execRichCmd('inputExplanationEditor', 'foreColor', '#4f46e5')"></button>
+              <button type="button" class="rt-swatch" style="background:#e11d48" title="Rose" onmousedown="event.preventDefault(); execRichCmd('inputExplanationEditor', 'foreColor', '#e11d48')"></button>
+              <button type="button" class="rt-swatch" style="background:#d97706" title="Amber" onmousedown="event.preventDefault(); execRichCmd('inputExplanationEditor', 'foreColor', '#d97706')"></button>
+              <button type="button" class="rt-btn text-[11px]" title="Highlight" onmousedown="event.preventDefault(); execRichCmd('inputExplanationEditor', 'hiliteColor', '#fef08a')"><span class="px-1 rounded bg-yellow-200 text-slate-900">A</span></button>
+              <button type="button" class="rt-btn text-[11px]" title="Clear formatting" onmousedown="event.preventDefault(); execRichCmd('inputExplanationEditor', 'removeFormat')">✕</button>
+              <span class="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-0.5"></span>
+              <button type="button" class="rt-btn text-[10px]" title="Auto direction" onmousedown="event.preventDefault(); setEditorDir('inputExplanationEditor', 'auto')">Auto</button>
+              <button type="button" class="rt-btn text-[10px]" title="Right to Left (Hebrew)" onmousedown="event.preventDefault(); setEditorDir('inputExplanationEditor', 'rtl')">RTL</button>
+              <button type="button" class="rt-btn text-[10px]" title="Left to Right (English)" onmousedown="event.preventDefault(); setEditorDir('inputExplanationEditor', 'ltr')">LTR</button>
+            </div>
+            <div id="inputExplanationEditor" contenteditable="true" dir="auto" oninput="syncRichEditor('inputExplanationEditor', 'inputExplanation')" data-placeholder="1–2 crisp sentences explaining the fact behind the hook (supports mixed Hebrew & English)" class="rt-editor"></div>
+          </div>
+          <textarea id="inputExplanation" rows="3" maxlength="4000" required class="sr-only" tabindex="-1" aria-hidden="true"></textarea>
         </div>
 
         <!-- Adaptive Canonical Tag Input -->
@@ -1299,10 +1507,10 @@
           <div class="w-24 sm:w-28 shrink-0 bg-white/85 rounded-2xl p-3 shadow-sm">
             <img src="./assets/medhooks-logo-stacked.png" alt="MedHooks" class="w-full h-auto object-contain" />
           </div>
-          <div class="text-center sm:text-left space-y-2">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-900/10 text-teal-950 text-[11px] font-bold uppercase tracking-wider">Open-Source · Student-Run</span>
-            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Built by Students, for a Unified Medical Community</h1>
-            <p class="text-sm text-slate-700 leading-relaxed max-w-2xl">
+          <div class="text-center sm:text-start space-y-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-900/10 text-teal-950 text-[11px] font-bold uppercase tracking-wider" data-i18n="aboutBadge">Open-Source · Student-Run</span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900" data-i18n="aboutHeroTitle">Built by Students, for a Unified Medical Community</h1>
+            <p class="text-sm text-slate-700 leading-relaxed max-w-2xl" data-i18n="aboutHeroSub">
               One open, welcoming space to share the memory hooks, creative ideas, and quick mnemonics that actually help us get through medical school together.
             </p>
           </div>
@@ -1312,15 +1520,15 @@
         <div class="grid grid-cols-3 divide-x divide-slate-100 dark:divide-slate-800 border-t border-teal-900/10 dark:border-slate-800 bg-white dark:bg-slate-900">
           <div class="py-4 px-3 text-center">
             <p id="aboutPostCount" class="text-xl sm:text-2xl font-extrabold text-teal-700 dark:text-teal-400">0</p>
-            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mt-0.5">Mnemonics</p>
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mt-0.5" data-i18n="aboutMnemonics">Mnemonics</p>
           </div>
           <div class="py-4 px-3 text-center">
             <p id="aboutTagCount" class="text-xl sm:text-2xl font-extrabold text-indigo-700 dark:text-indigo-400">0</p>
-            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mt-0.5">Topics</p>
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mt-0.5" data-i18n="aboutTopics">Topics</p>
           </div>
           <div class="py-4 px-3 text-center">
             <p id="aboutUpvoteCount" class="text-xl sm:text-2xl font-extrabold text-violet-700 dark:text-violet-400">0</p>
-            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mt-0.5">Upvotes Given</p>
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mt-0.5" data-i18n="aboutUpvotes">Upvotes Given</p>
           </div>
         </div>
       </div>
@@ -1328,15 +1536,15 @@
       <!-- Vision Narrative -->
       <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 sm:p-8 space-y-5">
         <div class="space-y-2">
-          <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100">Our Vision</h2>
-          <p class="text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed">
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100" data-i18n="aboutVisionTitle">Our Vision</h2>
+          <p class="text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed" data-i18n-html="aboutVisionBody">
             Medical school is demanding enough without every student reinventing the wheel alone at midnight before an exam. MedHooks started from a simple idea: <strong class="text-slate-900 dark:text-slate-100">what if the cleverest mnemonic written in one study group could instantly help thousands of other students?</strong>
           </p>
         </div>
 
         <div class="p-5 rounded-2xl bg-teal-50/70 dark:bg-teal-950/35 border border-teal-200/80 dark:border-teal-800/60 space-y-2">
-          <h3 class="text-sm font-bold text-teal-950 dark:text-teal-200">For Our Community — and the Israeli Medical Student Community</h3>
-          <p class="text-sm text-teal-900/90 dark:text-teal-100/85 leading-relaxed">
+          <h3 class="text-sm font-bold text-teal-950 dark:text-teal-200" data-i18n="aboutIsraelTitle">For Our Community — and the Israeli Medical Student Community</h3>
+          <p class="text-sm text-teal-900/90 dark:text-teal-100/85 leading-relaxed" data-i18n-html="aboutIsraelBody">
             We are especially passionate about giving the <strong>Israeli medical student community</strong> — studying both in Israel and abroad — a shared, open-source home where everyone can trade mnemonics, ideas, and explanations freely. Regardless of which faculty, year, or study track you are in, we believe in a <strong>unified, supportive community</strong> where knowledge moves openly and helping the person next to you makes all of us stronger future physicians.
           </p>
         </div>
@@ -1344,20 +1552,20 @@
         <!-- 4 Pillars -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
           <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 space-y-1.5">
-            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">Open-Source &amp; Free</h3>
-            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">No paywalls, no gatekeeping. Our code is MIT-licensed and student contributions are shared under CC BY-SA 4.0 so learning stays accessible to everyone.</p>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100" data-i18n="aboutPillar1Title">Open-Source &amp; Free</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed" data-i18n="aboutPillar1Body">No paywalls, no gatekeeping. Our code is MIT-licensed and student contributions are shared under CC BY-SA 4.0 so learning stays accessible to everyone.</p>
           </div>
           <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 space-y-1.5">
-            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">One Unified Community</h3>
-            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Whether you prefer posting under your name or anonymously, every helpful hook contributes to a shared library built on mutual respect and generosity.</p>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100" data-i18n="aboutPillar2Title">One Unified Community</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed" data-i18n="aboutPillar2Body">Whether you prefer posting under your name or anonymously, every helpful hook contributes to a shared library built on mutual respect and generosity.</p>
           </div>
           <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 space-y-1.5">
-            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">Accurate &amp; Constructive</h3>
-            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">Community moderation and inline inaccuracy markers help catch errors quickly and kindly, giving authors a fair window to refine their posts.</p>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100" data-i18n="aboutPillar3Title">Accurate &amp; Constructive</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed" data-i18n="aboutPillar3Body">Community moderation and inline inaccuracy markers help catch errors quickly and kindly, giving authors a fair window to refine their posts.</p>
           </div>
           <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 space-y-1.5">
-            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">Original &amp; Student-Made</h3>
-            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">We celebrate creativity—original hooks, quick explanations, and hand-drawn diagrams—while respecting copyright and keeping textbook scans out.</p>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100" data-i18n="aboutPillar4Title">Original &amp; Student-Made</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed" data-i18n="aboutPillar4Body">We celebrate creativity—original hooks, quick explanations, and hand-drawn diagrams—while respecting copyright and keeping textbook scans out.</p>
           </div>
         </div>
       </div>
@@ -1365,16 +1573,16 @@
       <!-- Contribute CTA Card -->
       <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div class="space-y-1">
-          <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">Help Grow the Library</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          <h2 class="text-base font-bold text-slate-900 dark:text-slate-100" data-i18n="aboutCtaTitle">Help Grow the Library</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed" data-i18n="aboutCtaBody">
             Have a clever memory hook or diagram that helped you ace an exam? Share it with fellow students.
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button type="button" onclick="switchTab('browse')" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-teal-400 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 transition active:scale-[0.97]">
+          <button type="button" onclick="switchTab('browse')" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-teal-400 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 transition active:scale-[0.97]" data-i18n="aboutBrowseBtn">
             Browse Mnemonics
           </button>
-          <button type="button" onclick="switchTab('submit')" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.97]">
+          <button type="button" onclick="switchTab('submit')" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.97]" data-i18n="aboutShareBtn">
             + Share a Mnemonic
           </button>
         </div>
@@ -1385,14 +1593,14 @@
   <!-- ===================== FOOTER ===================== -->
   <footer class="border-t border-slate-200/80 bg-white mt-12">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-      <div class="text-center sm:text-left">
-        <p>MedHooks · Student-run medical mnemonics library · Created by <a href="https://github.com/liorab001" target="_blank" rel="noopener noreferrer" class="font-semibold text-teal-700 dark:text-teal-400 hover:underline">liorab001</a></p>
-        <p class="mt-1 text-[11px] text-slate-400">Educational study aid only — not medical advice or patient-care guidance. Code: MIT · Contributions: CC BY-SA 4.0. <span id="storageStatusText" class="text-slate-500"></span></p>
+      <div class="text-center sm:text-start">
+        <p><span data-i18n="footerTagline">MedHooks · Student-run medical mnemonics library · Created by</span> <a href="https://github.com/liorab001" target="_blank" rel="noopener noreferrer" class="font-semibold text-teal-700 dark:text-teal-400 hover:underline">liorab001</a></p>
+        <p class="mt-1 text-[11px] text-slate-400"><span data-i18n="footerDisclaimer">Educational study aid only — not medical advice or patient-care guidance. Code: MIT · Contributions: CC BY-SA 4.0.</span> <span id="storageStatusText" class="text-slate-500"></span></p>
       </div>
       <div class="flex flex-wrap items-center gap-4">
-        <button type="button" onclick="switchTab('about')" class="hover:text-teal-700 transition">About</button>
-        <button type="button" onclick="openStorageModal()" class="hover:text-indigo-700 transition">Saved Data &amp; Media</button>
-        <button type="button" onclick="switchTab('legal')" class="hover:text-slate-800 transition">Terms &amp; Policies</button>
+        <button type="button" onclick="switchTab('about')" class="hover:text-teal-700 transition" data-i18n="navAbout">About</button>
+        <button type="button" onclick="openStorageModal()" class="hover:text-indigo-700 transition" data-i18n="navSavedData">Saved Data &amp; Media</button>
+        <button type="button" onclick="switchTab('legal')" class="hover:text-slate-800 transition" data-i18n="navTerms">Terms &amp; Policies</button>
         <button type="button" onclick="openReportModal('')" class="hover:text-rose-600 transition">Report a Post</button>
         <button type="button" onclick="showWelcomeGate()" class="hover:text-slate-800 transition">Welcome Info</button>
       </div>
@@ -1616,6 +1824,8 @@
   <script src="./profile-utils.js"></script>
   <script src="./storage-utils.js"></script>
   <script src="./anki-export.js"></script>
+  <script src="./rich-text-utils.js"></script>
+  <script src="./i18n.js"></script>
   <script>
     const { normalizeTagKey } = window.MedHooksTags;
     const { getTagColorFamily, getPrimaryTagForPost, getPostColorFamily } = window.MedHooksTagColors;
@@ -1624,8 +1834,93 @@
     const { getAuthorSummary } = window.MedHooksProfiles;
     const { createMediaId, createStorageClient } = window.MedHooksStorage;
     const { exportPostsToAnki } = window.MedHooksAnki;
+    const { sanitizeRichHtml, stripHtmlToText, hasHebrew, detectTextDir } = window.MedHooksRichText;
+    const { getTranslation } = window.MedHooksI18n;
     const storageClient = createStorageClient();
     const mediaObjectUrls = new Map();
+
+    // Language Switcher (English LTR / Hebrew RTL — logo stays identical)
+    let currentLang = 'en';
+    try {
+      const savedLang = localStorage.getItem('medhooks_lang');
+      if (savedLang === 'he' || savedLang === 'en') currentLang = savedLang;
+    } catch (e) {}
+
+    function t(key) {
+      return getTranslation(currentLang, key);
+    }
+
+    function applyTranslations() {
+      const isHe = currentLang === 'he';
+      document.documentElement.lang = isHe ? 'he' : 'en';
+      document.documentElement.dir = isHe ? 'rtl' : 'ltr';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const val = t(el.getAttribute('data-i18n'));
+        if (val) el.textContent = val;
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach(el => {
+        const val = t(el.getAttribute('data-i18n-html'));
+        if (val) el.innerHTML = val;
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const val = t(el.getAttribute('data-i18n-placeholder'));
+        if (val) el.setAttribute('placeholder', val);
+      });
+      document.querySelectorAll('.lang-toggle-btn').forEach(btn => {
+        btn.classList.toggle('is-active', btn.getAttribute('data-lang') === currentLang);
+      });
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang === 'he' ? 'he' : 'en';
+      try { localStorage.setItem('medhooks_lang', currentLang); } catch (e) {}
+      applyTranslations();
+      if (typeof renderBrowse === 'function') renderBrowse();
+      if (typeof updateScrollChrome === 'function') updateScrollChrome(true);
+    }
+
+    // Rich-Text Formatting Toolbar Helpers
+    function syncRichEditor(editorId, targetId) {
+      const editor = document.getElementById(editorId);
+      const target = document.getElementById(targetId);
+      if (!editor || !target) return;
+      const clean = sanitizeRichHtml(editor.innerHTML);
+      const plain = stripHtmlToText(clean);
+      target.value = plain ? clean : '';
+    }
+
+    function execRichCmd(editorId, cmd, value = null) {
+      const editor = document.getElementById(editorId);
+      if (!editor) return;
+      editor.focus();
+      try {
+        document.execCommand(cmd, false, value);
+      } catch (e) {}
+      const targetId = editorId === 'inputHookEditor' ? 'inputHook' : 'inputExplanation';
+      syncRichEditor(editorId, targetId);
+    }
+
+    function setEditorDir(editorId, dir) {
+      const editor = document.getElementById(editorId);
+      if (!editor) return;
+      editor.setAttribute('dir', dir);
+      editor.style.textAlign = dir === 'rtl' ? 'right' : dir === 'ltr' ? 'left' : '';
+      const targetId = editorId === 'inputHookEditor' ? 'inputHook' : 'inputExplanation';
+      syncRichEditor(editorId, targetId);
+    }
+
+    function renderRichValue(value, flaggedTerms) {
+      const str = String(value == null ? '' : value);
+      if (/<[a-z][\s\S]*>/i.test(str)) {
+        return sanitizeRichHtml(str);
+      }
+      return renderHighlightedText(str, flaggedTerms);
+    }
+
+    function aiBadgeHtml(post) {
+      if (!post || !post.isAiGenerated) return '';
+      return `<span class="ai-badge" title="Generated / refined by AI">AI</span>`;
+    }
 
     async function resolveAnkiMedia(post) {
       if (!post || !post.imageId) return null;
@@ -1712,11 +2007,12 @@
     let cachedHeroHeight = 0;
     let cachedHeaderHeight = 56;
     let cachedScrollable = 0;
+    let lastToggleTs = 0;
 
     function refreshScrollMetrics() {
       const header = document.getElementById('siteHeader');
       const hero = document.getElementById('searchHeroCollapse');
-      cachedHeaderHeight = header ? header.offsetHeight : 56;
+      cachedHeaderHeight = header ? header.offsetHeight : 58;
       cachedHeroHeight = (hero && !hero.classList.contains('hidden')) ? hero.offsetHeight : 0;
       cachedScrollable = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     }
@@ -1740,16 +2036,20 @@
         progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
       }
 
+      const now = performance.now();
+      const cooldownOk = forceMetrics || (now - lastToggleTs) > 120;
       if (!onBrowse) {
         heroCollapsed = true;
-      } else if (cachedHeroHeight > 0) {
-        const triggerY = Math.max(40, cachedHeroHeight - 8);
+      } else if (cachedHeroHeight > 0 && cooldownOk) {
+        const triggerY = Math.max(80, cachedHeroHeight - 8);
         if (!heroCollapsed && y >= triggerY) {
           heroCollapsed = true;
-        } else if (heroCollapsed && y < triggerY - 24) {
+          lastToggleTs = now;
+        } else if (heroCollapsed && y < triggerY - 90) {
           heroCollapsed = false;
+          lastToggleTs = now;
         }
-      } else {
+      } else if (cachedHeroHeight === 0) {
         heroCollapsed = false;
       }
 
@@ -1995,9 +2295,13 @@
     }
 
     function buildShareMessage(post) {
-      const shortTitle = String(post.title || 'this mnemonic').trim();
-      const snippet = String(post.hook || '').replace(/\s+/g, ' ').trim();
+      const shortTitle = stripHtmlToText(post.title || 'this mnemonic');
+      const snippet = stripHtmlToText(post.hook || '');
       const previewHook = snippet.length > 100 ? `${snippet.slice(0, 97)}...` : snippet;
+      const isHeb = hasHebrew(shortTitle) || hasHebrew(snippet);
+      if (isHeb) {
+        return `בדקו את המנמוניקה הזו ב-MedHooks: "${shortTitle}"${previewHook ? ` — ${previewHook}` : ''}.`;
+      }
       return `Check out this medical mnemonic on MedHooks: "${shortTitle}"${previewHook ? ` — ${previewHook}` : ''}.`;
     }
 
@@ -2015,6 +2319,9 @@
       const flaggedTerms = post.inaccuracyFlag && post.inaccuracyFlag.active ? post.inaccuracyFlag.markedTerms : [];
       const primaryTag = getPrimaryTagForPost(post.tags, tagCounts, normalizeTagKey);
       const colorFamily = getPostColorFamily(post.tags, tagCounts, normalizeTagKey);
+      const titleDir = detectTextDir(post.title);
+      const hookDir = detectTextDir(post.hook);
+      const expDir = detectTextDir(post.explanation);
       const authorMarkup = post.isAnonymous
         ? `<span class="text-slate-500 font-medium">Anonymous</span>${state.role === 'moderator' ? ` <span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold" title="Visible to moderators only">Mod view: ${escapeHtml(post.author)}</span>` : ''}`
         : `<button type="button" onclick="closeMnemonicModal(); openProfile(${htmlJsArg(post.author)})" class="hover:text-teal-600 dark:hover:text-teal-400 hover:underline font-semibold">${escapeHtml(post.author)}</button>`;
@@ -2026,10 +2333,11 @@
           <div class="relative z-10 space-y-1.5 min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm font-mono text-[11px] font-semibold text-white">${escapeHtml(post.id)}</span>
+              ${aiBadgeHtml(post)}
               ${primaryTag ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/15 text-white text-[11px] font-semibold">#${escapeHtml(primaryTag)}</span>` : ''}
               ${post.status === 'pending' ? `<span class="px-2 py-0.5 rounded-full bg-amber-300 text-amber-950 text-[10px] font-bold">Pending review</span>` : ''}
             </div>
-            <h2 id="detailPostTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-snug drop-shadow-sm">${renderHighlightedText(post.title, flaggedTerms)}</h2>
+            <h2 id="detailPostTitle" dir="${titleDir}" class="bidi-auto text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-snug drop-shadow-sm">${renderHighlightedText(post.title, flaggedTerms)}</h2>
           </div>
           <button type="button" onclick="closeMnemonicModal()" aria-label="Close mnemonic view" class="relative z-10 p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -2040,12 +2348,12 @@
 
         <div class="p-6 sm:p-8 space-y-5">
           <div class="p-5 rounded-2xl mh-hook-${colorFamily} border">
-            <p class="text-base sm:text-lg font-bold text-indigo-950 leading-relaxed">${renderHighlightedText(post.hook, flaggedTerms)}</p>
+            <div dir="${hookDir}" class="bidi-auto text-base sm:text-lg font-bold text-indigo-950 leading-relaxed">${renderRichValue(post.hook, flaggedTerms)}</div>
           </div>
 
           <div class="space-y-1.5">
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Explanation</p>
-            <p class="text-sm sm:text-[15px] text-slate-700 leading-relaxed">${renderHighlightedText(post.explanation, flaggedTerms)}</p>
+            <div dir="${expDir}" class="bidi-auto text-sm sm:text-[15px] text-slate-700 leading-relaxed">${renderRichValue(post.explanation, flaggedTerms)}</div>
           </div>
 
           ${renderInaccuracyBanner(post, isOwner)}
@@ -2185,6 +2493,8 @@
       const tagCounts = getTagCounts();
       const colorFamily = getPostColorFamily(post.tags, tagCounts, normalizeTagKey);
 
+      const shareDir = hasHebrew(shareMessage) ? 'rtl' : 'ltr';
+      const titleDir = detectTextDir(post.title);
       const body = document.getElementById('shareModalBody');
       body.innerHTML = `
         <!-- Clean Link Preview Card -->
@@ -2195,12 +2505,12 @@
             </div>
             <div class="relative z-10 min-w-0">
               <p class="text-[10px] font-bold uppercase tracking-wider text-white/85">MedHooks</p>
-              <p class="text-sm font-extrabold text-white leading-snug truncate">${escapeHtml(post.title)}</p>
+              <p dir="${titleDir}" class="bidi-auto text-sm font-extrabold text-white leading-snug truncate">${escapeHtml(post.title)}</p>
             </div>
           </div>
           <div class="p-4 space-y-3 bg-white">
-            <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(shareMessage)}</p>
-            <p class="text-[11px] font-mono text-slate-400 break-all bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">${escapeHtml(shareUrl)}</p>
+            <p dir="${shareDir}" class="bidi-auto text-sm text-slate-700 leading-relaxed">${escapeHtml(shareMessage)}</p>
+            <p dir="ltr" class="text-[11px] font-mono text-slate-400 break-all bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-left">${escapeHtml(shareUrl)}</p>
           </div>
         </div>
 
@@ -2522,6 +2832,42 @@
           tags: ['endocrine', 'renal'],
           author: '@elena.v',
           upvotes: 20,
+          upvoted: false
+        },
+        {
+          id: 'MH-109',
+          createdAt: '2026-12-29T08:15:00Z',
+          title: 'Cushing vs. Addison — חלוקה מהירה (Cortisol)',
+          hook: '<span dir="rtl" style="font-weight:700"><span style="color:#0f766e">Addison</span> = <mark style="background-color:#fef08a;padding:0 3px;border-radius:3px">א</mark>ין קורטיזול (↓ Na⁺, ↑ K⁺) · <span style="color:#4f46e5">Cushing</span> = <b>כ</b>ל כך הרבה קורטיזול</span>',
+          explanation: 'ב-<span dir="ltr"><b>Addison disease</b></span> יש חסר ב-cortisol ו-aldosterone → היפונתרמיה, היפרקלמיה ותת-לחץ דם. ב-<span dir="ltr"><b>Cushing syndrome</b></span> יש עודף cortisol → היפרגליקמיה, עלייה במשקל והיפרטנציה.',
+          tags: ['endocrine', 'pharmacology', 'hebrew'],
+          author: '@medhooks.ai',
+          isAiGenerated: true,
+          upvotes: 34,
+          upvoted: false
+        },
+        {
+          id: 'MH-110',
+          createdAt: '2026-12-29T09:10:00Z',
+          title: 'P450 Inducers vs. Inhibitors (CRAP GPS / SICKFACES)',
+          hook: '<b>“<span style="color:#0f766e">CRAP GPS</span> speeds up the engine · <span style="color:#e11d48">SICKFACES.COM</span> stalls it”</b>',
+          explanation: '<span style="color:#0f766e"><b>Inducers</b></span> (Carbamazepine, Rifampin, Alcohol chronic, Phenytoin, Griseofulvin, Phenobarbital, St. John’s wort) lower co-drug levels. <span style="color:#e11d48"><b>Inhibitors</b></span> (Sodium valproate, Isoniazid, Cimetidine, Ketoconazole, Fluconazole, Alcohol binge, Chloramphenicol, Erythromycin, Sulfonamides, Ciprofloxacin, Omeprazole, Metronidazole) raise toxicity risk.',
+          tags: ['pharmacology', 'hepatic'],
+          author: '@medhooks.ai',
+          isAiGenerated: true,
+          upvotes: 41,
+          upvoted: false
+        },
+        {
+          id: 'MH-111',
+          createdAt: '2026-12-29T10:05:00Z',
+          title: 'Hyperkalemia ECG Progression — התקדמות היפרקלמיה',
+          hook: '<span dir="rtl"><b>“קודם <span style="color:#d97706">T</span> מתחדד, אז <span style="color:#e11d48">P</span> נעלם, QRS מתרחב — ולבסוף גל סינוס!”</b></span>',
+          explanation: 'סדר קלאסי עם עליית <span dir="ltr"><b>K⁺</b></span>: <span dir="ltr">Peaked T waves → Prolonged PR → Flattened/absent P → Widened QRS → Sine wave → VF</span>. טיפול ראשוני להגנת המיוקרד: <span dir="ltr"><b>IV Calcium gluconate</b></span>.',
+          tags: ['cardiology', 'renal', 'emergency', 'hebrew'],
+          author: '@medhooks.ai',
+          isAiGenerated: true,
+          upvotes: 38,
           upvoted: false
         }
       ],
@@ -3239,20 +3585,26 @@
         const authorMarkup = m.isAnonymous
           ? `<span class="text-slate-500 font-medium">Anonymous</span>${state.role === 'moderator' ? ` <span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold" title="Visible to moderators only">Mod view: ${escapeHtml(m.author)}</span>` : ''}`
           : `<button type="button" onclick="openProfile(${htmlJsArg(m.author)})" class="hover:text-teal-600 dark:hover:text-teal-400 hover:underline">${escapeHtml(m.author)}</button>`;
+        const titleDir = detectTextDir(m.title);
+        const hookDir = detectTextDir(m.hook);
+        const expDir = detectTextDir(m.explanation);
         return `
         <article onclick="handleCardClick(event, ${htmlJsArg(m.id)})" style="animation-delay:${delayMs}ms" class="cursor-pointer card-enter mh-card mh-card-${colorFamily} bg-white rounded-2xl shadow-sm hover:shadow-xl flex flex-col justify-between" title="Click to lift and view up close">
           <div class="mh-band mh-band-${colorFamily} px-5 py-3.5 flex items-start justify-between gap-3">
-            <h2 class="relative z-10 text-base font-extrabold text-white leading-snug drop-shadow-sm">${renderHighlightedText(m.title, flaggedTerms)}</h2>
-            <span class="relative z-10 px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[11px] font-mono font-semibold text-white shrink-0">${escapeHtml(m.id)}</span>
+            <h2 dir="${titleDir}" class="bidi-auto relative z-10 text-base font-extrabold text-white leading-snug drop-shadow-sm">${renderHighlightedText(m.title, flaggedTerms)}</h2>
+            <div class="relative z-10 flex items-center gap-1.5 shrink-0">
+              ${aiBadgeHtml(m)}
+              <span class="px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[11px] font-mono font-semibold text-white">${escapeHtml(m.id)}</span>
+            </div>
           </div>
 
           <div class="p-5 flex-1 flex flex-col justify-between gap-4">
             <div class="space-y-3">
               <div class="p-3.5 rounded-xl mh-hook-${colorFamily} border">
-                <p class="text-sm sm:text-[15px] font-semibold text-indigo-950">${renderHighlightedText(m.hook, flaggedTerms)}</p>
+                <div dir="${hookDir}" class="bidi-auto text-sm sm:text-[15px] font-semibold text-indigo-950 leading-relaxed">${renderRichValue(m.hook, flaggedTerms)}</div>
               </div>
 
-              <p class="text-sm text-slate-600 leading-relaxed">${renderHighlightedText(m.explanation, flaggedTerms)}</p>
+              <div dir="${expDir}" class="bidi-auto text-sm text-slate-600 leading-relaxed">${renderRichValue(m.explanation, flaggedTerms)}</div>
 
               ${renderInaccuracyBanner(m, isOwner)}
 
@@ -3587,6 +3939,10 @@
       state.editingRemoveImage = false;
       state.pendingSubmission = null;
       document.getElementById('submitForm').reset();
+      const hookEd = document.getElementById('inputHookEditor');
+      const expEd = document.getElementById('inputExplanationEditor');
+      if (hookEd) { hookEd.innerHTML = ''; hookEd.setAttribute('dir', 'auto'); hookEd.style.textAlign = ''; }
+      if (expEd) { expEd.innerHTML = ''; expEd.setAttribute('dir', 'auto'); expEd.style.textAlign = ''; }
       state.submitSelectedTags = [];
       hideTypoPrompt();
       clearFile();
@@ -3641,6 +3997,10 @@
       document.getElementById('inputTitle').value = post.title;
       document.getElementById('inputHook').value = post.hook;
       document.getElementById('inputExplanation').value = post.explanation;
+      const hookEd = document.getElementById('inputHookEditor');
+      const expEd = document.getElementById('inputExplanationEditor');
+      if (hookEd) hookEd.innerHTML = sanitizeRichHtml(post.hook);
+      if (expEd) expEd.innerHTML = sanitizeRichHtml(post.explanation);
       document.getElementById('postAnonymously').checked = Boolean(post.isAnonymous);
       document.getElementById('legalCheckbox').checked = true;
       document.getElementById('tagError').classList.add('hidden');
@@ -4557,6 +4917,7 @@
       const themeBtn = document.getElementById('themeToggleBtn');
       if (themeBtn) themeBtn.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
 
+      applyTranslations();
       await hydrateAppState();
       setRole('student');
       updateBadges();

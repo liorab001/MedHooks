@@ -65,6 +65,8 @@ CREATE TABLE mnemonics (
   title varchar(180) NOT NULL,
   hook varchar(600) NOT NULL,
   explanation varchar(1600) NOT NULL,
+  automated_language_flag boolean NOT NULL DEFAULT false,
+  automated_language_terms text[] NOT NULL DEFAULT '{}',
   search_document tsvector GENERATED ALWAYS AS (
     to_tsvector('english', coalesce(title, '') || ' ' || coalesce(hook, '') || ' ' || coalesce(explanation, ''))
   ) STORED,
@@ -108,6 +110,27 @@ CREATE TABLE votes (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, mnemonic_id)
 );
+
+-- Public profile aggregates count published contributions and their received
+-- upvotes. Pending/removed mnemonics do not contribute to public statistics.
+CREATE VIEW public_user_profile_stats AS
+WITH post_upvotes AS (
+  SELECT mnemonic_id, count(*)::bigint AS upvote_count
+  FROM votes
+  GROUP BY mnemonic_id
+)
+SELECT
+  u.id AS user_id,
+  u.display_name,
+  count(m.id) FILTER (WHERE m.status = 'published')::integer AS published_mnemonic_count,
+  coalesce(
+    sum(coalesce(pu.upvote_count, 0)) FILTER (WHERE m.status = 'published'),
+    0
+  )::bigint AS total_upvotes
+FROM users u
+LEFT JOIN mnemonics m ON m.author_id = u.id
+LEFT JOIN post_upvotes pu ON pu.mnemonic_id = m.id
+GROUP BY u.id, u.display_name;
 
 CREATE TABLE reports (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

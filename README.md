@@ -47,15 +47,18 @@ The repository contains:
 - Small shared JavaScript helpers for tag normalization, search, contributor-profile aggregation, and language screening.
 - Node.js regression tests and a GitHub Actions test workflow.
 - Initial documentation for a future database, authentication, API, security, and operations model.
+- Supabase backend foundation: PostgreSQL migration, row-level security, Google OAuth helper, private image storage bucket, and a Supabase Edge Function for free OpenAI Moderation API screening.
+- A standalone Google OAuth test page at `backend/auth-demo.html` and setup instructions in `docs/backend-setup.md`.
 
-It does **not** yet contain a production backend or live integrations:
+It does **not** yet contain a fully connected production service:
 
-- No persistent database or server API is connected.
-- No organization SSO/OIDC provider is configured.
+- The Supabase migration has not been applied to a live project; no shared database is connected.
+- Google OAuth code/config scaffolding exists, but no Google Cloud OAuth client or Supabase project has been configured.
 - The prototype's role selector is a demonstration control, not authentication or authorization.
 - Votes and reports are not saved to a shared server.
 - Moderation actions and notices do not provide real account enforcement or send email.
-- There is no production object storage, hosting, or deployment configuration.
+- The private storage bucket and AI moderation function are defined but not deployed.
+- The current frontend's Browse/Submit/Profile/Vote/Report operations still use local prototype storage and are not yet wired to Supabase.
 
 Do not deploy the prototype as a public contribution service or rely on its client-side controls for security. The production design requires server-side identity, validation, authorization, persistence, and audit records.
 
@@ -118,6 +121,11 @@ See [CONTENT-LICENSE.md](./CONTENT-LICENSE.md) for the project-level explanation
 | `docs/database-schema.sql` | Proposed PostgreSQL schema; not yet applied |
 | `docs/architecture.md` | Recommended application, identity, data, and API architecture |
 | `docs/security-and-operations.md` | Reporting, moderation, upload, privacy, and operations guidance |
+| `docs/backend-setup.md` | Supabase project, Google OAuth, migration, Edge Function, and launch setup |
+| `backend/supabase-client.js` | Browser Supabase client and Google sign-in/sign-out helper |
+| `backend/auth-demo.html` | Standalone Google OAuth connection/session test page |
+| `supabase/migrations/` | Initial shared PostgreSQL schema, RLS, profile trigger, and private image bucket |
+| `supabase/functions/ai-moderate/` | Free OpenAI Moderation API screening Edge Function |
 | `CONTENT-LICENSE.md` | Community contribution licensing |
 | `LICENSE` | MIT license for application code |
 
@@ -125,7 +133,7 @@ See [CONTENT-LICENSE.md](./CONTENT-LICENSE.md) for the project-level explanation
 
 The proposed production design is documented in [docs/architecture.md](./docs/architecture.md), with operational and security considerations in [docs/security-and-operations.md](./docs/security-and-operations.md).
 
-The recommended direction is a same-origin **Next.js and TypeScript** application, organization-managed **OpenID Connect (OIDC)** sign-in, and **PostgreSQL** persistence. Uploads would use managed object storage, and notification delivery would be handled by a mail service with recorded delivery status.
+For an independent first launch, the new implementation foundation uses **Supabase PostgreSQL/Auth/Storage** with **Google OAuth** and a Supabase Edge Function calling OpenAI's free Moderation API. If AIMS/ScienceAbroad later offers hosting or SSO, the authentication adapter and deployment can be adjusted; the shared data model remains portable. See [backend setup](./docs/backend-setup.md).
 
 Identity, permissions, votes, publication state, reports, and moderation decisions must be enforced on the server. In particular:
 

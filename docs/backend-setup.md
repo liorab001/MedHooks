@@ -11,28 +11,28 @@ This is the independent backend path, so MedHooks can launch while an AIMS/Scien
 - Supabase Edge Function `ai-moderate`, which calls OpenAI's free Moderation API for text and optional image safety screening.
 - The moderation function returns flags/categories; it does not ban users, issue strikes, approve publication, or make copyright/medical-accuracy judgments.
 
-**Important:** this is backend foundation and auth wiring, not a complete conversion of the current single-file prototype. The current prototype still saves its posts/votes/reports in browser storage. Do not treat successful Google sign-in as proof that mnemonic content is already being shared online. The next integration phase must replace local data operations with Supabase queries and route all submission/moderation decisions through the server.
+**Current implementation status:** the Supabase project is already created, and the schema, hardened RLS policies, private image bucket, and explicit Data API grants have been applied. The `Solo` branch now connects the prototype to Supabase for public browsing, authenticated pending submissions, private image uploads, votes, report intake, and moderator review. The publishable key is stored in `backend/supabase-config.js`; it is designed for browser use and is not a service-role secret. Google OAuth credentials and an initial moderator/admin account still need to be configured. The AI moderation Edge Function is not deployed until a server-side OpenAI key is configured.
 
 ## Accounts/services to create
 
 1. Create a Supabase project at https://supabase.com/dashboard. Choose a region near your expected audience (Europe is a sensible default). Start on the free tier; do not enable paid compute or spend limits without reviewing them.
-2. In Project Settings → API, copy the project URL and publishable/anon key. These are browser-safe only when RLS is active. Never use the service-role key in the frontend.
+2. The development branch already contains the Project URL and publishable key in `backend/supabase-config.js`. The publishable key is safe for browser use because RLS and explicit table grants are in place. Never use the service-role key in the frontend.
 3. In Authentication → Providers, enable Google.
 4. Create a Google Cloud project at https://console.cloud.google.com/ and configure OAuth consent:
    - Set app name to MedHooks and a contact email.
    - Choose External audience if anyone with a Google account should be able to sign in.
    - Add test users while in Testing; for public launch, complete Google's consent-screen publishing/verification requirements that apply to your scopes and branding.
    - Configure OAuth client as Web application.
-   - Authorized JavaScript origins: your local test origin and the eventual deployed MedHooks origin.
-   - Authorized redirect URI: copy the exact callback URL shown by Supabase's Google provider setup (usually `https://<project-ref>.supabase.co/auth/v1/callback`).
+   - Authorized JavaScript origins: your local test origin and `https://liorab001.github.io`.
+   - Authorized redirect URI: `https://nyfmtjewncporixcowcf.supabase.co/auth/v1/callback` (confirm the exact value shown in Supabase's Google provider panel).
    - Copy the Google client ID and secret into Supabase's Google provider configuration. Keep the client secret server-side in Supabase; never put it in website code or Git.
 5. In Supabase Authentication → URL Configuration, set Site URL and allow-list the local and eventual production callback/redirect URLs. Only allow origins you control.
 6. Apply the migration:
    - Install the Supabase CLI: https://supabase.com/docs/guides/cli
    - Run `supabase login`
-   - Run `supabase link --project-ref YOUR_PROJECT_REF`
+   - Run `supabase link --project-ref nyfmtjewncporixcowcf`
    - Run `supabase db push`
-   - Or apply the migration through the Supabase SQL Editor if you prefer the dashboard.
+   - The initial schema, RLS hardening, and Data API grants have already been applied to the connected Supabase project; this is the repeatable CLI path for a fresh environment.
 7. Deploy the moderation function and add its server secret:
    - `supabase functions deploy ai-moderate`
    - `supabase secrets set OPENAI_API_KEY=YOUR_OPENAI_API_KEY`
@@ -55,7 +55,7 @@ Supabase free projects may pause when inactive, have quota caps, and do not prov
 - Finish Google OAuth provider setup and confirm sign-in on the GitHub Pages origin.
 - Validate cloud browse, submission, image upload, voting, reporting, and moderator actions with real member/moderator accounts.
 - Connect the remaining prototype-only profile counters, saved/bookmark data, and moderation strike/warning workflows to their production equivalents.
-- Replace the prototype's demo role selector with authenticated server-side roles.
+- The demo role selector is removed from cloud mode; assign the first trusted moderator/admin role through the Supabase SQL Editor after that account has signed in.
 - Make public reads return published rows only; pending/hidden/removed items must never leak.
 - Enforce rate limits and image size/dimension checks.
 - Add a copyright report intake, appeal/review path, and a human moderator queue.

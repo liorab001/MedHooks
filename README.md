@@ -32,12 +32,13 @@ The existing HTML prototype demonstrates the main community experience:
 | Tags | A shared tag pool, conservative singular/plural normalization, and typo suggestions. Similar tags are suggested rather than silently merged. |
 | Contributor profiles | View a contributor's published-post count, total received upvotes, and each published post with its own upvote count. |
 | Contributions | Submit a focused mnemonic with a title, hook, explanation, tags, optional image, and optional anonymous posting (with clear notice that moderators still see the uploader). |
-| Local persistence | Retain submitted mnemonics, uploaded images, custom tags, upvotes, reports, and moderation state locally in browser IndexedDB (with JSON backup export/import and reset). |
-| Reporting | Submit a report, including reports about irrelevant tags or inappropriate/offensive content. |
-| Moderation demo | Review reports, see the real uploader behind anonymous posts, make moderation decisions, and demonstrate tag corrections and contributor notices. |
-| Language review | A conservative first-pass language check can send a submission to a human moderator instead of automatically rejecting it. |
+| Shared community data | Browse published mnemonics from Supabase; signed-in members can submit new mnemonics (held for review), upload images, and vote. |
+| Local preferences | Bookmarks, study preferences, and backup/reset tools remain browser-local; they are not shared between devices yet. |
+| Reporting | Submit community reports to the shared Supabase report queue. Reporter details are visible only to authorized moderators. |
+| Moderator review | Supabase roles control access to pending submissions and reports; publish/hide/remove decisions and report resolutions are written to the moderation audit table. |
+| Language review | The existing conservative first-pass language check is retained. All cloud submissions remain pending until a human moderator publishes them. |
 
-**Important:** these are prototype interactions. Posts, uploaded images, votes, reports, profile totals, and moderation state are saved locally in your browser (IndexedDB with localStorage fallback) and are not shared across different users or devices.
+**Important:** the cloud features are connected on the `Solo` development branch. The currently published `main` branch is unchanged. Google OAuth provider credentials and an initial moderator/admin assignment are still required before members can sign in and moderators can process the queue.
 
 ## Current status and limitations
 
@@ -50,15 +51,18 @@ The repository contains:
 - Supabase backend foundation: PostgreSQL migration, row-level security, Google OAuth helper, private image storage bucket, and a Supabase Edge Function for free OpenAI Moderation API screening.
 - A standalone Google OAuth test page at `backend/auth-demo.html` and setup instructions in `docs/backend-setup.md`.
 
-It does **not** yet contain a fully connected production service:
+The Supabase project has been created and its migrations have been applied. The cloud adapter is connected in `Solo`, including Data API grants and RLS:
 
-- The Supabase migration has not been applied to a live project; no shared database is connected.
-- Google OAuth code/config scaffolding exists, but no Google Cloud OAuth client or Supabase project has been configured.
-- The prototype's role selector is a demonstration control, not authentication or authorization.
-- Votes and reports are not saved to a shared server.
-- Moderation actions and notices do not provide real account enforcement or send email.
-- The private storage bucket and AI moderation function are defined but not deployed.
-- The current frontend's Browse/Submit/Profile/Vote/Report operations still use local prototype storage and are not yet wired to Supabase.
+- Anonymous visitors can browse published mnemonics and submit community reports.
+- Signed-in members can submit mnemonics (always pending review), upload private images, vote once per post, and edit their own pending submissions.
+- Moderators can review pending posts and reports; decisions are audited.
+- Profiles expose display names/handles only; role state, reports, and moderation records are protected by RLS.
+- The Google OAuth client has not yet been configured in Supabase, so sign-in remains pending provider setup.
+- No MedHooks account has yet been promoted to moderator/admin. Role assignment is performed by the project owner, never by the browser UI.
+- The AI moderation Edge Function is not deployed; it requires a server-side `OPENAI_API_KEY`. It must remain a review aid, not an automatic ban/publishing authority.
+- Email notices, strike/warning workflows, rate limiting, and complete profile/save/bookmark synchronization remain future work.
+
+The original live `main` website has not been changed. The cloud-enabled implementation is isolated on `Solo`; do not treat it as the public launch until the remaining auth and operational setup is complete.
 
 Do not deploy the prototype as a public contribution service or rely on its client-side controls for security. The production design requires server-side identity, validation, authorization, persistence, and audit records.
 

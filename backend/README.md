@@ -1,8 +1,9 @@
 # MedHooks backend modules
 
-- `supabase-client.js`: browser Supabase client + Google OAuth helper.
-- `supabase-config.example.js`: publishable URL/key config example. Copy into deployment config; don't put server secrets here.
+- `supabase-config.js`: public Supabase URL and publishable key used by the cloud-enabled prototype.
+- `supabase-client.js`: browser Supabase adapter for identity, Google OAuth, public browsing, pending submissions, image uploads, votes, reports, and moderator actions.
+- `auth-demo.html`: standalone OAuth diagnostic page (no longer the primary application integration).
 
-The Supabase migration and Edge Function are under `/supabase`. Follow [backend setup](../docs/backend-setup.md).
+The cloud-enabled UI is integrated into the main prototype HTML. It runs only on the `Solo` branch; `main` remains unchanged. Follow [backend setup](../docs/backend-setup.md).
 
-The existing HTML prototype is still local-first. This folder does not yet redirect the prototype's submission, vote, report, or browse persistence to Supabase.
+Never put the database password, service-role key, or OpenAI API key in browser code or Git. The publishable key in `supabase-config.js` is intended for browser use and is constrained by database grants and RLS.

@@ -938,6 +938,25 @@
     html.dark .mh-pill-active.mh-pill-amber   { color: #fbbf24 !important; border-color: #f59e0b !important; }
     html.dark .mh-pill-active.mh-pill-emerald { color: #34d399 !important; border-color: #10b981 !important; }
 
+    /* About Hero Banner: light mint gradient in light mode, deep teal-slate gradient in dark mode */
+    .about-hero-banner {
+      background: radial-gradient(rgba(15, 76, 92, 0.12) 1px, transparent 1px), linear-gradient(125deg, #b8dfd9 0%, #c4e1e6 52%, #c7dcf0 100%);
+      background-size: 18px 18px, 100% 100%;
+    }
+    html.dark .about-hero-banner {
+      background: radial-gradient(rgba(94, 234, 212, 0.14) 1px, transparent 1px), linear-gradient(125deg, #0b252c 0%, #102a38 52%, #111827 100%);
+      background-size: 18px 18px, 100% 100%;
+    }
+    .about-hero-badge {
+      background-color: rgba(19, 78, 74, 0.12);
+      color: #042f2e;
+    }
+    html.dark .about-hero-badge {
+      background-color: rgba(45, 212, 191, 0.18);
+      color: #99f6e4;
+      border: 1px solid rgba(94, 234, 212, 0.35);
+    }
+
     /* Broad dark-mode polish for existing Tailwind surfaces */
     html.dark .bg-white { background-color: #111827; }
     html.dark .bg-white\/95 { background-color: rgba(15, 23, 42, 0.90); }
@@ -1671,14 +1690,14 @@
     <section id="view-about" class="hidden fade-in max-w-4xl mx-auto space-y-6">
       <!-- Hero Banner -->
       <div class="rounded-3xl overflow-hidden border border-teal-900/15 dark:border-teal-400/20 shadow-lg bg-white dark:bg-slate-900">
-        <div class="px-6 sm:px-10 py-8 sm:py-10 flex flex-col sm:flex-row items-center gap-6" style="background: radial-gradient(rgba(15, 76, 92, 0.12) 1px, transparent 1px), linear-gradient(125deg, #b8dfd9 0%, #c4e1e6 52%, #c7dcf0 100%); background-size: 18px 18px, 100% 100%;">
-          <div class="w-24 sm:w-28 shrink-0 bg-white/85 rounded-2xl p-3 shadow-sm">
+        <div class="about-hero-banner px-6 sm:px-10 py-8 sm:py-10 flex flex-col sm:flex-row items-center gap-6">
+          <div class="w-24 sm:w-28 shrink-0 rounded-2xl p-3 shadow-sm" style="background-color:#ffffff;">
             <img src="./assets/medhooks-logo-stacked.png" alt="MedHooks" class="w-full h-auto object-contain" />
           </div>
           <div class="text-center sm:text-start space-y-2">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-900/10 text-teal-950 text-[11px] font-bold uppercase tracking-wider" data-i18n="aboutBadge">Open-Source · Student-Run</span>
-            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900" data-i18n="aboutHeroTitle">Built by Students, for a Unified Medical Community</h1>
-            <p class="text-sm text-slate-700 leading-relaxed max-w-2xl" data-i18n="aboutHeroSub">
+            <span class="about-hero-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider" data-i18n="aboutBadge">Open-Source · Student-Run</span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white" data-i18n="aboutHeroTitle">Built by Students, for a Unified Medical Community</h1>
+            <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed max-w-2xl" data-i18n="aboutHeroSub">
               One open, welcoming space to share the memory hooks, creative ideas, and quick mnemonics that actually help us get through medical school together.
             </p>
           </div>

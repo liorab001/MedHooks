@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MedHooks — Google Auth Setup Test</title>
+  <style>
+    :root{font-family:Inter,system-ui,-apple-system,sans-serif;color:#14243a;background:#f4f8fb}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}
+    main{width:min(100%,560px);background:white;border:1px solid #dce6ee;border-radius:22px;padding:28px;box-shadow:0 12px 40px #18334b12}
+    h1{margin:0 0 8px;font-size:26px}p{line-height:1.55;color:#5a6b7b}
+    label{display:block;font-weight:650;font-size:13px;margin:18px 0 7px}
+    input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #cbd7e2;border-radius:10px;font:inherit}
+    button{margin-top:18px;padding:12px 16px;border:0;border-radius:11px;background:#0f766e;color:white;font-weight:700;cursor:pointer}
+    button.secondary{background:#e8eff5;color:#1b344c;margin-left:8px}
+    #status{margin-top:18px;padding:13px;border-radius:10px;background:#f1f5f9;font-size:14px;overflow-wrap:anywhere}
+    .hint{font-size:12px;color:#718096}.danger{color:#b42318}
+  </style>
+</head>
+<body>
+<main>
+  <h1>MedHooks Google login test</h1>
+  <p>This page verifies that your Supabase project and Google OAuth configuration work. It does not connect mnemonic submission, votes, or reports to the cloud yet.</p>
+  <label for="projectUrl">Supabase project URL</label>
+  <input id="projectUrl" type="url" placeholder="https://your-project.supabase.co" autocomplete="url">
+  <label for="anonKey">Supabase publishable / anon key</label>
+  <input id="anonKey" type="text" placeholder="sb_publishable_… or legacy anon key" autocomplete="off">
+  <p class="hint">Only the public publishable/anon key belongs here. Never paste the service_role key or OpenAI API key into a browser.</p>
+  <button id="connect">Connect &amp; check session</button>
+  <button id="login" class="secondary" disabled>Sign in with Google</button>
+  <button id="logout" class="secondary" disabled>Sign out</button>
+  <div id="status" role="status" aria-live="polite">Not connected. Configure Supabase + Google OAuth first.</div>
+</main>
+<script type="module">
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+  const $ = id => document.getElementById(id);
+  let client = null;
+  function show(message, error=false){ $('status').textContent=message; $('status').className=error?'danger':''; }
+  function showUser(user){
+    if(user) show('Signed in successfully: '+(user.user_metadata?.full_name || user.user_metadata?.name || user.email || user.id)+'\\nUser ID: '+user.id);
+    else show('Connected to Supabase. No signed-in user yet.');
+    $('login').disabled=!client || Boolean(user);
+    $('logout').disabled=!client || !user;
+  }
+  $('connect').addEventListener('click',async()=>{
+    try{
+      const url=$('projectUrl').value.trim(), key=$('anonKey').value.trim();
+      if(!url || !key) throw new Error('Enter the Supabase project URL and publishable/anon key.');
+      client=createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      const {data,error}=await client.auth.getUser();
+      if(error && error.name!=='AuthSessionMissingError') throw error;
+      showUser(data?.user || null);
+      client.auth.onAuthStateChange((_event,session)=>showUser(session?.user || null));
+    }catch(e){show(e.message || String(e),true);client=null;$('login').disabled=true;$('logout').disabled=true;}
+  });
+  $('login').addEventListener('click',async()=>{
+    try{
+      if(!client) throw new Error('Connect to Supabase first.');
+      const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.href,queryParams:{prompt:'select_account'}}});
+      if(error) throw error;
+    }catch(e){show(e.message || String(e),true);}
+  });
+  $('logout').addEventListener('click',async()=>{
+    try{const {error}=await client.auth.signOut();if(error)throw error;showUser(null);}
+    catch(e){show(e.message || String(e),true);}
+  });
+</script>
+</body>
+</html>

@@ -6,6 +6,7 @@ const html = readFileSync(new URL('../MedHooks - Community Mnemonics Hub Prototy
 const cloud = readFileSync(new URL('../backend/supabase-client.js', import.meta.url), 'utf8');
 const config = readFileSync(new URL('../backend/supabase-config.js', import.meta.url), 'utf8');
 const hardening = readFileSync(new URL('../supabase/migrations/20261230225856_harden_rls_and_published_images.sql', import.meta.url), 'utf8');
+const grants = readFileSync(new URL('../supabase/migrations/20261230230427_grant_api_table_access.sql', import.meta.url), 'utf8');
 
 test('prototype loads cloud config and adapter before the application script', () => {
   assert.match(html, /backend\/supabase-config\.js/);
@@ -31,6 +32,22 @@ test('cloud UI removes demo role controls and guards member actions', () => {
   assert.match(html, /cloudMode && tab === 'submit' && !cloudUser/);
   assert.match(html, /cloudMode && tab === 'moderator' && state\.role !== 'moderator'/);
   assert.match(html, /cloudApi\.toggleVote/);
+});
+
+test('main inline application script and cloud adapter are syntactically valid JavaScript', () => {
+  const match = html.match(/<script>\\s*(const \\{ normalizeTagKey \\}[\\s\\S]*?)<\\/script>/);
+  assert.ok(match, 'main inline script should be present');
+  assert.doesNotThrow(() => new Function(match[1]));
+  const moduleSource = cloud.replace(/^import .+;\\s*/m, '');
+  assert.doesNotThrow(() => new Function(moduleSource));
+});
+
+test('Data API grants enable only the verbs protected by RLS', () => {
+  assert.match(grants, /grant select on public\\.mnemonics to anon, authenticated/i);
+  assert.match(grants, /grant insert, update on public\\.mnemonics to authenticated/i);
+  assert.match(grants, /grant insert, delete on public\\.votes to authenticated/i);
+  assert.match(grants, /grant usage on schema private to supabase_auth_admin/i);
+  assert.doesNotMatch(grants, /grant .* on public\\.user_roles to authenticated/i);
 });
 
 test('hardening migration removes exposed privileged RPC helpers', () => {

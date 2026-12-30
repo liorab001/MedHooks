@@ -2096,7 +2096,14 @@
       state.role = ['moderator', 'admin'].includes(roleName) && !cloudRole?.is_suspended ? 'moderator' : 'student';
       updateCloudAuthUI();
       await refreshCloudContent();
-      if (state.activeTab === 'moderator' && state.role === 'moderator') await renderCloudModeratorQueue();
+      if (state.activeTab === 'moderator') {
+        if (state.role === 'moderator') {
+          await renderCloudModeratorQueue();
+        } else {
+          cloudReports = [];
+          switchTab('browse');
+        }
+      }
       updateBadges();
     }
 
@@ -2121,6 +2128,8 @@
       });
       await refreshCloudIdentityAndContent();
       updateStorageStatusLabel('Connected to shared MedHooks cloud');
+      const storageHint = document.querySelector('#storageModal .p-6 > p');
+      if (storageHint) storageHint.textContent = 'Mnemonics, votes, and reports are stored in the shared MedHooks cloud. Bookmarks and study preferences remain in this browser.';
     }
 
     async function cloudSignIn() {
@@ -2792,7 +2801,7 @@
     function renderMnemonicDetailContent(post) {
       const tagCounts = getTagCounts();
       const currentAuthor = getCurrentDemoAuthor();
-      const isOwner = post.author === currentAuthor;
+      const isOwner = post.author === currentAuthor && (!cloudMode || post.status === 'pending');
       const flaggedTerms = post.inaccuracyFlag && post.inaccuracyFlag.active ? post.inaccuracyFlag.markedTerms : [];
       const primaryTag = getPrimaryTagForPost(post.tags, tagCounts, normalizeTagKey);
       const colorFamily = getPostColorFamily(post.tags, tagCounts, normalizeTagKey);
@@ -2897,7 +2906,7 @@
         showToast('That mnemonic could not be found.');
         return;
       }
-      const isOwner = post.author === getCurrentDemoAuthor();
+      const isOwner = post.author === getCurrentDemoAuthor() && (!cloudMode || post.status === 'pending');
       if ((post.status === 'pending' || post.status === 'flagged') && !isOwner && state.role !== 'moderator') {
         showToast(post.status === 'flagged'
           ? 'This mnemonic is temporarily hidden while the author fixes a flagged inaccuracy.'
@@ -3826,7 +3835,7 @@
                   ${bookmarkButtonHtml(post.id, true)}
                   <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-500 transition">Share</button>
                   <button type="button" onclick="exportPostToAnki(${htmlJsArg(post.id)})" title="Download as Anki card (.apkg) with tags" class="px-2 py-1 rounded-lg border border-sky-200 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-900/30 hover:border-sky-400 text-[11px] font-semibold text-sky-700 dark:text-sky-200 transition">Anki</button>
-                  ${post.author === getCurrentDemoAuthor() ? `<button type="button" onclick="openEditPost(${htmlJsArg(post.id)}, 'profile')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-600 transition">Edit</button>` : ''}
+                  ${post.author === getCurrentDemoAuthor() && (!cloudMode || post.status === 'pending') ? `<button type="button" onclick="openEditPost(${htmlJsArg(post.id)}, 'profile')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-600 transition">Edit</button>` : ''}
                   <span class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 whitespace-nowrap"><span>▲</span>${Number(post.upvotes) || 0}</span>
                 </div>
               </div>

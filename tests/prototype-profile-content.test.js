@@ -101,3 +101,9 @@ test("mobile portrait reinforcement prevents header overlaps, limits hero tags, 
   assert.match(html, /\.post-diagram-img\s*\{[\s\S]*?flex-shrink:\s*0;/);
   assert.match(html, /if \(record\.dataUrl\)\s*\{\s*post\.imageData = record\.dataUrl;/);
 });
+
+test("study mode uses CSS grid stacking so back-face diagrams never clip", () => {
+  assert.match(html, /\.study-card\s*\{[\s\S]*?display:\s*grid;/);
+  assert.match(html, /\.study-face\s*\{[\s\S]*?grid-area:\s*1\s*\/\s*1;/);
+  assert.doesNotMatch(html, /\.study-back\s*\{[^}]*position:\s*absolute;/);
+});

@@ -722,11 +722,13 @@
       color: #042f2e;
     }
 
-    /* 3D Flashcard Study Mode */
+    /* 3D Flashcard Study Mode (grid stacking lets the card grow to fit the taller face, including images) */
     .study-scene {
       perspective: 1400px;
     }
     .study-card {
+      display: grid;
+      grid-template: 1fr / 1fr;
       position: relative;
       transform-style: preserve-3d;
       transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
@@ -736,14 +738,20 @@
       transform: rotateY(180deg);
     }
     .study-face {
+      grid-area: 1 / 1;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
       min-height: 300px;
     }
+    .study-card.is-flipped .study-face:not(.study-back) {
+      pointer-events: none;
+    }
     .study-back {
-      position: absolute;
-      inset: 0;
       transform: rotateY(180deg);
+      pointer-events: none;
+    }
+    .study-card.is-flipped .study-back {
+      pointer-events: auto;
     }
 
     /* Contextual Header: inline horizontal nav when hero is expanded, sidebar toggle + horizontal logo when scrolled/collapsed */
@@ -1952,9 +1960,9 @@
   </div>
 
   <!-- STUDY MODE MODAL (3D Flashcard Deck) -->
-  <div id="studyModeModal" onclick="if(event.target === this) closeStudyMode()" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm fade-in" role="dialog" aria-modal="true" aria-labelledby="studyModeHeading">
-    <div class="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
-      <div class="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+  <div id="studyModeModal" onclick="if(event.target === this) closeStudyMode()" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/65 backdrop-blur-sm fade-in" role="dialog" aria-modal="true" aria-labelledby="studyModeHeading">
+    <div class="w-full max-w-2xl max-h-[90dvh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+      <div class="shrink-0 px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
         <div class="min-w-0">
           <h2 id="studyModeHeading" class="text-base font-bold text-slate-900 dark:text-slate-100" data-i18n="studyTitle">Flashcard Study Mode</h2>
           <p id="studyDeckSubtitle" class="text-[11px] text-slate-500">Click the card or press Space to flip</p>
@@ -1975,11 +1983,11 @@
         </div>
       </div>
 
-      <div class="h-1 bg-slate-100 dark:bg-slate-800">
+      <div class="shrink-0 h-1 bg-slate-100 dark:bg-slate-800">
         <div id="studyProgressFill" class="h-full bg-gradient-to-r from-teal-500 via-indigo-500 to-violet-500 transition-all duration-300" style="width: 0%"></div>
       </div>
 
-      <div class="p-5 sm:p-6 space-y-5">
+      <div class="custom-modal-scroll flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-5">
         <div id="studyCardContainer" class="study-scene min-h-[290px] sm:min-h-[320px]" onclick="flipStudyCard()"></div>
 
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -2542,16 +2550,16 @@
 
           <!-- Back -->
           <div class="study-face study-back mh-card mh-card-${colorFamily} rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg flex flex-col">
-            <div class="mh-band mh-band-${colorFamily} px-6 py-3.5 flex items-center justify-between gap-2">
+            <div class="mh-band mh-band-${colorFamily} shrink-0 px-6 py-3.5 flex items-center justify-between gap-2">
               <span class="relative z-10 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider text-white">${escapeHtml(t('studyBack'))}</span>
               <span dir="${titleDir}" class="bidi-auto relative z-10 text-xs font-bold text-white/95 truncate">${escapeHtml(post.title)}</span>
             </div>
-            <div class="flex-1 p-5 sm:p-6 overflow-y-auto space-y-4">
+            <div class="flex-1 p-5 sm:p-6 space-y-4">
               <div class="p-4 rounded-xl mh-hook-${colorFamily} border">
                 <div dir="${hookDir}" class="bidi-auto text-base font-bold text-indigo-950 leading-relaxed">${renderRichValue(post.hook, [])}</div>
               </div>
               <div dir="${expDir}" class="bidi-auto text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${renderRichValue(post.explanation, [])}</div>
-              ${post.imageData ? `<div class="flex justify-center w-full shrink-0"><img src="${post.imageData}" alt="Diagram for ${escapeHtml(post.title)}" class="post-diagram-img rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" /></div>` : ''}
+              ${post.imageData ? `<div class="flex justify-center w-full shrink-0"><img src="${post.imageData}" alt="Diagram for ${escapeHtml(post.title)}" class="post-diagram-img rounded-xl border border-slate-200 max-h-64 sm:max-h-72 object-contain bg-slate-50" /></div>` : ''}
             </div>
           </div>
         </div>

@@ -2567,7 +2567,7 @@
       const shortTitle = stripHtmlToText(post.title || 'this mnemonic');
       const snippet = stripHtmlToText(post.hook || '');
       const previewHook = snippet.length > 100 ? `${snippet.slice(0, 97)}...` : snippet;
-      const isHeb = hasHebrew(shortTitle) || hasHebrew(snippet);
+      const isHeb = currentLang === 'he';
       if (isHeb) {
         return `בדקו את המנמוניקה הזו ב-MedHooks: "${shortTitle}"${previewHook ? ` — ${previewHook}` : ''}.`;
       }
@@ -2769,7 +2769,7 @@
       const tagCounts = getTagCounts();
       const colorFamily = getPostColorFamily(post.tags, tagCounts, normalizeTagKey);
 
-      const shareDir = hasHebrew(shareMessage) ? 'rtl' : 'ltr';
+      const shareDir = currentLang === 'he' ? 'rtl' : 'ltr';
       const titleDir = detectTextDir(post.title);
       const body = document.getElementById('shareModalBody');
       body.innerHTML = `

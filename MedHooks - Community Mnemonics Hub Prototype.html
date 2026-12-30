@@ -1140,11 +1140,18 @@
             </svg>
           </button>
 
-          <label for="roleSelect" class="header-role-label text-xs font-medium hidden md:inline" title="Local prototype role switcher; not authentication" data-i18n="demoRole">Demo role:</label>
-          <select id="roleSelect" onchange="setRole(this.value)" class="px-3 py-1.5 rounded-xl border border-teal-900/15 bg-white/80 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/40 cursor-pointer">
-            <option value="student">Student (Lior)</option>
-            <option value="moderator">Moderator</option>
-          </select>
+          <div id="demoRoleControls" class="hidden">
+            <label for="roleSelect">Demo role:</label>
+            <select id="roleSelect" onchange="setRole(this.value)">
+              <option value="student">Student (Lior)</option>
+              <option value="moderator">Moderator</option>
+            </select>
+          </div>
+          <div id="cloudAuthControls" class="hidden inline-flex items-center gap-2">
+            <span id="cloudAuthStatus" class="hidden sm:inline max-w-[130px] truncate text-[11px] font-medium text-slate-500">Connecting…</span>
+            <button type="button" id="cloudSignInBtn" onclick="cloudSignIn()" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-sm transition">Sign in</button>
+            <button type="button" id="cloudSignOutBtn" onclick="cloudSignOut()" class="hidden px-3 py-2 rounded-xl border border-slate-200 bg-white hover:border-slate-400 text-slate-600 text-xs font-semibold transition">Sign out</button>
+          </div>
         </div>
       </div>
     </div>
@@ -2028,6 +2035,8 @@
   <script src="./anki-export.js"></script>
   <script src="./rich-text-utils.js"></script>
   <script src="./i18n.js"></script>
+  <script src="./backend/supabase-config.js"></script>
+  <script type="module" src="./backend/supabase-client.js"></script>
   <script>
     const { normalizeTagKey } = window.MedHooksTags;
     const { getTagColorFamily, getPrimaryTagForPost, getPostColorFamily } = window.MedHooksTagColors;
@@ -2040,6 +2049,178 @@
     const { getTranslation } = window.MedHooksI18n;
     const storageClient = createStorageClient();
     const mediaObjectUrls = new Map();
+
+    // Cloud state is separate from local prototype/demo state.
+    let cloudApi = null;
+    let cloudMode = false;
+    let cloudUser = null;
+    let cloudProfile = null;
+    let cloudRole = null;
+    let cloudReports = [];
+    let cloudAuthUnsubscribe = null;
+
+    function updateCloudAuthUI() {
+      const controls = document.getElementById('cloudAuthControls');
+      const signIn = document.getElementById('cloudSignInBtn');
+      const signOut = document.getElementById('cloudSignOutBtn');
+      const status = document.getElementById('cloudAuthStatus');
+      const demoControls = document.getElementById('demoRoleControls');
+      if (demoControls) demoControls.classList.add('hidden');
+      if (controls) controls.classList.remove('hidden');
+      if (status) status.textContent = cloudUser
+        ? (cloudProfile?.display_name || cloudUser.user_metadata?.full_name || cloudUser.email || 'Signed in')
+        : 'Community library';
+      if (signIn) signIn.classList.toggle('hidden', Boolean(cloudUser));
+      if (signOut) signOut.classList.toggle('hidden', !cloudUser);
+    }
+
+    async function refreshCloudContent() {
+      if (!cloudApi) return;
+      const posts = await cloudApi.fetchMnemonics();
+      state.mnemonics = posts;
+      tagPool.clear();
+      INITIAL_TAGS.forEach(tag => ensureTagInPool(tag));
+      posts.forEach(post => (post.tags || []).forEach(tag => ensureTagInPool(tag)));
+      if (state.activeTab === 'browse') renderBrowse();
+      if (state.activeTab === 'profile') renderProfile();
+      if (state.activeTab === 'about') renderAboutStats();
+    }
+
+    async function refreshCloudIdentityAndContent() {
+      if (!cloudApi) return;
+      const identity = await cloudApi.getIdentity();
+      cloudUser = identity.user;
+      cloudProfile = identity.profile;
+      cloudRole = identity.role;
+      const roleName = cloudRole?.role || 'member';
+      state.role = ['moderator', 'admin'].includes(roleName) && !cloudRole?.is_suspended ? 'moderator' : 'student';
+      updateCloudAuthUI();
+      await refreshCloudContent();
+      if (state.activeTab === 'moderator' && state.role === 'moderator') await renderCloudModeratorQueue();
+      updateBadges();
+    }
+
+    async function initializeCloudMode() {
+      cloudMode = true;
+      state.mnemonics = [];
+      state.reports = [];
+      state.auditLog = [];
+      state.authorStrikes = {};
+      state.blockedAuthors = {};
+      state.authorWarnings = {};
+      state.authorNotices = [];
+      updateCloudAuthUI();
+      if (cloudAuthUnsubscribe) cloudAuthUnsubscribe();
+      cloudAuthUnsubscribe = cloudApi.onAuthStateChange((event) => {
+        if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)) {
+          Promise.resolve().then(() => refreshCloudIdentityAndContent()).catch(error => {
+            console.error('MedHooks auth refresh failed:', error);
+            showToast('Could not refresh your MedHooks session.');
+          });
+        }
+      });
+      await refreshCloudIdentityAndContent();
+      updateStorageStatusLabel('Connected to shared MedHooks cloud');
+    }
+
+    async function cloudSignIn() {
+      if (!cloudApi) return;
+      try {
+        await cloudApi.signInWithGoogle();
+      } catch (error) {
+        console.error('Google sign-in failed:', error);
+        showToast('Google sign-in is not ready yet. Google OAuth credentials must be enabled in Supabase.');
+      }
+    }
+
+    async function cloudSignOut() {
+      if (!cloudApi) return;
+      try {
+        await cloudApi.signOut();
+        showToast('Signed out of MedHooks.');
+      } catch (error) {
+        console.error('Sign-out failed:', error);
+        showToast('Could not sign out. Please try again.');
+      }
+    }
+
+    async function cloudModeratePost(id, status) {
+      try {
+        await cloudApi.moderateMnemonic(id, status, cloudUser);
+        await refreshCloudIdentityAndContent();
+        await renderCloudModeratorQueue();
+        showToast(status === 'published' ? 'Mnemonic published.' : status === 'hidden' ? 'Mnemonic hidden.' : 'Mnemonic removed.');
+      } catch (error) {
+        console.error('Moderation action failed:', error);
+        showToast(error.message || 'Could not save the moderation decision.');
+      }
+    }
+
+    async function cloudResolveReport(id, status) {
+      try {
+        await cloudApi.resolveReport(id, status, cloudUser);
+        await renderCloudModeratorQueue();
+        showToast('Report decision recorded.');
+      } catch (error) {
+        console.error('Report resolution failed:', error);
+        showToast(error.message || 'Could not resolve this report.');
+      }
+    }
+
+    async function renderCloudModeratorQueue() {
+      const panel = document.getElementById('modPanelReports');
+      if (!panel) return;
+      if (state.role !== 'moderator' || !cloudUser) {
+        panel.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Moderator access is assigned by MedHooks administrators. The demo role selector is disabled.</div>';
+        return;
+      }
+      panel.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading the secure review queue…</div>';
+      document.getElementById('modPanelStrikes').classList.add('hidden');
+      document.getElementById('modPanelAudit').classList.add('hidden');
+      document.getElementById('modTabStrikes').classList.add('hidden');
+      document.getElementById('modTabAudit').classList.add('hidden');
+      const desc = document.querySelector('#view-moderator h1 + p');
+      if (desc) desc.textContent = 'Review pending submissions and community reports. Every decision is recorded.';
+      try {
+        const queue = await cloudApi.getModeratorQueue();
+        cloudReports = queue.reports || [];
+        updateBadges();
+        const pendingHtml = queue.pending.map(post => {
+          const uploader = post.isAnonymous ? 'Anonymous · uploader: ' + escapeHtml(post.author) : escapeHtml(post.author);
+          return '<article class="rounded-2xl border border-amber-200 bg-white p-4 sm:p-5 space-y-3">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2"><span class="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">Awaiting review</span><span class="text-[11px] text-slate-400">' + escapeHtml(formatPostTimestamp(post.createdAt)) + '</span></div>' +
+            '<h3 class="font-bold text-slate-900">' + escapeHtml(post.title) + '</h3>' +
+            '<div class="rounded-xl border border-indigo-100 bg-indigo-50/70 p-3 text-sm text-indigo-950">' + renderRichValue(post.hook, []) + '</div>' +
+            '<p class="text-sm leading-relaxed text-slate-600">' + renderRichValue(post.explanation, []) + '</p>' +
+            '<p class="text-xs text-slate-500">' + uploader + '</p>' +
+            '<div class="flex flex-wrap gap-1.5">' + post.tags.map(tag => '<span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] text-slate-600">#' + escapeHtml(tag) + '</span>').join('') + '</div>' +
+            '<div class="flex flex-wrap gap-2 pt-1"><button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'published\')" class="rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700">Approve & publish</button>' +
+            '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'hidden\')" class="rounded-xl border border-amber-300 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50">Keep hidden</button>' +
+            '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'removed\')" class="rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">Remove</button></div>' +
+            '</article>';
+        }).join('');
+        const reportsHtml = cloudReports.map(report =>
+          '<article class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-2">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2"><span class="rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700">Community report</span><span class="text-[11px] text-slate-400">' + escapeHtml(formatPostTimestamp(report.created_at)) + '</span></div>' +
+          '<h3 class="font-semibold text-slate-900">' + escapeHtml(report.reason_code) + '</h3>' +
+          '<p class="text-sm leading-relaxed text-slate-600">' + escapeHtml(report.explanation) + '</p>' +
+          '<p class="text-xs text-slate-500">Reporter: ' + escapeHtml(report.reporter_name) + ' · ' + escapeHtml(report.reporter_email) + '</p>' +
+          '<p class="break-all text-[11px] text-slate-400">Reference: ' + escapeHtml(report.post_reference) + '</p>' +
+          '<div class="flex flex-wrap gap-2 pt-1"><button type="button" onclick="cloudResolveReport(' + htmlJsArg(report.id) + ', \'dismissed\')" class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Dismiss report</button>' +
+          '<button type="button" onclick="cloudResolveReport(' + htmlJsArg(report.id) + ', \'action_taken\')" class="rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Record action taken</button>' +
+          '<button type="button" onclick="cloudResolveReport(' + htmlJsArg(report.id) + ', \'duplicate\')" class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Mark duplicate</button></div>' +
+          '</article>'
+        ).join('');
+        panel.innerHTML =
+          '<section class="space-y-3"><div class="flex items-center justify-between gap-3"><h2 class="text-sm font-extrabold text-slate-900">Pending submissions</h2><span class="text-xs text-slate-500">' + queue.pending.length + '</span></div>' +
+          (pendingHtml || '<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No submissions waiting for review.</div>') + '</section>' +
+          '<section class="mt-7 space-y-3"><div class="flex items-center justify-between gap-3"><h2 class="text-sm font-extrabold text-slate-900">Pending reports</h2><span class="text-xs text-slate-500">' + cloudReports.length + '</span></div>' +
+          (reportsHtml || '<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No pending reports.</div>') + '</section>';
+      } catch (error) {
+        console.error('Could not load moderator queue:', error);
+        panel.innerHTML = '<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">' + escapeHtml(error.message || 'Could not load the moderator queue.') + '</div>';
+      }
+    }
 
     // Language Switcher (English LTR / Hebrew RTL — logo stays identical)
     let currentLang = 'en';
@@ -3560,6 +3741,10 @@
 
     // Contributor Profiles
     function getCurrentDemoAuthor() {
+      if (cloudMode && cloudUser) {
+        if (cloudProfile?.handle) return String(cloudProfile.handle).startsWith('@') ? cloudProfile.handle : '@' + cloudProfile.handle;
+        return cloudProfile?.display_name || cloudUser.user_metadata?.full_name || 'MedHooks member';
+      }
       return state.role === 'moderator' ? '@mod.team' : '@lior';
     }
 
@@ -3748,6 +3933,14 @@
 
     // Navigation & Role Switcher
     function switchTab(tab, options = {}) {
+      if (cloudMode && tab === 'submit' && !cloudUser) {
+        showToast('Sign in with Google before submitting a mnemonic. Use the Sign in button in the header.');
+        return;
+      }
+      if (cloudMode && tab === 'moderator' && state.role !== 'moderator') {
+        showToast('Moderator access is assigned by MedHooks administrators.');
+        return;
+      }
       if (!welcomeGateAccepted && tab !== 'legal') {
         showWelcomeGate();
         return;
@@ -3789,6 +3982,11 @@
     }
 
     function setRole(role) {
+      if (cloudMode) {
+        state.role = ['moderator', 'admin'].includes(cloudRole?.role) && !cloudRole?.is_suspended ? 'moderator' : 'student';
+        updateCloudAuthUI();
+        return;
+      }
       state.role = role;
       document.getElementById('roleSelect').value = role;
       if (state.activeTab === 'profile') state.profileAuthor = getCurrentDemoAuthor();
@@ -3932,9 +4130,27 @@
       renderBrowse();
     }
 
-    function toggleUpvote(id) {
+    async function toggleUpvote(id) {
       const m = state.mnemonics.find(x => x.id === id);
       if (!m) return;
+      if (cloudMode) {
+        if (!cloudUser) {
+          showToast('Sign in with Google to vote for mnemonics.');
+          return;
+        }
+        try {
+          await cloudApi.toggleVote(id, Boolean(m.upvoted), cloudUser);
+          await refreshCloudContent();
+          if (activeDetailPostId === id) {
+            const updated = state.mnemonics.find(x => x.id === id);
+            if (updated) renderMnemonicDetailContent(updated);
+          }
+        } catch (error) {
+          console.error('Vote failed:', error);
+          showToast(error.message || 'Could not save your vote.');
+        }
+        return;
+      }
       m.upvoted = !m.upvoted;
       m.upvotes += m.upvoted ? 1 : -1;
       persistAppState();
@@ -4464,6 +4680,10 @@
 
     function openEditPost(postId, returnTab = 'browse') {
       const post = state.mnemonics.find(m => m.id === postId);
+      if (cloudMode && post && post.status !== 'pending') {
+        showToast('Only submissions awaiting moderator review can be edited.');
+        return;
+      }
       if (!post || post.status === 'removed') {
         showToast('That mnemonic is no longer available.');
         return;
@@ -4606,6 +4826,27 @@
     }
 
     async function completeMnemonicSubmission(payload, flaggedTerms) {
+      if (cloudMode) {
+        if (!cloudUser) {
+          showToast('Sign in with Google before submitting a mnemonic.');
+          return;
+        }
+        try {
+          await cloudApi.saveMnemonic(payload, cloudUser);
+          await refreshCloudContent();
+          resetMnemonicFormMode();
+          updateBadges();
+          showToast(payload.editingPostId
+            ? 'Changes saved and returned to the moderator review queue.'
+            : 'Mnemonic submitted for moderator review. It is not public yet.');
+          if (state.activeTab === 'profile') openProfile(getCurrentDemoAuthor());
+          else switchTab('browse');
+        } catch (error) {
+          console.error('Cloud mnemonic submission failed:', error);
+          showToast(error.message || 'Could not submit this mnemonic.');
+        }
+        return;
+      }
       const requiresReview = flaggedTerms.length > 0;
       const isEdit = Boolean(payload.editingPostId);
       const returnTab = state.editingReturnTab || 'browse';
@@ -4828,13 +5069,31 @@
       document.getElementById('reportModal').classList.add('hidden');
     }
 
-    function handleReportSubmit(e) {
+    async function handleReportSubmit(e) {
       e.preventDefault();
       const submittedReference = document.getElementById('reportPostId').value.trim();
       const match = submittedReference.match(/MH-\d+/i);
       const postId = match ? match[0].toUpperCase() : submittedReference;
       const now = new Date();
       const ts = `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`;
+
+      if (cloudMode) {
+        try {
+          await cloudApi.createReport({
+            postReference: submittedReference,
+            reason: document.getElementById('reportReason').value,
+            explanation: document.getElementById('reportExplanation').value.trim(),
+            reporterName: document.getElementById('reporterName').value.trim(),
+            reporterEmail: document.getElementById('reportEmail').value.trim()
+          }, cloudUser);
+          document.getElementById('reportForm').classList.add('hidden');
+          document.getElementById('reportConfirmation').classList.remove('hidden');
+        } catch (error) {
+          console.error('Cloud report submission failed:', error);
+          showToast(error.message || 'Could not submit this report.');
+        }
+        return;
+      }
 
       state.reports.unshift({
         caseId: `R-${103 + state.reports.length + state.auditLog.length}`,
@@ -4853,7 +5112,7 @@
     }
 
     function updateBadges() {
-      const n = state.reports.length;
+      const n = cloudMode ? cloudReports.length : state.reports.length;
       document.getElementById('pendingBadge').textContent = n;
       document.querySelectorAll('.mod-pending-badge').forEach(el => { el.textContent = n; });
       document.getElementById('modReportsCount').textContent = n;
@@ -5181,6 +5440,10 @@
     }
 
     function renderModeratorQueue() {
+      if (cloudMode) {
+        renderCloudModeratorQueue();
+        return;
+      }
       updateBadges();
       switchModTab(state.activeModTab);
 
@@ -5440,8 +5703,17 @@
       if (themeBtn) themeBtn.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
 
       applyTranslations();
-      await hydrateAppState();
-      setRole('student');
+      if (window.MedHooksCloudReady) {
+        try { await window.MedHooksCloudReady; } catch (error) { console.error('MedHooks cloud module failed to load:', error); }
+      }
+      cloudApi = window.MedHooksCloud && window.MedHooksCloud.isConfigured ? window.MedHooksCloud : null;
+      cloudMode = Boolean(cloudApi);
+      if (cloudMode) {
+        await initializeCloudMode();
+      } else {
+        await hydrateAppState();
+        setRole('student');
+      }
       updateBadges();
       switchTab('browse');
       updateScrollChrome(true);

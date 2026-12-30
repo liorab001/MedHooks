@@ -1197,8 +1197,8 @@
     <section id="view-submit" class="hidden fade-in max-w-2xl mx-auto space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 id="submitViewTitle" class="text-2xl font-extrabold tracking-tight text-slate-900">Submit a Mnemonic</h1>
-          <p id="submitViewSubtitle" class="text-sm text-slate-500 mt-1">Keep it focused—one clear memory hook per post.</p>
+          <h1 id="submitViewTitle" data-i18n="submitTitle" class="text-2xl font-extrabold tracking-tight text-slate-900">Submit a Mnemonic</h1>
+          <p id="submitViewSubtitle" data-i18n="submitSubtitle" class="text-sm text-slate-500 mt-1">Keep it focused—one clear memory hook per post.</p>
         </div>
         <span id="editingPostBadge" class="hidden px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-mono font-semibold"></span>
       </div>
@@ -4190,8 +4190,8 @@
       const subtitleEl = document.getElementById('submitViewSubtitle');
       const badgeEl = document.getElementById('editingPostBadge');
       const submitBtn = document.getElementById('submitMnemonicBtn');
-      if (titleEl) titleEl.textContent = 'Submit a Mnemonic';
-      if (subtitleEl) subtitleEl.textContent = 'Keep it focused—one clear memory hook per post.';
+      if (titleEl) titleEl.textContent = t('submitTitle');
+      if (subtitleEl) subtitleEl.textContent = t('submitSubtitle');
       if (badgeEl) {
         badgeEl.textContent = '';
         badgeEl.classList.add('hidden');
@@ -4201,7 +4201,7 @@
         bannerEl.innerHTML = '';
         bannerEl.classList.add('hidden');
       }
-      if (submitBtn) submitBtn.textContent = 'Submit';
+      if (submitBtn) submitBtn.textContent = currentLang === 'he' ? 'פרסום' : 'Submit';
       toggleSubmitButton();
     }
 
@@ -4270,13 +4270,13 @@
       const subtitleEl = document.getElementById('submitViewSubtitle');
       const badgeEl = document.getElementById('editingPostBadge');
       const submitBtn = document.getElementById('submitMnemonicBtn');
-      if (titleEl) titleEl.textContent = 'Edit Mnemonic';
-      if (subtitleEl) subtitleEl.textContent = 'Update your memory hook, explanation, tags, image, or anonymity setting.';
+      if (titleEl) titleEl.textContent = currentLang === 'he' ? 'עריכת מנמוניקה' : 'Edit Mnemonic';
+      if (subtitleEl) subtitleEl.textContent = currentLang === 'he' ? 'עדכנו את המנמוניקה, ההסבר, התגים, התמונה או הגדרת האנונימיות.' : 'Update your memory hook, explanation, tags, image, or anonymity setting.';
       if (badgeEl) {
-        badgeEl.textContent = `Editing ${post.id}`;
+        badgeEl.textContent = currentLang === 'he' ? `עריכת ${post.id}` : `Editing ${post.id}`;
         badgeEl.classList.remove('hidden');
       }
-      if (submitBtn) submitBtn.textContent = 'Save changes';
+      if (submitBtn) submitBtn.textContent = currentLang === 'he' ? 'שמירת שינויים' : 'Save changes';
       toggleSubmitButton();
       switchTab('submit', { preserveEdit: true });
     }

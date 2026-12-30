@@ -124,3 +124,9 @@ test("role select chevron is inset from the edge and mirrored in RTL", () => {
   assert.match(html, /#roleSelect \{[^}]*appearance: none;[^}]*background-position: right 0\.7rem center/);
   assert.match(html, /html\[dir="rtl"\] #roleSelect \{[^}]*background-position: left 0\.7rem center/);
 });
+
+test("syncRichEditor and renderRichValue avoid double-escaping quotes in plain text", () => {
+  assert.match(html, /function decodeHtmlEntities\(str\)/);
+  assert.match(html, /target\.value = decodeHtmlEntities\(clean\);/);
+  assert.match(html, /const decoded = \/&\(\?:quot\|#0\*39\|apos\|amp\|lt\|gt\|nbsp\);\/i\.test\(str\) \? decodeHtmlEntities\(str\) : str;/);
+});

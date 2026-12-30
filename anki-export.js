@@ -148,14 +148,27 @@
     return null;
   }
 
+  function decodeHtmlEntities(str) {
+    return String(str == null ? '' : str)
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#0*39;|&apos;/gi, "'")
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&amp;/gi, '&');
+  }
+
   // Keeps safe formatting (bold, italics, text color, highlight) from the rich editor so it
   // shows up in Anki, instead of escaping tags into literal "<span style=...>" text.
   function renderRichField(value) {
     const str = String(value == null ? '' : value);
-    if (!/<[a-z][\s\S]*>/i.test(str)) return escapeHtml(str);
+    if (!/<[a-z][\s\S]*>/i.test(str)) {
+      const decoded = /&(?:quot|#0*39|apos|amp|lt|gt|nbsp);/i.test(str) ? decodeHtmlEntities(str) : str;
+      return escapeHtml(decoded);
+    }
     const api = getRichTextApi();
     if (api && typeof api.sanitizeRichHtml === 'function') return api.sanitizeRichHtml(str);
-    return escapeHtml(str.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&'));
+    return escapeHtml(decodeHtmlEntities(str.replace(/<[^>]+>/g, '')));
   }
 
   function buildAnkiNoteFields(post, options = {}) {

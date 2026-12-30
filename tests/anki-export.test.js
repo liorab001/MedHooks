@@ -126,3 +126,17 @@ test("buildAnkiNoteFields preserves sanitized rich text colors instead of escapi
   assert.match(fields.back, /<b>Gs-coupled<\/b>/);
   assert.match(fields.back, /<span style="color:#2563eb">↑cAMP<\/span>/);
 });
+
+test("buildAnkiNoteFields does not double-escape leftover HTML entities in plain-text hooks", () => {
+  const fields = buildAnkiNoteFields({
+    id: "MH-110",
+    title: "Prevotella spp.",
+    hook: "&quot;Prepare to Vote!&quot;",
+    explanation: "Normal flora &amp; lung abscess",
+    tags: ["microbiology"]
+  });
+  assert.match(fields.back, /&quot;Prepare to Vote!&quot;/);
+  assert.doesNotMatch(fields.back, /&amp;quot;/);
+  assert.match(fields.back, /Normal flora &amp; lung abscess/);
+  assert.doesNotMatch(fields.back, /&amp;amp;/);
+});

@@ -1937,6 +1937,16 @@
       if (typeof updateScrollChrome === 'function') updateScrollChrome(true);
     }
 
+    function decodeHtmlEntities(str) {
+      return String(str == null ? '' : str)
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#0*39;|&apos;/gi, "'")
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&amp;/gi, '&');
+    }
+
     // Rich-Text Formatting Toolbar Helpers
     function syncRichEditor(editorId, targetId) {
       const editor = document.getElementById(editorId);
@@ -1944,7 +1954,13 @@
       if (!editor || !target) return;
       const clean = sanitizeRichHtml(editor.innerHTML);
       const plain = stripHtmlToText(clean);
-      target.value = plain ? clean : '';
+      if (!plain) {
+        target.value = '';
+      } else if (/<[a-z][\s\S]*>/i.test(clean)) {
+        target.value = clean;
+      } else {
+        target.value = decodeHtmlEntities(clean);
+      }
     }
 
     function execRichCmd(editorId, cmd, value = null) {
@@ -1988,12 +2004,14 @@
         });
         return tpl.innerHTML;
       }
-      return renderHighlightedText(str, flaggedTerms);
+      // Decode any HTML entities left over from previously saved plain-text posts so we don't double-escape them.
+      const decoded = /&(?:quot|#0*39|apos|amp|lt|gt|nbsp);/i.test(str) ? decodeHtmlEntities(str) : str;
+      return renderHighlightedText(decoded, flaggedTerms);
     }
 
     function richToPlainText(value) {
       const str = String(value == null ? '' : value);
-      return /<[a-z][\s\S]*>/i.test(str) ? stripHtmlToText(str) : str;
+      return /<[a-z][\s\S]*>/i.test(str) ? stripHtmlToText(str) : decodeHtmlEntities(str);
     }
 
     function aiBadgeHtml(post) {

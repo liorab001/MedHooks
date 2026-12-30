@@ -13,12 +13,18 @@ create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name varchar(80) not null default 'MedHooks member',
   handle varchar(30) unique,
-  role public.medhooks_role not null default 'member',
-  is_suspended boolean not null default false,
-  posting_blocked boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint handle_format check (handle is null or handle ~ '^[A-Za-z0-9_]{3,30}$')
+);
+
+-- Keep authorization flags private; the public profile table only has display fields.
+create table public.user_roles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  role public.medhooks_role not null default 'member',
+  is_suspended boolean not null default false,
+  posting_blocked boolean not null default false,
+  updated_at timestamptz not null default now()
 );
 
 create table public.mnemonics (
@@ -98,6 +104,7 @@ begin
              'MedHooks member')
   )
   on conflict (id) do nothing;
+  insert into public.user_roles (user_id) values (new.id) on conflict (user_id) do nothing;
   return new;
 end;
 $$;
@@ -120,35 +127,17 @@ for each row execute procedure public.set_updated_at();
 create trigger mnemonics_updated_at before update on public.mnemonics
 for each row execute procedure public.set_updated_at();
 
--- A user must not promote themselves, un-suspend themselves, or unblock posting
--- by editing their profile through the public API.
-create or replace function public.protect_profile_privileges()
-returns trigger language plpgsql set search_path = ''
-as $$
-begin
-  if auth.uid() is not null then
-    new.role := old.role;
-    new.is_suspended := old.is_suspended;
-    new.posting_blocked := old.posting_blocked;
-  end if;
-  return new;
-end;
-$$;
-
-create trigger protect_profile_privileges_before_update
-before update on public.profiles
-for each row execute procedure public.protect_profile_privileges();
-
 create or replace function public.is_moderator()
 returns boolean language sql stable security definer set search_path = ''
 as $$
   select exists (
-    select 1 from public.profiles p
-    where p.id = auth.uid() and p.role in ('moderator', 'admin') and not p.is_suspended
+    select 1 from public.user_roles r
+    where r.user_id = auth.uid() and r.role in ('moderator', 'admin') and not r.is_suspended
   );
 $$;
 
 alter table public.profiles enable row level security;
+alter table public.user_roles enable row level security;
 alter table public.mnemonics enable row level security;
 alter table public.votes enable row level security;
 alter table public.reports enable row level security;
@@ -159,6 +148,10 @@ create policy "Profiles are publicly readable" on public.profiles
 for select using (true);
 create policy "Users may update their public profile" on public.profiles
 for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+create policy "Users read own role state" on public.user_roles
+for select to authenticated using (user_id = auth.uid() or public.is_moderator());
+create policy "Moderators manage role state" on public.user_roles
+for all to authenticated using (public.is_moderator()) with check (public.is_moderator());
 
 create policy "Published mnemonics are public" on public.mnemonics
 for select using (status = 'published' or author_id = auth.uid() or public.is_moderator());
@@ -169,8 +162,8 @@ with check (
   author_id = auth.uid()
   and status = 'pending_review'
   and not exists (
-    select 1 from public.profiles p
-    where p.id = auth.uid() and (p.is_suspended or p.posting_blocked)
+    select 1 from public.user_roles r
+    where r.user_id = auth.uid() and (r.is_suspended or r.posting_blocked)
   )
 );
 

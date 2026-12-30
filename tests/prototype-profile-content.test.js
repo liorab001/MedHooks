@@ -84,3 +84,11 @@ test("flagged posts stay hidden until fixed and moderator clears flag, with high
   assert.match(script, /Clear flag &amp; republish/);
   assert.match(script, /post\.status === 'flagged'\) \{\s*post\.status = 'published';/);
 });
+
+test("saved toast includes a clickable link to jump directly to the user's saved list", () => {
+  assert.match(html, /id="toastAction"/);
+  assert.match(html, /function showToast\(msg, action = null\)/);
+  assert.match(html, /function openSavedList\(\)/);
+  assert.match(html, /showToast\(t\('toastSavedToDeck'\), \{ label: t\('toastViewSaved'\), onClick: openSavedList \}\);/);
+  assert.match(html, /profileSavedSection/);
+});

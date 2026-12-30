@@ -1871,8 +1871,9 @@
   </div>
 
   <!-- TOAST -->
-  <div id="toast" class="hidden fixed bottom-5 right-5 z-[100] px-4 py-2.5 rounded-xl bg-slate-900 dark:border dark:border-slate-700 text-white text-xs sm:text-sm font-medium shadow-xl fade-in">
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-[100] flex items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-900 dark:border dark:border-slate-700 text-white text-xs sm:text-sm font-medium shadow-xl fade-in">
     <span id="toastMessage"></span>
+    <button id="toastAction" type="button" class="hidden shrink-0 font-semibold text-teal-300 hover:text-teal-200 underline underline-offset-2 transition cursor-pointer"></button>
   </div>
 
   <script src="./tag-normalization.js"></script>
@@ -2240,11 +2241,11 @@
       if (bookmarkedIds.has(postId)) {
         bookmarkedIds.delete(postId);
         if (post) post.savesCount = Math.max(0, getPostEngagementCount(post, 'savesCount') - 1);
-        showToast('Removed from Saved deck');
+        showToast(t('toastRemovedFromDeck'));
       } else {
         bookmarkedIds.add(postId);
         if (post) post.savesCount = getPostEngagementCount(post, 'savesCount') + 1;
-        showToast('Saved to your study deck');
+        showToast(t('toastSavedToDeck'), { label: t('toastViewSaved'), onClick: openSavedList });
       }
       persistBookmarks();
       persistAppState();
@@ -3336,12 +3337,38 @@
       `;
     }
 
-    function showToast(msg) {
+    function showToast(msg, action = null) {
       const el = document.getElementById('toast');
+      const actionBtn = document.getElementById('toastAction');
       document.getElementById('toastMessage').textContent = msg;
+      if (actionBtn) {
+        if (action && action.label && typeof action.onClick === 'function') {
+          actionBtn.textContent = action.label;
+          actionBtn.onclick = () => {
+            clearTimeout(window._toastTimer);
+            el.classList.add('hidden');
+            action.onClick();
+          };
+          actionBtn.classList.remove('hidden');
+        } else {
+          actionBtn.onclick = null;
+          actionBtn.classList.add('hidden');
+        }
+      }
       el.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), action ? 4500 : 2800);
+    }
+
+    function openSavedList() {
+      if (typeof closeMnemonicModal === 'function') closeMnemonicModal();
+      openProfile(getCurrentDemoAuthor());
+      requestAnimationFrame(() => {
+        const savedSection = document.getElementById('profileSavedSection');
+        if (savedSection && !savedSection.classList.contains('hidden')) {
+          savedSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
     }
 
     // Welcome Gate

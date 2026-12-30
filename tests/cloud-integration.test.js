@@ -35,19 +35,19 @@ test('cloud UI removes demo role controls and guards member actions', () => {
 });
 
 test('main inline application script and cloud adapter are syntactically valid JavaScript', () => {
-  const match = html.match(/<script>\\s*(const \\{ normalizeTagKey \\}[\\s\\S]*?)<\\/script>/);
+  const match = html.match(/<script>\s*(const \{ normalizeTagKey \}[\s\S]*?)<\/script>/);
   assert.ok(match, 'main inline script should be present');
   assert.doesNotThrow(() => new Function(match[1]));
-  const moduleSource = cloud.replace(/^import .+;\\s*/m, '');
+  const moduleSource = cloud.replace(/^import .+;\s*/m, '');
   assert.doesNotThrow(() => new Function(moduleSource));
 });
 
 test('Data API grants enable only the verbs protected by RLS', () => {
-  assert.match(grants, /grant select on public\\.mnemonics to anon, authenticated/i);
-  assert.match(grants, /grant insert, update on public\\.mnemonics to authenticated/i);
-  assert.match(grants, /grant insert, delete on public\\.votes to authenticated/i);
+  assert.match(grants, /grant select on public\.mnemonics to anon, authenticated/i);
+  assert.match(grants, /grant insert, update on public\.mnemonics to authenticated/i);
+  assert.match(grants, /grant insert, delete on public\.votes to authenticated/i);
   assert.match(grants, /grant usage on schema private to supabase_auth_admin/i);
-  assert.doesNotMatch(grants, /grant .* on public\\.user_roles to authenticated/i);
+  assert.doesNotMatch(grants, /grant .* on public\.user_roles to authenticated/i);
 });
 
 test('hardening migration removes exposed privileged RPC helpers', () => {

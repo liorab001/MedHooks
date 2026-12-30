@@ -111,3 +111,18 @@ test("resolvePostMedia resolves direct data URLs and IndexedDB Blob records via 
   assert.equal(fromResolver.ext, "png");
   assert.deepEqual(Array.from(fromResolver.bytes), [137, 80, 78, 71]);
 });
+
+test("buildAnkiNoteFields preserves sanitized rich text colors instead of escaping HTML tags", () => {
+  const fields = buildAnkiNoteFields({
+    id: "MH-101",
+    title: "Beta-2 Receptor Actions",
+    hook: '“β2 gives 2 big relaxations: Airways &amp; Arteries (+ <span style="color:#e11d48">Uterus</span>)”<script>evil()</script>',
+    explanation: '<b>Gs-coupled</b> <span style="color:#2563eb">↑cAMP</span>',
+    tags: ["pharmacology"]
+  });
+  assert.match(fields.back, /<span style="color:#e11d48">Uterus<\/span>/);
+  assert.doesNotMatch(fields.back, /&lt;span/);
+  assert.doesNotMatch(fields.back, /<script/i);
+  assert.match(fields.back, /<b>Gs-coupled<\/b>/);
+  assert.match(fields.back, /<span style="color:#2563eb">↑cAMP<\/span>/);
+});

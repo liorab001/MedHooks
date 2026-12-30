@@ -140,6 +140,24 @@
     return 'auto';
   }
 
+  function getRichTextApi() {
+    if (typeof globalThis !== 'undefined' && globalThis.MedHooksRichText) return globalThis.MedHooksRichText;
+    if (typeof require === 'function') {
+      try { return require('./rich-text-utils.js'); } catch (err) { return null; }
+    }
+    return null;
+  }
+
+  // Keeps safe formatting (bold, italics, text color, highlight) from the rich editor so it
+  // shows up in Anki, instead of escaping tags into literal "<span style=...>" text.
+  function renderRichField(value) {
+    const str = String(value == null ? '' : value);
+    if (!/<[a-z][\s\S]*>/i.test(str)) return escapeHtml(str);
+    const api = getRichTextApi();
+    if (api && typeof api.sanitizeRichHtml === 'function') return api.sanitizeRichHtml(str);
+    return escapeHtml(str.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&'));
+  }
+
   function buildAnkiNoteFields(post, options = {}) {
     const title = String(post.title || 'MedHooks Mnemonic').trim();
     const hook = String(post.hook || '').trim();
@@ -163,10 +181,10 @@
 
     const backParts = [
       `<div style="font-family:system-ui,-apple-system,sans-serif;line-height:1.5;">`,
-      `<div dir="${hookDir}" style="padding:12px 14px;border-radius:10px;background:#f0fdfa;border:1px solid #99f6e4;color:#134e4a;font-size:17px;font-weight:700;margin-bottom:12px;text-align:${hookAlign};unicode-bidi:isolate;">${escapeHtml(hook)}</div>`
+      `<div dir="${hookDir}" style="padding:12px 14px;border-radius:10px;background:#f0fdfa;border:1px solid #99f6e4;color:#134e4a;font-size:17px;font-weight:700;margin-bottom:12px;text-align:${hookAlign};unicode-bidi:isolate;">${renderRichField(hook)}</div>`
     ];
     if (explanation) {
-      backParts.push(`<div dir="${expDir}" style="font-size:14px;color:#ffffff;margin-bottom:10px;text-align:${expAlign};unicode-bidi:isolate;">${escapeHtml(explanation)}</div>`);
+      backParts.push(`<div dir="${expDir}" style="font-size:14px;color:#ffffff;margin-bottom:10px;text-align:${expAlign};unicode-bidi:isolate;">${renderRichField(explanation)}</div>`);
     }
     if (mediaFilename) {
       backParts.push(`<div style="text-align:center;margin-top:10px;"><img src="${escapeHtml(mediaFilename)}" style="max-width:100%;max-height:280px;border-radius:8px;" /></div>`);

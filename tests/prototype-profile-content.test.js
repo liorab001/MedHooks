@@ -92,3 +92,12 @@ test("saved toast includes a clickable link to jump directly to the user's saved
   assert.match(html, /showToast\(t\('toastSavedToDeck'\), \{ label: t\('toastViewSaved'\), onClick: openSavedList \}\);/);
   assert.match(html, /profileSavedSection/);
 });
+
+test("mobile portrait reinforcement prevents header overlaps, limits hero tags, and hardens iOS images", () => {
+  assert.match(html, /@media \(max-width: 767px\)[\s\S]*?#headerInlineNav\s*\{\s*display:\s*none\s*!important;/);
+  assert.match(html, /@media \(max-width: 639px\)[\s\S]*?#headerBrandSlot\s*\{\s*display:\s*none\s*!important;/);
+  assert.match(html, /const INITIAL_VISIBLE_TAGS = 8;/);
+  assert.match(html, /function toggleShowAllFilterTags\(\)/);
+  assert.match(html, /\.post-diagram-img\s*\{[\s\S]*?flex-shrink:\s*0;/);
+  assert.match(html, /if \(record\.dataUrl\)\s*\{\s*post\.imageData = record\.dataUrl;/);
+});

@@ -363,6 +363,57 @@
       padding-left: 2rem !important;
       padding-right: 0.85rem !important;
     }
+    /* Mobile portrait reinforcement: zero header overlaps, safe sticky scrolling, iOS-safe diagrams */
+    html, body {
+      overflow-x: clip;
+    }
+    .post-diagram-img {
+      display: block;
+      max-width: 100%;
+      width: auto;
+      height: auto;
+      flex-shrink: 0;
+      -webkit-transform: translateZ(0);
+    }
+    @media (max-width: 767px) {
+      #headerInlineNav {
+        display: none !important;
+      }
+      #sidebarToggleBtn,
+      #sidebarToggleBtn.is-hidden-top {
+        display: inline-flex !important;
+      }
+    }
+    @media (max-width: 639px) {
+      #headerBrandSlot {
+        display: none !important;
+      }
+      .site-header .header-inner {
+        gap: 0.4rem;
+      }
+      #roleSelect {
+        max-width: 118px;
+        font-size: 11px;
+        padding-top: 0.375rem;
+        padding-bottom: 0.375rem;
+        padding-left: 0.6rem !important;
+        padding-right: 1.7rem !important;
+        background-position: right 0.45rem center !important;
+      }
+      html[dir="rtl"] #roleSelect {
+        padding-left: 1.7rem !important;
+        padding-right: 0.6rem !important;
+        background-position: left 0.45rem center !important;
+      }
+      .rt-btn {
+        min-width: 2rem;
+        height: 2rem;
+      }
+      .rt-swatch {
+        width: 1.25rem;
+        height: 1.25rem;
+      }
+    }
     .site-header.is-scrolled #sidebarToggleBtn {
       background-color: rgba(255, 255, 255, 0.08);
       border-color: rgba(148, 163, 184, 0.28);
@@ -973,8 +1024,8 @@
 
   <!-- ===================== HEADER ===================== -->
   <header id="siteHeader" class="site-header sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="header-inner flex items-center justify-between gap-3">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
+      <div class="header-inner flex items-center justify-between gap-2 sm:gap-3">
         <!-- Left: contextual navigation (inline horizontal nav when hero is expanded; 3-line sidebar toggle + horizontal logo when scrolled) -->
         <div class="flex items-center gap-2.5 min-w-0">
           <button type="button" id="sidebarToggleBtn" onclick="toggleNavSidebar()" aria-label="Open navigation menu" aria-expanded="false" aria-controls="navSidebar" title="Navigation menu" class="header-sidebar-toggle inline-flex items-center justify-center w-9 h-9 rounded-xl transition active:scale-[0.95] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 shrink-0">
@@ -1202,12 +1253,12 @@
 
     <!-- ===== VIEW: CONTRIBUTOR PROFILE ===== -->
     <section id="view-profile" class="hidden fade-in max-w-4xl mx-auto space-y-6">
-      <div class="flex items-center justify-between gap-3">
-        <div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
           <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Contributor Profile</h1>
           <p class="text-sm text-slate-500 mt-1">A snapshot of published mnemonics and the upvotes they have received.</p>
         </div>
-        <button type="button" onclick="switchTab('browse')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50">
+        <button type="button" onclick="switchTab('browse')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 shrink-0">
           <svg class="rtl-flip w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
           </svg>
@@ -1824,8 +1875,8 @@
   </div>
 
   <!-- ===================== POST-IT DETAIL MODAL ===================== -->
-  <div id="mnemonicDetailModal" class="hidden postit-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/50 backdrop-blur-sm" onclick="if(event.target===this) closeMnemonicModal()">
-    <div id="mnemonicDetailSheet" role="dialog" aria-modal="true" aria-labelledby="detailPostTitle" class="postit-sheet relative w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col bg-white rounded-3xl"></div>
+  <div id="mnemonicDetailModal" class="hidden postit-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/50 backdrop-blur-sm" onclick="if(event.target===this) closeMnemonicModal()">
+    <div id="mnemonicDetailSheet" role="dialog" aria-modal="true" aria-labelledby="detailPostTitle" class="postit-sheet relative w-full max-w-2xl max-h-[90dvh] overflow-hidden flex flex-col bg-white rounded-3xl"></div>
   </div>
 
   <!-- ===================== SHARE LINK MODAL ===================== -->
@@ -1901,8 +1952,8 @@
   </div>
 
   <!-- TOAST -->
-  <div id="toast" class="hidden fixed bottom-5 right-5 z-[100] flex items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-900 dark:border dark:border-slate-700 text-white text-xs sm:text-sm font-medium shadow-xl fade-in">
-    <span id="toastMessage"></span>
+  <div id="toast" class="hidden fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 sm:max-w-md z-[100] flex items-center justify-between sm:justify-start gap-3 px-4 py-2.5 rounded-xl bg-slate-900 dark:border dark:border-slate-700 text-white text-xs sm:text-sm font-medium shadow-xl fade-in">
+    <span id="toastMessage" class="min-w-0"></span>
     <button id="toastAction" type="button" class="hidden shrink-0 font-semibold text-teal-300 hover:text-teal-200 underline underline-offset-2 transition cursor-pointer"></button>
   </div>
 
@@ -2446,7 +2497,7 @@
                 <div dir="${hookDir}" class="bidi-auto text-base font-bold text-indigo-950 leading-relaxed">${renderRichValue(post.hook, [])}</div>
               </div>
               <div dir="${expDir}" class="bidi-auto text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${renderRichValue(post.explanation, [])}</div>
-              ${post.imageData ? `<div class="flex justify-center"><img src="${post.imageData}" alt="Diagram for ${escapeHtml(post.title)}" class="rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" /></div>` : ''}
+              ${post.imageData ? `<div class="flex justify-center w-full shrink-0"><img src="${post.imageData}" alt="Diagram for ${escapeHtml(post.title)}" class="post-diagram-img rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" /></div>` : ''}
             </div>
           </div>
         </div>
@@ -2509,7 +2560,7 @@
         : `<button type="button" onclick="closeMnemonicModal(); openProfile(${htmlJsArg(post.author)})" class="hover:text-teal-600 dark:hover:text-teal-400 hover:underline font-semibold">${escapeHtml(post.author)}</button>`;
 
       const sheet = document.getElementById('mnemonicDetailSheet');
-      sheet.className = `postit-sheet mh-card mh-card-${colorFamily} relative w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col bg-white rounded-3xl`;
+      sheet.className = `postit-sheet mh-card mh-card-${colorFamily} relative w-full max-w-2xl max-h-[90dvh] overflow-hidden flex flex-col bg-white rounded-3xl`;
       sheet.innerHTML = `
         <div class="mh-band mh-band-${colorFamily} shrink-0 px-6 sm:px-8 py-5 flex items-start justify-between gap-4">
           <div class="relative z-10 space-y-1.5 min-w-0">
@@ -2542,8 +2593,8 @@
           ${renderInaccuracyBanner(post, isOwner)}
 
           ${post.imageData ? `
-            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 flex justify-center">
-              <img src="${post.imageData}" alt="Student diagram for ${escapeHtml(post.title)}" class="rounded-xl max-h-80 w-auto object-contain" />
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 flex justify-center w-full shrink-0">
+              <img src="${post.imageData}" alt="Student diagram for ${escapeHtml(post.title)}" class="post-diagram-img rounded-xl max-h-80 object-contain" />
             </div>
           ` : ''}
 
@@ -3148,12 +3199,12 @@
         if (!post.imageId || post.imageData) continue;
         const record = await storageClient.getMedia(post.imageId);
         if (!record) continue;
-        if (record.blob && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+        if (record.dataUrl) {
+          post.imageData = record.dataUrl;
+        } else if (record.blob && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
           const objectUrl = URL.createObjectURL(record.blob);
           mediaObjectUrls.set(post.imageId, objectUrl);
           post.imageData = objectUrl;
-        } else if (record.dataUrl) {
-          post.imageData = record.dataUrl;
         }
       }
     }
@@ -3462,9 +3513,9 @@
 
       document.getElementById('profileHeader').innerHTML = `
         <div class="flex items-center gap-4">
-          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white flex items-center justify-center text-lg font-extrabold shadow-sm">${escapeHtml(initials)}</div>
+          <div class="w-14 h-14 shrink-0 rounded-2xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white flex items-center justify-center text-lg font-extrabold shadow-sm">${escapeHtml(initials)}</div>
           <div class="min-w-0">
-            <p class="text-lg font-bold text-slate-900">${escapeHtml(author)}</p>
+            <p dir="ltr" class="bidi-auto text-lg font-bold text-slate-900 inline-block">${escapeHtml(author)}</p>
             <p class="text-xs text-slate-500 mt-0.5">MedHooks community contributor · Student-created memory aids</p>
           </div>
         </div>
@@ -3509,7 +3560,7 @@
               </div>
               <div dir="${detectTextDir(post.explanation)}" class="bidi-auto text-xs text-slate-600 leading-relaxed">${renderRichValue(post.explanation, flaggedTerms)}</div>
               ${renderInaccuracyBanner(post, isOwnProfile)}
-              ${post.imageData ? `<img src="${post.imageData}" alt="Student diagram" class="rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" />` : ''}
+              ${post.imageData ? `<img src="${post.imageData}" alt="Student diagram" class="post-diagram-img rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" />` : ''}
               <div class="flex flex-wrap gap-1.5">
                 ${post.tags.map(tag => {
                   const tagKey = normalizeTagKey(tag);
@@ -3521,14 +3572,14 @@
             </div>
             <div class="space-y-2 border-t border-slate-100 pt-2">
               ${renderEngagementStripHtml(post)}
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] text-slate-400">${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
-                <div class="flex items-center gap-2 shrink-0">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-400 whitespace-nowrap">${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
+                <div class="flex flex-wrap items-center gap-1.5">
                   ${bookmarkButtonHtml(post.id, true)}
                   <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-500 transition">Share</button>
                   <button type="button" onclick="exportPostToAnki(${htmlJsArg(post.id)})" title="Download as Anki card (.apkg) with tags" class="px-2 py-1 rounded-lg border border-sky-200 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-900/30 hover:border-sky-400 text-[11px] font-semibold text-sky-700 dark:text-sky-200 transition">Anki</button>
                   ${post.author === getCurrentDemoAuthor() ? `<button type="button" onclick="openEditPost(${htmlJsArg(post.id)}, 'profile')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-600 transition">Edit</button>` : ''}
-                  <span class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700"><span>▲</span>${Number(post.upvotes) || 0} upvotes</span>
+                  <span class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 whitespace-nowrap"><span>▲</span>${Number(post.upvotes) || 0}</span>
                 </div>
               </div>
             </div>
@@ -3686,6 +3737,14 @@
     }
 
     // Browse View
+    const INITIAL_VISIBLE_TAGS = 8;
+    let showAllFilterTags = false;
+
+    function toggleShowAllFilterTags() {
+      showAllFilterTags = !showAllFilterTags;
+      renderFilterTags();
+    }
+
     function renderFilterTags() {
       const counts = getTagCounts();
       const entries = Array.from(tagPool.entries()).sort((a, b) => {
@@ -3693,7 +3752,12 @@
         return diff !== 0 ? diff : a[1].localeCompare(b[1]);
       });
 
-      document.getElementById('filterTagContainer').innerHTML = entries.map(([key, label]) => {
+      const visibleEntries = showAllFilterTags
+        ? entries
+        : entries.filter(([key], idx) => idx < INITIAL_VISIBLE_TAGS || state.selectedFilterTags.includes(key));
+      const hiddenCount = entries.length - visibleEntries.length;
+
+      const pillsHtml = visibleEntries.map(([key, label]) => {
         const count = counts.get(key) || 0;
         const active = state.selectedFilterTags.includes(key);
         const family = getTagColorFamily(key, normalizeTagKey);
@@ -3703,6 +3767,12 @@
             : `mh-pill-${family} opacity-90 hover:opacity-100 hover:brightness-105`
         }"><span class="w-1.5 h-1.5 rounded-full bg-white/90"></span><span>#${escapeHtml(label)}</span><span class="text-[10px] opacity-80">${count}</span></button>`;
       }).join('');
+
+      const toggleBtn = (hiddenCount > 0 || (showAllFilterTags && entries.length > INITIAL_VISIBLE_TAGS))
+        ? `<button type="button" onclick="toggleShowAllFilterTags()" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border border-teal-900/20 dark:border-teal-300/30 bg-white/75 dark:bg-slate-900/60 text-teal-800 dark:text-teal-200 hover:bg-white dark:hover:bg-slate-800 transition active:scale-[0.96]">${showAllFilterTags ? escapeHtml(t('tagsShowLess')) : (currentLang === 'he' ? `+${hiddenCount} נוספים` : `+${hiddenCount} more`)}</button>`
+        : '';
+
+      document.getElementById('filterTagContainer').innerHTML = pillsHtml + toggleBtn;
     }
 
     function toggleFilterTag(tag) {
@@ -3949,7 +4019,7 @@
 
               ${renderInaccuracyBanner(m, isOwner)}
 
-              ${m.imageData ? `<img src="${m.imageData}" alt="Student diagram" class="rounded-xl border border-slate-200 max-h-40 object-contain bg-slate-50" />` : ''}
+              ${m.imageData ? `<img src="${m.imageData}" alt="Student diagram" class="post-diagram-img rounded-xl border border-slate-200 max-h-40 object-contain bg-slate-50" />` : ''}
 
               <div class="flex flex-wrap gap-1.5 pt-1">
                 ${m.tags.map(t => {
@@ -3965,9 +4035,9 @@
               </div>
             </div>
 
-            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span class="text-slate-400 font-medium">${authorMarkup} · ${escapeHtml(formatPostTimestamp(m.createdAt))}${m.updatedAt ? ` · Edited` : ''}</span>
-              <div class="flex items-center gap-2 shrink-0">
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
                 ${bookmarkButtonHtml(m.id, true)}
                 <button type="button" onclick="openShareModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 transition">
                   Share
@@ -5146,7 +5216,7 @@
               <p class="text-sm font-medium text-slate-800">${post ? escapeHtml(post.title) : '(Post removed)'}</p>
               ${uploaderMarkup}
               ${hasActiveFlag ? `<p class="text-xs font-semibold ${post.inaccuracyFlag.studentRevisedAt ? 'text-sky-700 dark:text-sky-300' : 'text-amber-800'}">${post.inaccuracyFlag.studentRevisedAt ? 'Fix uploaded after flag — hidden until you clear the flag and republish.' : `Inaccuracy flagged (hidden until fixed) · revision due ${escapeHtml(formatPostTimestamp(post.inaccuracyFlag.editDueAt))}`}</p>` : ''}
-              ${post && post.imageData ? `<img src="${post.imageData}" alt="Reported post diagram" class="rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" />` : ''}
+              ${post && post.imageData ? `<img src="${post.imageData}" alt="Reported post diagram" class="post-diagram-img rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" />` : ''}
               ${r.automated ? `<p class="text-xs font-semibold text-amber-800">Automated language flag — post hidden until review. Matched terms: ${escapeHtml((r.flaggedTerms || []).join(', '))}</p>` : ''}
               <p class="text-xs text-slate-600">${escapeHtml(r.explanation)}</p>
               <p class="text-xs text-slate-400">Reporter: ${escapeHtml(r.reporterName || 'Name not supplied')} · ${escapeHtml(r.reporterEmail)}</p>

@@ -118,7 +118,7 @@ test("prototype includes dark mode, dark logo assets, collapsible search hero, a
 
 test("prototype supports 3D paper-fold Post-it modal, metallic tag bands, hysteresis scroll collapse, and simplified Share modal", () => {
   assert.match(html, /property="og:image" content="https:\/\/liorab001\.github\.io\/MedHooks\/assets\/medhooks-og-card\.png"/);
-  assert.match(html, /name="twitter:card" content="summary_large_image"/);
+  assert.match(html, /name="twitter:card" content="summary"/);
   assert.match(html, /id="mnemonicDetailModal"/);
   assert.match(html, /id="shareModal"/);
   assert.match(html, /perspective:\s*1400px/);

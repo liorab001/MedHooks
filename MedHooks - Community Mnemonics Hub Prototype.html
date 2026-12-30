@@ -4,16 +4,24 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MedHooks — Student Mnemonics Library</title>
-  <meta name="description" content="A student-run library of quick, focused medical mnemonics. Sign in through your student organization portal to explore and share memory hooks." />
+  <meta name="description" content="A student-run library of quick, focused medical mnemonics. Open this memory hook, save it, study flashcards, or export to Anki." />
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="canonical" href="https://liorab001.github.io/MedHooks/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="MedHooks" />
+  <meta property="og:url" content="https://liorab001.github.io/MedHooks/" />
   <meta property="og:title" content="MedHooks — Quick Medical Mnemonics" />
-  <meta property="og:description" content="A student shared a medical mnemonic with you on MedHooks. Sign in through your student organization portal to view it up close." />
-  <meta property="og:image" content="./assets/medhooks-app-icon.jpg" />
+  <meta property="og:description" content="A student-run library of quick, focused medical mnemonics. Open this memory hook, save it, study flashcards, or export to Anki." />
+  <meta property="og:image" content="https://liorab001.github.io/MedHooks/assets/medhooks-og-card.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="MedHooks — Quick Medical Mnemonics preview card" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="MedHooks — Quick Medical Mnemonics" />
-  <meta name="twitter:description" content="A student shared a medical mnemonic with you on MedHooks. Sign in through your student organization portal to view it up close." />
-  <meta name="twitter:image" content="./assets/medhooks-app-icon.jpg" />
+  <meta name="twitter:description" content="A student-run library of quick, focused medical mnemonics. Open this memory hook, save it, study flashcards, or export to Anki." />
+  <meta name="twitter:image" content="https://liorab001.github.io/MedHooks/assets/medhooks-og-card.png" />
+  <meta name="twitter:image:alt" content="MedHooks — Quick Medical Mnemonics preview card" />
   <link rel="icon" type="image/png" href="./assets/medhooks-icon.png" />
   <link rel="apple-touch-icon" href="./assets/medhooks-app-icon.jpg" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -2550,7 +2558,8 @@
     let detailCloseTimer = null;
 
     function buildShareUrl(postId) {
-      const base = `${window.location.origin}${window.location.pathname}${window.location.search}`;
+      const cleanPath = window.location.pathname.replace(/MedHooks(?:%20|\s)+-(?:%20|\s)+Community(?:%20|\s)+Mnemonics(?:%20|\s)+Hub(?:%20|\s)+Prototype\.html$/i, '');
+      const base = `${window.location.origin}${cleanPath}${window.location.search}`;
       return `${base}#post=${encodeURIComponent(postId)}`;
     }
 

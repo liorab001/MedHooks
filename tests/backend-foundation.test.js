@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const migration = readFileSync(new URL('../supabase/migrations/202612300001_initial_medhooks_backend.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../supabase/migrations/20261230225445_initial_medhooks_backend.sql', import.meta.url), 'utf8');
 const authClient = readFileSync(new URL('../backend/supabase-client.js', import.meta.url), 'utf8');
 const moderation = readFileSync(new URL('../supabase/functions/ai-moderate/index.ts', import.meta.url), 'utf8');
 const setup = readFileSync(new URL('../docs/backend-setup.md', import.meta.url), 'utf8');

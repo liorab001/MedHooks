@@ -111,3 +111,16 @@ test("Submit Tags section translates to Hebrew with תגים title and English-o
   assert.match(html, /data-i18n="submitTagsEnglishOnly"/);
   assert.match(html, /data-i18n-placeholder="submitTagsPlaceholder"/);
 });
+
+test("profile and moderator cards render rich-text hooks instead of escaped HTML", () => {
+  assert.match(html, /renderRichValue\(post\.hook, flaggedTerms\)\}<\/div>\s*<\/div>\s*<div dir="\$\{detectTextDir\(post\.explanation\)\}"/);
+  assert.doesNotMatch(html, /renderHighlightedText\(post\.hook, flaggedTerms\)/);
+  assert.doesNotMatch(html, /renderHighlightedText\(post\.explanation, flaggedTerms\)/);
+  assert.match(html, /renderRichValue\(post\.hook, inaccDraft\.markedTerms\)/);
+  assert.match(html, /renderMarkerText\(post\.id, richToPlainText\(post\.hook\)/);
+});
+
+test("role select chevron is inset from the edge and mirrored in RTL", () => {
+  assert.match(html, /#roleSelect \{[^}]*appearance: none;[^}]*background-position: right 0\.7rem center/);
+  assert.match(html, /html\[dir="rtl"\] #roleSelect \{[^}]*background-position: left 0\.7rem center/);
+});

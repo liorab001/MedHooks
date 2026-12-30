@@ -312,6 +312,27 @@
       background-color: #0f172a;
       color: #e2e8f0;
     }
+    /* Role select: custom chevron nudged toward the button center (mirrored in RTL). */
+    #roleSelect {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E") !important;
+      background-repeat: no-repeat !important;
+      background-size: 0.9rem 0.9rem !important;
+      background-position: right 0.7rem center !important;
+      padding-left: 0.85rem !important;
+      padding-right: 2rem !important;
+    }
+    html.dark #roleSelect,
+    .site-header.is-scrolled #roleSelect {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23cbd5e1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E") !important;
+    }
+    html[dir="rtl"] #roleSelect {
+      background-position: left 0.7rem center !important;
+      padding-left: 2rem !important;
+      padding-right: 0.85rem !important;
+    }
     .site-header.is-scrolled #sidebarToggleBtn {
       background-color: rgba(255, 255, 255, 0.08);
       border-color: rgba(148, 163, 184, 0.28);
@@ -1949,9 +1970,30 @@
     function renderRichValue(value, flaggedTerms) {
       const str = String(value == null ? '' : value);
       if (/<[a-z][\s\S]*>/i.test(str)) {
-        return sanitizeRichHtml(str);
+        const safeHtml = sanitizeRichHtml(str);
+        const terms = Array.isArray(flaggedTerms) ? flaggedTerms.filter(Boolean) : [];
+        if (terms.length === 0 || typeof document === 'undefined') return safeHtml;
+        // Highlight flagged terms inside text nodes so rich formatting (colors, bold) is preserved.
+        const tpl = document.createElement('template');
+        tpl.innerHTML = safeHtml;
+        const walker = document.createTreeWalker(tpl.content, NodeFilter.SHOW_TEXT);
+        const textNodes = [];
+        while (walker.nextNode()) textNodes.push(walker.currentNode);
+        textNodes.forEach(node => {
+          const highlighted = renderHighlightedText(node.nodeValue, terms);
+          if (highlighted === escapeHtml(node.nodeValue)) return;
+          const span = document.createElement('span');
+          span.innerHTML = highlighted;
+          node.replaceWith(...span.childNodes);
+        });
+        return tpl.innerHTML;
       }
       return renderHighlightedText(str, flaggedTerms);
+    }
+
+    function richToPlainText(value) {
+      const str = String(value == null ? '' : value);
+      return /<[a-z][\s\S]*>/i.test(str) ? stripHtmlToText(str) : str;
     }
 
     function aiBadgeHtml(post) {
@@ -3388,9 +3430,9 @@
           <div class="p-4 space-y-3 flex-1 flex flex-col justify-between">
             <div class="space-y-3">
               <div class="rounded-xl mh-hook-${colorFamily} border px-3 py-2.5">
-                <p class="text-xs font-semibold text-indigo-950">${renderHighlightedText(post.hook, flaggedTerms)}</p>
+                <div dir="${detectTextDir(post.hook)}" class="bidi-auto text-xs font-semibold text-indigo-950">${renderRichValue(post.hook, flaggedTerms)}</div>
               </div>
-              <p class="text-xs text-slate-600 leading-relaxed">${renderHighlightedText(post.explanation, flaggedTerms)}</p>
+              <div dir="${detectTextDir(post.explanation)}" class="bidi-auto text-xs text-slate-600 leading-relaxed">${renderRichValue(post.explanation, flaggedTerms)}</div>
               ${renderInaccuracyBanner(post, isOwnProfile)}
               ${post.imageData ? `<img src="${post.imageData}" alt="Student diagram" class="rounded-xl border border-slate-200 max-h-36 object-contain bg-slate-50" />` : ''}
               <div class="flex flex-wrap gap-1.5">
@@ -4971,9 +5013,9 @@
               <div class="rounded-xl bg-white border border-slate-200 p-4 space-y-2.5">
                 <h3 class="text-sm font-bold text-slate-900">${markerActive ? renderMarkerText(post.id, post.title, inaccDraft.markedTerms) : renderHighlightedText(post.title, inaccDraft.markedTerms)}</h3>
                 <div class="p-3 rounded-lg bg-indigo-50/80 border border-indigo-100">
-                  <p class="text-xs font-semibold text-indigo-950">${markerActive ? renderMarkerText(post.id, post.hook, inaccDraft.markedTerms) : renderHighlightedText(post.hook, inaccDraft.markedTerms)}</p>
+                  <div dir="${detectTextDir(post.hook)}" class="bidi-auto text-xs font-semibold text-indigo-950">${markerActive ? renderMarkerText(post.id, richToPlainText(post.hook), inaccDraft.markedTerms) : renderRichValue(post.hook, inaccDraft.markedTerms)}</div>
                 </div>
-                <p class="text-xs text-slate-700 leading-relaxed">${markerActive ? renderMarkerText(post.id, post.explanation, inaccDraft.markedTerms) : renderHighlightedText(post.explanation, inaccDraft.markedTerms)}</p>
+                <div dir="${detectTextDir(post.explanation)}" class="bidi-auto text-xs text-slate-700 leading-relaxed">${markerActive ? renderMarkerText(post.id, richToPlainText(post.explanation), inaccDraft.markedTerms) : renderRichValue(post.explanation, inaccDraft.markedTerms)}</div>
                 <div class="flex flex-wrap gap-1.5 pt-1">
                   ${post.tags.map(t => `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-[11px] text-slate-600">#${escapeHtml(t)}</span>`).join('')}
                 </div>

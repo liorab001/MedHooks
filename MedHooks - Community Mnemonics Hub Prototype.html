@@ -883,32 +883,32 @@
 <body class="min-h-screen flex flex-col antialiased">
 
   <!-- ===================== WELCOME GATE ===================== -->
-  <div id="welcomeGate" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full p-8 text-center space-y-6 fade-in">
-      <div class="flex flex-col items-center space-y-2">
-        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Welcome to</p>
-        <img src="./assets/medhooks-logo-stacked.png" alt="MedHooks" class="logo-light w-40 sm:w-44 h-auto object-contain mx-auto" />
-        <img src="./assets/medhooks-logo-stacked-dark.png" alt="MedHooks" class="logo-dark w-40 sm:w-44 h-auto object-contain mx-auto" />
+  <div id="welcomeGate" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:p-6 my-auto text-center space-y-4 fade-in">
+      <div class="flex flex-col items-center space-y-1">
+        <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">Welcome to</p>
+        <img src="./assets/medhooks-logo-stacked.png" alt="MedHooks" class="logo-light w-28 sm:w-32 h-auto object-contain mx-auto" />
+        <img src="./assets/medhooks-logo-stacked-dark.png" alt="MedHooks" class="logo-dark w-28 sm:w-32 h-auto object-contain mx-auto" />
       </div>
 
-      <div class="space-y-2">
+      <div class="space-y-2.5">
         <h1 class="sr-only">Welcome to MedHooks</h1>
         <p class="text-sm font-medium text-teal-700 dark:text-teal-400">A student-run library of quick medical mnemonics</p>
-        <p class="text-sm text-slate-600 leading-relaxed pt-2">
+        <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
           All posts are student-submitted under <strong>CC BY-SA 4.0</strong> and must be original or widely shared factual hooks.
           By continuing, you agree to our
-          <button type="button" onclick="enterLibrary(); switchTab('legal');" class="text-indigo-600 hover:underline font-medium">Terms &amp; Policies</button>.
+          <button type="button" onclick="previewTermsFromGate()" class="text-indigo-600 hover:underline font-medium">Terms &amp; Policies</button>.
         </p>
-        <div class="text-left rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+        <div class="text-left rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5">
           <p class="text-xs font-bold text-amber-900">Study aid only — not medical advice</p>
-          <p class="text-xs text-amber-900/90 leading-relaxed mt-1">
+          <p class="text-[11px] sm:text-xs text-amber-900/90 leading-relaxed mt-0.5">
             Mnemonics may be simplified or incomplete. Do not use MedHooks to diagnose, treat, or make patient-care decisions. Verify medical information against current authoritative sources and qualified clinical guidance.
           </p>
         </div>
       </div>
 
-      <div class="space-y-4 pt-1">
-        <button type="button" onclick="enterLibrary()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-md shadow-indigo-200 dark:shadow-none transition active:scale-[0.98]">
+      <div class="space-y-2.5 pt-0.5">
+        <button type="button" onclick="enterLibrary()" class="w-full py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-md shadow-indigo-200 dark:shadow-none transition active:scale-[0.98]">
           Continue to MedHooks
         </button>
 
@@ -1460,11 +1460,11 @@
           <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Terms &amp; Policies</h1>
           <p class="text-sm text-slate-500 mt-1">Licensing, copyright, moderation, and privacy details in one place.</p>
         </div>
-        <button type="button" onclick="switchTab('browse')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">
+        <button type="button" onclick="handleLegalBack()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">
           <svg class="rtl-flip w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
           </svg>
-          <span data-i18n="profileBackBtn">Back to Library</span>
+          <span id="legalBackBtnLabel" data-i18n="profileBackBtn">Back to Library</span>
         </button>
       </div>
 
@@ -3285,15 +3285,46 @@
     }
 
     // Welcome Gate
+    let welcomeGateAccepted = true;
+
+    function updateLegalBackLabel() {
+      const label = document.getElementById('legalBackBtnLabel');
+      if (!label) return;
+      label.textContent = welcomeGateAccepted
+        ? t('profileBackBtn')
+        : (currentLang === 'he' ? 'חזרה למסך הפתיחה' : 'Back to Welcome');
+    }
+
     function showWelcomeGate() {
+      closeNavSidebar();
       document.getElementById('welcomeGate').classList.remove('hidden');
+      updateLegalBackLabel();
+    }
+
+    function previewTermsFromGate() {
+      document.getElementById('welcomeGate').classList.add('hidden');
+      switchTab('legal');
+      updateLegalBackLabel();
+    }
+
+    function handleLegalBack() {
+      if (!welcomeGateAccepted) {
+        showWelcomeGate();
+        return;
+      }
+      switchTab('browse');
     }
 
     function enterLibrary() {
+      welcomeGateAccepted = true;
       if (document.getElementById('dontShowAgain').checked) {
         try { localStorage.setItem('medhooks_hide_welcome', '1'); } catch (e) {}
       }
       document.getElementById('welcomeGate').classList.add('hidden');
+      updateLegalBackLabel();
+      if (state.activeTab === 'legal') {
+        switchTab('browse');
+      }
     }
 
     // Contributor Profiles
@@ -3450,6 +3481,10 @@
 
     // Collapsible Vertical Navigation Sidebar
     function openNavSidebar() {
+      if (!welcomeGateAccepted) {
+        showWelcomeGate();
+        return;
+      }
       const sidebar = document.getElementById('navSidebar');
       const backdrop = document.getElementById('navSidebarBackdrop');
       const toggleBtn = document.getElementById('sidebarToggleBtn');
@@ -3482,6 +3517,10 @@
 
     // Navigation & Role Switcher
     function switchTab(tab, options = {}) {
+      if (!welcomeGateAccepted && tab !== 'legal') {
+        showWelcomeGate();
+        return;
+      }
       if (tab === 'submit' && !options.preserveEdit && state.editingPostId) {
         resetMnemonicFormMode();
       }
@@ -5160,7 +5199,10 @@
       openPostFromHash();
       let hide = false;
       try { hide = localStorage.getItem('medhooks_hide_welcome') === '1'; } catch (e) {}
-      if (!hide && !activeDetailPostId) showWelcomeGate();
+      if (!hide && !activeDetailPostId) {
+        welcomeGateAccepted = false;
+        showWelcomeGate();
+      }
     });
   </script>
 </body>

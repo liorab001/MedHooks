@@ -52,7 +52,9 @@ Supabase free projects may pause when inactive, have quota caps, and do not prov
 
 ## Before public launch
 
-- Connect all Browse/Submit/Profile/Vote/Report/Moderator views to the live database.
+- Finish Google OAuth provider setup and confirm sign-in on the GitHub Pages origin.
+- Validate cloud browse, submission, image upload, voting, reporting, and moderator actions with real member/moderator accounts.
+- Connect the remaining prototype-only profile counters, saved/bookmark data, and moderation strike/warning workflows to their production equivalents.
 - Replace the prototype's demo role selector with authenticated server-side roles.
 - Make public reads return published rows only; pending/hidden/removed items must never leak.
 - Enforce rate limits and image size/dimension checks.

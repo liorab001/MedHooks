@@ -150,8 +150,8 @@ create policy "Users may update their public profile" on public.profiles
 for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 create policy "Users read own role state" on public.user_roles
 for select to authenticated using (user_id = auth.uid() or public.is_moderator());
-create policy "Moderators manage role state" on public.user_roles
-for all to authenticated using (public.is_moderator()) with check (public.is_moderator());
+-- Role changes and suspensions are admin-only for now (SQL editor/service role).
+-- Add a separately audited server-side moderator action before exposing this to UI.
 
 create policy "Published mnemonics are public" on public.mnemonics
 for select using (status = 'published' or author_id = auth.uid() or public.is_moderator());

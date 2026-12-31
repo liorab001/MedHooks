@@ -86,7 +86,19 @@ test("account deletion creates recovery mapping before identity deletion and ano
   assert.match(accountDeletion, /REVOKE ALL ON FUNCTION public\.prepare_medhooks_account_deletion\(uuid, boolean\)[\s\S]*?TO service_role/i);
 });
 
-test("report intake validates a session if present but never stores the reporter Auth user ID", () => {
+test("account deletion honors the explicit published-post choice", () => {
+  assert.match(deleteFunction, /keepPublishedPosts\?: unknown/);
+  assert.match(deleteFunction, /typeof body\.keepPublishedPosts !== "boolean"/);
+  const selection = between(
+    deleteFunction,
+    "if (body.keepPublishedPosts === true)",
+    "// Remove every object under the account's private folder",
+  );
+  assert.match(selection, /admin\.from\("mnemonics"\)/);
+  assert.match(selection, /keepPublishedPostIds\.push\(post\.id\)/);
+  assert.match(deleteFunction, /if \(keepPublishedPostIds\.length > 0\)/);
+  assert.match(deleteFunction, /p_keep_post_ids: keepPublishedPostIds/);
+});\n\ntest("report intake validates a session if present but never stores the reporter Auth user ID", () => {
   assert.match(reportFunction, /reporter_user_id:\s*null/);
   assert.doesNotMatch(reportFunction, /reporter_user_id:\s*(?:user|data\.user|userData)\.id/);
   assert.doesNotMatch(reportFunction, /reporterUserId\s*=\s*data\.user\.id/);

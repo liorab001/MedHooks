@@ -12,6 +12,7 @@ const votePrivacy = readFileSync(new URL('../supabase/migrations/20261231002000_
 const voteOwnerPrivacy = readFileSync(new URL('../supabase/migrations/20261231003000_limit_vote_reads_to_aggregates_and_owner.sql', import.meta.url), 'utf8');
 const anonymousPrivacy = readFileSync(new URL('../supabase/migrations/20261231004000_mask_anonymous_author_ids_from_public_reads.sql', import.meta.url), 'utf8');
 const projectionPrivacy = readFileSync(new URL('../supabase/migrations/20261231007000_sanitized_public_content_projection.sql', import.meta.url), 'utf8');
+const voteProjection = readFileSync(new URL('../supabase/migrations/20261231008000_sanitized_public_vote_count_table.sql', import.meta.url), 'utf8');
 const submitFunction = readFileSync(new URL('../supabase/functions/submit-mnemonic/index.ts', import.meta.url), 'utf8');
 const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
 const submissionGuard = readFileSync(new URL('../supabase/migrations/20261231006000_force_unverified_writes_to_human_review.sql', import.meta.url), 'utf8');
@@ -43,7 +44,7 @@ test('cloud adapter enforces authenticated submissions and votes', () => {
   assert.ok(cloud.includes("client.from('published_mnemonics')"));
   assert.ok(cloud.includes(".eq('author_id', identity.user.id)"));
   assert.ok(cloud.includes(".eq('status', 'pending_review')"));
-  assert.ok(cloud.includes("client.rpc('get_public_vote_counts')"));
+  assert.ok(cloud.includes("client.from('published_vote_counts').select('mnemonic_id,vote_count')"));
   assert.ok(cloud.includes(".from('votes').select('mnemonic_id').eq('user_id', identity.user.id)"));
   assert.ok(!cloud.includes('get_my_vote_ids'));
   assert.ok(!cloud.includes('votes(count)'));
@@ -70,6 +71,10 @@ test('public vote data exposes aggregates but not individual voter rows', () => 
   assert.ok(votePrivacy.includes('get_public_vote_counts'));
   assert.ok(votePrivacy.includes('SECURITY DEFINER'));
   assert.ok(votePrivacy.includes("SET search_path = ''"));
+  assert.ok(voteProjection.includes('DROP FUNCTION IF EXISTS public.get_public_vote_counts();'));
+  assert.ok(voteProjection.includes('CREATE TABLE IF NOT EXISTS public.published_vote_counts'));
+  assert.ok(voteProjection.includes('GRANT SELECT ON public.published_vote_counts TO anon, authenticated;'));
+  assert.ok(voteProjection.includes('private.refresh_published_vote_count'));
   assert.ok(voteOwnerPrivacy.includes('DROP FUNCTION IF EXISTS public.get_my_vote_ids();'));
   assert.ok(voteOwnerPrivacy.includes('Members read own votes'));
   assert.ok(voteOwnerPrivacy.includes('USING (user_id = (SELECT auth.uid()));'));
@@ -89,6 +94,7 @@ test('public browse masks anonymous author IDs and restricts base-table reads', 
   assert.ok(projectionPrivacy.includes('CASE\\n        WHEN NEW.is_anonymous THEN \'Anonymous\''));
   assert.ok(projectionPrivacy.includes('public.published_mnemonics m'));
   assert.ok(projectionPrivacy.includes('m.image_path = objects.name'));
+  assert.ok(voteProjection.includes('AFTER INSERT OR DELETE ON public.votes'));
 });
 
 test('API roles do not receive table-wide TRUNCATE or structural privileges', () => {

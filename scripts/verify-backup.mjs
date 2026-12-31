@@ -63,10 +63,10 @@ try {
   const migrationHistory = (await readFile(
     join(tempRoot, "private-backup", "migration-history.txt"),
     "utf8",
-  )).split(/\\r?\\n/).map(value => value.trim()).filter(Boolean);
+  )).split(/\r?\n/).map(value => value.trim()).filter(Boolean);
   if (
     migrationHistory.length === 0 ||
-    migrationHistory.some(version => !/^\\d{14}$/.test(version)) ||
+    migrationHistory.some(version => !/^\d{14}$/.test(version)) ||
     new Set(migrationHistory).size !== migrationHistory.length ||
     migrationHistory.some((version, index) => index > 0 && version <= migrationHistory[index - 1])
   ) {

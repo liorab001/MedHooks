@@ -251,7 +251,7 @@ Deno.serve(async (req) => {
   const recoveryCode = typeof body.recoveryCode === "string" ? body.recoveryCode.trim().toUpperCase() : "";
   let recoveryTokenId: string | null = null;
   if (recoveryCode) {
-    if (reason !== "Contributor request to remove a post" || !/^MH-[0-9A-F]{64}$/.test(recoveryCode) || !mnemonicId) {
+    if (reason !== "Contributor request to remove a post" || !/^MH-[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){2}$/.test(recoveryCode) || !mnemonicId) {
       return json({ error: "Enter a valid recovery code for the exact post-removal request." }, 400, corsHeaders);
     }
     const hashBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(recoveryCode)));

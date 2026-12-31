@@ -57,24 +57,26 @@ BEGIN
     RETURN;
   END IF;
 
+  IF safe_batch_limit = 0 THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.moderation_notification_outbox AS outbox
+  SET status = 'failed', locked_until = NULL,
+      last_error_code = coalesce(outbox.last_error_code, 'retry_attempt_limit')
+  WHERE outbox.attempts >= 20
+    AND ((outbox.status = 'pending' AND outbox.next_attempt_at <= now())
+      OR (outbox.status = 'processing' AND outbox.locked_until < now()));
+
   RETURN QUERY
   WITH candidate_ids AS (
-    UPDATE public.moderation_notification_outbox AS outbox
-    SET status = 'failed', locked_until = NULL,
-        last_error_code = coalesce(outbox.last_error_code, 'retry_attempt_limit')
-    WHERE outbox.attempts >= 20
-      AND ((outbox.status = 'pending' AND outbox.next_attempt_at <= now())
-        OR (outbox.status = 'processing' AND outbox.locked_until < now()));
-
     SELECT outbox.id
     FROM public.moderation_notification_outbox AS outbox
-    WHERE outbox.attempts < 20 AND (
-      outbox.status = 'pending'
-      AND outbox.next_attempt_at <= now()
-    ) OR (
-      outbox.status = 'processing'
-      AND outbox.locked_until < now()
-    )
+    WHERE outbox.attempts < 20
+      AND (
+        (outbox.status = 'pending' AND outbox.next_attempt_at <= now())
+        OR (outbox.status = 'processing' AND outbox.locked_until < now())
+      )
     ORDER BY outbox.next_attempt_at ASC, outbox.created_at ASC
     FOR UPDATE SKIP LOCKED
     LIMIT safe_batch_limit

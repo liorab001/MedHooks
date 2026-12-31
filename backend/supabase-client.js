@@ -332,7 +332,14 @@ async function resolveReport(id, status, user) {
   }));
   return updated;
 }
-async function runPatrol(user) {\n  assertConfigured();\n  if (!user?.id) throw new Error('Moderator sign-in required.');\n  const { data, error } = await client.functions.invoke('mnemonic-patrol', { body: {} });\n  if (error || !data || data.error) throw error || new Error(data?.error || 'AI patrol failed');\n  return data;\n}\nasync function deleteMnemonic(id, user) {
+async function runPatrol(user) {
+  assertConfigured();
+  if (!user?.id) throw new Error('Moderator sign-in required.');
+  const { data, error } = await client.functions.invoke('mnemonic-patrol', { body: {} });
+  if (error || !data || data.error) throw error || new Error(data?.error || 'AI patrol failed');
+  return data;
+}
+async function deleteMnemonic(id, user) {
   assertConfigured();
   if (!user?.id || !id) throw new Error('Sign in before deleting a mnemonic.');
   const { data, error } = await client.functions.invoke('delete-mnemonic', { body: { id } });

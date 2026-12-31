@@ -63,6 +63,8 @@ Status vocabulary: **Open**, **In progress**, **Blocked**, **Done**, **Deferred*
 | LICENSE-ACCEPTANCE-001 | M-01 / M-04 | P1 | In progress | Enforce explicit CC BY-SA 4.0 rights confirmation in the UI and server; persist `license_accepted_at` on successful submission/edit; never backfill historical acceptance. Direct member writes cannot forge the timestamp. Legacy posts are individually reconfirmed only when their creator selects them during deletion. |
 | CONTENT-REMOVAL-001 | M-04 | P1 | In progress | Add contributor post-removal and privacy/identity request categories to anonymous report intake. Requests enter the human moderation queue and do not auto-hide content. Moderators assess the exact post, right-holder authority, personal data and applicable legal obligations, then record proportionate decisions. |
 
+| UI-SCROLL-001 | M-02 | P3 | Done | Polished the account-deletion dialog scrollbar with a wider, higher-contrast thumb, stable gutter, contained smooth scrolling, and dark-mode styling. Commit `460f8a9`. |
+
 ## How to maintain this board
 
 - Add a task before substantial work, including short operational fixes.

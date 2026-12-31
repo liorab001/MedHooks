@@ -7,7 +7,7 @@ _Last verified: 2026-12-31 (UTC). Current-state summary updated after the owner-
 - GitHub repository: `liorab001/MedHooks`
 - Default/development/publishing branch: `Solo`
 - **Canonical public URL:** https://medhooks.app/ (GitHub Pages custom domain from `Solo`; owner confirmed homepage load and five successful core-flow checks).
-- **Netlify status:** https://medhooks.netlify.app/ is currently credit-exhausted; its latest production deploys were skipped. Do not rely on it as a fallback until credits reset and a fresh deploy succeeds.
+- **Netlify status:** the Free team's credit allowance was exhausted and production builds were then stopped by the owner in Netlify → Manage → Build and deploy. Netlify's control explicitly says the currently live deployment keeps running. No future pushes to `Solo` should trigger Netlify builds. Do not rely on the Netlify hostname as a rollback until builds are deliberately re-enabled after a future decision and a successful deployment is verified.
 - Legacy GitHub Pages route: https://liorab001.github.io/MedHooks/ (kept in auth/CORS allowlists for compatibility).
 - Legacy branch: `main` is retained; it is not the active development/publishing source.
 - Latest verified restore-drill implementation baseline: commit `3a4e137b` (2026-12-31).
@@ -165,7 +165,7 @@ The second migration explicitly preserves pending reports until moderator resolu
 - [MOD-ABUSE-001] Review rate-limit fallback paths, request size/field bounds and abuse controls.
 - [MOD-STRIKES-001] Implement a persistent warning/restriction/appeal state machine; the published policy does not imply these workflows are fully automated.
 - [CONTENT-SEED-001] Seed carefully curated demos/mnemonics and distinguish them from genuine member submissions.
-- [OPS-MONITORING-001] Add no-cost uptime, Edge Function, backup-failure and deployment-health checks.
+- [OPS-MONITORING-001] No-cost monitoring workflow is implemented. Its first production pass confirmed homepage, Supabase browse and report CORS (3/4); the backup-history probe initially failed due to a malformed workflow variable, corrected in commit `6b73bea`. Next `Solo` push will re-run the checks; GitHub Actions email notification preferences remain an owner-account setting.
 - [OPS-OFFSITE-001] Choose a private encrypted backup retention destination beyond 28-day GitHub Actions artifacts.
 - [AUTH-EXPORT-001] Design user data export/deletion, identity/session revocation, Storage cleanup, retention and legal-hold behavior.
 - [CONTENT-REVISION-001] Design published-post version history, re-screening and rollback before enabling published edits for ordinary contributors.

@@ -253,3 +253,12 @@ Each message should include:
 - **Owner action when ready:** Create a Cloudflare Turnstile widget with hostnames `medhooks.app` and `www.medhooks.app`; configure the returned site key in `backend/supabase-config.js` (public) and secret in Supabase Edge Function secrets as `TURNSTILE_SECRET_KEY`, then set the browser enable flag and `TURNSTILE_REQUIRED=true` together. Never put the secret in Git/chat.
 - **Checks:** [CI 53004853728](https://github.com/liorab001/MedHooks/actions/runs/53004853728) 111/111 passed; [Pages build 53004851999](https://github.com/liorab001/MedHooks/actions/runs/53004851999) succeeded. Deployed v11 source read-back confirmed code and disabled gate.
 - **Do not:** Do not enable server enforcement before the matching client site key is configured; do not enable client without secret/server enforcement. Keep both disabled together until key setup is complete.
+## MSG-20261231-024 — Netlify builds stopped; new monitoring workflow awaiting corrected production run
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** NETLIFY-CREDITS-001, OPS-MONITORING-001
+- **Netlify:** Owner switched **Builds are on** off in Netlify Build and deploy settings. UI confirms the currently live deployment keeps running. Do not cancel the account, upgrade, or re-enable builds for routine pushes. GitHub Pages `medhooks.app` remains unaffected.
+- **Monitoring:** `.github/workflows/health-check.yml` runs on `Solo` pushes and every 30 minutes; probes homepage, public Supabase browse, `submit-report` CORS and recent backup workflow success. Test workflow run 53007251200 passed. First monitor run 53007160523 passed 3/4 and exposed my escaped GitHub context bug in the backup API request. Corrected in commit `6b73bea50e39bf663fabc31b7074618884e65e2e`.
+- **Next step:** On the next `Solo` push, inspect the health-check run and its four checks; if backup API still returns 401, verify the workflow token permissions/API path before adjusting anything else. The backup workflow itself must remain unchanged.
+- **Owner notification setup:** GitHub Actions failure-email notifications need to be enabled in the owner's GitHub notification preferences; do not assume they are enabled.

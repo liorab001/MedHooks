@@ -6,7 +6,7 @@ _Last updated: 2026-12-31._
 
 - **Canonical URL:** [https://medhooks.app/](https://medhooks.app/)
 - **Static host:** GitHub Pages, custom domain attached to the `Solo` publishing branch.
-- **Netlify:** [https://medhooks.netlify.app/](https://medhooks.netlify.app/) is not currently a dependable fallback. The team's 300-credit Free allowance has been exhausted and the latest production deploys were skipped with `account credit usage exceeded`.
+- **Netlify:** [https://medhooks.netlify.app/](https://medhooks.netlify.app/) is no longer used for production. The team's 300-credit Free allowance was exhausted; the owner then stopped builds in Netlify → Manage → Build and deploy. Netlify's UI explicitly says the currently live deployment keeps running when builds are off. No new GitHub pushes to `Solo` should trigger Netlify builds.
 - **Legacy route:** [https://liorab001.github.io/MedHooks/](https://liorab001.github.io/MedHooks/) remains available as a legacy route.
 - **Cost:** No Netlify plan upgrade or paid hosting action was taken. The custom domain was registered for $0 for its first year; the order showed a $26.99/year renewal price. Auto-renew was turned off by the owner.
 
@@ -22,7 +22,7 @@ _Last updated: 2026-12-31._
 
 ## Rollback and retirement
 
-Do not rely on the Netlify hostname as a rollback path until the credit balance has reset and an authenticated production deploy has succeeded. Do not upgrade or enable paid automatic recharge without explicit owner approval. Do not remove old origin allowlists merely because the Netlify site is currently credit-paused.
+Do not rely on the Netlify hostname as a rollback path until the credit balance has reset, builds are intentionally re-enabled, and an authenticated production deploy has succeeded. Do not upgrade or enable paid automatic recharge without explicit owner approval. Do not turn Netlify builds back on for routine repository pushes. Do not remove old auth/CORS allowlist entries without a separate approved retirement decision.
 
 ## Historical notes
 

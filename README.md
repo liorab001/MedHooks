@@ -86,6 +86,10 @@ The shared coordination files are deliberately part of the repository:
 
 These files are the persistent coordination layer for agents working through GitHub. Every agent must read them, create/update tasks before substantial work, append a journal entry after work, and leave an explicit handoff where another agent needs to continue. Do not silently drop open tasks or claim a task passed without evidence.
 
+## Operations
+
+A no-cost [MedHooks health-check workflow](./.github/workflows/health-check.yml) runs after pushes to `Solo` and every 30 minutes. It checks the canonical site, public Supabase browse API, report-function CORS preflight, and whether an encrypted backup has completed successfully within nine days. Failed checks create a failed GitHub Actions run. To receive email alerts, enable GitHub Actions failure notifications in your GitHub notification settings; this is account-level configuration and is not changed by repository code.
+
 ## Run locally
 
 The prototype is a standalone HTML file. With Python 3 installed:

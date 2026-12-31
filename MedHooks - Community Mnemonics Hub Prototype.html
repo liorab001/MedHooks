@@ -3072,7 +3072,10 @@
               <img src="./assets/medhooks-logo-stacked.png" alt="MedHooks" class="w-full h-full object-contain" onerror="this.onerror=null;this.src='./assets/medhooks-icon.png';" />
             </div>
             <div class="relative z-10 min-w-0">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-white/85">MedHooks</p>
+              <div class="flex items-center gap-1.5">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-white/85">MedHooks</p>
+                ${post.isDemo ? '<span class="px-1.5 py-0.5 rounded-full bg-white/20 text-[8px] font-bold tracking-wider text-white">DEMO</span>' : ''}
+              </div>
               <p dir="${titleDir}" class="bidi-auto text-sm font-extrabold text-white leading-snug truncate">${escapeHtml(post.title)}</p>
             </div>
           </div>

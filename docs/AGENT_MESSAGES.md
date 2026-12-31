@@ -102,3 +102,17 @@ Each message should include:
 - **Safe next steps:** Inspect [Tests run 52980628077](https://github.com/liorab001/MedHooks/actions/runs/52980628077) and corresponding Pages deployment.
 - **Do not:** Do not revert the README restore status to an earlier interim state.
 - **Still unverified:** Current post-fix CI and owner-side Supabase Auth URL config / full authenticated QA.
+
+
+## MSG-20261231-009 — Live QA bug diagnosis and fixes on Solo
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** QA-EDIT-001, QA-REPORT-001, QA-LIVE-001, NETLIFY-BADGE-001
+- **Priority:** High
+- **Evidence:** Supabase logs show live `submit-mnemonic` v8 returning HTTP 500 for the owner's published-post edits, with `Cannot coerce the result to a single JSON object`: lookup allowed `published`, final update filter accepted only `pending_review`. Report calls to `submit-report` v7 returned HTTP 400; the screenshot's report explanation was shorter than the server's 10-character minimum. Database inspection shows the referenced post is currently published and the report did not get inserted.
+- **Code fix:** Update the existing-owner query to allow both `pending_review` and `published` while keeping the author predicate. Keep report backend validation unchanged; add `minlength=10` and explanatory text to the UI, and parse the Edge Function response body for clear errors.
+- **Netlify badge:** Current team is Free and created on 2026-12-31. Netlify official policy locks the global badge-removal switch on newer Free teams. No paid upgrade or hosting cutover was made; owner approval is required for either route.
+- **Safe next steps:** Run CI, deploy only the corrected `submit-mnemonic` Edge Function, and verify version and source. Ensure the Netlify frontend deploy includes the report form/client changes. Ask owner to retry edit and report with a reasoned explanation of at least 10 characters.
+- **Do not:** Do not loosen the server report minimum, ownership predicate, or screening. Do not claim the screenshot report was saved. Do not remove the injected badge with CSS or spend on an upgrade without owner approval.
+- **Still unverified:** User-side live edit and report retest; Netlify deployment of frontend fix; badge decision.

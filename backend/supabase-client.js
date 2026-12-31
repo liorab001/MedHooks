@@ -273,7 +273,8 @@ async function createReport(payload, user) {
       formElapsedMs
     }
   });
-  if (error || !data || data.error) throw error || new Error(data?.error || 'Could not submit report.');
+  if (error) throw await readableFunctionError(error, 'Could not submit report.');
+  if (!data || data.error) throw new Error(data?.error || 'Could not submit report.');
   return data;
 }
 async function getModeratorQueue() {

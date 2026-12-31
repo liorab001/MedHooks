@@ -52,3 +52,9 @@
 - The screenshot's `@lior` profile was a demo fallback, not the deleted account. In cloud mode, `getCurrentDemoAuthor()` fell through to local/demo `@lior` when no `cloudUser` existed, and My Profile opened it with zero cloud posts.
 - Updated cloud-mode behavior: no signed-out current-author identity; My Profile prompts Google sign-in; profile rendering has a signed-out state; SIGNED_OUT clears stale own-profile state and navigates to library. Specific public contributor profiles remain accessible when opened with an author name.
 - Commit: `284021cbb971d0c84d901bfc80a8ffb634cd166c`.
+
+## 2026-12-31 — Recovery token linkage hotfix
+- Investigated test report `c5b44990-c005-4a1f-9e93-60ec4452e3fe` for mnemonic `a80478d2-a158-46b3-bc24-498acf5f5be9`.
+- Root cause: recovery token verification succeeded and populated `recoveryTokenId`, but the `reports` insert omitted `recovery_token_id`.
+- Independently matched the submitted recovery-code SHA-256 to an active token that explicitly mapped to the exact mnemonic; repaired only that pending report by setting its token FK. No content was deleted.
+- Deployed `submit-report` v21 and synced `supabase/functions/submit-report/index.ts` to `Solo`. Verify future submissions persist the FK.

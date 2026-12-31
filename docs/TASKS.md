@@ -18,7 +18,7 @@
 
 | PROFILE-AUTH-001 | M-04 | P1 | Done | Stop cloud-mode signed-out visitors falling back to demo author @lior; require sign-in for My Profile, preserve public contributor profiles, clear stale own-profile state on sign-out. |
 
-| RECOVERY-LINKAGE-001 | M-04 | P1 | Fixed; deployed submit-report v24; regression tests passed | Persist verified `recoveryTokenId` into `reports.recovery_token_id` on contributor removal requests. Corrected the report intake validator to accept the current `MH-XXXX-XXXX-XXXX` Crockford recovery code format while retaining support for previously issued 64-hex codes. Production function v24 is ACTIVE; no report was submitted or modified for this deployment. |
+| RECOVERY-LINKAGE-001 | M-04 | P1 | Fixed; deployed submit-report v25; regression tests passed | Persist verified `recoveryTokenId` into `reports.recovery_token_id` on contributor removal requests. Corrected the report intake validator to accept the both the current `MH-XXXX-XXXX-XXXX` Crockford format and previously issued `MH-`-prefixed 64-hex codes. Production function v24 is ACTIVE; no report was submitted or modified for this deployment. |
 
 | REPORT-PRIVACY-RETENTION-001 | M-04 | P1 | Implemented; provider send test pending | On resolution, queue minimal outcome email then erase reporter name/email/user ID/free-text explanation from report. Erase outbox recipient immediately after provider acceptance/permanent failure, max 7 days for stuck queue; 12-month cap on unresolved reporter contact; 24-month case/audit retention. No implicit reporter user ID stored by intake. |
 

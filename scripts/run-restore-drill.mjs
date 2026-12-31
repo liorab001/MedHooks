@@ -3,9 +3,9 @@
 // Never prints user data, emails, auth IDs, report contents, or storage object paths.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 const execFileAsync = promisify(execFile);
 
@@ -183,16 +183,58 @@ try {
   // migration set before testing current privacy tables and RPCs. Supabase CLI
   // v3 targets the local stack by default; this runner has already enforced
   // that dbUrl and apiUrl are localhost-only.
-  const migrationHistory = await runPsqlQuery(
-    "SELECT CASE WHEN to_regclass('supabase_migrations.schema_migrations') IS NULL THEN 'missing' " +
-    "ELSE (SELECT count(*)::text || ':' || COALESCE(max(version)::text, 'none') FROM supabase_migrations.schema_migrations) END;"
+  // Supabase's logical DB dump omits its internal migration-history schema.
+  // Reconstruct the baseline represented by the backup timestamp, then apply
+  // only migrations created after that snapshot. This targets the local stack
+  // exclusively; the database/API hosts were checked above.
+  const backupName = basename(encryptedPath);
+  const backupTimestamp = backupName.match(/medhooks-backup-(\\d{8})T(\\d{6})Z/);
+  if (!backupTimestamp) {
+    throw new Error("Encrypted backup filename does not contain a trusted UTC snapshot timestamp.");
+  }
+  const backupMigrationCutoff = backupTimestamp[1] + backupTimestamp[2];
+  const migrationFiles = await readdir(resolve("supabase/migrations"));
+  const baselineVersions = migrationFiles
+    .map((name) => name.match(/^(\\d{14})_/))
+    .filter(Boolean)
+    .map((match) => match[1])
+    .filter((version) => version <= backupMigrationCutoff)
+    .sort();
+
+  if (baselineVersions.length === 0) {
+    throw new Error("No baseline migrations match the encrypted backup timestamp.");
+  }
+
+  const historyTableExists = Number(await runPsqlQuery(
+    "SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace " +
+    "WHERE n.nspname='supabase_migrations' AND c.relname='schema_migrations';"
+  )) > 0;
+  const alreadyApplied = new Set(
+    historyTableExists
+      ? (await runPsqlQuery("SELECT version FROM supabase_migrations.schema_migrations ORDER BY version;"))
+          .split(/\\r?\\n/)
+          .map((version) => version.trim())
+          .filter((version) => /^\\d{14}$/.test(version))
+      : [],
   );
-  console.log(`[6/9] Restored migration history before catch-up: ${migrationHistory || "unavailable"}.`);
+  const missingBaselineVersions = baselineVersions.filter((version) => !alreadyApplied.has(version));
+
+  if (missingBaselineVersions.length > 0) {
+    await execFileAsync(
+      "supabase",
+      ["migration", "repair", ...missingBaselineVersions, "--status", "applied", "--local"],
+      { maxBuffer: 8 * 1024 * 1024 },
+    );
+  }
+
   const migrationUp = await execFileAsync("supabase", ["migration", "up", "--local"], {
     maxBuffer: 8 * 1024 * 1024,
   });
-  const migrationOutput = (migrationUp.stdout || "").trim().split("\\n").filter(Boolean).slice(-12).join(" | ");
-  console.log(`[6/9] Pending local Solo migrations processed: ${migrationOutput || "CLI reported no pending migrations"}.`);
+  const migrationOutput = (migrationUp.stdout || "").trim().split(/\\r?\\n/).filter(Boolean).slice(-12).join(" | ");
+  console.log(
+    `[6/9] Reconstructed ${missingBaselineVersions.length} baseline migration records through ${backupMigrationCutoff}; ` +
+    `processed pending Solo migrations: ${migrationOutput || "CLI reported no pending migrations"}.`,
+  );
 
   const privacyTableCount = Number(await runPsqlQuery(
     "SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace " +

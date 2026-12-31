@@ -11,6 +11,8 @@ const unsafePrivileges = readFileSync(new URL('../supabase/migrations/2026123100
 const votePrivacy = readFileSync(new URL('../supabase/migrations/20261231002000_hide_individual_votes_behind_aggregates.sql', import.meta.url), 'utf8');
 const voteOwnerPrivacy = readFileSync(new URL('../supabase/migrations/20261231003000_limit_vote_reads_to_aggregates_and_owner.sql', import.meta.url), 'utf8');
 const anonymousPrivacy = readFileSync(new URL('../supabase/migrations/20261231004000_mask_anonymous_author_ids_from_public_reads.sql', import.meta.url), 'utf8');
+const submitFunction = readFileSync(new URL('../supabase/functions/submit-mnemonic/index.ts', import.meta.url), 'utf8');
+const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
 const imagePrivacy = readFileSync(new URL('../supabase/migrations/20261231005000_use_safe_public_view_for_image_access.sql', import.meta.url), 'utf8');
 
 test('prototype loads cloud config and adapter before the application script', () => {
@@ -30,9 +32,10 @@ test('cloud adapter enforces authenticated submissions and votes', () => {
   assert.match(cloud, /user_id: user\.id/);
   assert.match(cloud, /provider: 'google'/);
   assert.match(cloud, /content_license: 'CC-BY-SA-4\.0'/);
-  assert.ok(cloud.includes("client.functions.invoke('ai-moderate'"));
-  assert.match(cloud, /ai_moderation_flagged: screening\.flagged/);
-  assert.match(cloud, /status: 'unavailable'/);
+  assert.ok(cloud.includes("client.functions.invoke('submit-mnemonic'"));
+  assert.ok(!cloud.includes("client.functions.invoke('ai-moderate'"));
+  assert.doesNotMatch(cloud, /ai_moderation_flagged\s*:/);
+  assert.doesNotMatch(cloud, /status\s*:\s*'published'/);
   assert.ok(html.includes('AI safety screen flagged:'));
   assert.ok(html.includes('AI safety screen unavailable or incomplete.'));
   assert.ok(html.includes('the image was not fully screened. Manual review required.'));
@@ -43,6 +46,18 @@ test('cloud adapter enforces authenticated submissions and votes', () => {
   assert.ok(cloud.includes(".from('votes').select('mnemonic_id').eq('user_id', identity.user.id)"));
   assert.ok(!cloud.includes('get_my_vote_ids'));
   assert.ok(!cloud.includes('votes(count)'));
+});
+
+test('server submission endpoint validates identity, roles, content, and AI before choosing status', () => {
+  assert.ok(submitFunction.includes('auth.getUser()'));
+  assert.ok(submitFunction.includes('SUPABASE_SERVICE_ROLE_KEY'));
+  assert.ok(submitFunction.includes('OPENAI_API_KEY'));
+  assert.ok(submitFunction.includes('mnemonic_submission_attempt'));
+  assert.ok(submitFunction.includes('AUTO_PUBLISH_SAFE_SUBMISSIONS'));
+  assert.ok(submitFunction.includes('moderationStatus === "complete" && !flagged && imageSafeToPublish'));
+  assert.ok(submitFunction.includes('admin.from("mnemonics").insert(values)'));
+  assert.ok(supabaseConfig.includes('[functions.submit-mnemonic]'));
+  assert.ok(supabaseConfig.includes('verify_jwt = true'));
 });
 
 test('public vote data exposes aggregates but not individual voter rows', () => {

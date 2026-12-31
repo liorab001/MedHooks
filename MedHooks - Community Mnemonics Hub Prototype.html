@@ -4094,7 +4094,7 @@
 
     function renderProfile() {
       const author = state.profileAuthor || getCurrentDemoAuthor();
-      const summary = getAuthorSummary(state.mnemonics, author);
+      const summary = getAuthorSummary(state.mnemonics, author, cloudMode && cloudUser ? cloudUser.id : null);
       const isOwnProfile = author === getCurrentDemoAuthor();
       const initials = author.replace(/^@/, '').split(/[._-]/).filter(Boolean).map(part => part[0].toUpperCase()).slice(0, 2).join('') || 'MH';
 

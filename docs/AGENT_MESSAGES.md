@@ -139,3 +139,15 @@
 - Any proposed change requires a new/superseding decision, explicit owner approval, privacy review, and negative regression tests before implementation. DEC-022 remains governing.
 - This session changed documentation only; no production data, database, secrets, or services were touched. No tests or live email were run.
 - Next safe step: audit regression tests against the checklist in section 6 of `docs/privacy-architecture.md`; add missing assertions only after inspecting current tests. Do not change production behavior as part of that audit.
+
+
+## MSG-20261231-049 — Privacy audit: reporter ID test, recovery boundary, and deletion-choice mismatch
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Status:** Corrected source committed to `Solo`; CI and production acceptance pending.
+- Fixed the stale cloud integration assertion to require `reporter_user_id: null`; added negative source-level privacy tests.
+- Clarified that the account ID may be passed transiently only to the trusted recovery-creation RPC to prove ownership/eligibility of the exact selected posts. It must not be stored or used in code verification.
+- **Important production finding:** live Supabase reports `delete-account` v16 ACTIVE. Its deployed source ignores the UI's `keepPublishedPosts` boolean and unconditionally selects eligible posts for anonymous retention. The `Solo` Edge Function source now requires the boolean and only selects/retains when true. It is not deployed yet.
+- Do not use the account deletion UI on a real account until this fix is reviewed/deployed and accepted with a disposable non-admin account. Do not modify the user's actual pending moderation report during testing.
+- Production DB/data/secrets were not changed. Continue with CI, PostgreSQL integration coverage, then a controlled deployment/acceptance plan.

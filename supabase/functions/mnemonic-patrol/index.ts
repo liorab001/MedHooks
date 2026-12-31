@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { buildModerationInputs, validateModerationResults } from "./moderation-utils.mjs";
+import { buildModerationInputs, validateModerationResults, getJwtRoleFromVerifiedToken } from "./moderation-utils.mjs";
 
 const allowedOrigins = new Set(["https://liorab001.github.io", "http://127.0.0.1:8000", "http://localhost:8000"]);
 function cors(req: Request) {
@@ -196,10 +196,10 @@ Deno.serve(async (req) => {
   const url = Deno.env.get("SUPABASE_URL"), anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), openai = Deno.env.get("OPENAI_API_KEY");
   if (!url || !anon || !service || !openai) return json({ error: "Patrol secrets are not configured" }, 503, headers);
-  // The gateway verifies JWT signatures (verify_jwt=true). Match the exact server-side
-  // service key instead of trusting a decoded, unverified JWT payload claim.
+  // Supabase's gateway verifies the JWT signature before this handler (verify_jwt=true).
+  // Read its role claim only after that verification to recognize the scheduled service caller.
   const bearerToken = authHeader.slice("Bearer ".length).trim();
-  const scheduledService = bearerToken === service;
+  const scheduledService = getJwtRoleFromVerifiedToken(bearerToken) === "service_role";
   let patrolActorId: string | null = null;
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   if (!scheduledService) {

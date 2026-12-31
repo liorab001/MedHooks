@@ -246,7 +246,7 @@ try {
   }
 
   // Verify anon cannot read private base tables and CAN read sanitized projections.
-  for (const restrictedTable of ["mnemonics", "reports", "user_roles"]) {
+  for (const restrictedTable of ["mnemonics", "reports", "user_roles", "anonymous_post_recovery_tokens", "anonymous_post_recovery_items", "moderation_notification_outbox"]) {
     let blocked = false;
     try {
       await runPsqlQuery(`BEGIN; SET LOCAL ROLE anon; SELECT count(*) FROM public.${restrictedTable}; ROLLBACK;`);
@@ -271,14 +271,14 @@ try {
     throw new Error(`Restored Storage bucket mismatch (expected false:${manifest.objects.length}, got ${bucketState}).`);
   }
 
-  await runPsqlFile(resolve("scripts/privacy-postgres-integration.sql"));
-  console.log("[8/8] PostgreSQL privacy integration passed: actual grants/RLS, exact recovery scope, contributor-removal report linkage, resolution-time erasure, and retention cleanup; all synthetic writes rolled back.");
-
   console.log(
     `[7/8] Post-restore checks passed: ${expectedTables.length}/${expectedTables.length} tables have RLS enabled, ` +
     `anon base-table blocks verified, ${publishedCount} published_mnemonics rows readable via projection, ` +
     `private bucket medhooks-images verified with ${backedUpStorageObjectCount} backup objects plus one synthetic fixture.`,
   );
+
+  await runPsqlFile(resolve("scripts/privacy-postgres-integration.sql"));
+  console.log("[8/8] PostgreSQL privacy integration passed: actual grants/RLS, exact recovery scope, contributor-removal report linkage, resolution-time erasure, and retention cleanup; all synthetic writes rolled back.");
 } finally {
   await rm(workRoot, { recursive: true, force: true });
 }

@@ -211,3 +211,11 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Finding:** Resend reports the branded farewell and welcome messages as delivered from the verified, sending-enabled `medhooks.app` domain. The welcome idempotency table has one sent row with provider message ID and no error.
 - **Safety:** Read-only inspection only; no new email was sent. The recovery code was not copied into logs or this handoff.
 - **Status:** `EMAIL-DELIVERY-001` verified; `EMAIL-LIFECYCLE-002` provider delivery verified. Inbox placement is not independently confirmed. Report-resolution email delivery remains outstanding.
+
+
+## 2027-01-01 — Restore and recovery compatibility handoff
+- Restore drill #35 passed with a legacy backup: migration baseline reconstructed (17 versions), 9/9 public tables retain RLS, anonymous base-table access denied, sanitized projection returned 26 rows, private Storage upload verified with a synthetic fixture, and transactional privacy integration passed with all synthetic writes rolled back.
+- Future encrypted backups now include ordered `migration-history.txt`; verifier validates it while allowing only the specifically verified legacy artifact to omit it. Next agent: run the corrected backup workflow and verify the resulting artifact contains the manifest, then repeat restore from that new artifact.
+- Production `delete-account` v17 and `submit-report` v24 are ACTIVE. Explicit post-retention choice and Crockford recovery-code compatibility are deployed. No account deletion/report submission was performed.
+- CI on final code commit: Tests #747 137/137 and health #390 4/4 passed.
+- Outstanding user-facing acceptance: disposable non-admin account deletion with both retention choices; live moderator UI navigation and hide/remove controls using a disposable report/post. Never use the owner's account or alter an actual pending report.

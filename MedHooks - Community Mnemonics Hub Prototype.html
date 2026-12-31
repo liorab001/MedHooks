@@ -4087,6 +4087,9 @@
         }
       } catch (error) {
         console.error('Account deletion request failed:', error);
+        if (error?.recoveryCode) {
+          window.prompt("Your account is not fully deleted yet, but your retained posts have been prepared. Save this recovery code before retrying deletion:", error.recoveryCode);
+        }
         status.textContent = error.message || 'Account deletion could not be completed. Your sign-in identity may still be active; retry or contact the operator.';
         status.className = 'text-xs leading-relaxed text-rose-700';
         status.classList.remove('hidden');

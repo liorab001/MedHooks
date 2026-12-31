@@ -164,3 +164,10 @@
 - **Production Edge Functions:** deployed `delete-account` v17 (JWT verification remains enabled) with mandatory boolean `keepPublishedPosts` and conditional retention; deployed `submit-report` v24 (JWT verification remains disabled as before) with the compatible recovery-code validator. Both functions confirmed ACTIVE and their deployed source checked for the intended guards. No account deletion, report submission, email, or post mutation was performed.
 - **CI:** Tests [run 53055221420](https://github.com/liorab001/MedHooks/actions/runs/53055221420) passed 137/137; health checks [run 53055221350](https://github.com/liorab001/MedHooks/actions/runs/53055221350) passed 4/4.
 - **Remaining:** execute the corrected backup workflow once to generate a new manifest-bearing encrypted artifact, then repeat the restore drill against that artifact. Complete disposable non-admin account-deletion acceptance and live moderator browser acceptance; do not use real user accounts or pending user reports.
+
+
+## 2027-01-01 — Preserve previously issued recovery codes
+- **Finding:** the first compatibility patch accepted the current Crockford code format but inadvertently excluded previously issued `MH-`-prefixed 64-hex recovery codes. That would have stranded users holding older codes.
+- **Correction:** updated `submit-report` to accept either exact format; added a regression assertion for both alternatives.
+- **Deployment:** `submit-report` v25 ACTIVE, with JWT verification unchanged (`false`, because this public intake validates its own optional session). Deployed source was fetched afterward and confirmed both formats are accepted.
+- **Safety:** no report was submitted or modified. The recovery verifier still checks the one-way code hash against the exact requested post mapping.

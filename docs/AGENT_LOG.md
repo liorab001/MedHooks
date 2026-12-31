@@ -207,3 +207,15 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Next DNS:** Name.com root/apex A records `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`; `www` CNAME target `liorab001.github.io`. Inspect the current Name.com DNS records first and preserve GitHub challenge TXT and any MX/unrelated TXT records. Official GitHub docs permit apex A records and recommend a `www` CNAME for the alternate name.
 - **Production impact:** none. No DNS records, application code, Netlify deployment, Google OAuth, Supabase Auth, Edge Function CORS, CSP, or canonical URL settings changed.
 - **Owner next action:** Open Name.com → My Domains → `medhooks.app` → Manage DNS Records and send a screenshot of the current records. Then add/adjust only the website records. Keep Netlify live until new domain passes full checks.
+
+
+## 2026-12-31 16:07 UTC — Deploy new custom-domain CORS origins across all five Edge Functions
+- **Agent:** ChatGPT engineering session
+- **Tasks:** NAME-DNS-001, AUTH-ORIGIN-CUTOVER-001, HOST-GHPAGES-CUSTOM-001, NETLIFY-BADGE-001
+- **DNS/HTTPS evidence:** Owner's screenshot shows GitHub Pages `DNS check successful` and `Enforce HTTPS` checked. Name.com export confirmed all four apex A records, four recommended AAAA records, `www` CNAME, and permanent challenge TXT.
+- **Code:** Added exact allowed origins `https://medhooks.app` and `https://www.medhooks.app` to all five Edge Function CORS allowlists. Preserved `https://medhooks.netlify.app`, `https://liorab001.github.io`, and localhost. Added `tests/domain-origin.test.js` to enforce all five.
+- **Deployed functions:** `submit-mnemonic` v10 (`verify_jwt=true`), `submit-report` v9 (`verify_jwt=false`, unchanged), `delete-mnemonic` v5 (`true`), `ai-moderate` v8 (`true`), `mnemonic-patrol` v10 (`true`, including its `moderation-utils.mjs` dependency). All reported ACTIVE.
+- **Tests:** [GitHub Actions run 52996079374](https://github.com/liorab001/MedHooks/actions/runs/52996079374) passed **111/111**, 0 failures.
+- **Commit:** [`006aa13`](https://github.com/liorab001/MedHooks/commit/006aa13a1f86d4ae9b3644a8bea4edf3854524ce).
+- **Files changed:** five Edge Function entrypoints, `tests/domain-origin.test.js`, and project coordination files.
+- **Still unverified:** Tool-side DNS/browser fetch could not resolve the public domain in this session. Owner must check `https://medhooks.app` in a normal browser, add the new hostname in Google OAuth Authorized JavaScript origins and hosted Supabase Auth URL Configuration, then test sign-in and core journeys. Do not change canonical metadata or retire Netlify until then.

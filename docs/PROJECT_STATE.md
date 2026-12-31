@@ -45,6 +45,16 @@ The current site is a standalone HTML/CSS/JavaScript application with shared hel
 - GitHub's DNS check still reports `NotServedByPagesError` because DNS is not yet resolving to GitHub Pages. Next configure four apex A records at Name.com and `www` CNAME to `liorab001.github.io`; preserve GitHub challenge TXT and any MX/email records. Inspect current DNS before removing anything.
 - No DNS, HTTPS, Google OAuth, Supabase Auth, Edge Function CORS, or app canonical setting has changed. Netlify remains live.
 
+### 2026-12-31 DNS/HTTPS and Edge Function origin configuration
+
+- Owner's GitHub Pages screenshot confirms DNS check successful and Enforce HTTPS checked for `medhooks.app`; Name.com DNS export was verified to contain apex A/AAAA, `www` CNAME, and GitHub verification TXT records.
+- The repository root `CNAME` contains `medhooks.app` (GitHub-created commit [`6003a76`](https://github.com/liorab001/MedHooks/commit/6003a76bf34b9e4be4fc2fbbdcccacf9c964bb38)).
+- All five Supabase Edge Functions now allow both `https://medhooks.app` and `https://www.medhooks.app`, while retaining Netlify, legacy GitHub Pages, and localhost origins. Deployed versions: `submit-mnemonic` v10 (JWT required), `submit-report` v9 (JWT not required, unchanged), `delete-mnemonic` v5 (JWT required), `ai-moderate` v8 (JWT required), and `mnemonic-patrol` v10 (JWT required).
+- Regression test [run 52996079374](https://github.com/liorab001/MedHooks/actions/runs/52996079374) passed **111/111** (0 failures), including the new all-functions origin allowlist test.
+- The assistant's shell/browser could not resolve/open `https://medhooks.app` during this session, despite GitHub's DNS/HTTPS controls showing green. Page content, redirect behavior, certificate chain and sign-in still need a real browser check.
+- Owner-side remaining configuration: add `https://medhooks.app` to the Google OAuth Web Client's Authorized JavaScript origins; set hosted Supabase Auth Site URL to `https://medhooks.app/` and add `https://medhooks.app/**` to redirect URLs. Keep Netlify and prior GitHub Pages redirect/origin entries during the transition.
+- Do not update canonical/OG/Twitter metadata or retire Netlify until the user confirms the new domain loads and Google sign-in plus core authenticated flows pass.
+
 ## Live Supabase environment
 
 - Project ref: `nyfmtjewncporixcowcf`

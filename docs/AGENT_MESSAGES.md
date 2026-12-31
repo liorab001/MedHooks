@@ -188,3 +188,15 @@ Each message should include:
 - **Next step:** Inspect Name.com Manage DNS Records. For apex add four A values `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`; for `www` add CNAME `liorab001.github.io`. Preserve `_github-pages-challenge-liorab001` TXT and any MX/unrelated TXT records. Do not create a blank CNAME. Check for conflicting Name.com parking A/AAAA records first.
 - **Do not:** Do not change Google/Supabase/CORS settings before the domain serves HTTPS; do not retire Netlify; do not make `github.io/MedHooks/` the canonical URL.
 - **Owner action:** Send screenshot of Name.com DNS list before changing existing records, so we can identify only conflicting website defaults.
+
+
+## MSG-20261231-019 — GitHub Pages DNS/HTTPS green; Edge Function CORS deployed
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** NAME-DNS-001, AUTH-ORIGIN-CUTOVER-001, HOST-GHPAGES-CUSTOM-001
+- **Evidence:** Owner screenshot confirms GitHub DNS check successful and Enforce HTTPS checked; Name.com CSV has complete apex/WWW records plus retained challenge TXT.
+- **Deployments:** Added apex + `www` custom origins to all five Edge Functions. Active versions now: submit-mnemonic v10, submit-report v9, delete-mnemonic v5, ai-moderate v8, mnemonic-patrol v10. JWT settings preserved. CI [52996079374] passed 111/111.
+- **Owner action:** In Google Cloud Console → OAuth Web Client → Authorized JavaScript origins add `https://medhooks.app` (and optionally `https://www.medhooks.app`). In Supabase Dashboard → Authentication → URL Configuration set Site URL `https://medhooks.app/` and add redirect `https://medhooks.app/**`; preserve Netlify and legacy GitHub Pages URLs during migration.
+- **Do not:** Do not switch canonical metadata or retire Netlify until user confirms page content loads, Google sign-in works, and real-user submit/upload/edit/vote/report/moderate flows pass.
+- **Still unverified:** Agent environment couldn't resolve the public domain; normal-browser page load, Google/Supabase owner settings, redirect fallback, and full QA are outstanding.

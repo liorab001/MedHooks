@@ -61,9 +61,11 @@ jobs:
           sudo apt-get install -y -qq postgresql-client
 
       - name: Set up Supabase CLI
-        uses: supabase/setup-cli@v1
+        # The npm-based v3 setup action avoids GitHub release API lookup rate limits
+        # while pinning the CLI itself to the compatible v2 stable channel.
+        uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: v2.stable
 
       - name: Download latest encrypted backup artifact from Solo
         shell: bash

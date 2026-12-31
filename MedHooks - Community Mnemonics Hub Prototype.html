@@ -2087,13 +2087,10 @@
       </div>
       <div id="deleteAccountLegacySection" class="hidden space-y-2">
         <p id="deleteAccountLegacyIntro" class="text-sm font-semibold text-slate-800"></p>
-        <div id="deleteAccountLegacyPosts" class="max-h-36 overflow-y-auto rounded-xl border border-slate-200 p-3 text-xs text-slate-600 space-y-1"></div>
-        <label class="flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 cursor-pointer">
-          <input id="confirmLegacyRights" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600" />
-          <span class="text-xs leading-relaxed text-slate-700">I confirm that I created these older posts or otherwise have authority to license them under CC BY-SA 4.0. I make this confirmation now; it does not change or invent their original publication or acceptance dates. If I leave this unchecked, these unconfirmed older posts will be removed from MedHooks.</span>
-        </label>
+        <p class="text-xs leading-relaxed text-slate-600">Tick each individual post that you created or have authority to license under CC BY-SA 4.0. Selected posts may remain anonymously; every unselected older post will be removed from MedHooks. This confirmation records your answer now and does not invent an original acceptance date.</p>
+        <div id="deleteAccountLegacyPosts" class="max-h-48 overflow-y-auto rounded-xl border border-slate-200 p-3 text-xs text-slate-600 space-y-2"></div>
       </div>
-      <div id="deleteAccountNoLegacyNote" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">All your currently published posts have a recorded licence acceptance. Eligible text can remain without your profile attribution.</div>
+      <div id="deleteAccountNoLegacyNote" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">No published posts require a separate historical-rights confirmation. Any eligible published text can remain without your profile attribution.</div>
       <label class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3 cursor-pointer">
         <input id="confirmAccountDeletionAck" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-rose-300 text-rose-700" />
         <span class="text-xs leading-relaxed text-rose-900">I understand the account deletion and published-content treatment described above.</span>
@@ -4002,7 +3999,6 @@
       document.getElementById('deleteAccountLegacySection').classList.add('hidden');
       document.getElementById('deleteAccountNoLegacyNote').classList.add('hidden');
       document.getElementById('deleteAccountLegacyPosts').textContent = '';
-      document.getElementById('confirmLegacyRights').checked = false;
       document.getElementById('confirmAccountDeletionAck').checked = false;
       document.getElementById('confirmAccountDeletionWord').value = '';
       const status = document.getElementById('deleteAccountStatus');
@@ -4021,8 +4017,11 @@
         document.getElementById('deleteAccountNoLegacyNote').classList.toggle('hidden', legacy.length !== 0);
         document.getElementById('deleteAccountLegacyIntro').textContent =
           legacy.length + ' of ' + Number(preview.publishedPosts || 0) + ' published post(s) have no server-recorded licence acceptance.';
-        document.getElementById('deleteAccountLegacyPosts').innerHTML = legacy.map(post =>
-          '<div class="break-words">• ' + escapeHtml(post.title || 'Untitled mnemonic') + '</div>'
+        document.getElementById('deleteAccountLegacyPosts').innerHTML = legacy.map((post, index) =>
+          '<label class="flex items-start gap-2.5 rounded-lg border border-slate-200 p-2.5 cursor-pointer">' +
+            '<input type="checkbox" data-legacy-rights-confirm value="' + escapeHtml(post.id) + '" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600" />' +
+            '<span class="leading-relaxed"><span class="font-semibold text-slate-800">' + (index + 1) + '. ' + escapeHtml(post.title || 'Untitled mnemonic') + '</span><span class="block text-[11px] text-slate-500">Confirm only if you created this post or have authority to license it.</span></span>' +
+          '</label>'
         ).join('');
         status.textContent = 'Review the treatment of every older post listed above before confirming.';
         status.className = 'text-xs leading-relaxed text-slate-600';
@@ -4051,8 +4050,9 @@
         showToast('Confirm the notice and type DELETE to continue.');
         return;
       }
-      const confirmLegacyRights = accountDeletionLegacyPostIds.length > 0 &&
-        document.getElementById('confirmLegacyRights').checked;
+      const selectedLegacyPostIds = Array.from(document.querySelectorAll('[data-legacy-rights-confirm]:checked'))
+        .map(input => input.value)
+        .filter(id => accountDeletionLegacyPostIds.includes(id));
       const button = document.getElementById('confirmDeleteAccountBtn');
       const status = document.getElementById('deleteAccountStatus');
       button.disabled = true;
@@ -4060,7 +4060,7 @@
       status.classList.remove('hidden');
       status.className = 'text-xs leading-relaxed text-slate-600';
       try {
-        const result = await cloudApi.deleteAccount({ confirmLegacyRights });
+        const result = await cloudApi.deleteAccount({ confirmLegacyPostIds: selectedLegacyPostIds });
         closeAccountDeletionModal();
         cloudUser = null;
         cloudProfile = null;

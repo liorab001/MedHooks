@@ -303,3 +303,14 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Input:** Owner supplied Cloudflare Turnstile public Site Key `0x4AAAAAAHLdFSj0Xd-P1lw-`.
 - **Change:** Updated only `turnstileSiteKey` in `backend/supabase-config.js` on `Solo` (commit `f4e895535006aa0afd3bf2c0caaab5d98e2b33fe`). Kept `turnstileEnabled: false`; no secret was requested, received, or committed.
 - **Current gate:** Do not activate enforcement until owner confirms `TURNSTILE_SECRET_KEY` has been entered directly in Supabase Edge Function Secrets. Then turn on the browser and server flags together and run verification.
+
+
+## 2026-12-31 — Bind Turnstile tokens to anonymous report action and deploy
+- **Agent:** ChatGPT engineering session
+- **Tasks:** MOD-TURNSTILE-001, QA-REPORT-001
+- **Finding:** Browser widget token action needed explicit server-side binding so a token issued for another Cloudflare challenge action cannot be reused for anonymous reports.
+- **Change:** Browser widget sets `action: 'anonymous_report'`. Supabase `submit-report` v13 validates Siteverify success, allowed hostname and exact `result.action === 'anonymous_report'`. Preserved public endpoint gateway JWT off, plain INSERT into INSERT-only `reports`, 16 KiB request body cap, HMAC limits and Turnstile disabled-by-default switch.
+- **Owner setup:** Public Site Key is now in `backend/supabase-config.js` on `Solo`. Secret is not in Git; wait for owner confirmation it is saved as `TURNSTILE_SECRET_KEY` in Supabase Edge Function Secrets. Then set `turnstileEnabled=true` and `TURNSTILE_REQUIRED=true` together and perform one real challenge/report smoke test.
+- **Deployment:** Supabase `submit-report` v13 ACTIVE, `verify_jwt=false`. Deployed source read-back confirmed action + hostname + Siteverify + plain INSERT + request cap and disabled-by-default switch.
+- **Commit:** `11f83427cf46d068af226e0f779594442b30cab7` (action binding); docs updated in follow-up commit.
+- **Checks:** GitHub CI [53013808635](https://github.com/liorab001/MedHooks/actions/runs/53013808635) passed **122/122**; health check [53013808605](https://github.com/liorab001/MedHooks/actions/runs/53013808605) passed 4/4; Pages build [53013806957](https://github.com/liorab001/MedHooks/actions/runs/53013806957) succeeded.

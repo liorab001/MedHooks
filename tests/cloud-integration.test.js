@@ -7,6 +7,8 @@ const cloud = readFileSync(new URL('../backend/supabase-client.js', import.meta.
 const config = readFileSync(new URL('../backend/supabase-config.js', import.meta.url), 'utf8');
 const hardening = readFileSync(new URL('../supabase/migrations/20261230225856_harden_rls_and_published_images.sql', import.meta.url), 'utf8');
 const grants = readFileSync(new URL('../supabase/migrations/20261230230427_grant_api_table_access.sql', import.meta.url), 'utf8');
+const unsafePrivileges = readFileSync(new URL('../supabase/migrations/20261231001000_revoke_unsafe_table_privileges.sql', import.meta.url), 'utf8');
+const votePrivacy = readFileSync(new URL('../supabase/migrations/20261231002000_hide_individual_votes_behind_aggregates.sql', import.meta.url), 'utf8');
 
 test('prototype loads cloud config and adapter before the application script', () => {
   assert.match(html, /backend\/supabase-config\.js/);
@@ -32,6 +34,21 @@ test('cloud adapter enforces authenticated submissions and votes', () => {
   assert.ok(html.includes('AI safety screen unavailable or incomplete.'));
   assert.ok(cloud.includes("status.eq.published,and(author_id.eq."));
   assert.ok(cloud.includes("mnemonicQuery = mnemonicQuery.eq('status', 'published')"));
+  assert.ok(cloud.includes("client.rpc('get_public_vote_counts')"));
+  assert.ok(cloud.includes("client.rpc('get_my_vote_ids')"));
+  assert.doesNotMatch(cloud, /votes\\(count\\)/);
+});
+
+test('public vote data exposes aggregates but not individual voter rows', () => {
+  assert.match(votePrivacy, /revoke select on public\\.votes from anon, authenticated/i);
+  assert.match(votePrivacy, /get_public_vote_counts/);
+  assert.match(votePrivacy, /get_my_vote_ids/);
+  assert.match(votePrivacy, /security definer[\\s\\S]*set search_path = ''/i);
+});
+
+test('API roles do not receive table-wide TRUNCATE or structural privileges', () => {
+  assert.match(unsafePrivileges, /revoke truncate, references, trigger, maintain/i);
+  assert.match(unsafePrivileges, /alter default privileges/i);
 });
 
 test('cloud UI removes demo role controls and guards member actions', () => {

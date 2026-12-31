@@ -67,3 +67,14 @@
 - Notification worker v2 deployed; recipient address is cleared on provider acceptance or permanent failure; 7-day outbox expiry and 12-month unresolved-report contact cap are enforced by daily retention job.
 - Public privacy notice and email runbook updated. Worker uses verified root sender fallback; no new Supabase secret required.
 - Provider send test remains pending; no existing pending report data was altered.
+
+
+## 2026-12-31 — Moderator report cards made actionable
+- Agent: ChatGPT engineering session.
+- Task: REPORT-MODERATION-UX-001.
+- Diagnosis: moderator report cards showed only report disposition controls and a raw post reference; they did not include linked post details, an open-post action, or post moderation actions. The live report in the supplied screenshot linked to an existing published “Rotator cuff muscles — SITS” mnemonic.
+- Changes: report queue embeds the linked mnemonic; adapter adds moderator-authorized exact-ID lookup; report card adds Open full post, Hide reported post and Remove reported post. Report disposition remains separate.
+- Files: `backend/supabase-client.js`, `MedHooks - Community Mnemonics Hub Prototype.html`, `tests/cloud-integration.test.js`, `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/AGENT_LOG.md`, `docs/AGENT_MESSAGES.md`, `README.md`.
+- Commits: backend `19c2ebf40e972e447b4aa19d46404184b53ce9a0`; UI `1d914649c6ca5248cc1b557079b8aace9ab297e9`; docs/test follow-up pending.
+- Checks: verified the target report's FK resolves to a published mnemonic; confirmed authenticated moderator SELECT/UPDATE policies on reports and SELECT/UPDATE policies on mnemonics; GitHub Tests workflow queued and health checks in progress at run IDs `53047846576` and `53047846649`.
+- Remaining: inspect CI results, confirm embedded relationship query and moderator exact-post lookup in a live browser session, and verify GitHub Pages deployment has picked up the latest UI commit. No production report/post status was changed.

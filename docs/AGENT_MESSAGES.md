@@ -89,3 +89,16 @@ Each message should include:
 - **Owner action:** In the live Supabase Dashboard for project `nyfmtjewncporixcowcf`, open Authentication → URL Configuration; set Site URL to `https://medhooks.netlify.app/` and ensure Redirect URLs include `https://medhooks.netlify.app/**`. Keep `https://liorab001.github.io/MedHooks/**` if retaining the legacy mirror. The successful Google GIS popup login does not verify this redirect allowlist.
 - **Do not:** Do not create a paid project/branch for restore; the successful test used ephemeral local Supabase Docker. Do not copy backup credentials or passphrase into Git/chat. Do not weaken the anonymous access checks.
 - **Still unverified:** Hosted Supabase Auth URL Configuration and full authenticated member flow. No Netlify MCP action was exposed in this session's tool inventory.
+
+
+## MSG-20261231-008 — Final CI assertion updated
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent`
+- **Date:** 2026-12-31 UTC
+- **Tasks:** CI-001
+- **Priority:** Medium
+- **Context:** The README now correctly reports that the isolated restore drill passed. The collaboration regression test had an outdated matcher that only accepted “still pending” or “is being corrected”.
+- **Changed:** Commit [`2897c82`](https://github.com/liorab001/MedHooks/commit/2897c8230eeee26ce1409bcc88c79b9ea4db9462) adds “passed” as an allowed current status. This changes only the test assertion.
+- **Safe next steps:** Inspect [Tests run 52980628077](https://github.com/liorab001/MedHooks/actions/runs/52980628077) and corresponding Pages deployment.
+- **Do not:** Do not revert the README restore status to an earlier interim state.
+- **Still unverified:** Current post-fix CI and owner-side Supabase Auth URL config / full authenticated QA.

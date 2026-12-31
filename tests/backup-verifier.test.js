@@ -63,7 +63,26 @@ test('encrypted backup verifier accepts valid archive and rejects a tampered HMA
     assert.match(valid.stdout, /HMAC valid, decrypt successful/);
     assert.match(valid.stdout, /1 Storage objects/);
 
-    writeFileSync(digestFile, '0'.repeat(64) + '\n');
+    // Older encrypted artifacts predate migration-history.txt. The generic
+    // verifier may inspect them, but the restore runner applies its strict
+    // one-artifact-only baseline fallback before any migration catch-up.
+    rmSync(join(backupRoot, 'migration-history.txt'), { force: true });
+    execFileSync('tar', ['-czf', archive, '-C', temp, 'private-backup']);
+    execFileSync('openssl', [
+      'enc', '-aes-256-cbc', '-salt', '-pbkdf2', '-iter', '200000',
+      '-pass', `pass:${passphrase}`,
+      '-in', archive, '-out', encrypted
+    ]);
+    const legacyHmac = createHmac('sha256', passphrase + ':medhooks-backup-integrity:v1')
+      .update(readFileSync(encrypted)).digest('hex') + '\\n';
+    writeFileSync(digestFile, legacyHmac);
+    const legacy = spawnSync(process.execPath, [verifierPath], {
+      cwd: repoRoot, env, encoding: 'utf8'
+    });
+    assert.equal(legacy.status, 0, legacy.stderr || legacy.stdout);
+    assert.match(legacy.stdout, /Legacy backup: migration-history.txt is absent/);
+
+    writeFileSync(digestFile, '0'.repeat(64) + '\\n');
     const tampered = spawnSync(process.execPath, [verifierPath], {
       cwd: repoRoot, env, encoding: 'utf8'
     });

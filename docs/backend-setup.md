@@ -36,12 +36,12 @@ The browser uses only the Supabase publishable key. The OpenAI key is stored as 
    - Authorized redirect URI: `https://nyfmtjewncporixcowcf.supabase.co/auth/v1/callback` (confirm the exact value shown in Supabase's Google provider panel).
    - Copy the Google client ID and secret into Supabase's Google provider configuration. Keep the client secret server-side in Supabase; never put it in website code or Git.
 5. In Supabase Authentication → URL Configuration, set Site URL and allow-list the local and eventual production callback/redirect URLs. Only allow origins you control.
-6. Apply the migration:
+6. Apply database migrations (fresh or already-linked environments):
    - Install the Supabase CLI: https://supabase.com/docs/guides/cli
    - Run `supabase login`
    - Run `supabase link --project-ref nyfmtjewncporixcowcf`
-   - Run `supabase db push`
-   - The initial schema, RLS hardening, and Data API grants have already been applied to the connected Supabase project; this is the repeatable CLI path for a fresh environment.
+   - For a remote project, use `supabase db push --remote` (Supabase CLI v3 targets local by default unless `--remote` is supplied).
+   - **Existing-project migration-history warning (2026-12-31):** the connected production database has 15 applied migration records, but several recorded timestamps differ from the filenames in `supabase/migrations`, and a few historical SQL statements differ from the checked-in files. Do not run `supabase db push --remote`, `supabase migration repair`, or reset the production database until those discrepancies have been reviewed and reconciled. Use `supabase migration list --remote` to inspect the timestamp comparison first. The initial schema, RLS hardening, and Data API grants have already been applied to the connected Supabase project; this is the repeatable CLI path for a fresh environment.
 7. Deploy the server-authoritative submission function and configure the no-cost moderation secret:
    - Deploy with `supabase functions deploy submit-mnemonic` (JWT verification must remain enabled).
    - The function uses Supabase-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and the server-only `SUPABASE_SERVICE_ROLE_KEY`. Never expose the service-role key in browser code or Git.

@@ -332,7 +332,7 @@ async function resolveReport(id, status, user) {
   }));
   return updated;
 }
-async function deleteMnemonic(id, user) {\n  assertConfigured();\n  if (!user?.id || !id) throw new Error('Sign in before deleting a mnemonic.');\n  const { data, error } = await client.functions.invoke('delete-mnemonic', { body: { id } });\n  if (error || !data || data.error) throw error || new Error(data?.error || 'Delete failed');\n  return data;\n}\nasync function signInWithGoogle() {
+async function runPatrol(user) {\n  assertConfigured();\n  if (!user?.id) throw new Error('Moderator sign-in required.');\n  const { data, error } = await client.functions.invoke('mnemonic-patrol', { body: {} });\n  if (error || !data || data.error) throw error || new Error(data?.error || 'AI patrol failed');\n  return data;\n}\nasync function deleteMnemonic(id, user) {\n  assertConfigured();\n  if (!user?.id || !id) throw new Error('Sign in before deleting a mnemonic.');\n  const { data, error } = await client.functions.invoke('delete-mnemonic', { body: { id } });\n  if (error || !data || data.error) throw error || new Error(data?.error || 'Delete failed');\n  return data;\n}\nasync function signInWithGoogle() {
   assertConfigured();
   const redirectTo = window.location.origin + window.location.pathname;
   const result = await client.auth.signInWithOAuth({
@@ -353,7 +353,7 @@ function onAuthStateChange(callback) {
 }
 
 const api = Object.freeze({
-  isConfigured: configured, getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, toggleVote,
+  isConfigured: configured, getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, runPatrol, toggleVote,
   createReport, getModeratorQueue, moderateMnemonic, resolveReport,
   signInWithGoogle, signOut, onAuthStateChange
 });

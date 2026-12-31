@@ -364,6 +364,15 @@ async function getAccountDeletionPreview() {
   if (error) throw error;
   return { publishedPosts: Number(count || 0) };
 }
+async function sendWelcomeEmailIfNew(user) {
+  assertConfigured();
+  if (!user?.id || !user?.created_at) return { skipped: true };
+  const ageMs = Date.now() - Date.parse(user.created_at);
+  if (!Number.isFinite(ageMs) || ageMs < -5 * 60 * 1000 || ageMs > 30 * 60 * 1000) return { skipped: true };
+  const { data, error } = await client.functions.invoke('send-welcome-email', { body: {} });
+  if (error || data?.error) throw error || new Error(data.error);
+  return data;
+}
 async function deleteAccount(options = {}) {
   assertConfigured();
   const identity = await getIdentity();
@@ -486,7 +495,7 @@ function onAuthStateChange(callback) {
 
 const api = Object.freeze({
   isConfigured: configured, hasGoogleClientId: Boolean(googleClientId),
-  getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, getAccountDeletionPreview, deleteAccount, runPatrol, toggleVote,
+  getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, getAccountDeletionPreview, deleteAccount, sendWelcomeEmailIfNew, runPatrol, toggleVote,
   createReport, getModeratorQueue, moderateMnemonic, resolveReport,
   renderGoogleSignInButton, signInWithGoogleRedirect, signInWithGoogle, signOut, onAuthStateChange
 });

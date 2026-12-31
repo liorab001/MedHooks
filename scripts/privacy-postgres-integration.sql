@@ -1,0 +1,244 @@
+-- Behavioral privacy integration tests for the isolated restore drill.
+-- This file is executed only against the runner's disposable localhost Supabase DB.
+-- All fixture writes, trigger effects, and retention cleanup are rolled back.
+BEGIN;
+
+DO $privacy_setup$
+DECLARE
+  v_bad boolean;
+BEGIN
+  IF current_database() = '' THEN
+    RAISE EXCEPTION 'No database selected';
+  END IF;
+
+  -- Verify RLS, grants, and SECURITY DEFINER RPC exposure from the actual catalogs.
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.anonymous_post_recovery_tokens'::regclass)
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.anonymous_post_recovery_items'::regclass)
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.moderation_notification_outbox'::regclass)
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.reports'::regclass) THEN
+    RAISE EXCEPTION 'RLS missing from a privacy-sensitive table';
+  END IF;
+
+  IF has_table_privilege('anon', 'public.anonymous_post_recovery_tokens', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.anonymous_post_recovery_tokens', 'SELECT')
+     OR has_table_privilege('anon', 'public.anonymous_post_recovery_items', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.anonymous_post_recovery_items', 'SELECT')
+     OR has_table_privilege('anon', 'public.moderation_notification_outbox', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.moderation_notification_outbox', 'SELECT') THEN
+    RAISE EXCEPTION 'Browser role has direct SELECT privilege on a private recovery/outbox table';
+  END IF;
+
+  IF NOT has_table_privilege('service_role', 'public.anonymous_post_recovery_tokens', 'SELECT')
+     OR NOT has_table_privilege('service_role', 'public.anonymous_post_recovery_tokens', 'INSERT')
+     OR NOT has_table_privilege('service_role', 'public.anonymous_post_recovery_items', 'SELECT')
+     OR NOT has_table_privilege('service_role', 'public.anonymous_post_recovery_items', 'INSERT')
+     OR NOT has_table_privilege('service_role', 'public.moderation_notification_outbox', 'SELECT')
+     OR NOT has_table_privilege('service_role', 'public.moderation_notification_outbox', 'UPDATE') THEN
+    RAISE EXCEPTION 'Service-role grants are incomplete for recovery/outbox operations';
+  END IF;
+
+  IF has_function_privilege('anon', 'public.store_anonymous_post_recovery(uuid,text,uuid[])', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.store_anonymous_post_recovery(uuid,text,uuid[])', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.verify_anonymous_post_recovery(text,uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.verify_anonymous_post_recovery(text,uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.store_anonymous_post_recovery(uuid,text,uuid[])', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.verify_anonymous_post_recovery(text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Recovery RPC execution grants do not match the service-only contract';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name IN ('anonymous_post_recovery_tokens', 'anonymous_post_recovery_items')
+      AND column_name = ANY (ARRAY['user_id','profile_id','email','name','phone','ip_address','device_id','username'])
+  ) THEN
+    RAISE EXCEPTION 'Recovery storage contains a prohibited identity column';
+  END IF;
+END;
+$privacy_setup$;
+
+-- Insert two synthetic published posts without touching auth/profile rows.
+-- Replica mode is confined to this transaction and skips FK/trigger side effects
+-- for the fixtures; it is restored before exercising the real RPCs and triggers.
+SET LOCAL session_replication_role = replica;
+INSERT INTO public.mnemonics (
+  id, author_id, is_anonymous, title, hook, explanation, tags, status,
+  content_license, ai_moderation_flagged, copyright_risk_flagged,
+  published_at, license_accepted_at
+) VALUES
+(
+  '00000000-0000-4000-8000-000000000101',
+  '00000000-0000-4000-8000-000000000201',
+  false, 'Privacy drill authorized post', 'Synthetic hook', 'Synthetic explanation',
+  ARRAY['test'], 'published', 'CC-BY-SA-4.0', false, false, now(), now()
+),
+(
+  '00000000-0000-4000-8000-000000000102',
+  '00000000-0000-4000-8000-000000000202',
+  false, 'Privacy drill other-owner post', 'Synthetic hook', 'Synthetic explanation',
+  ARRAY['test'], 'published', 'CC-BY-SA-4.0', false, false, now(), now()
+);
+SET LOCAL session_replication_role = origin;
+
+DO $privacy_behavior$
+DECLARE
+  v_owner uuid := '00000000-0000-4000-8000-000000000201';
+  v_post uuid := '00000000-0000-4000-8000-000000000101';
+  v_other_post uuid := '00000000-0000-4000-8000-000000000102';
+  v_hash text := repeat('a', 64);
+  v_token uuid;
+  v_report uuid;
+  v_outbox_recipient text;
+  v_payload jsonb;
+  v_report_name text;
+  v_report_email text;
+  v_report_explanation text;
+  v_recovery_link uuid;
+  v_old_pending uuid;
+  v_old_resolved uuid;
+  v_visible_count bigint;
+  v_rejected boolean := false;
+BEGIN
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
+  -- Creation validates ownership/eligibility; verification is scoped to the exact post.
+  v_token := public.store_anonymous_post_recovery(v_owner, v_hash, ARRAY[v_post]);
+  IF v_token IS NULL THEN
+    RAISE EXCEPTION 'Recovery creation returned no token ID';
+  END IF;
+  IF public.verify_anonymous_post_recovery(v_hash, v_post) IS DISTINCT FROM v_token THEN
+    RAISE EXCEPTION 'Authorized post did not verify against its recovery token';
+  END IF;
+  IF public.verify_anonymous_post_recovery(v_hash, v_other_post) IS NOT NULL THEN
+    RAISE EXCEPTION 'Recovery token incorrectly authorized a post outside its exact mapping';
+  END IF;
+
+  BEGIN
+    PERFORM public.store_anonymous_post_recovery(v_owner, repeat('b', 64), ARRAY[v_other_post]);
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE 'Recovery posts do not match eligible account contributions%' THEN
+      RAISE;
+    END IF;
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Recovery creation accepted a post owned by another account';
+  END IF;
+
+  -- Simulate a contributor-removal report: the recovery token must be attached to
+  -- the report, and resolution must queue only minimal metadata before erasure.
+  INSERT INTO public.reports (
+    mnemonic_id, post_reference, reason_code, explanation,
+    reporter_name, reporter_email, good_faith_confirmed, recovery_token_id
+  ) VALUES (
+    v_post, v_post::text, 'contributor_removal',
+    'synthetic private explanation that must not enter the notification payload',
+    'Synthetic Reporter', '  RECOVERY-TEST@EXAMPLE.INVALID  ', true, v_token
+  ) RETURNING id INTO v_report;
+
+  SELECT recovery_token_id INTO v_recovery_link
+  FROM public.reports WHERE id = v_report;
+  IF v_recovery_link IS DISTINCT FROM v_token THEN
+    RAISE EXCEPTION 'Contributor-removal report did not retain the exact recovery token link';
+  END IF;
+
+  UPDATE public.reports
+  SET status = 'action_taken', resolved_at = now()
+  WHERE id = v_report;
+
+  SELECT reporter_name, reporter_email, explanation
+  INTO v_report_name, v_report_email, v_report_explanation
+  FROM public.reports WHERE id = v_report;
+  IF v_report_name IS NOT NULL OR v_report_email IS NOT NULL
+     OR v_report_explanation NOT LIKE 'Reporter contact details and explanation erased%' THEN
+    RAISE EXCEPTION 'Report resolution did not erase reporter contact and free text';
+  END IF;
+
+  SELECT recipient_email, payload INTO v_outbox_recipient, v_payload
+  FROM public.moderation_notification_outbox
+  WHERE report_id = v_report AND event_type = 'report_resolution';
+  IF v_outbox_recipient IS DISTINCT FROM 'recovery-test@example.invalid' THEN
+    RAISE EXCEPTION 'Report resolution did not queue the normalized reporter recipient';
+  END IF;
+  IF v_payload ? 'explanation' OR v_payload::text LIKE '%synthetic private explanation%'
+     OR v_payload ? 'reporter_name' OR v_payload ? 'reporter_email' THEN
+    RAISE EXCEPTION 'Notification payload contains reporter free text or identity';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.mnemonics
+    WHERE id = v_post AND status = 'published'
+  ) THEN
+    RAISE EXCEPTION 'Resolving a report changed the linked post status';
+  END IF;
+
+  -- Exercise the real retention function against synthetic expired rows. Its
+  -- effects are rolled back with the entire test transaction.
+  UPDATE public.moderation_notification_outbox
+  SET created_at = now() - interval '8 days'
+  WHERE report_id = v_report AND event_type = 'report_resolution';
+
+  INSERT INTO public.reports (
+    mnemonic_id, post_reference, reason_code, explanation,
+    reporter_name, reporter_email, good_faith_confirmed, created_at
+  ) VALUES (
+    v_post, v_post::text, 'other', 'old unresolved synthetic report',
+    'Old Reporter', 'old-pending@example.invalid', true, now() - interval '13 months'
+  ) RETURNING id INTO v_old_pending;
+
+  INSERT INTO public.reports (
+    mnemonic_id, post_reference, reason_code, explanation,
+    reporter_name, reporter_email, good_faith_confirmed, status, resolved_at, created_at
+  ) VALUES (
+    v_post, v_post::text, 'other', 'old resolved synthetic report',
+    'Old Reporter', 'old-resolved@example.invalid', true, 'dismissed', now() - interval '25 months',
+    now() - interval '25 months'
+  ) RETURNING id INTO v_old_resolved;
+
+  PERFORM private.cleanup_medhooks_retention();
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.moderation_notification_outbox
+    WHERE report_id = v_report AND recipient_email IS NULL
+      AND status = 'failed' AND last_error_code = 'recipient_retention_expired'
+  ) THEN
+    RAISE EXCEPTION 'Seven-day outbox recipient cleanup did not expire the recipient';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.reports
+    WHERE id = v_old_pending AND reporter_name IS NULL
+      AND reporter_email IS NULL AND reporter_user_id IS NULL
+  ) THEN
+    RAISE EXCEPTION 'Twelve-month unresolved report contact cleanup failed';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.reports WHERE id = v_old_resolved) THEN
+    RAISE EXCEPTION 'Twenty-four-month resolved report cleanup failed';
+  END IF;
+
+  UPDATE public.anonymous_post_recovery_tokens
+  SET revoked_at = now() WHERE id = v_token;
+  IF public.verify_anonymous_post_recovery(v_hash, v_post) IS NOT NULL THEN
+    RAISE EXCEPTION 'Revoked recovery token still verifies';
+  END IF;
+
+  -- A non-moderator authenticated user must not see the report queue under RLS.
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000299"}',
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  SELECT count(*) INTO v_visible_count FROM public.reports;
+  EXECUTE 'RESET ROLE';
+  IF v_visible_count <> 0 THEN
+    RAISE EXCEPTION 'Non-moderator authenticated user can read report rows under RLS';
+  END IF;
+END;
+$privacy_behavior$;
+
+ROLLBACK;

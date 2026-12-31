@@ -3983,6 +3983,82 @@
       switchTab('profile');
     }
 
+    let accountDeletionLegacyPostIds = [];
+
+    function openAccountDeletionModal() {
+      if (!cloudUser) {
+        showToast('Sign in before deleting your account.');
+        return;
+      }
+      if (cloudRole?.role === 'admin') {
+        showToast('Administrator accounts must be transferred and handled by the project operator.');
+        return;
+      }
+      const ownPublished = state.mnemonics.filter(post => post.authorId === cloudUser.id && post.status === 'published');
+      const legacy = ownPublished.filter(post => !post.licenseAcceptedAt && !post.legacyRightsReconfirmedAt);
+      accountDeletionLegacyPostIds = legacy.map(post => post.id);
+      document.getElementById('deleteAccountLegacySection').classList.toggle('hidden', legacy.length === 0);
+      document.getElementById('deleteAccountNoLegacyNote').classList.toggle('hidden', legacy.length !== 0);
+      document.getElementById('deleteAccountLegacyIntro').textContent =
+        legacy.length + ' published post(s) have no server-recorded licence acceptance.';
+      document.getElementById('deleteAccountLegacyPosts').innerHTML = legacy.map(post =>
+        '<div class="break-words">• ' + escapeHtml(post.title || 'Untitled mnemonic') + '</div>'
+      ).join('');
+      document.getElementById('confirmLegacyRights').checked = false;
+      document.getElementById('confirmAccountDeletionAck').checked = false;
+      document.getElementById('confirmAccountDeletionWord').value = '';
+      const status = document.getElementById('deleteAccountStatus');
+      status.textContent = '';
+      status.classList.add('hidden');
+      document.getElementById('confirmDeleteAccountBtn').disabled = false;
+      document.getElementById('deleteAccountModal').classList.remove('hidden');
+    }
+
+    function closeAccountDeletionModal() {
+      const modal = document.getElementById('deleteAccountModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function confirmAccountDeletion() {
+      if (!cloudUser) {
+        showToast('Your sign-in session is no longer available. Refresh and sign in again.');
+        return;
+      }
+      const phrase = document.getElementById('confirmAccountDeletionWord').value.trim();
+      const acknowledged = document.getElementById('confirmAccountDeletionAck').checked;
+      if (!acknowledged || phrase !== 'DELETE') {
+        showToast('Confirm the notice and type DELETE to continue.');
+        return;
+      }
+      const confirmLegacyRights = accountDeletionLegacyPostIds.length > 0 &&
+        document.getElementById('confirmLegacyRights').checked;
+      const button = document.getElementById('confirmDeleteAccountBtn');
+      const status = document.getElementById('deleteAccountStatus');
+      button.disabled = true;
+      status.textContent = 'Preparing account and content deletion…';
+      status.classList.remove('hidden');
+      status.className = 'text-xs leading-relaxed text-slate-600';
+      try {
+        const result = await cloudApi.deleteAccount({ confirmLegacyRights });
+        closeAccountDeletionModal();
+        cloudUser = null;
+        cloudProfile = null;
+        cloudRole = null;
+        state.profileAuthor = null;
+        await refreshCloudIdentityAndContent();
+        switchTab('browse');
+        const retained = Number(result.retainedPublishedPosts) || 0;
+        const removed = Number(result.removedPosts) || 0;
+        showToast('Account deleted. ' + retained + ' published post(s) retained anonymously; ' + removed + ' post(s) removed.');
+      } catch (error) {
+        console.error('Account deletion request failed:', error);
+        status.textContent = error.message || 'Account deletion could not be completed. Your sign-in identity may still be active; retry or contact the operator.';
+        status.className = 'text-xs leading-relaxed text-rose-700';
+        status.classList.remove('hidden');
+        button.disabled = false;
+      }
+    }
+
     function isOwnMnemonic(post) {
       if (!post) return false;
       return cloudMode ? Boolean(cloudUser && post.authorId === cloudUser.id) : post.author === getCurrentDemoAuthor();
@@ -4095,6 +4171,19 @@
 
       // Saved Mnemonics section on own profile
       const savedSection = document.getElementById('profileSavedSection');
+      const accountSection = document.getElementById('profileAccountSection');
+      if (accountSection) {
+        const showAccountControls = Boolean(isOwnProfile && cloudMode && cloudUser);
+        accountSection.classList.toggle('hidden', !showAccountControls);
+        const adminAccount = cloudRole?.role === 'admin';
+        document.getElementById('profileAdminDeletionNote')?.classList.toggle('hidden', !showAccountControls || !adminAccount);
+        const deleteButton = document.getElementById('openDeleteAccountBtn');
+        if (deleteButton) {
+          deleteButton.classList.toggle('hidden', !showAccountControls || adminAccount);
+          deleteButton.disabled = adminAccount;
+        }
+      }
+
       if (savedSection) {
         savedSection.classList.toggle('hidden', !isOwnProfile);
         if (isOwnProfile) {

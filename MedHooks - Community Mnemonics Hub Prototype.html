@@ -1554,6 +1554,7 @@
           <button type="button" onclick="cancelMnemonicForm()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
             Cancel
           </button>
+          <button id="deleteMnemonicBtn" type="button" onclick="deleteEditingMnemonic()" class="hidden mr-auto px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-semibold transition">Delete mnemonic</button>
           <button id="submitMnemonicBtn" type="submit" disabled class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
             Submit
           </button>
@@ -4748,6 +4749,8 @@
       const subtitleEl = document.getElementById('submitViewSubtitle');
       const badgeEl = document.getElementById('editingPostBadge');
       const submitBtn = document.getElementById('submitMnemonicBtn');
+      const deleteBtn = document.getElementById('deleteMnemonicBtn');
+      if (deleteBtn) deleteBtn.classList.add('hidden');
       if (titleEl) titleEl.textContent = t('submitTitle');
       if (subtitleEl) subtitleEl.textContent = t('submitSubtitle');
       if (badgeEl) {
@@ -4835,11 +4838,13 @@
         badgeEl.classList.remove('hidden');
       }
       if (submitBtn) submitBtn.textContent = currentLang === 'he' ? 'שמירת שינויים' : 'Save changes';
+      const deleteBtn = document.getElementById('deleteMnemonicBtn');
+      if (deleteBtn) deleteBtn.classList.toggle('hidden', !cloudMode);
       toggleSubmitButton();
       switchTab('submit', { preserveEdit: true });
     }
 
-    function handleMnemonicSubmit(e) {
+    async function deleteEditingMnemonic() {\n      const postId = state.editingPostId;\n      const post = state.mnemonics.find(item => item.id === postId);\n      if (!postId || !post || !isOwnMnemonic(post) || !cloudMode) { showToast('You can only delete your own cloud mnemonics.'); return; }\n      if (!confirm('Delete this mnemonic? It will be removed from the public library and cannot be restored by you.')) return;\n      try {\n        await cloudApi.deleteMnemonic(postId, cloudUser);\n        await refreshCloudContent(); resetMnemonicFormMode(); updateBadges(); showToast('Mnemonic deleted.');\n        if (state.activeTab === 'profile') openProfile(getCurrentDemoAuthor()); else switchTab('browse');\n      } catch (error) { console.error('Cloud mnemonic deletion failed:', error); showToast(error.message || 'Could not delete this mnemonic.'); }\n    }\n\n    function handleMnemonicSubmit(e) {
       e.preventDefault();
       if (state.submitSelectedTags.length === 0) {
         document.getElementById('tagError').classList.remove('hidden');

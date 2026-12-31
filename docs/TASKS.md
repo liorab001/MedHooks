@@ -7,3 +7,5 @@
 
 
 | AUTH-DELETE-HOTFIX-002 | M-04 | P1 | Done | Fix PL/pgSQL special CURRENT_ROLE keyword shadowing local role variable in prepare_medhooks_account_deletion. Production migration applied; test account verified active with both published posts intact. User must retry manually after refresh; no destructive retry performed. |
+
+| EMAIL-DELIVERY-001 | M-04 | P1 | Mitigation deployed | Resend returned HTTP 403 for farewell email. Aligned fallback sender to verified/restricted root domain medhooks.app; delete-account v14 logs bounded provider error body for future diagnosis. Confirm MODERATION_FROM_EMAIL secret and run a controlled future send to validate. |

@@ -192,7 +192,7 @@ Deno.serve(async (req) => {
       .select("id,author_id,status,image_path")
       .eq("id", editingId)
       .maybeSingle();
-    if (lookup.error || !lookup.data || lookup.data.author_id !== user.id || lookup.data.status !== "pending_review") {
+    if (lookup.error || !lookup.data || lookup.data.author_id !== user.id || !["pending_review", "published"].includes(lookup.data.status)) {
       return json({ error: "Only your own submissions awaiting review can be edited" }, 403, corsHeaders);
     }
     existing = lookup.data;

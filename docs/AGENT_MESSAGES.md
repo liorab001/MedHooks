@@ -369,3 +369,13 @@ Each message should include:
 - **Policy:** DEC-020. New submissions record an explicit CC BY-SA 4.0 grant timestamp. Existing consent is never backfilled. During account deletion, list all published posts; creator individually confirms rights on each older post with no timestamp. Keep only published/non-flagged CC BY-SA text with recorded or per-post reconfirmed rights; detach author ID and publish as Anonymous. Remove images, unpublished/hidden/removed/flagged and unconfirmed posts, redact report PII/free text (including same-email anonymous reports), delete role/profile/Storage/Auth identity. Admin account deletion blocked.
 - **Separate requests:** report form and submit-report v17 accept contributor post-removal and privacy/identity categories. They go into human review and do not auto-hide content. Handle legal takedown/privacy cases separately as required.
 - **Acceptance still needed:** run the complete destructive flow using a disposable non-admin Google account. Do not use the project owner's admin account. No existing user or content has been deleted. Self-service data export remains open.
+
+
+## MSG-20261231-033 — Anonymous contribution recovery implementation
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Status:** Live schema applied; delete-account v7 and submit-report v19 deployed; repository changes committed on Solo.
+- **Design:** One 256-bit MH- code covers eligible published posts retained anonymously during deletion. Database stores only SHA-256 code hash and post-ID mapping; no account ID, email or contributor name is stored in recovery tables. Code is returned to the browser and included in a farewell email when Resend is configured. The former contributor submits it with a Report a Post removal request; backend verifies exact post membership; human moderator decides.
+- **Security check:** browser roles cannot read recovery tables or execute the verification RPC; service role can. No destructive acceptance test has been run.
+- **Next:** verify provider secret and sender settings; confirm no code is logged; run complete deletion and post-removal workflow only with a disposable non-admin Google account. If provider configuration is absent, request the owner to set only the missing Supabase Edge Function secret(s).

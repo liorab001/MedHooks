@@ -194,3 +194,12 @@
 - **Files:** added `docs/copyright-governance-plan.md`; updated `README.md`, `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md`, and `docs/moderation-policy.md`.
 - **Checks:** documentation-only change. No application tests, CI, deployment, database migration, production content action, or legal review was run. No production data or secrets were accessed or changed.
 - **Remaining:** implement COPYRIGHT-MOD-001, COPYRIGHT-INTAKE-001 and COPYRIGHT-SCREEN-001 in scoped steps; obtain Czech/EU counsel review under COPYRIGHT-LEGAL-001 before claiming legal compliance or finalizing formal takedown/counter-notice procedures. Preserve DEC-024 and privacy architecture.
+
+
+## 2027-01-01 — AI moderation coverage principle (DEC-026)
+- **Agent:** ChatGPT engineering session.
+- **Branch:** Solo. Documentation commits: plan 2eb016fd7cde528edeba5e5536cd15310dc68f82; tasks e0d4c6053ce82de4d5476cdf72289c90b39ef39f; decision b28f314fc25d1d1457d4a8777679617412babc17; project state 8e53793b383b2089eab7a4c3a6a52018aa6f6238; README 931e58cf356a1a275ad23920e7ea815551e20341; agent instructions 839bca7f9a8ab319992558c4ac251c4ba90e98d7.
+- **Decision:** AI should compensate for limited human moderation capacity through screening of every new submission and periodic re-screening of existing content. It supplies explainable risk signals, evidence and review priority; humans retain all consequential decisions. Added false-positive/missed-detection evaluation, sampling of unflagged content, deduplication, retryability, privacy and cost constraints.
+- **Files:** updated copyright plan, TASKS, DECISIONS (DEC-026), PROJECT_STATE, README, AGENTS; roadmap update follows in this session.
+- **Checks:** documentation-only. No application tests, CI, deployment, database, production content, or AI provider calls were made.
+- **Remaining:** implementation task COPYRIGHT-SCREEN-COVERAGE-001 is planned, not implemented. Inspect current moderation pipeline and pending-review flow before design; do not add paid services without owner approval.

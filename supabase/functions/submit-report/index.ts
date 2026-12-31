@@ -99,9 +99,14 @@ Deno.serve(async (req) => {
 
   let reporterUserId: string | null = null;
   const authHeader = req.headers.get("Authorization");
-  if (authHeader?.startsWith("Bearer ")) {
+  const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  // supabase-js may attach the public anon/publishable key as a Bearer value
+  // when the visitor is not signed in. That is not a user session.
+  const isPublicApiKey = bearerToken === supabaseAnonKey ||
+    bearerToken === (Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "");
+  if (bearerToken && !isPublicApiKey) {
     const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
+      global: { headers: { Authorization: "Bearer " + bearerToken } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data, error } = await userClient.auth.getUser();

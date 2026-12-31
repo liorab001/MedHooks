@@ -92,3 +92,13 @@
 - Added DEC-022: anonymous-post recovery must remain detached from account identity. Only the one-way recovery-code hash, opaque token ID and exact authorized post IDs may be stored in the recovery mapping. Explicitly prohibits email, name, Auth user ID, profile ID, or stable account-derived identifiers and requires a new decision plus owner approval for any change.
 - Added DEC-023: report disposition and post moderation are independent. Report cards must expose exact-post inspection/navigation and separate hide/remove controls; dismiss/resolve/duplicate cannot silently change post visibility.
 - Updated README, project state, task register and agent handoff. Existing implementation and tests were documented separately from remaining live browser acceptance; no production report or post was changed.
+
+
+## 2026-12-31 — Privacy architecture contract made mandatory for future agents
+- **Agent:** ChatGPT engineering session.
+- **Task:** PRIVACY-ARCH-001.
+- **Change:** Added `docs/privacy-architecture.md` as the detailed permanent contract for identity-detached anonymous recovery, account deletion, temporary case-scoped report contact, access control/data minimization, owner-approved change control, and required negative regression coverage.
+- **Coordination:** Updated `AGENTS.md` to require reading and preserving the contract before touching account deletion, recovery, report lifecycle, notifications, or retention. Added a README pointer and project-state entry. Updated the task to require an audit of existing regression assertions before closure. DEC-022 remains the governing decision.
+- **Verification boundary:** Documentation changes only. No database, production data, secrets, or deployed services were changed. No tests or live notification-delivery checks were run in this documentation-only session.
+- **Commit:** to be filled from the GitHub write result.
+- **Remaining:** inspect the resulting commit and run the relevant repository checks; audit that regression tests explicitly assert prohibited identity linkage and unauthorized access.

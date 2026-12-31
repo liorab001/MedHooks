@@ -34,37 +34,14 @@ or implemented in the connected Supabase project:
 
 Controls still outstanding before a broader public launch:
 
-- The public report endpoint still lacks CAPTCHA and server-side rate limiting.
-  It can be abused to submit spam reports. Reporter contact fields remain
-  moderator-only, but should be minimized and protected with a documented
-  retention period.
-- The legal/privacy page still needs the operator/controller identity, a
-  working privacy/copyright contact, a retention schedule, lawful-basis
-  disclosure, processor disclosures, and a documented access/deletion process.
-  Do not invent these details; the operator must decide them and obtain legal
-  advice where appropriate.
-- Supabase Free has no automatic database backups. Arrange regular manual
-  database exports and a separate Storage-object backup; test a restore.
-- The browser app still uses the classic single-file GitHub Pages architecture.
-  A strict CSP and response security headers have not been completed, and
-  session persistence is managed by the browser Supabase client rather than
-  custom HttpOnly cookies. Keep user-generated content sanitized and avoid
-  introducing unsafe HTML or third-party scripts.
-- Uploads have a 5 MiB storage cap and the submission function checks PNG/JPEG/
-  WebP signatures before sending eligible images to moderation. Pixel-dimension
-  limits, decompression-bomb protection, image re-encoding/metadata removal, and
-  malware scanning are not implemented.
-- Published-post edits are not currently available to ordinary members.
-  Contributors can edit pending submissions, which are screened again. A
-  version-history workflow is required before allowing live-post edits.
-- Continuous post-publication patrol/audit jobs are not yet deployed. Human
-  reports and moderator review remain the mechanism for existing-content
-  incidents.
-- Supabase's security advisor still warns that leaked-password protection is
-  disabled. This warning is relevant if Email/password auth is enabled; it is
-  not a substitute for confirming the Email provider is disabled.
-- Do not ask contributors to upload patient records or identifiable clinical
-  information. MedHooks is a study-mnemonic community, not a clinical system.
+- The privacy notice now identifies the processing and gives abk6.yt@gmail.com as the privacy/copyright contact. The controller's full legal name and postal address are still not supplied; these must be published before broad EU public launch. The operator must verify the legal bases, processor contracts, international-transfer safeguards, and retention policy with qualified advice.
+- Report intake is now server-side with validation, honeypot/minimum-time checks, HMAC-based limits (8/network/hour where the gateway supplies the network header; 3/email/day), and a daily cleanup job. A full CAPTCHA/Turnstile challenge is not configured.
+- The encrypted backup scripts and workflow exist on the Solo branch, but no recurring backup is running yet. GitHub only enables scheduled/manual workflow runs from the default branch (main); the default branch has intentionally not been changed. Four repository secrets must also be set. No backup artifact or restore drill has yet been verified.
+- The CSP is a baseline meta policy. GitHub Pages does not let this repo set arbitrary HTTP response headers. The current policy allows inline/eval scripts to support the classic single-file page and Tailwind CDN; a stricter policy requires a build-based migration and removal of inline/eval dependencies.
+- The browser re-encodes normal image uploads as WebP and strips metadata, while the submission endpoint verifies signatures and dimensions (maximum 12 MP). There is no malware scanner, and a direct API upload can bypass the browser re-encoding path while still being subject to server signature/dimension checks.
+- Ordinary contributors cannot edit published posts. A published-post version-history/re-screening workflow is required before live edits are enabled. Continuous post-publication patrol/audit agents are not deployed.
+- No self-service account deletion/export flow exists yet. Requests can be sent to the contact address and must be fulfilled manually after verifying the requester.
+- Do not ask contributors to upload patient records or identifiable clinical information. MedHooks is a study-mnemonic community, not a clinical system.
 
 ### Data collected and third-party processing
 

@@ -5,6 +5,8 @@ import { buildModerationEmail } from "../supabase/functions/process-moderation-n
 
 const migration = readFileSync(new URL("../supabase/migrations/20261231183000_add_moderation_notification_outbox.sql", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../supabase/functions/process-moderation-notifications/index.ts", import.meta.url), "utf8");
+const config = readFileSync(new URL("../supabase/config.toml", import.meta.url), "utf8");
+const deliveryWorkflow = readFileSync(new URL("../.github/workflows/moderation-email-delivery.yml", import.meta.url), "utf8");
 
 test("moderation email templates cover report and contributor decisions", () => {
   const report = buildModerationEmail({
@@ -71,4 +73,12 @@ test("worker validates a service-role caller, uses Resend idempotency and retrie
   assert.match(worker, /response\.status >= 500/);
   assert.match(worker, /notifications\.medhooks\.app/);
   assert.doesNotMatch(worker, /console\.(log|error)\([^)]*recipient_email/);
+});
+
+
+test("scheduler is gated until owner explicitly enables notices and Edge Function requires JWT", () => {
+  assert.match(deliveryWorkflow, /vars\.MODERATION_EMAILS_ENABLED == 'true'/);
+  assert.match(deliveryWorkflow, /secrets\.SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(deliveryWorkflow, /cron: "\*\/5 \* \* \* \*"/);
+  assert.match(config, /\[functions\.process-moderation-notifications\]\s+verify_jwt = true/);
 });

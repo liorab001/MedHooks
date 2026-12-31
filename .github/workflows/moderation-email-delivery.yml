@@ -1,0 +1,36 @@
+name: MedHooks moderation email delivery
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: medhooks-moderation-email-delivery
+  cancel-in-progress: false
+
+jobs:
+  deliver:
+    if: vars.MODERATION_EMAILS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      SUPABASE_URL: https://nyfmtjewncporixcowcf.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - name: Process one batch of moderation notices
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SUPABASE_SERVICE_ROLE_KEY}" ]]; then
+            echo "::error::Missing required Actions secret SUPABASE_SERVICE_ROLE_KEY."
+            exit 1
+          fi
+          echo "::add-mask::${SUPABASE_SERVICE_ROLE_KEY}"
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            --request POST "${SUPABASE_URL}/functions/v1/process-moderation-notifications" \
+            --header "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            --header "Content-Type: application/json" \
+            --data '{}'

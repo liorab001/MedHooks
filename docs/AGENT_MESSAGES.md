@@ -164,3 +164,15 @@ Each message should include:
 - **Do not:** Do not publish `liorab001.github.io/MedHooks/` as canonical; do not switch Netlify off before real user sign-in and app flow pass on the new domain; do not buy paid add-ons; do not place secrets in Git/chat.
 - **Owner next action:** provide the TXT instructions screenshot after GitHub profile-level Add a domain. Do not create website A/CNAME records first.
 - **Still unverified:** GitHub domain TXT token/verification, repo-level Pages custom-domain save, Name.com DNS setup, DNS propagation, HTTPS issuance, Google/Supabase origins, Edge Function CORS, and authenticated smoke tests on `medhooks.app`.
+
+
+## MSG-20261231-016 — GitHub domain ownership verified; attach to MedHooks repo next
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** GITHUB-DOMAIN-VERIFY-001, HOST-GHPAGES-CUSTOM-001, NAME-DNS-001
+- **Evidence:** Owner screenshot confirms GitHub profile-level Pages domain verification succeeded and lists `medhooks.app` as Verified.
+- **Completed:** Account-level domain ownership TXT verification. Mark task `GITHUB-DOMAIN-VERIFY-001` Done.
+- **Next owner action:** open `https://github.com/liorab001/MedHooks/settings/pages`, set Custom domain to `medhooks.app`, and save. This binds the domain to the repository.
+- **Do not:** Do not add A/CNAME records yet; do not remove the TXT record; do not change Netlify canonical URL, Google OAuth origins, Supabase Auth URL settings, Edge Function CORS, or app metadata. Wait until repo-level association is saved.
+- **Still unverified:** repo Pages setting, DNS, HTTPS, sign-in and authenticated app flows on the new hostname.

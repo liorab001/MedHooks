@@ -29,6 +29,14 @@ The current site is a standalone HTML/CSS/JavaScript application with shared hel
 - After HTTPS works, add `https://medhooks.app` to the Google OAuth Web Client's Authorized JavaScript origins, set Supabase Auth Site URL to `https://medhooks.app/` and add `https://medhooks.app/**` to redirect URLs, and add exact origin `https://medhooks.app` to the CORS allowlists in `submit-mnemonic`, `submit-report`, `delete-mnemonic`, `ai-moderate`, and `mnemonic-patrol`. Also update CSP, canonical URL, OG/Twitter metadata, and public documentation. Preserve the Netlify origin and old GitHub Pages origin during the transition.
 - Only switch the public canonical URL / retire the Netlify public endpoint after a Google GIS popup login, OAuth fallback, browsing, submit, image upload, published/pending edit, vote, report, and moderator/delete flow all work on `https://medhooks.app/`. No application origin, auth URL, DNS, or hosting setting has been changed yet.
 
+
+### 2026-12-31 GitHub domain ownership verified
+
+- Owner completed GitHub profile-level Pages domain verification for `medhooks.app`; screenshot confirms GitHub displayed “Successfully verified medhooks.app” and lists the domain as Verified.
+- This proves ownership at the GitHub account level. It does **not** yet attach the domain to the `MedHooks` repository, configure DNS, issue HTTPS, or authorize Google/Supabase origins.
+- Next owner step: open `https://github.com/liorab001/MedHooks/settings/pages`, enter `medhooks.app` in **Custom domain**, and save. Do not add website A/CNAME records until the repository accepts the custom-domain setting. Preserve the GitHub challenge TXT record.
+- Netlify remains the canonical live site while the custom domain is being connected.
+
 ## Live Supabase environment
 
 - Project ref: `nyfmtjewncporixcowcf`

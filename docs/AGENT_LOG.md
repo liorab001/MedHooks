@@ -186,3 +186,13 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Production impact:** none. No DNS records, GitHub Pages setting, CNAME, Netlify setting, Google OAuth origin, Supabase Auth setting, Edge Function, canonical metadata, or user data was changed.
 - **Owner next step:** GitHub profile → Settings → Pages → Add a domain → `medhooks.app`; screenshot the generated TXT record instructions. Add that exact TXT record at Name.com and keep it permanently. Do not set A/CNAME records before verifying ownership and associating the repository custom domain.
 - **Handoff:** After TXT verification, add the domain in repository Settings → Pages, then configure the official GitHub Pages DNS records in Name.com. Enable HTTPS after certificate issuance. Add the new origin to Google/Supabase/Edge Functions, preserve old origins, smoke test all flows, then update canonical public URL and retire Netlify.
+
+
+## 2026-12-31 15:37 UTC — GitHub account-level verification of medhooks.app completed
+- **Agent:** ChatGPT engineering session
+- **Tasks:** GITHUB-DOMAIN-VERIFY-001, HOST-GHPAGES-CUSTOM-001, NAME-DNS-001
+- **Owner evidence:** Screenshot from GitHub Pages profile settings shows a green success banner, “Successfully verified medhooks.app”, and the domain listed under Verified domains. This confirms account-level domain ownership verification.
+- **Status:** Marked `GITHUB-DOMAIN-VERIFY-001` Done. Repository-level custom-domain association is still pending; DNS A/CNAME records and application origins must not be changed yet.
+- **Production impact:** none. No GitHub repository Pages setting, Name.com DNS records, CNAME, Netlify deployment, Google OAuth origin, Supabase Auth URL, Edge Function CORS allowlist, or production app metadata was modified.
+- **Owner next step:** open `https://github.com/liorab001/MedHooks/settings/pages`, enter `medhooks.app` under Custom domain, and save. Keep the verification TXT record permanently. Then provide a screenshot of the saved repository Pages setting before adding A/CNAME records.
+- **Still unverified:** repo-level custom domain association, DNS, HTTPS, Google/Supabase origin allowlists, and authenticated smoke tests.

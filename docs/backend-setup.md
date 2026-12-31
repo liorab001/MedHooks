@@ -10,10 +10,15 @@ This setup currently targets the **current single-file prototype** served from G
 - Row Level Security policies for public published content, member submissions, votes, reports, and moderator-only operations.
 - A private image bucket with PNG/JPEG/WebP upload limits.
 - Browser Supabase client helper for Google OAuth sign-in/sign-out.
-- Supabase Edge Function `ai-moderate`, which calls OpenAI's free Moderation API for text and optional image safety screening.
-- The moderation function returns flags/categories; it does not ban users, issue strikes, approve publication, or make copyright/medical-accuracy judgments.
+- Supabase Edge Function `submit-mnemonic`, the server-authoritative submission endpoint. It verifies the user and posting restrictions, validates fields and owned image paths, screens text and eligible stored images, and assigns the final status server-side.
+- Supabase Edge Function `ai-moderate` is retained as a legacy diagnostic endpoint; the live browser no longer calls it.
+- Sanitized `published_mnemonics` and `published_vote_counts` projection tables expose only public content and aggregate vote totals.
+- Database guard triggers force unverified direct member writes into `pending_review`, reset forged AI results, and apply a basic per-account submission throttle.
+- AI screening is safety-only. It does not verify copyright, medical accuracy, or user bans.
 
-**Current implementation status:** the Supabase project is already created, and the schema, hardened RLS policies, private image bucket, and explicit Data API grants have been applied. The `Solo` branch now connects the prototype to Supabase for public browsing, authenticated pending submissions, private image uploads, votes, report intake, and moderator review. The publishable key is stored in `backend/supabase-config.js`; it is designed for browser use and is not a service-role secret. Google OAuth sign-in has been verified on the live Solo deployment, and the project owner's admin role is assigned. The AI moderation Edge Function is deployed; automated screening remains unavailable until OPENAI_API_KEY is added as a server-side Supabase secret.
+**Current implementation status (2026-12-31):** the public `Solo` branch is deployed to GitHub Pages and Google OAuth has been tested. The connected Supabase organization is on the Free plan. All six exposed public tables have RLS enabled. Public browse uses a sanitized projection table that omits author UUIDs; public vote totals use a separate aggregate-only table, while individual vote rows are visible only to their owners. Anonymous users cannot read base mnemonics, profiles, vote rows, reports, or moderation records. Table-wide `TRUNCATE` and other unnecessary structural privileges were revoked from API roles.
+
+The browser uses only the Supabase publishable key. The OpenAI key is stored as a Supabase Edge Function secret. Live submissions now go through the `submit-mnemonic` Edge Function, which validates the signed-in user, checks posting restrictions, verifies ownership and file signatures for attached images, screens content, and assigns status on the server. A database trigger prevents direct authenticated table writes from forging a green AI result or publishing a post. `AUTO_PUBLISH_SAFE_SUBMISSIONS` is deliberately **off by default** during human-review calibration; flagged, unavailable, or incompletely screened submissions remain in the moderator queue. The project owner's admin role is assigned.
 
 ## Accounts/services to create
 
@@ -35,26 +40,26 @@ This setup currently targets the **current single-file prototype** served from G
    - Run `supabase link --project-ref nyfmtjewncporixcowcf`
    - Run `supabase db push`
    - The initial schema, RLS hardening, and Data API grants have already been applied to the connected Supabase project; this is the repeatable CLI path for a fresh environment.
-7. Enable the no-cost AI safety screen (optional; human review remains the fallback):
-   - The `ai-moderate` Edge Function is deployed with JWT verification enabled.
-   - Create an OpenAI API key at https://platform.openai.com/api-keys. This is separate from ChatGPT subscriptions.
-   - In Supabase Dashboard → Edge Functions → Secrets, add `OPENAI_API_KEY` with that key as its value. Never put this key in browser code or Git.
-   - OpenAI states that the Moderation endpoint is free to use and its calls do not count toward API usage limits. Do not add prepaid API credit or enable paid text-generation models for this workflow.
-   - The function also uses Supabase-provided `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
-   - If the key is absent or the endpoint is unavailable, the app still saves the submission as `pending_review` and marks automated screening as unavailable. AI never publishes, removes, or bans content.
+7. Deploy the server-authoritative submission function and configure the no-cost moderation secret:
+   - Deploy with `supabase functions deploy submit-mnemonic` (JWT verification must remain enabled).
+   - The function uses Supabase-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and the server-only `SUPABASE_SERVICE_ROLE_KEY`. Never expose the service-role key in browser code or Git.
+   - Create a restricted OpenAI project key with only Moderations → Request permission and store it as the Supabase Edge Function secret `OPENAI_API_KEY`.
+   - OpenAI's Moderation endpoint is free to use and its calls do not count toward API usage limits. Do not add prepaid credit or enable paid generation models for this workflow.
+   - If the key is absent, invalid, or the endpoint is unavailable, the function saves the content as `pending_review`; it never publishes on an unavailable result.
+   - `AUTO_PUBLISH_SAFE_SUBMISSIONS` is intentionally unset/off during calibration. Do not enable it until moderators have compared a meaningful sample of bot decisions with human decisions. It can only be read by the server function, never supplied by the browser.
 8. Add browser config using the example in `backend/supabase-config.example.js`:
    - Set `window.MEDHOOKS_SUPABASE_CONFIG` before importing `backend/supabase-client.js`.
    - Only URL + publishable/anon key go in browser config.
    - Never commit secrets; use deployment environment variables/build-time config when moving to a build-based frontend.
-9. Add a moderator by first allowing the person to sign in, then use the Supabase SQL editor as project owner to update their profile role:
-   `update public.profiles set role = 'moderator' where id = 'AUTH_USER_UUID';`
-   Never expose moderator promotion in public UI. Human review remains mandatory for account bans/suspensions.
+9. Add a moderator only after the person has signed in, then use the Supabase SQL editor as project owner to update the protected role table:
+   `update public.user_roles set role = 'moderator' where user_id = 'AUTH_USER_UUID';`
+   Never expose role promotion in public UI. Human review remains mandatory for account bans/suspensions.
 
 ## Free-tier cautions
 
 The connected Supabase organization is currently on the Free plan. Supabase Free includes 500,000 Edge Function invocations per month and does not bill Edge Function overages on the Free plan; keep usage within the included quota. Do not upgrade the organization or project for this setup. OpenAI states its Moderation endpoint is free to use and calls do not count toward API usage limits. The only required provider credential is an OpenAI API key stored as a Supabase server secret.
 
-Supabase free projects may pause when inactive, have quota caps, and do not provide all production backup/recovery guarantees. Keep an export/backup plan and monitor usage. OpenAI's Moderation API is free; OCR, copyright matching, medical fact checking, or a more capable general AI review agent are not included in that free moderation endpoint.
+Supabase Free projects do not include automatic database backups. Export the database regularly with the Supabase CLI and keep an off-site copy; Supabase Storage objects need a separate backup/export plan. Free projects may pause after inactivity. The project is encrypted by Supabase at rest and over HTTPS in transit, but this does not replace access controls, retention limits, privacy notices, or backups. OpenAI API inputs are not used to train models by default; abuse-monitoring logs may retain prompts, images, and classifier metadata for up to 30 days. Disclose this processing to users. The free moderation endpoint does not provide medical fact-checking, copyright matching, or image malware scanning.
 
 ## Operational hardening for the live public beta
 

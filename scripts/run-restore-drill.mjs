@@ -54,6 +54,9 @@ function safeSqlErrorMessage(error) {
     .filter(Boolean)
     .join("\n");
 
+  const missingRelation = combined.match(/relation\s+"([A-Za-z0-9_.$]+)"\s+does not exist/i);
+  if (missingRelation) return "missing_relation_" + missingRelation[1];
+
   const patterns = [
     [/duplicate key value violates unique constraint/i, "duplicate_key_violation"],
     [/violates foreign key constraint/i, "foreign_key_violation"],

@@ -316,3 +316,13 @@ Each message should include:
 - **Activation:** Browser `turnstileEnabled: true`; server enforcement hard-enabled in source and deployed as `submit-report` v15. Read-back confirms active code checks Siteverify success, `anonymous_report` action, and hostname allowlist; secret absence fails closed with 503.
 - **Commits:** public key `f4e8955`; browser enable `8047cf9`; server source `64166cb`; regression test `cf2be0b`.
 - **Next:** Confirm final CI/Pages/health workflows, then test actual challenge rendering and a legitimate report submission on `https://medhooks.app`. No synthetic report should be inserted without owner authorization.
+
+## MSG-20261231-028 — Turnstile now active on anonymous reports; final live smoke-test remains
+- **From:** ChatGPT engineering session / shared implementation handoff
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** MOD-TURNSTILE-001, QA-REPORT-001
+- **Production state:** Owner configured the public Site Key in browser config and saved TURNSTILE_SECRET_KEY in Supabase Function Secrets. Browser turnstileEnabled=true; server enforcement active. Supabase submit-report v15 is ACTIVE, gateway verify_jwt=false preserved. Siteverify success + hostname + anonymous_report action are all enforced.
+- **Security:** No service-role report SELECT was granted; server uses plain INSERT into the private reports table. Missing or invalid Turnstile verification fails closed. Never expose the server secret.
+- **CI/monitor:** latest Solo runs: tests 53015606626, Pages 53015604848, health 53015606698 passed; health 4/4.
+- **Remaining acceptance:** Owner must complete one real report-form challenge and submit a legitimate report; verify the new report appears in the moderator queue. Until then keep QA-REPORT-001 and MOD-TURNSTILE-001 In progress.

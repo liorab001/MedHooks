@@ -11,7 +11,7 @@ This setup currently targets the **current single-file prototype** served from G
 - A private image bucket with PNG/JPEG/WebP upload limits.
 - Browser Supabase client helper for Google OAuth sign-in/sign-out.
 - Supabase Edge Function `submit-mnemonic`, the server-authoritative submission endpoint. It verifies the user and posting restrictions, validates fields and owned image paths, screens text and eligible stored images, and assigns the final status server-side.
-- Supabase Edge Function `ai-moderate` is retained as a legacy diagnostic endpoint; the live browser no longer calls it.
+- The legacy `ai-moderate` endpoint now returns HTTP 410; the live browser uses only the server-authoritative `submit-mnemonic` endpoint.
 - Sanitized `published_mnemonics` and `published_vote_counts` projection tables expose only public content and aggregate vote totals.
 - Database guard triggers force unverified direct member writes into `pending_review`, reset forged AI results, and apply a basic per-account submission throttle.
 - AI screening is safety-only. It does not verify copyright, medical accuracy, or user bans.

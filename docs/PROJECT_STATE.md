@@ -86,3 +86,8 @@ When Report a Post is opened from a specific post, its Post URL/ID field is read
 
 ### Moderator workflow status
 The `Solo` branch contains linked-post context, exact-post lookup, and separate hide/remove controls. Targeted regression passed; full test workflow had 120/127 passing with seven pre-existing unrelated assertions failing. Production health checks passed 4/4. Live browser acceptance and confirmation that Pages serves the latest UI remain outstanding.
+
+### Permanent privacy architecture contract — 2026-12-31
+- Added the canonical engineering contract at `docs/privacy-architecture.md`, covering identity-detached anonymous recovery, account deletion, temporary report contact, data minimization/access controls, change control, and mandatory negative regression coverage.
+- DEC-022 remains the governing permanent decision; this document expands its implementation requirements and does not relax or supersede it. `AGENTS.md` now requires agents working in these areas to read and preserve the contract.
+- The current operational state and outstanding notification-delivery acceptance checks remain as recorded above; this documentation change does not itself re-verify production behavior or send a test email.

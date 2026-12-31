@@ -4780,7 +4780,12 @@
         return;
       }
       const author = getCurrentDemoAuthor();
-      if (!isOwnMnemonic(post)) {
+      if (cloudMode) {
+        if (!isOwnMnemonic(post)) {
+          showToast('You can only edit your own mnemonics.');
+          return;
+        }
+      } else if (post.author !== author) {
         showToast('You can only edit your own mnemonics.');
         return;
       }

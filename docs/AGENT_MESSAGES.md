@@ -219,3 +219,8 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - Production `delete-account` v17 and `submit-report` v24 are ACTIVE. Explicit post-retention choice and Crockford recovery-code compatibility are deployed. No account deletion/report submission was performed.
 - CI on final code commit: Tests #747 137/137 and health #390 4/4 passed.
 - Outstanding user-facing acceptance: disposable non-admin account deletion with both retention choices; live moderator UI navigation and hide/remove controls using a disposable report/post. Never use the owner's account or alter an actual pending report.
+
+
+## 2027-01-01 — Recovery-code legacy compatibility correction
+- Follow-up review caught that the initial Crockford-format fix excluded previously issued 64-hex codes. Corrected the validator to accept both the current `MH-XXXX-XXXX-XXXX` format and legacy `MH-` + 64-hex format.
+- Production `submit-report` v25 ACTIVE; source fetched after deployment and both alternatives confirmed. No report was submitted or modified.

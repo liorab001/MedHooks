@@ -132,3 +132,11 @@
 - Added source regression assertions in `tests/cloud-integration.test.js` for the direct-lookup fallback.
 - Commits: UI fix `c9bb96f657653b4b7d8f0942b9f7792dfd424e5a`; regression test `64c35b453a7c82f83598650d1129eb5eee607cb8`.
 - This is a source-level fix only until the Pages workflow deploys and a moderator verifies the live screen. No report was modified and no production data was changed.
+
+
+### Transactional PostgreSQL privacy integration — 2026-12-31
+- Added `scripts/privacy-postgres-integration.sql`, executed only by the local-only restore-drill runner. It verifies live catalog grants/RLS and service-only RPC execution; creates synthetic eligible posts; tests recovery creation ownership checks, exact-post scope and revocation; simulates contributor-removal report linkage; exercises resolution-time report contact/explanation erasure and minimal outbox payload; tests 7-day recipient, 12-month unresolved-contact and 24-month resolved-case cleanup; and checks non-moderator report visibility under RLS.
+- All fixture rows, trigger effects, and retention cleanup run inside one transaction and end with ROLLBACK. The runner asserts both DB and API endpoints are localhost and has no production DB credentials. Existing anon access checks now include recovery and outbox tables.
+- Wired the suite into `.github/workflows/restore-drill.yml` and added source-level contract assertions.
+- CI: Tests #698 passed **137/137**; health checks #341 passed. Isolated restore drill #21 was queued behind cancelled run #20 when last checked; the PostgreSQL behavior suite is **not yet claimed passed** until run #21 completes.
+- Supabase CLI is pinned at 3.8.0 in the isolated local restore workflow; current Supabase CLI v3 local-default behavior is compatible with this local-only approach. No hosted project/production DB writes were made.

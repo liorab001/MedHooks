@@ -18,6 +18,8 @@ The recovery mechanism may persist only the minimum recovery mapping:
 
 The opaque token ID is an internal relational key, not an account identifier. It must not be used as a bridge to a user, profile, email, or deleted Auth identity.
 
+**Narrow creation-time exception — transient ownership validation:** the trusted account-deletion service may pass the still-authenticated account's user ID to the server-only token-creation RPC solely to prove that every requested post ID belongs to that account and meets the retention/licensing eligibility rules. This is a one-time authorization check before account deletion, not a recovery identity link. The RPC must not write that user ID (or any derivative) into either recovery table, a token attribute, an audit join, or analytics. The user ID must not be accepted by or consulted in code verification, token lookup, or post-removal authorization. The recovery verification operation is based only on the one-way code hash, active token state, and exact mapped post ID. Keep the ownership check: never replace it with trusting a caller-supplied list of post IDs.
+
 **Never add, persist, infer, or join any of the following into recovery-token records, recovery-item mappings, recovery-code verification lookups, or recovery authorization paths:**
 - email address or phone number;
 - personal/display name;

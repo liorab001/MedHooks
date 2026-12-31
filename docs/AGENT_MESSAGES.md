@@ -85,3 +85,13 @@
 - **Finding:** Report UI success did not prove recovery linkage. Edge Function verified code and found token, but omitted `recovery_token_id` in the report insert.
 - **Repair:** Verified the already-submitted test code against the active token and exact mnemonic; attached that token to the existing pending report. No post deleted.
 - **Fix:** Deployed `submit-report` v21 and synced function source to Solo. Regression test with another harmless post still recommended.
+
+
+## MSG-20261231-044 — Report contact-data minimization and lifecycle
+- From: ChatGPT engineering session
+- To: @next-agent and project owner
+- Date: 2026-12-31 UTC
+- Behavior: Reporter supplies name/email per report; report intake validates signed-in sessions but stores no reporter account ID. On moderator resolution, DB transaction queues a minimal outcome email and immediately erases name, email, legacy account ID and free-text explanation from the report row.
+- Retention: Outbox recipient erased immediately after provider acceptance/permanent failure, or after 7 days if stuck. Pending report contact data capped at 12 months. Resolved reports/moderation audit records retain 24-month retention.
+- Applied: migrations `20261231220055` and `20261231220120`; worker `process-moderation-notifications` v2 deployed. Public privacy notice updated.
+- Remaining: verify one real Resend decision email end to end.

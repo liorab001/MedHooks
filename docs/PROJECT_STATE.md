@@ -216,3 +216,9 @@ The second migration explicitly preserves pending reports until moderator resolu
 
 ### Account deletion dialog scrollbar geometry — 2026-12-31
 - Corrected the initial visual treatment after screenshot review: the rounded outer dialog now clips overflow, while an inset child owns scrolling. The thin rounded thumb and transparent track stay within the dialog. No account-deletion behavior changed. Commit: `2e4d784047ca1525b36c46c2dce93774c07e17ce`.
+
+
+### Account deletion content policy — 2026-12-31
+- Eligible published posts with recorded licence acceptance or an individual legacy rights reconfirmation remain anonymously by default. Ineligible, flagged, unpublished and unlicensed legacy posts are removed.
+- Contributors may request individual post removal before or after account deletion using Report a Post; human moderators review reasonable contextual claims without requiring impossible proof of original ideation.
+- UI no longer presents a per-post retention checklist. Deletion function v5 selects eligible posts server-side.

@@ -2,7 +2,7 @@
 
 This is the independent backend path, so MedHooks can launch while an AIMS/ScienceAbroad integration is still being discussed. The app can later exchange Supabase Auth for the organization's SSO provider without changing the core database model.
 
-This setup currently targets the **current single-file prototype** served from GitHub Pages; the browser application remains a classic HTML/JavaScript page with a small ES-module Supabase adapter.
+This setup targets the **current single-file prototype** served canonically from Netlify at https://medhooks.netlify.app/ (with GitHub Pages retained as a legacy mirror); the browser application remains a classic HTML/JavaScript page with a small ES-module Supabase adapter.
 
 ## What's in this repository
 
@@ -18,7 +18,7 @@ This setup currently targets the **current single-file prototype** served from G
 - Database guard triggers force unverified direct member writes into `pending_review`, reset forged AI results, and apply a per-account submission throttle.
 - AI screening is safety-only. It does not verify copyright, medical accuracy, malware, or user bans.
 
-**Current implementation status (2026-12-31):** the public `Solo` branch is deployed to GitHub Pages and Google OAuth has been tested. The connected Supabase organization is on the Free plan. All nine exposed application tables have RLS enabled. Public browse uses a sanitized projection table that omits author UUIDs; public vote totals use a separate aggregate-only table, while individual vote rows are visible only to their owners. Anonymous users cannot read base mnemonics, profiles, vote rows, reports, rate-limit hashes, or moderation records. Table-wide `TRUNCATE` and other unnecessary structural privileges were revoked from API roles. Public browser roles cannot insert reports directly; they must use the server-side report endpoint.
+**Current implementation status (2026-12-31):** the public `Solo` branch is deployed to the canonical Netlify site (`https://medhooks.netlify.app/`); GitHub Pages remains a legacy mirror. The owner reported that Google GIS popup sign-in succeeded on Netlify. The separate hosted Supabase Auth redirect allowlist still needs confirmation (see `docs/netlify-migration.md`). The connected Supabase organization is on the Free plan. All nine exposed application tables have RLS enabled. Public browse uses a sanitized projection table that omits author UUIDs; public vote totals use a separate aggregate-only table, while individual vote rows are visible only to their owners. Anonymous users cannot read base mnemonics, profiles, vote rows, reports, rate-limit hashes, or moderation records. Table-wide `TRUNCATE` and other unnecessary structural privileges were revoked from API roles. Public browser roles cannot insert reports directly; they must use the server-side report endpoint.
 
 The browser uses only the Supabase publishable key. The OpenAI key is stored as a Supabase Edge Function secret. Live submissions now go through the `submit-mnemonic` Edge Function, which validates the signed-in user, checks posting restrictions, verifies ownership and file signatures for attached images, screens content, and assigns status on the server. A database trigger prevents direct authenticated table writes from forging a green AI result or publishing a post. Automatic publication is now **enabled server-side**: a submission goes live only when screening completes successfully, no safety category is flagged, and every attached image is screened. Flagged, unavailable, unsupported, or oversized images remain in the moderator queue. The browser cannot supply or override the publication decision. The project owner's admin role is assigned.
 
@@ -35,7 +35,7 @@ The browser uses only the Supabase publishable key. The OpenAI key is stored as 
    - Authorized JavaScript origins: your local test origin, `https://medhooks.netlify.app`, and (optional mirror) `https://liorab001.github.io`.
    - Authorized redirect URI: `https://nyfmtjewncporixcowcf.supabase.co/auth/v1/callback` (confirm the exact value shown in Supabase's Google provider panel).
    - Copy the Google client ID and secret into Supabase's Google provider configuration. Keep the client secret server-side in Supabase; never put it in website code or Git.
-5. In Supabase Authentication → URL Configuration, set Site URL and allow-list the local and eventual production callback/redirect URLs. Only allow origins you control.
+5. In the **hosted Supabase Dashboard** → Authentication → URL Configuration, set Site URL to `https://medhooks.netlify.app/` and add `https://medhooks.netlify.app/**` to Redirect URLs. Keep `https://liorab001.github.io/MedHooks/**` while the legacy mirror is used, and add your local development callback only when needed. Only allow URLs you control. Editing `supabase/config.toml` in Git is not, by itself, proof that the hosted Auth settings were updated.
 6. Apply database migrations (fresh or already-linked environments):
    - Install the Supabase CLI: https://supabase.com/docs/guides/cli
    - Run `supabase login`
@@ -71,7 +71,7 @@ Supabase Free projects do not include automatic database backups. MedHooks now u
 
 ## Operational hardening for the live public beta
 
-- Google OAuth setup and sign-in on the GitHub Pages origin have been completed and verified on the live `Solo` deployment. The project owner's account has the `admin` role.
+- Google GIS popup sign-in on the canonical Netlify origin was reported successful by the owner on 2026-12-31. The hosted Supabase Auth Site URL / redirect allowlist is tracked separately and still requires dashboard confirmation; popup success does not test the redirect fallback. The project owner's account has the `admin` role.
 - Disable the Supabase Email provider in Authentication → Sign In / Providers if the service is intended to remain Google-only; the current website UI exposes Google sign-in only.
 - Test cloud browse, submission, image upload, voting, reporting, and moderator actions with real anonymous/member/moderator accounts after each deployment.
 - The demo role selector is removed from cloud mode. The project owner's first admin role has been assigned and audited; add moderators through a controlled owner-only process.
@@ -79,7 +79,7 @@ Supabase Free projects do not include automatic database backups. MedHooks now u
 - Report intake is server-side, HMAC-rate-limited, and has a honeypot/time check. CAPTCHA/Turnstile remains an optional extra requiring a site key and secret.
 - The published privacy and notice copy uses abk6.yt@gmail.com. The controller's full legal name and postal address still need to be supplied by the operator before broad EU public launch; legal review and processor-transfer verification remain outstanding.
 - The encrypted backup workflow is active on the default `Solo` branch with manual dispatch and a weekly schedule. A full backup completed successfully on 2026-12-31. The workflow now checks HMAC/decryption and validates the SQL exports and Storage manifest before artifact upload; a restore drill is still required.
-- The CSP is a baseline meta policy because GitHub Pages does not let this repo set arbitrary response headers. It allows inline/eval scripts for the current classic HTML/Tailwind design; moving to build-based hosting is needed for a strict CSP and full header controls.
+- Netlify response security headers are configured in `netlify.toml`; the HTML meta CSP remains a baseline policy for the current classic application. It allows inline/eval scripts for the current classic HTML/Tailwind design; moving to build-based hosting is needed for a strict CSP and full header controls.
 - The browser upload path re-encodes images to WebP and strips metadata, with pixel limits; the server checks file signatures and dimensions. Malware scanning is not implemented. Direct clients that bypass the browser re-encoding path may still submit accepted raster metadata.
 - Ordinary contributors cannot edit published posts. A published-post version-history and re-screening workflow is required before that feature is enabled. Continuous post-publication patrol is not deployed.
 - The email/password provider is disabled (confirmed by the project owner); the generic leaked-password-protection advisor warning is therefore not applicable to the current Google-only login configuration.

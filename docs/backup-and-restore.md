@@ -73,7 +73,18 @@ tar -xzf medhooks-backup.tar.gz -C restore-work
 1. Create or select a separate, empty Supabase project in a suitable region. Do not experiment on the live MedHooks project.
 2. Install the current Supabase CLI and psql; use the destination project's Session pooler connection string.
 3. Review the SQL files first. The archive has roles.sql, schema.sql, data.sql, storage-manifest.json, and the image object files under storage/.
-4. Restore the roles, then schema, then data. Stop and resolve any role/extension incompatibilities rather than skipping errors:
+4. Before replaying the dump, normalize the destination's default privileges for the Supabase API roles. Supabase documents this because a fresh local/self-hosted target can have broader defaults than the hosted source; otherwise a restore may accidentally retain target-side grants that were not present in the source. The automated local restore drill runs these statements before `roles.sql` (see [Supabase's restore guide](https://supabase.com/docs/guides/self-hosting/restore-from-platform)):
+
+~~~sql
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON TABLES FROM anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;
+~~~
+
+Then restore roles, schema, and data. Stop and resolve any role/extension incompatibilities rather than skipping errors:
 
 ~~~bash
 psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 -f restore-work/private-backup/roles.sql
@@ -95,4 +106,4 @@ node scripts/restore-storage.mjs
 7. Reconcile Auth identities and profile ownership. Auth users and OAuth identities are not in the archive; do not assume user UUIDs or ownership links can be recreated automatically.
 8. Verify RLS, Storage access, public/anonymous projections, votes, reports, moderation, and the server-side submission function before redirecting users to the restored service.
 
-A successful backup job is not proof of a successful restore. Schedule a documented restore drill and record its result before relying on this process for disaster recovery.
+A successful backup job is not proof of a successful restore. The GitHub Actions restore drill uses an ephemeral local Supabase stack and never receives production database credentials. It normalizes destination default privileges before replaying the dump and adds one synthetic 1×1 PNG to the temporary copy of the Storage manifest so the upload path is exercised even when the live backup has no user-uploaded objects. The synthetic object is isolated to the disposable local stack and is not added to the backup or production. Record a successful run before relying on this process for disaster recovery.

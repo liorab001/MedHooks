@@ -52,6 +52,9 @@ test("migration creates a private-to-browser durable outbox and safe batch claim
   assert.match(migration, /GRANT SELECT, UPDATE ON public\.moderation_notification_outbox TO service_role/);
   assert.match(migration, /FOR UPDATE\s+SKIP LOCKED/);
   assert.match(migration, /safe_batch_limit := least\(p_limit, greatest\(0, 80 - daily_sent_count\)\)/);
+  assert.match(migration, /first_attempt_at timestamptz/);
+  assert.match(migration, /first_attempt_at = coalesce\(outbox\.first_attempt_at, now\(\)\)/);
+  assert.match(migration, /outbox\.attempts < 20/);
   assert.doesNotMatch(migration, /CHECK \(\s*\(event_type = 'report_resolution'/);
   assert.match(migration, /ON CONFLICT \(event_key\) DO NOTHING/);
   assert.match(migration, /enqueue_report_resolution_notification/);
@@ -65,6 +68,8 @@ test("worker validates a service-role caller, uses Resend idempotency and retrie
   assert.match(worker, /Idempotency-Key/);
   assert.match(worker, /claim_moderation_notification_batch/);
   assert.match(worker, /MAX_ATTEMPTS = 20/);
+  assert.match(worker, /23 \* 60 \* 60 \* 1000/);
+  assert.match(worker, /idempotency_window_expired/);
   assert.match(worker, /daily_quota_exceeded/);
   assert.match(worker, /monthly_quota_exceeded/);
   assert.match(worker, /concurrent_idempotent_requests/);

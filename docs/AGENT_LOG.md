@@ -296,3 +296,10 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Quality/licensing:** Original explanations/hooks, `CC-BY-SA-4.0`, source links included in each card. These are curated educational examples, not clinical advice and not an AI medical-accuracy review.
 - **Checks:** GitHub CI [53012897988](https://github.com/liorab001/MedHooks/actions/runs/53012897988) passed **122/122**; Pages build [53012895716](https://github.com/liorab001/MedHooks/actions/runs/53012895716) succeeded; production health check [53012898005](https://github.com/liorab001/MedHooks/actions/runs/53012898005) passed **4/4**.
 - **Files:** demo seed migration, `tests/curated-demo-seed.test.js`, `README.md`, `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP.md`, and agent journal/handoff.
+
+## 2026-12-31 — Configure owner-provided Turnstile public site key
+- **Agent:** ChatGPT engineering session
+- **Task:** MOD-TURNSTILE-001
+- **Input:** Owner supplied Cloudflare Turnstile public Site Key `0x4AAAAAAHLdFSj0Xd-P1lw-`.
+- **Change:** Updated only `turnstileSiteKey` in `backend/supabase-config.js` on `Solo` (commit `f4e895535006aa0afd3bf2c0caaab5d98e2b33fe`). Kept `turnstileEnabled: false`; no secret was requested, received, or committed.
+- **Current gate:** Do not activate enforcement until owner confirms `TURNSTILE_SECRET_KEY` has been entered directly in Supabase Edge Function Secrets. Then turn on the browser and server flags together and run verification.

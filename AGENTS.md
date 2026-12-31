@@ -70,3 +70,10 @@ Before ending a session:
 - [ ] Update project state and roadmap if relevant.
 - [ ] Run and inspect the relevant tests/checks.
 - [ ] State clearly what remains unverified.
+
+## AI moderation and copyright governance
+
+- Before changing upload licensing, copyright screening, AI moderation, rights-holder intake, moderator workflows, or contributor sanctions, read docs/copyright-governance-plan.md and the governing decisions DEC-025/DEC-026.
+- Treat AI as broad screening/triage capacity: cover every new submission and plan periodic re-screening of existing content. Provide explainable signals and prioritize human review.
+- AI flags are not proof or moderation actions. Never let AI make final copyright findings, decide formal legal notices, issue strikes, suspend/ban contributors, or permanently delete content. Human moderators own consequential decisions through the DEC-024 audit path.
+- Evaluate both false positives and missed detections; include sampled unflagged content, deduplicate alerts, and version screening logic. Do not blindly learn from moderator actions or add paid AI services without explicit owner approval.

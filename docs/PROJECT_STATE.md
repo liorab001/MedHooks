@@ -81,7 +81,7 @@ The second migration explicitly preserves pending reports until moderator resolu
 ## Known limitations and open work
 
 - [OPS-RESTORE-001] Run a complete restore drill on a disposable Supabase environment. A new paid project/branch needs an explicit price quote and user approval. The backup passphrase must stay in the user's password manager; do not request it in chat.
-- [QA-LIVE-001] Verify a real authenticated submission (and, ideally, edit, upload, vote, report, and moderation flows) after the latest deployed function versions. Agents without the user's Google session must not fake this test.
+- [QA-LIVE-001] Verify a real authenticated submission (and, ideally, edit, upload, vote, report, and moderation flows) after the latest deployed function versions. This needs the owner's Google-authenticated session; agents without that session must not fake the test.
 - [PRIV-LEGAL-001] Add the operator's complete legal identity and postal address to the privacy notice before broad EU public launch; owner input is required.
 - [AUTH-EXPORT-001] Design account export/deletion workflow.
 - [MOD-TURNSTILE-001] Decide whether to add CAPTCHA/Turnstile for anonymous report intake.

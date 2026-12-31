@@ -35,3 +35,12 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Work:** Added `AGENTS.md`, project-state, roadmap, task board, decision log, append-only journal, and agent mailbox. Reworked README as the human/agent entry point and corrected stale claims about `main`, moderation, and backup status.
 - **Checks:** Pending CI run for the commit that introduces these documents.
 - **Handoff:** Every subsequent agent must read these files and append task/log/message updates rather than relying on a chat summary.
+
+## 2026-12-31 — Final post-migration and coordination verification
+- **Agent:** ChatGPT engineering session
+- **Tasks:** DB-MIGRATION-001, DB-MIGRATION-002, CI-001, DOC-COORD-001
+- **Work:** Re-checked live Supabase after both follow-up migrations. The project remains `ACTIVE_HEALTHY`; all 17 migrations are recorded, all 9 exposed application tables have RLS enabled, the daily cleanup cron is active, and the live retention function preserves pending reports while expiring resolved reports/audit records according to the policy.
+- **Repository:** Added the persistent agent protocol, roadmap, task board, decision log, work journal, mailbox, and updated README/operations docs. Added a pre-upload backup verifier and synthetic valid/tampered archive test.
+- **Commit snapshot:** `a660c7cbb7a5c3dc4d2e67646670480c6eff74c3`.
+- **CI:** [Run 52965084396](https://github.com/liorab001/MedHooks/actions/runs/52965084396) passed 109/109 tests, 0 failed.
+- **Still open:** The new backup verifier has not yet run against the real GitHub secrets; a full restore drill still requires an isolated environment and cost approval; a real signed-in submission journey still requires the owner's Google session.

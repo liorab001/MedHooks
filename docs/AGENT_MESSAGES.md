@@ -26,3 +26,15 @@ Each message should include:
 - **Do not:** Do not run a blind `supabase db push --remote`, migration repair, or database reset. Do not test a restore against production. Do not ask for or log the owner's backup passphrase or service-role key. Do not create a paid project/branch without a quote and explicit owner approval.
 - **Still unverified:** Complete decrypt/HMAC verification with the owner's local passphrase; restore into a disposable environment; authenticated real-user submission/edit/upload/vote/report/moderator journey.
 - **Evidence:** Commit `aff94e1a8215b75e9ec4225c50da09ef129db23f`, backup run [52961480479](https://github.com/liorab001/MedHooks/actions/runs/52961480479), CI run to inspect from commit `aff94e1a8215b75e9ec4225c50da09ef129db23f`, and `docs/TASKS.md`.
+
+## MSG-20261231-003 — Final verification and remaining owner-dependent checks
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** OPS-BACKUP-003, OPS-RESTORE-001, QA-LIVE-001
+- **Priority:** High
+- **Verified:** Supabase is `ACTIVE_HEALTHY`; its 17 live migration records align with the 17 `Solo` migration files; all 9 exposed application tables have RLS enabled; the daily retention cron is active and calls the updated pending-report-preserving function. GitHub CI [52965084396](https://github.com/liorab001/MedHooks/actions/runs/52965084396) passed 109/109 tests.
+- **New protection:** Every future backup now runs HMAC verification, decrypts the archive on the runner, validates the three SQL exports, and checks Storage objects against the manifest before artifact upload. The synthetic verifier test passes.
+- **Owner-dependent next steps:** Run one manual Encrypted MedHooks backup from GitHub Actions to exercise the verifier with the actual repository secret; approve a quoted disposable Supabase environment before a full restore drill; complete an authenticated submission test using the owner's Google session.
+- **Do not:** Do not call the first December 31 export a restore drill. Do not copy the backup passphrase into chat or logs. Do not run restore tests against production.
+- **Evidence:** Project state and open tasks are in `docs/PROJECT_STATE.md` and `docs/TASKS.md`; full work history is in `docs/AGENT_LOG.md`.

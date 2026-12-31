@@ -4,3 +4,10 @@
 - Root cause confirmed from live RLS policies: the owner-specific profile query selects from `public.mnemonics` where `author_id = auth.uid()` and `status = 'published'`, but the existing SELECT policy only allowed an owner's `pending_review` rows. The public browse projection showed the posts without exposing `author_id`, so the feed worked while profile ownership aggregation received no own published rows.
 - Applied migration `20261231211023_allow_authors_to_read_own_published_mnemonics.sql`: authors can SELECT only their own rows when status is `pending_review` or `published`; moderator access remains unchanged. Anonymous posts remain anonymous in the public view; the author can see their own anonymous post in their private profile view.
 - Verification under the `authenticated` database role with the contributor's JWT subject returned both newly published test posts (one anonymous, one attributed). A separate unrelated UUID returned zero own rows. No content or UI workaround was needed.
+
+
+### Account-deletion retention choice — 2026-12-31
+- Corrected mismatch found during UI review: the dialog previously described anonymous retention but offered no explicit choice, while delete-account v11 retained all eligible published posts automatically.
+- Dialog now has a checked-by-default `Delete all my published posts` checkbox. Unchecking it explicitly requests retention of eligible published posts anonymously. The general acknowledgement and typed DELETE confirmation remain separate requirements.
+- Browser adapter sends `keepPublishedPosts` as a boolean. Edge Function v13 rejects requests without an explicit boolean and only queries eligible published posts / creates recovery codes when it is true. When false, it passes an empty retained-post list to the existing deletion RPC, causing all authored posts to be deleted.
+- UI success text and farewell email distinguish the two choices. No account was deleted during this implementation. Live end-to-end testing must still use a disposable non-admin account.

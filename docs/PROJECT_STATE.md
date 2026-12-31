@@ -154,18 +154,18 @@ The second migration explicitly preserves pending reports until moderator resolu
 - **Fixed and deployed as `submit-report` version 8**: removed the read-back and return only `{ received: true }`. Did not add any privilege, change RLS, or create a migration. Re-read the deployed source to confirm the plain insert and receipt response.
 - The live report has not yet been re-submitted after v8, so report persistence is not yet live-verified.
 
+## Current known limitations and open work
 
-
-- [QA-EDIT-001] Corrected owner edits for pending and published mnemonics; repeat a live edit after deployment.
-- [QA-REPORT-001] Clarified report explanation validation and Edge Function errors; repeat a live report with a sufficiently detailed explanation after deployment.
-- [QA-LIVE-001] Verify a real authenticated submission (and edit, upload, vote, report, and moderation flows) after the latest deployed function and frontend versions. This needs the owner's Google-authenticated session; agents without that session must not fake the test.
-- [NETLIFY-BADGE-001] Decide whether to retain Netlify with the injected badge or approve a paid plan / free hosting cutover. No upgrade or cutover was performed.
-- [AUTH-NETLIFY-001] Confirm the **live Supabase Auth → URL Configuration** has Site URL `https://medhooks.netlify.app/` and redirect allowlist entry `https://medhooks.netlify.app/**`. The repository `supabase/config.toml` does not itself prove the hosted Auth dashboard setting was changed. Retain the GitHub Pages redirect entry while that mirror remains in use.
-- [PRIV-LEGAL-001] Privacy notice updated with operator label `liorab001` and contact email `abk6.yt@gmail.com` (`DEC-010`); no personal phone number or home address published for this free non-commercial beta.
-- [AUTH-EXPORT-001] Design account export/deletion workflow.
-- [MOD-TURNSTILE-001] Decide whether to add CAPTCHA/Turnstile for anonymous report intake.
-- [MOD-NOTICES-001] Design reliable email notices and warning/strike/appeal history.
-- [ORG-ARCH-001] Specify organization, affiliation, SSO, and institutional content-pack architecture before coding.
-- [I18N-001] Specify internationalization/localized curriculum pack model.
-- Email/password remains disabled, so the Supabase leaked-password-protection advisor warning is not an active password-login exposure. Reassess if password-based auth is ever enabled.
-- The Supabase advisor also reports seven currently unused indexes; don't remove them without workload evidence.
+- [MOD-TURNSTILE-001] Add Turnstile to anonymous report intake after the owner supplies the site key and server-only secret.
+- [MOD-NOTICES-001] Implement automated moderation decision emails with provider-confirmed delivery, durable statuses, idempotency and retries; sender/provider credentials are an owner dependency.
+- [MOD-ABUSE-001] Review rate-limit fallback paths, request size/field bounds and abuse controls.
+- [MOD-STRIKES-001] Implement a persistent warning/restriction/appeal state machine; the published policy does not imply these workflows are fully automated.
+- [CONTENT-SEED-001] Seed carefully curated demos/mnemonics and distinguish them from genuine member submissions.
+- [OPS-MONITORING-001] Add no-cost uptime, Edge Function, backup-failure and deployment-health checks.
+- [OPS-OFFSITE-001] Choose a private encrypted backup retention destination beyond 28-day GitHub Actions artifacts.
+- [AUTH-EXPORT-001] Design user data export/deletion, identity/session revocation, Storage cleanup, retention and legal-hold behavior.
+- [CONTENT-REVISION-001] Design published-post version history, re-screening and rollback before enabling published edits for ordinary contributors.
+- [PRIV-LEGAL-001] Operator label `liorab001` and contact `abk6.yt@gmail.com` are published; the owner considers the notice complete for the current non-commercial beta. Reassess if the operating model or processing changes.
+- The isolated restore drill passed in run [52980109525](https://github.com/liorab001/MedHooks/actions/runs/52980109525); do not repeat unless restore, schema, RLS or Storage backup behavior changes.
+- Email/password remains disabled, so the Supabase leaked-password-protection advisor warning is not an active password-login exposure. Reassess if password-based auth is enabled.
+- The Supabase advisor reported seven unused indexes; do not remove them without workload evidence.

@@ -29,39 +29,31 @@ Status vocabulary: **Open**, **In progress**, **Blocked**, **Done**, **Deferred*
 
 ## Open / blocked
 
-| DOMAIN-NAMECOM-001 | M-05 | P1 | Done | Owner's Name.com order confirmation screenshot shows `medhooks.app` registration complete, 1-year term, $0.00 total; free Domain Safe included. No optional paid SSL or Domain Safe Pro selected. Renewal shown as $26.99/year. |
-| GITHUB-DOMAIN-VERIFY-001 | M-05 | P1 | Done | Owner confirmed profile-level domain verification (“Successfully verified medhooks.app”) and repository-level Pages custom-domain setting. GitHub automatically committed root `CNAME` containing `medhooks.app` on `Solo` in [commit 6003a76](https://github.com/liorab001/MedHooks/commit/6003a76bf34b9e4be4fc2fbbdcccacf9c964bb38). Keep challenge TXT record permanently. |
-| NAME-DNS-001 | M-05 | P1 | Done | Owner's Name.com DNS CSV contained all four GitHub Pages apex A records, all four recommended IPv6 AAAA records, the `www` CNAME to `liorab001.github.io`, and the retained GitHub challenge TXT. GitHub Pages settings screenshot confirms “DNS check successful” and “Enforce HTTPS” checked. |
-| AUTH-ORIGIN-CUTOVER-001 | M-05 | P1 | Done | Owner reports Google OAuth Authorized JavaScript origins and hosted Supabase Auth URL settings saved for apex + www; all five Edge Functions accept those origins. Five core flows were reported successful on `medhooks.app`. Dashboard settings are owner-reported, not independently read back. |
-
-| DOMAIN-EUORG-001 | M-05 | P1 | Deferred | Superseded by the owner's successful $0 registration of `medhooks.app` through the GitHub Student offer. No EU.org account, DNS provider, or application is needed unless the new paid-renewal domain is later abandoned. |
-| HOST-GHPAGES-CUSTOM-001 | M-05 | P1 | Done | Owner-reported homepage, auth configuration and five successful core-flow tests on `medhooks.app`; canonical metadata now points to the custom domain. Netlify is not treated as an operational fallback while credits are exhausted. |
-
-| QA-EDIT-001 | M-01 | P1 | Done | Fix to the owner/status-scoped update deployed; the owner reports that the edit flow succeeded in the five-flow smoke test on `medhooks.app`. |
-| QA-REPORT-001 | M-01 / M-04 | P1 | Done | Form minimum-length validation/readable errors and INSERT-only report persistence fix deployed; owner reports the report flow succeeded in the five-flow smoke test on `medhooks.app`. |
-| NETLIFY-BADGE-001 | M-05 | P2 | Done | GitHub Pages custom domain `medhooks.app` is canonical, avoiding the Netlify badge without a paid upgrade. Netlify is currently credit-exhausted and cannot be relied on as a rollback host. |
-
 | ID | Parent mission | Priority | Status | Task and acceptance criteria |
 |---|---|---|---|---|
-| AUTH-NETLIFY-001 | M-01 / M-05 | P1 | Done | Superseded as the primary origin by `medhooks.app`. Owner reports the hosted Supabase Auth Site URL / redirect list updated for apex + www. Netlify and legacy Pages origins remain allowed; no dashboard read-back is available. |
-| QA-LIVE-001 | M-01 | P1 | Done | Owner reports five core app flows succeeded on `https://medhooks.app/`. This is owner-reported live QA; detailed browser traces were not exported to GitHub. Admin/moderator access is confirmed by the owner. |
-| AUTH-EXPORT-001 | M-04 | P2 | Open | Design user data export, account deletion, identity/session revocation, storage cleanup, moderation/audit retention, and legal-hold behavior. |
-| MOD-POLICY-001 | M-04 | P1 | Done | Published concise community rules, human-review expectations, proportionate actions, medical accuracy/copyright/spam/harassment/privacy rules and appeal contact in the app and `docs/moderation-policy.md`. |
-| NETLIFY-CREDITS-001 | M-05 | P1 | Done | Read-only Netlify account inspection found one Free team and one MedHooks site; latest five production deploys were skipped with `account credit usage exceeded`. Netlify docs state 15 credits per successful production deploy and pause team sites at zero. Exact meter breakdown still needs the team's dashboard Credit usage breakdown. |
-| MOD-ABUSE-001 | M-04 | P1 | In progress | Review and harden anonymous-report abuse controls, input limits, rate-limit fallbacks and server-side validation without storing raw IP data. Existing HMAC limits are 8/network/hour where an edge IP header exists and 3/email/day; maintain a safe fallback when it does not. |
-| CONTENT-SEED-001 | M-01 | P2 | Open | Curate useful demo mnemonics and sample cards, label demo content clearly, verify educational quality and licensing, and make the examples useful to first-time visitors. |
-| MOD-TURNSTILE-001 | M-04 | P2 | Blocked | Add Cloudflare Turnstile to anonymous reporting with server-side verification, fail-closed behavior and rate-limit retention. Requires owner-created site key and secret stored outside Git. |
+| DOMAIN-NAMECOM-001 | M-05 | P1 | Done | Owner's Name.com order confirmation shows `medhooks.app` registered for one year at $0.00; renewal shown as $26.99/year; no paid add-ons selected. |
+| GITHUB-DOMAIN-VERIFY-001 | M-05 | P1 | Done | Owner verified profile-level domain ownership and saved repo-level Pages domain. Root `CNAME` contains `medhooks.app` (commit `6003a76`). |
+| NAME-DNS-001 | M-05 | P1 | Done | Name.com DNS export showed GitHub Pages A/AAAA, `www` CNAME, and retained challenge TXT; GitHub DNS and Enforce HTTPS checks passed. |
+| AUTH-ORIGIN-CUTOVER-001 | M-05 | P1 | Done | Owner reports Google OAuth origins and hosted Supabase Auth Site URL/redirect settings saved for apex + www; all five Edge Functions accept those origins. Five core flows owner-reported successful. |
+| DOMAIN-EUORG-001 | M-05 | P1 | Deferred | Superseded by $0 first-year `medhooks.app` registration; no EU.org account/DNS setup required. |
+| HOST-GHPAGES-CUSTOM-001 | M-05 | P1 | Done | Owner reports homepage, auth configuration and five core-flow checks succeeded on `medhooks.app`; canonical metadata now points to the custom domain. |
+| QA-EDIT-001 | M-01 | P1 | Done | Owner/status-scoped edit fix deployed; owner reports the edit flow succeeded in the five-flow smoke test on `medhooks.app`. |
+| QA-REPORT-001 | M-01 / M-04 | P1 | Done | Form minimum-length validation/readable error fix and INSERT-only report persistence fix deployed; owner reports report flow succeeded in the five-flow smoke test on `medhooks.app`. |
+| NETLIFY-BADGE-001 | M-05 | P2 | Done | GitHub Pages custom domain avoids Netlify-injected badge without a paid upgrade. Netlify is credit-exhausted and not a dependable rollback host. |
+| AUTH-NETLIFY-001 | M-01 / M-05 | P1 | Done | Superseded as primary origin by `medhooks.app`; owner reports hosted Supabase Auth URLs updated for apex + www. Legacy Netlify/GitHub Pages origins remain allowed. |
+| QA-LIVE-001 | M-01 | P1 | Done | Owner reports five core app flows succeeded on `https://medhooks.app/`; detailed browser traces were not exported. Admin/moderator access is confirmed by owner. |
+| AUTH-EXPORT-001 | M-04 | P2 | Open | Design user data export/deletion, identity/session revocation, Storage cleanup, moderation/audit retention and legal-hold behavior. |
+| MOD-POLICY-001 | M-04 | P1 | Done | Published concise community rules, human-review expectations, proportionate actions, medical accuracy/copyright/spam/harassment/privacy rules and appeal contact in app and `docs/moderation-policy.md`. |
+| NETLIFY-CREDITS-001 | M-05 | P1 | Done | Read-only account lookup found one Free team and one MedHooks site; latest five production deploys skipped with `account credit usage exceeded`. Exact meter breakdown remains dashboard-only. |
+| MOD-ABUSE-001 | M-04 | P1 | In progress | Review and harden anonymous-report abuse controls, input bounds, rate-limit fallbacks and server-side validation without storing raw IPs. Existing HMAC limits are 8/network/hour where edge IP header exists and 3/email/day. |
+| CONTENT-SEED-001 | M-01 | P2 | Open | Curate useful demo mnemonics and sample cards, label demo content clearly, verify educational quality and licensing, and make examples useful to first-time visitors. |
+| MOD-TURNSTILE-001 | M-04 | P2 | Blocked | Add Cloudflare Turnstile with server-side verification, fail-closed behavior and rate-limit retention. Requires owner-created site key and secret stored outside Git. |
 | MOD-NOTICES-001 | M-04 | P2 | Blocked | Implement moderation-decision emails with idempotent events, durable delivery status, retries and safe templates. Requires an owner-approved sender/provider account and server-side API key. |
 | MOD-STRIKES-001 | M-04 | P2 | Open | Design persistent, proportionate warnings/restrictions, suspensions, appeal/reinstatement state and immutable audit records; do not imply an automatic three-strike policy. |
-| OPS-OFFSITE-001 | M-05 | P2 | Open | Choose independent private storage and retention beyond 28-day GitHub Actions artifacts; keep data encrypted before upload and verify restore. No paid destination without approval. |
+| OPS-OFFSITE-001 | M-05 | P2 | Open | Choose independent private storage and retention beyond 28-day GitHub Actions artifacts; encrypt before upload and verify restore. No paid destination without approval. |
 | OPS-MONITORING-001 | M-05 | P1 | In progress | Implement no-cost uptime, Edge Function/HTTP error, scheduled backup-failure and deployment-health checks; document alert channels, thresholds, runbooks and ownership. |
-| MOD-TURNSTILE-001 | M-04 | P2 | Blocked | Add Cloudflare Turnstile; requires owner-created site key and secret before live verification. |
-| MOD-NOTICES-001 | M-04 | P2 | Blocked | Add decision emails with delivery status and retries; requires an owner-approved provider and sender/API key. |
-| MOD-STRIKES-001 | M-04 | P2 | Open | Implement persistent, proportionate warnings/restrictions, suspensions, appeal/reinstatement lifecycle and audit records. |
-| OPS-OFFSITE-001 | M-05 | P2 | Open | Choose private off-site backup storage and retention beyond 28-day GitHub artifacts; encrypt before upload and verify restores. |
-| SEC-LEAKED-PASSWORD-001 | M-05 | P3 | Deferred | Reassess Supabase leaked-password protection only if email/password authentication is enabled. Current Email/password provider is disabled, so the advisor warning is not a current password-login exposure. |
-
-| CONTENT-REVISION-001 | M-04 | P2 | Open | Design published-post edit/version history, re-screening, and rollback before enabling live edits for ordinary contributors. |
+| SEC-LEAKED-PASSWORD-001 | M-05 | P3 | Deferred | Reassess Supabase leaked-password protection only if email/password auth is enabled; current Google-only login leaves password-provider warning inapplicable. |
+| CONTENT-REVISION-001 | M-04 | P2 | Open | Design published-post edit/version history, re-screening and rollback before enabling published edits for ordinary contributors. |
 
 ## How to maintain this board
 

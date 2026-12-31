@@ -223,3 +223,14 @@ Each message should include:
 - **Status:** Provider setup is owner-reported, not independently inspected. Existing DNS/HTTPS and page load confirmed. All five Edge Function versions are deployed with CORS allowed for both hosts and old origins retained.
 - **Next test:** Open `https://medhooks.app` in a private browser, use Google sign-in, ensure the callback/session stays on the custom domain and survives refresh. Then test OAuth redirect fallback, submit, upload, edit, vote, report, and moderator/delete.
 - **Do not:** Do not canonicalize/remove old origins/retire Netlify until real-user sign-in and core journeys pass.
+
+## MSG-20261231-022 — Canonical hosting and moderation policy updated; Netlify credits exhausted
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** HOST-GHPAGES-CUSTOM-001, NETLIFY-CREDITS-001, MOD-POLICY-001, MOD-ABUSE-001, MOD-TURNSTILE-001, MOD-NOTICES-001, OPS-MONITORING-001
+- **Context:** `medhooks.app` is now the canonical URL; GitHub Pages serves the primary site. The owner reports five successful core-flow tests and confirms their account has admin/moderator access. Public policy is in the app and `docs/moderation-policy.md`.
+- **Netlify finding:** The one Free team / one MedHooks project has exhausted its 300-credit allowance. Five recent production deploys were skipped with `account credit usage exceeded`. Each successful production deployment costs 15 credits per current Netlify docs. Exact usage meter breakdown is not exposed by the connector. Do not treat Netlify as a fallback or trigger Netlify Agent Runner / paid deploy actions until credits reset.
+- **Safe next steps:** Work on GitHub `Solo`; GitHub Pages is the active publishing path. Continue abuse protections and no-cost monitoring. Prepare Turnstile and email work, but do not expose secrets or deploy live until owner-provided provider credentials are configured.
+- **Do not repeat:** Do not redo restore drill `52980109525`. Do not ask the owner to retest the five flows already reported successful unless later code changes affect them.
+- **Still unverified:** Detailed Netlify credit meter distribution; independent read-back of Google OAuth/Supabase Auth dashboard settings; whether OAuth redirect fallback was tested as a separate journey. Record five-flow pass as owner-reported live evidence.

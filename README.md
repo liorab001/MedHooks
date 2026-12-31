@@ -20,7 +20,7 @@
 | Automated tests | `npm test` and GitHub Actions on `Solo` |
 | AI patrol | Scheduled daily at 04:15 UTC |
 | Encrypted backup | Scheduled Mondays at 03:30 UTC; manual dispatch also available |
-| Backup verification | Encrypted backup verified; isolated restore drill is being corrected after a local-target default-privilege mismatch |
+| Backup verification | Encrypted backup and isolated restore drill passed; Auth identities remain outside backup scope |
 
 The legacy `main` branch is retained as historical/legacy branch material. **New development and documentation updates belong on `Solo` unless the project owner explicitly directs otherwise.**
 
@@ -44,7 +44,7 @@ Report intake goes through `submit-report`, not direct browser inserts. It valid
 - GitHub Actions runs regression tests on pushes to `Solo` and feature branches.
 - The encrypted backup includes PostgreSQL roles/schema/data and private Storage objects. It does **not** include Supabase Auth users, OAuth identities, sessions, refresh tokens, or MFA secrets. A restored environment needs identity reconciliation and users may need to sign in again.
 - Every new backup is HMAC-checked, decrypted on the temporary runner, and checked for expected SQL exports and Storage objects before upload. The first backup artifact is retained for 28 days. Keep an encrypted copy in separate private storage for longer-term retention; GitHub Actions artifacts alone are not an off-site disaster-recovery strategy.
-- Encrypted export, HMAC/decryption verification, and artifact upload succeeded. The first isolated Docker restore reached post-restore ACL checks but failed because the disposable local Supabase target has broader default privileges than the hosted source. The runner now normalizes target defaults before replaying the dump; the corrected run is pending. This is not evidence of anonymous access on production, which was independently checked and denied. The current backup has zero real Storage objects, so the restore drill adds a synthetic fixture only to the disposable target to exercise object upload.
+- Encrypted export, HMAC/decryption verification, artifact upload, and the isolated restore drill succeeded. The restore drill on [run 52980109525](https://github.com/liorab001/MedHooks/actions/runs/52980109525) restored roles/schema/data, verified RLS on all nine application tables, confirmed anonymous access is denied on private base tables, and verified the sanitized published projection. It also uploaded one synthetic PNG to the disposable private Storage bucket because the source backup had zero real image objects. The restore runner normalizes local target default privileges before replaying the dump. Supabase Auth users, OAuth identities, sessions, refresh tokens, and MFA secrets are not included in the archive and require a separate identity-reconciliation plan.
 - The public-beta security posture still needs a complete legal-operator identity/address in the privacy notice before broad EU launch, self-service account export/deletion, and a decision on CAPTCHA/Turnstile.
 - Email notices, a complete warning/strike/appeal workflow, and full synchronization of bookmarks/study preferences across devices remain future work.
 - The current service is English-first. Organization-specific sharing, verified affiliation, institutional SSO, and localized curriculum packs are roadmap work; do not build separate forks for each institution.

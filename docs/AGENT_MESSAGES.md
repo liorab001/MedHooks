@@ -75,3 +75,17 @@ Each message should include:
 - **Owner action:** In the live Supabase Dashboard for project `nyfmtjewncporixcowcf`, open Authentication → URL Configuration; set Site URL to `https://medhooks.netlify.app/` and ensure Redirect URLs include `https://medhooks.netlify.app/**`. Keep `https://liorab001.github.io/MedHooks/**` if retaining the legacy mirror. The successful Google GIS popup login does not verify this redirect allowlist.
 - **Do not:** Do not weaken or remove the anonymous-read assertions; do not infer a production vulnerability from the disposable-target failure; do not run the restore against production; do not add user secrets to Git or chat; do not treat zero source Storage objects as proof that the non-empty upload path was tested without the synthetic fixture.
 - **Still unverified:** Corrected restore-drill run, hosted Supabase Auth URL Configuration, and the complete authenticated user smoke test for submit/edit/upload/vote/report/moderate/delete.
+
+
+## MSG-20261231-007 — Restore drill passed; only live Auth and authenticated journey remain from this workstream
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** OPS-RESTORE-001, OPS-RESTORE-ACL-001, OPS-RESTORE-STORAGE-001, AUTH-NETLIFY-001, QA-LIVE-001
+- **Priority:** High
+- **Verified:** [Restore drill run 52980109525](https://github.com/liorab001/MedHooks/actions/runs/52980109525) passed all stages. HMAC/decryption; roles/schema/data restore; 9/9 RLS flags; anonymous base-table denial; 19 sanitized published rows; and private Storage object upload (one synthetic 68-byte PNG) were verified. [Tests run 52980109568](https://github.com/liorab001/MedHooks/actions/runs/52980109568) passed 110/110; [Pages build/deployment run 52980107633](https://github.com/liorab001/MedHooks/actions/runs/52980107633) succeeded.
+- **Scope caveats:** The backup contained zero real Storage objects; the synthetic object was temporary and local only. Auth users, OAuth identities, sessions, refresh tokens, and MFA secrets are not in the archive. This is a successful restore test of the documented database/Storage backup scope, not an Auth identity restore.
+- **Safe next steps:** No repeat needed unless backup, schema, RLS, or Storage restore behavior changes. Continue with the owner-dependent hosted Supabase Auth URL verification and the real authenticated member smoke test.
+- **Owner action:** In the live Supabase Dashboard for project `nyfmtjewncporixcowcf`, open Authentication → URL Configuration; set Site URL to `https://medhooks.netlify.app/` and ensure Redirect URLs include `https://medhooks.netlify.app/**`. Keep `https://liorab001.github.io/MedHooks/**` if retaining the legacy mirror. The successful Google GIS popup login does not verify this redirect allowlist.
+- **Do not:** Do not create a paid project/branch for restore; the successful test used ephemeral local Supabase Docker. Do not copy backup credentials or passphrase into Git/chat. Do not weaken the anonymous access checks.
+- **Still unverified:** Hosted Supabase Auth URL Configuration and full authenticated member flow. No Netlify MCP action was exposed in this session's tool inventory.

@@ -57,7 +57,7 @@ test("migration creates a private-to-browser durable outbox and safe batch claim
   assert.match(migration, /coalesce\(last_error_code, ''\) NOT IN \('daily_quota_exceeded', 'monthly_quota_exceeded'\)/);
   assert.match(migration, /WHEN outbox\.last_error_code IN \('daily_quota_exceeded', 'monthly_quota_exceeded'\) THEN now\(\)/);
   assert.match(migration, /first_attempt_at timestamptz/);
-  assert.match(migration, /ELSE coalesce\\(outbox\\.first_attempt_at, now\\(\\)\\)/);
+  assert.ok(migration.includes('ELSE coalesce(outbox.first_attempt_at, now())'));
   assert.match(migration, /outbox\.attempts < 20/);
   assert.doesNotMatch(migration, /CHECK \(\s*\(event_type = 'report_resolution'/);
   assert.match(migration, /ON CONFLICT \(event_key\) DO NOTHING/);

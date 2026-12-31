@@ -60,3 +60,7 @@ Direct moderation verification: the disposable PostgreSQL restore drill [#37](ht
 
 ### Copyright governance
 MedHooks follows a low-friction, layered copyright model inspired by Wikimedia's operational approach: one plain-English contributor licence confirmation, behind-the-scenes screening, proactive human moderation, a rights-holder complaint route, auditable decisions, and proportionate repeat-infringer handling. Do not add a multi-step copyright questionnaire to ordinary uploads. The canonical plan and future-agent instructions are in [`docs/copyright-governance-plan.md`](docs/copyright-governance-plan.md); governing direction: DEC-025. This is not a claim of automatic DMCA/DSA immunity or legal compliance.
+
+
+### AI-assisted moderation principle
+AI is intended to compensate for MedHooks' limited moderator capacity by screening every new submission and periodically re-screening existing content. It supplies explainable risk flags and prioritizes human review; moderators retain decision authority. AI flags are not findings or sanctions. See DEC-026 and section 5A of the copyright governance plan.

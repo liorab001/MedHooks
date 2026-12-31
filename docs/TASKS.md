@@ -72,3 +72,5 @@ Status vocabulary: **Open**, **In progress**, **Blocked**, **Done**, **Deferred*
 - Add dependencies and evidence links. Never mark blocked work as done because a document exists.
 - When a task changes status, append the reason/evidence and update the project-state or roadmap if the change affects current facts.
 - Completed tasks remain here as history; do not erase them. Add a superseding task if new work is required.
+
+| AUTH-RECOVERY-001 | M-04 | P1 | In progress | Add anonymous-post recovery codes to account deletion and contributor removal. Live schema and Edge Functions deployed; hashed token/post mapping, UI display, optional report field and server-side exact-post verification implemented. Remaining: confirm Resend delivery configuration and run end-to-end acceptance using a disposable non-admin account; never test against a real contributor. |

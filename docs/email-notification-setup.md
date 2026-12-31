@@ -1,6 +1,6 @@
 # Moderation decision email setup
 
-_Status: implementation prepared; production migration/function intentionally not activated until sender credentials and DNS verification are ready._
+_Status: database privacy lifecycle migration applied; worker deployed. Scheduled delivery uses the existing GitHub Actions service-role secret and verified root-domain sender fallback._
 
 ## Provider and cost choice
 
@@ -15,11 +15,11 @@ Create one sender subdomain, **`notifications.medhooks.app`**, rather than using
 3. Create an API key with **Sending access** (not Full access), restricted to the verified `notifications.medhooks.app` domain. This application only needs to send messages, not manage Resend resources. See [API-key permissions](https://resend.com/docs/dashboard/api-keys/permissions).
 4. In Supabase → Project Settings → Edge Functions → Secrets, add:
    - `RESEND_API_KEY`: the restricted sending key (keep it in the dashboard; never paste it into Git or chat).
-   - `MODERATION_FROM_EMAIL`: `MedHooks <notices@notifications.medhooks.app>`.
+   - `MODERATION_FROM_EMAIL`: optional; defaults to `MedHooks <notices@medhooks.app>` (the verified root sender already used by account emails).
    - `MODERATION_REPLY_TO_EMAIL`: `abk6.yt@gmail.com`.
-5. Tell the engineering agent that the domain is verified and the three secrets are configured. The agent can then apply the additive migration and deploy the worker with JWT verification enabled.
-6. In GitHub repository → Settings → Secrets and variables → Actions → Variables, add `MODERATION_EMAILS_ENABLED` = `true`. This opt-in gate is required before the five-minute workflow invokes the worker. The existing GitHub Actions `SUPABASE_SERVICE_ROLE_KEY` secret authenticates the call; no Resend API key is stored in GitHub.
-7. Before turning the variable on, update the app privacy notice to disclose Resend as a transactional email processor, then send a test decision email and verify the provider accepts it.
+5. The outbox and privacy-retention migrations are applied; `process-moderation-notifications` is deployed with JWT verification enabled. The worker defaults to the existing verified root sender, so no new sender secret is required.
+6. The five-minute GitHub Actions workflow now runs automatically when the existing `SUPABASE_SERVICE_ROLE_KEY` Actions secret is present. If that secret is absent, it safely skips delivery with a warning. No Resend API key is stored in GitHub.
+7. The app privacy notice now discloses Resend and the contact-data lifecycle. Run a controlled report-resolution email test and verify provider acceptance before relying on delivery.
 
 No Resend API key is needed in browser code or GitHub Actions. The worker reads it only from Supabase Edge Function Secrets. The scheduler will use the existing GitHub Actions `SUPABASE_SERVICE_ROLE_KEY` secret to invoke the protected worker; it will not include the Resend key.
 
@@ -41,4 +41,4 @@ No Resend API key is needed in browser code or GitHub Actions. The worker reads 
 - `supabase/config.toml` — keeps JWT verification enabled for the worker.
 - `tests/moderation-notifications.test.js` — regression tests for queue security, idempotency, retries and HTML escaping.
 
-The migration and worker are **not yet applied/deployed**. This prevents queued emails from accumulating before the provider is ready. The workflow is committed but its repository-variable gate defaults to off.
+The outbox and privacy lifecycle migrations are applied; the worker is deployed. The scheduled workflow is enabled in the repository. Delivery still depends on the existing GitHub Actions service-role secret and the Supabase `RESEND_API_KEY`; the worker uses the verified root sender fallback. Verify a real provider send before treating delivery as proven.

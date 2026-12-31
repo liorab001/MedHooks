@@ -2138,6 +2138,25 @@
     </div>
   </div>
 
+
+  <!-- ===================== RECOVERY CODE MODAL ===================== -->
+  <div id="recoveryCodeModal" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="recoveryCodeHeading">
+    <div class="w-full max-w-md rounded-3xl border border-slate-200 bg-white shadow-2xl p-6 sm:p-7 space-y-5">
+      <div class="flex items-start gap-3">
+        <div class="h-11 w-11 shrink-0 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center text-xl">✓</div>
+        <div><h2 id="recoveryCodeHeading" class="text-lg font-bold text-slate-900">Your account has been deleted</h2><p id="recoveryCodeDeliveryNote" class="mt-1 text-sm leading-relaxed text-slate-600">Save this recovery code. It is the only way to verify a future request to remove a retained anonymous post.</p></div>
+      </div>
+      <div class="rounded-2xl border border-teal-200 bg-teal-50 p-4 space-y-3">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-teal-800">Anonymous-post recovery code</p>
+        <div id="recoveryCodeValue" class="rounded-xl border border-teal-200 bg-white px-3 py-4 text-center font-mono text-lg sm:text-xl font-bold tracking-wider text-slate-900 select-all break-all" dir="ltr"></div>
+        <button type="button" onclick="copyRecoveryCode()" class="w-full rounded-xl border border-teal-300 bg-white px-4 py-2.5 text-sm font-semibold text-teal-800 hover:bg-teal-100">Copy recovery code</button>
+        <p id="recoveryCodeCopyStatus" class="hidden text-center text-xs text-teal-800" role="status" aria-live="polite"></p>
+      </div>
+      <p class="text-xs leading-relaxed text-slate-500">Keep it somewhere private and safe. To request removal later, open the relevant post, choose <strong>Report a Post</strong>, select <strong>Contributor request to remove a post</strong>, and enter this code. A human moderator reviews the request.</p>
+      <button type="button" onclick="closeRecoveryCodeModal()" class="w-full rounded-xl bg-teal-700 px-4 py-3 text-sm font-semibold text-white hover:bg-teal-800">I've saved my code</button>
+    </div>
+  </div>
+
   <!-- STUDY MODE MODAL (3D Flashcard Deck) -->
   <div id="studyModeModal" onclick="if(event.target === this) closeStudyMode()" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/65 backdrop-blur-sm fade-in" role="dialog" aria-modal="true" aria-labelledby="studyModeHeading">
     <div class="w-full max-w-2xl max-h-[90dvh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
@@ -4042,6 +4061,37 @@
       }
     }
 
+    let pendingRecoveryCode = "";
+    function showRecoveryCodeModal(code, emailed, customMessage = "") {
+      pendingRecoveryCode = String(code || "");
+      document.getElementById('recoveryCodeValue').textContent = pendingRecoveryCode;
+      document.getElementById('recoveryCodeDeliveryNote').textContent = customMessage || (emailed
+        ? 'A copy was also sent to your account email. Save this code somewhere private in case you need to request removal of a retained post.'
+        : 'Email delivery was unavailable. Save this code now; it is the only way to verify a future request to remove a retained anonymous post.');
+      document.getElementById('recoveryCodeCopyStatus').classList.add('hidden');
+      document.getElementById('recoveryCodeModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+    async function copyRecoveryCode() {
+      const status = document.getElementById('recoveryCodeCopyStatus');
+      try {
+        await navigator.clipboard.writeText(pendingRecoveryCode);
+        status.textContent = 'Copied. Store it somewhere safe.';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(document.getElementById('recoveryCodeValue'));
+        const selection = window.getSelection();
+        selection.removeAllRanges(); selection.addRange(range);
+        status.textContent = 'Select and copy the highlighted code.';
+      }
+      status.classList.remove('hidden');
+    }
+    function closeRecoveryCodeModal() {
+      document.getElementById('recoveryCodeModal').classList.add('hidden');
+      document.body.style.overflow = '';
+      pendingRecoveryCode = '';
+    }
+
     function closeAccountDeletionModal() {
       const modal = document.getElementById('deleteAccountModal');
       if (modal) modal.classList.add('hidden');
@@ -4069,10 +4119,7 @@
         const deletionResult = await cloudApi.deleteAccount({ keepPublishedPosts: !deleteAllPublishedPosts });
         closeAccountDeletionModal();
         if (deletionResult?.recoveryCode) {
-          const emailMessage = deletionResult.recoveryEmailSent
-            ? "A copy was emailed to your account address."
-            : "Email delivery was unavailable, so save this code now.";
-          window.prompt("Your account is deleted. " + emailMessage + " This code lets you request removal of retained anonymous posts. Save it somewhere safe:", deletionResult.recoveryCode);
+          showRecoveryCodeModal(deletionResult.recoveryCode, deletionResult.recoveryEmailSent === true);
         }
         bookmarkedIds.clear();
         persistBookmarks();
@@ -4095,7 +4142,7 @@
       } catch (error) {
         console.error('Account deletion request failed:', error);
         if (error?.recoveryCode) {
-          window.prompt("Your account is not fully deleted yet, but your retained posts have been prepared. Save this recovery code before retrying deletion:", error.recoveryCode);
+          showRecoveryCodeModal(error.recoveryCode, false, "Your account is not fully deleted yet. Save this code before retrying deletion.");
         }
         status.textContent = error.message || 'Account deletion could not be completed. Your sign-in identity may still be active; retry or contact the operator.';
         status.className = 'text-xs leading-relaxed text-rose-700';

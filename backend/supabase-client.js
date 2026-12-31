@@ -16,6 +16,22 @@ function unwrap(result) {
   if (result.error) throw result.error;
   return result.data;
 }
+async function readableFunctionError(error, fallback = 'The server could not complete this request.') {
+  if (error?.context && typeof error.context.clone === 'function') {
+    try {
+      const payload = await error.context.clone().json();
+      if (typeof payload?.error === 'string' && payload.error.trim()) {
+        return new Error(payload.error.trim());
+      }
+      if (typeof payload?.message === 'string' && payload.message.trim()) {
+        return new Error(payload.message.trim());
+      }
+    } catch {
+      // The response body may not be JSON; fall back to the SDK error.
+    }
+  }
+  return error instanceof Error ? error : new Error(fallback);
+}
 function mapStatus(status) {
   if (status === 'pending_review') return 'pending';
   if (status === 'hidden') return 'flagged';
@@ -199,8 +215,9 @@ async function saveMnemonic(payload, user) {
     if (error || !data || data.error) throw error || new Error(data?.error || 'Submission failed');
     return { id: data.id, status: data.status, aiModerationFlagged: data.aiModerationFlagged };
   } catch (error) {
+    const readableError = await readableFunctionError(error, 'Could not submit this mnemonic.');
     if (newImagePath) await removeImage(newImagePath);
-    throw error;
+    throw readableError;
   }
 }
 async function toggleVote(mnemonicId, currentlyVoted, user) {

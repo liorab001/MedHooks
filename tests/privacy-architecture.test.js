@@ -157,8 +157,11 @@ test("disposable PostgreSQL privacy integration exercises real grants, RLS, reco
   assert.match(restoreRunner, /privacy-postgres-integration\.sql/);
   assert.match(restoreRunner, /"migration", "repair"/);
   assert.match(restoreRunner, /"migration", "up", "--local"/);
-  assert.match(restoreRunner, /backupMigrationCutoff/);
+  assert.match(restoreRunner, /migration-history\.txt/);
+  assert.match(restoreRunner, /BACKUP_SOURCE_RUN_ID/);
+  assert.match(restoreRunner, /"--yes"/);
   assert.match(restoreRunner, /Reconstructed/);
+  assert.match(restoreRunner, /missingLocalMigrations/);
   assert.match(restoreRunner, /Expected 4 current privacy tables after local migration catch-up/);
   assert.match(postgresIntegration, /BEGIN;/);
   assert.match(postgresIntegration, /ROLLBACK;\s*$/);

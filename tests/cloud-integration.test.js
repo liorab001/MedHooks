@@ -72,7 +72,7 @@ test('report intake runs through a server endpoint with HMAC rate limits', () =>
   assert.ok(html.includes('id="reportWebsite"'));
   assert.ok(html.includes('id="reportCopyrightWork"'));
   assert.ok(html.includes('reportCopyrightAuthority'));
-  assert.ok(html.includes('formElapsedMs'));
+  assert.ok(cloud.includes('formElapsedMs'));
 });
 
 test('encrypted backup covers database and Storage without uploading plaintext', () => {
@@ -98,7 +98,7 @@ test('public policy page lists the actual contact and privacy disclosures', () =
   assert.ok(html.includes('International processing'));
   assert.ok(html.includes('HMAC-based report-abuse rate-limit identifiers'));
   assert.ok(html.includes('resolved reports'));
-  assert.ok(html.includes('The controller\'s full legal name and postal address still need to be published'));
+  assert.ok(html.includes('The operator\'s full legal name and postal address still need to be published'));
 });
 
 test('server submission endpoint validates identity, roles, content, and AI before choosing status', () => {

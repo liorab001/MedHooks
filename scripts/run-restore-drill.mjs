@@ -188,14 +188,14 @@ try {
   // only migrations created after that snapshot. This targets the local stack
   // exclusively; the database/API hosts were checked above.
   const backupName = basename(encryptedPath);
-  const backupTimestamp = backupName.match(/medhooks-backup-(\\d{8})T(\\d{6})Z/);
+  const backupTimestamp = backupName.match(/medhooks-backup-(\d{8})T(\d{6})Z/);
   if (!backupTimestamp) {
     throw new Error("Encrypted backup filename does not contain a trusted UTC snapshot timestamp.");
   }
   const backupMigrationCutoff = backupTimestamp[1] + backupTimestamp[2];
   const migrationFiles = await readdir(resolve("supabase/migrations"));
   const baselineVersions = migrationFiles
-    .map((name) => name.match(/^(\\d{14})_/))
+    .map((name) => name.match(/^(\d{14})_/))
     .filter(Boolean)
     .map((match) => match[1])
     .filter((version) => version <= backupMigrationCutoff)
@@ -212,9 +212,9 @@ try {
   const alreadyApplied = new Set(
     historyTableExists
       ? (await runPsqlQuery("SELECT version FROM supabase_migrations.schema_migrations ORDER BY version;"))
-          .split(/\\r?\\n/)
+          .split(/\r?\n/)
           .map((version) => version.trim())
-          .filter((version) => /^\\d{14}$/.test(version))
+          .filter((version) => /^\d{14}$/.test(version))
       : [],
   );
   const missingBaselineVersions = baselineVersions.filter((version) => !alreadyApplied.has(version));
@@ -230,7 +230,7 @@ try {
   const migrationUp = await execFileAsync("supabase", ["migration", "up", "--local"], {
     maxBuffer: 8 * 1024 * 1024,
   });
-  const migrationOutput = (migrationUp.stdout || "").trim().split(/\\r?\\n/).filter(Boolean).slice(-12).join(" | ");
+  const migrationOutput = (migrationUp.stdout || "").trim().split(/\r?\n/).filter(Boolean).slice(-12).join(" | ");
   console.log(
     `[6/9] Reconstructed ${missingBaselineVersions.length} baseline migration records through ${backupMigrationCutoff}; ` +
     `processed pending Solo migrations: ${migrationOutput || "CLI reported no pending migrations"}.`,

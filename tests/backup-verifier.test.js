@@ -82,7 +82,7 @@ test('encrypted backup verifier accepts valid archive and rejects a tampered HMA
     assert.equal(legacy.status, 0, legacy.stderr || legacy.stdout);
     assert.match(legacy.stdout, /Legacy backup: migration-history.txt is absent/);
 
-    writeFileSync(digestFile, '0'.repeat(64) + '\\n');
+    writeFileSync(digestFile, '0'.repeat(64) + '\n');
     const tampered = spawnSync(process.execPath, [verifierPath], {
       cwd: repoRoot, env, encoding: 'utf8'
     });

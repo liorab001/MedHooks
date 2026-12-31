@@ -95,3 +95,8 @@ A test that only checks the happy path is insufficient; include negative asserti
 The decision log (DEC-020 through DEC-022), `docs/PROJECT_STATE.md`, `docs/TASKS.md`, and `docs/AGENT_LOG.md` record implementation details, migration names, deployment versions, and remaining operational checks.
 
 Documentation is not proof of production behavior. Before claiming a live guarantee, inspect the current schema/grants/RLS, applied migration history, deployed Edge Function versions, scheduled cleanup and workflow runs, and relevant regression results. A real notification-delivery test is a separate operational acceptance check; do not mark it complete based only on a deployed worker or workflow definition.
+
+## 8. Moderator-originated actions and audit trail
+Direct moderator actions are not community reports. Do not create a synthetic report, reporter name, reporter email, or reporter account identifier for a moderator-initiated action. A direct action may have a null report_id; an action performed while reviewing a specific report may link only to that exact report and post.
+
+Post-state changes and their audit entry must be committed atomically through the moderator-only SECURITY INVOKER RPC. Every action requires a reason and records the actor, exact post, action, timestamp, and before/after moderation state. The audit table is readable only by active moderators and has no browser-role update/delete grants; the existing retention job deletes audit rows after 24 months. Do not add reporter contact or recovery identity to moderation audit rows.

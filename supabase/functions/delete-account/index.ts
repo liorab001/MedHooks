@@ -181,7 +181,7 @@ Deno.serve(async (req) => {
   const { error: deleteError } = await admin.auth.admin.deleteUser(userData.user.id);
   if (deleteError) {
     console.error("Auth account deletion failed", deleteError.message);
-    return json({ error: "Account data was prepared, but the sign-in identity could not be removed yet. Your account is still active; please retry." }, 503, headers);
+    return json({ error: "Account data was prepared, but the sign-in identity could not be removed yet. Your account is still active; save the recovery code below, then retry deletion.", recoveryCode: recoveryCode || null }, 503, headers);
   }
 
   if (recoveryCode && userData.user.email) {

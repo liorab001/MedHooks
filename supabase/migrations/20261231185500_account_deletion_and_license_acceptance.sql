@@ -32,7 +32,7 @@ AS $$
 DECLARE
   recent_submission_count integer;
 BEGIN
-  IF auth.uid() IS NOT NULL THEN
+  IF auth.uid() IS NOT NULL AND auth.role() IS DISTINCT FROM 'service_role' THEN
     IF NOT private.is_moderator() THEN
       IF NEW.author_id IS DISTINCT FROM auth.uid() THEN
         RAISE EXCEPTION 'Members may write only their own mnemonics';
@@ -83,7 +83,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION private.guard_member_mnemonic_writes() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION private.guard_member_mnemonic_writes() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS guard_member_mnemonic_writes ON public.mnemonics;
 CREATE TRIGGER guard_member_mnemonic_writes
 BEFORE INSERT OR UPDATE ON public.mnemonics

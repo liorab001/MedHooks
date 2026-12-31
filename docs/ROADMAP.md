@@ -16,7 +16,7 @@ The intended architecture is a global core plus optional, permission-gated organ
 Keep browsing, search, contribution, profiles, voting, reporting, moderation, and content licensing reliable across regions. Maintain a clear canonical content model, stable tags, safe public projections, and accessible UX.
 
 **Milestones**
-- M-01.1: complete operational backup restore drill. **Done:** isolated restore drill passed in run `52980109525`.
+- M-01.1: complete operational backup restore drill. **Done:** original run `52980109525` and latest repeat [run `53011622850`](https://github.com/liorab001/MedHooks/actions/runs/53011622850) passed; current backup/restore workflows pin the same Supabase CLI `3.8.0`.
 - M-01.2: authenticated end-to-end smoke tests for the critical member journeys. **Owner-reported done:** five core flows succeeded on `medhooks.app`; detailed traces were not exported.
 - M-01.3: improve accessibility, reliability, and observable error handling.
 - M-01.4: define versioning/edit/re-screening for published content.
@@ -65,7 +65,7 @@ Make development reproducible and resilient as additional agents and contributor
 
 **Milestones**
 - M-05.1: keep GitHub Actions, Supabase migrations, and deployed Edge Function source aligned.
-- M-05.2: verify encrypted backup restoration in an isolated environment. **Done:** run `52980109525` passed.
+- M-05.2: verify encrypted backup restoration in an isolated environment. **Done:** latest repeat [run `53011622850`](https://github.com/liorab001/MedHooks/actions/runs/53011622850) passed strict data restore, RLS, anonymous-access, published-projection and private Storage checks.
 - M-05.3: keep operational docs accurate and secrets out of Git.
 - M-05.4: persistent task, decision, work-log, and inter-agent handoff discipline.
 - M-05.5: implement monitoring, incident response, and service-status communication. **Monitoring implemented:** no-cost workflow runs on pushes and every 30 minutes; production run `53007468470` passed 4/4 checks. Account-level failure email notification settings remain owner action.

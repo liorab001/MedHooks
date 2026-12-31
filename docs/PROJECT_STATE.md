@@ -90,13 +90,14 @@ The current site is a standalone HTML/CSS/JavaScript application with shared hel
 
 | Function | Status | JWT verification | Role |
 |---|---|---:|---|
-| `submit-mnemonic` | Active, version 11 | Required | Validates submissions, performs safety screening, assigns publication state server-side |
-| `submit-report` | Active, version 16 | Not required at gateway | Public report intake; validates any supplied user session, requires Turnstile, applies HMAC limits (8/network/hour; 10/email/24h during launch), and inserts reports using its INSERT-only private-table grant |
+| `submit-mnemonic` | Active, version 12 | Required | Validates explicit CC BY-SA 4.0 acceptance and timestamps it; screens text/images and assigns publication state server-side |
+| `submit-report` | Active, version 17 | Not required at gateway | Public report intake; validates any supplied user session, requires Turnstile, applies HMAC limits (8/network/hour; 10/email/24h during launch), and supports human-reviewed removal/privacy request reasons |
 | `mnemonic-patrol` | Active, version 11 | Required | Scheduled moderation/similarity patrol |
-| `delete-mnemonic` | Active, version 6 | Required | Server-authorized mnemonic deletion |
+| `delete-mnemonic` | Active, version 7 | Required | Server-authorized author deletion with retryable private-image cleanup |
+| `delete-account` | Active, version 3 | Required | Self-service account erasure; removes private images, eligible/ineligible content per licence policy, reports' personal details, role/profile rows and Auth identity; published retained text becomes Anonymous |
 | `ai-moderate` | Active legacy endpoint, version 9 | Required | Retired; returns HTTP 410; not the active submission flow |
 
-All five functions allow `https://medhooks.app` and `https://www.medhooks.app` plus the legacy Netlify and GitHub Pages origins in `allowedOrigins`; deployed custom-domain versions are submit-mnemonic v10, submit-report v16, mnemonic-patrol v10, delete-mnemonic v5 and ai-moderate v8.
+All six functions allow `https://medhooks.app` and `https://www.medhooks.app` plus the legacy Netlify and GitHub Pages origins in `allowedOrigins`; deployed custom-domain versions are submit-mnemonic v12, submit-report v17, mnemonic-patrol v11, delete-mnemonic v7, delete-account v3 and ai-moderate v9.
 
 ## GitHub Actions
 
@@ -173,7 +174,9 @@ The second migration explicitly preserves pending reports until moderator resolu
 - [AUTH-GUEST-MODE-001] Finish the guest/member access boundary. Public browse via the sanitized projection already works, but bookmarks remain localStorage-only and the share dialog/single-card Anki export are not currently account-gated.
 - [AUTH-ACCOUNT-ACTIONS-001] Add per-account cloud bookmarks and minimal account-linked share/export event records; private event details, aggregate public counts only, and no view/scroll tracking.
 - [AUTH-EXPORT-001] Build a self-service export of the requesting member's own data.
-- [AUTH-DELETE-001] Build self-service account deletion after deciding how to retain/anonymize or remove published CC BY-SA contributions, how to handle user-owned Storage objects, reports/audit rows, roles and backups. Current mnemonics.author_id -> profiles.id is ON DELETE RESTRICT; votes cascade and selected report/audit identity references are set null. Supabase Auth deletion does not immediately invalidate already-issued access-token JWTs.
+- [AUTH-DELETE-001] Implemented/deployed as `delete-account` v3 with per-post legacy rights reconfirmation and explicit role/profile cleanup. Real destructive E2E acceptance remains untested until a disposable non-admin Google account is available; project-owner admin deletion is blocked.
+- [LICENSE-ACCEPTANCE-001] New submissions and edits require explicit server-checked CC BY-SA 4.0 acceptance. `license_accepted_at` is set by the trusted submission Edge Function; no historical rows were backfilled (live count remains zero).
+- [CONTENT-REMOVAL-001] Report form and `submit-report` v17 accept contributor post-removal and privacy/identity requests; requests enter human review without automatically hiding the post.
 - [CONTENT-REVISION-001] Design published-post version history, re-screening and rollback before enabling published edits for ordinary contributors.
 - [PRIV-LEGAL-001] Operator label `liorab001` and contact `abk6.yt@gmail.com` are published; the owner considers the notice complete for the current non-commercial beta. Reassess if the operating model or processing changes.
 - The restore regression introduced by pinning the local stack to the older CLI v2 line is resolved and verified by [run 53011622850](https://github.com/liorab001/MedHooks/actions/runs/53011622850). Keep backup and restore workflows on the same pinned Supabase CLI release; repeat the drill after future changes to dump format, Supabase CLI/local service versions, schema/RLS, or Storage handling—not simply to re-prove an unchanged backup.
@@ -195,3 +198,13 @@ The second migration explicitly preserves pending reports until moderator resolu
 - Direction approved in DEC-019: guests can browse/search/read public cards and profiles and submit reports without an account. Google sign-in is required for account-scoped actions, including saving, the official share tool, Anki export, voting, contribution and editing. Shared post links remain guest-readable.
 - Implementation audit: anonymous browse already uses published_mnemonics; bookmarks are currently stored in browser localStorage; the share dialog and individual Anki export are not account-gated; the cloud adapter returns zero save/share/Anki counts and has no bookmark or interaction-event table. Existing votes and mnemonic submission already require a user.
 - Account deletion is not currently supported. Live FK review found mnemonics.author_id -> profiles.id uses ON DELETE RESTRICT; vote rows cascade and report/selected audit actor references are set null. Storage objects owned by a user must be deleted or reassigned before Supabase Auth user deletion. A published-content retention/anonymization decision is required first.
+
+
+### Account erasure and contribution licensing implementation — 2026-12-31
+- Production migrations are applied and match the repository: `20261231191303_account_deletion_and_license_acceptance`, `20261231191437_complete_account_erasure_cleanup`, and `20261231191720_individual_legacy_post_rights_confirmations` (live migration history: 21 entries). `mnemonics.author_id` is nullable with `ON DELETE SET NULL`; licence acceptance timestamps exist and historical rows were not backfilled.
+- `submit-mnemonic` v12 requires `licenseAccepted === true` and stores `license_accepted_at`. Direct authenticated member writes have that field cleared by the database trigger and are forced to pending review. The browser requires a fresh licence confirmation for edits.
+- `delete-account` v3 is ACTIVE with JWT verification. It authenticates the current user rather than accepting a client-supplied user id, blocks administrator accounts, lists the member's published posts with pagination, validates individually selected legacy IDs, retains only published/non-flagged CC BY-SA text with a recorded or reconfirmed grant, detaches author identity and displays retained content as Anonymous, redacts personal report details, deletes account-owned private Storage objects, explicitly deletes `user_roles` and `profiles`, then deletes the Supabase Auth user.
+- The database deletion RPC can be executed only by `service_role`; live privilege checks show anon/authenticated cannot execute it. `profiles` and `user_roles` have no cascading FK to `auth.users`, so explicit removal was added. Auth deletion does not retroactively revoke already-issued access-token JWTs; sensitive operations continue to validate the current Auth user.
+- `delete-mnemonic` v7 also retries private image deletion after the post is hidden, keeping its image path until Storage confirms removal. `submit-report` v17 accepts contributor-specific post-removal and privacy/identity review reasons; those reports do not auto-hide content.
+- Live counts after the migrations: 26 published base rows and 26 projection rows; zero author_id-null posts; zero historical licence timestamps were invented. A rollback-only transaction verified that changing an eligible published row to author_id NULL updates the public projection author to Anonymous; the transaction was rolled back and no content data was changed.
+- The complete destructive account-deletion journey has not yet been executed against a disposable non-admin Google user; do not test it against the project-owner admin account. No existing account or contribution has been deleted.

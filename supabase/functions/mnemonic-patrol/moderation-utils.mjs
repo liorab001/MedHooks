@@ -48,3 +48,26 @@ export function validateModerationResults(payload, expectedCount) {
 
   return { ok: true, results };
 }
+
+/**
+ * Reads the role claim from a JWT that has already passed Supabase gateway
+ * verification (the Edge Function is deployed with verify_jwt=true).
+ * This is only used to distinguish the scheduled service-role caller from
+ * a normal user session; it must never be used with gateway JWT verification off.
+ */
+export function getJwtRoleFromVerifiedToken(token) {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return "";
+
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const claims = JSON.parse(new TextDecoder().decode(bytes));
+
+    return typeof claims.role === "string" ? claims.role : "";
+  } catch {
+    return "";
+  }
+}

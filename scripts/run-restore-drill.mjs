@@ -111,7 +111,7 @@ await execFileAsync("node", ["scripts/verify-backup.mjs", encryptedPath, integri
   env: { ...process.env, BACKUP_ENCRYPTION_PASSPHRASE: passphrase },
   maxBuffer: 4 * 1024 * 1024,
 });
-console.log("[1/7] HMAC, decryption, and Storage manifest pre-check passed.");
+console.log("[1/9] HMAC, decryption, and Storage manifest pre-check passed.");
 
 const workRoot = await mkdtemp(join(tmpdir(), "medhooks-restore-drill-"));
 const clearTar = join(workRoot, "backup.tar.gz");
@@ -129,7 +129,7 @@ try {
   // 2. Match the destination defaults to a least-privilege baseline before the dump
   // restores the source project grants and default privileges.
   await normalizeTargetDefaultPrivileges();
-  console.log("[2/7] Target public-schema default privileges normalized before restore.");
+  console.log("[2/9] Target public-schema default privileges normalized before restore.");
 
   // 3. Restore roles.sql. Built-in Supabase roles already exist on a fresh Supabase project,
   // so test strict mode first and fall back to non-stopping role replay if only duplicate-role notices occur.
@@ -140,11 +140,11 @@ try {
     rolesStrictSucceeded = false;
     await runPsqlFile(join(backupDir, "roles.sql"), { onErrorStop: false });
   }
-  console.log(`[3/7] roles.sql applied (strict ON_ERROR_STOP=${rolesStrictSucceeded}).`);
+  console.log(`[3/9] roles.sql applied (strict ON_ERROR_STOP=${rolesStrictSucceeded}).`);
 
   // 4. Restore schema.sql strictly.
   await runPsqlFile(join(backupDir, "schema.sql"), { onErrorStop: true });
-  console.log("[4/7] schema.sql applied cleanly with ON_ERROR_STOP=1.");
+  console.log("[4/9] schema.sql applied cleanly with ON_ERROR_STOP=1.");
 
   // 4. Restore data.sql. First test direct ON_ERROR_STOP=1 against empty auth.users
   // to observe whether FK constraints to auth.users require replica-mode or identity stubs.
@@ -177,7 +177,15 @@ try {
     await runPsqlFile(replicaWrapped, { onErrorStop: true });
     dataNote = "applied with session_replication_role=replica (direct restore hit expected auth.users FK because Auth schema is excluded from backup)";
   }
-  console.log(`[5/7] data.sql ${dataNote} (direct=${directDataSucceeded}).`);
+  console.log(`[5/9] data.sql ${dataNote} (direct=${directDataSucceeded}).`);
+
+  // Bring the restored historical snapshot forward to the current checked-in
+  // migration set before testing current privacy tables and RPCs. Supabase CLI
+  // v3 targets the local stack by default; this runner has already enforced
+  // that dbUrl and apiUrl are localhost-only.
+  await execFileAsync("supabase", ["migration", "up"], { maxBuffer: 8 * 1024 * 1024 });
+  console.log("[6/9] Pending Solo migrations applied to the disposable restored database.");
+
 
   // 6. Restore all backed-up objects plus a valid synthetic PNG fixture. The fixture
   // ensures this workflow exercises an actual non-empty Storage upload even when the
@@ -213,7 +221,7 @@ try {
     },
     maxBuffer: 4 * 1024 * 1024,
   });
-  console.log(`[6/7] ${storageOut.trim()} (includes one synthetic fixture for non-empty upload coverage).`);
+  console.log(`[7/9] ${storageOut.trim()} (includes one synthetic fixture for non-empty upload coverage).`);
 
   // 7. Verify post-restore tables, RLS flags, anonymous access boundaries, and private bucket state.
   const expectedTables = [
@@ -272,11 +280,13 @@ try {
   }
 
   console.log(
-    `[7/7] Post-restore checks passed: ${expectedTables.length}/${expectedTables.length} tables have RLS enabled, ` +
+    `[8/9] Post-restore checks passed: ${expectedTables.length}/${expectedTables.length} tables have RLS enabled, ` +
     `anon base-table blocks verified, ${publishedCount} published_mnemonics rows readable via projection, ` +
     `private bucket medhooks-images verified with ${backedUpStorageObjectCount} backup objects plus one synthetic fixture.`,
   );
 
+  await runPsqlFile(resolve("scripts/privacy-postgres-integration.sql"));
+  console.log("[9/9] PostgreSQL privacy integration passed: actual grants/RLS, exact recovery scope, contributor-removal report linkage, resolution-time erasure, and retention cleanup; all synthetic writes rolled back.");
 } finally {
   await rm(workRoot, { recursive: true, force: true });
 }

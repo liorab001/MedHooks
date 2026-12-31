@@ -2471,7 +2471,20 @@
       if (desc) desc.textContent = 'Review pending submissions and community reports. Every decision is recorded.';
       try {
         const queue = await cloudApi.getModeratorQueue();
-        cloudReports = queue.reports || [];
+        cloudReports = await Promise.all((queue.reports || []).map(async report => {
+          // A PostgREST nested relation can be absent even when mnemonic_id is
+          // present (for example, when relationship embedding is unavailable).
+          // Fall back to the moderator-only direct lookup so the report card
+          // still exposes the post and its separate moderation actions.
+          if (report.mnemonics || !report.mnemonic_id) return report;
+          try {
+            const linkedPost = await cloudApi.getModeratorMnemonic(report.mnemonic_id);
+            return { ...report, mnemonics: linkedPost };
+          } catch (error) {
+            console.warn('Could not hydrate linked report post:', report.id, error);
+            return report;
+          }
+        }));
         updateBadges();
         const pendingHtml = queue.pending.map(post => {
           const uploader = post.isAnonymous ? 'Anonymous · uploader: ' + escapeHtml(post.author) : escapeHtml(post.author);

@@ -5606,9 +5606,10 @@
       const postReferenceInput = document.getElementById('reportPostId');
       postReferenceInput.value = postId || '';
       postReferenceInput.readOnly = Boolean(postId);
+      postReferenceInput.placeholder = postId ? 'Selected post' : 'Paste the post link or enter its ID';
       document.getElementById('reportPostIdHint').textContent = postId
         ? 'This report is linked to the post you selected and cannot be changed here.'
-        : 'Select a post first to report it.';
+        : 'Enter the link or ID of the post you want to report.';
       document.getElementById('reportModal').dataset.openedAt = String(Date.now());
       updateReportReasonNotices();
       document.getElementById('reportModal').classList.remove('hidden');

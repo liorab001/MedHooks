@@ -42,13 +42,12 @@ test('cloud adapter enforces authenticated submissions and votes', () => {
 });
 
 test('public vote data exposes aggregates but not individual voter rows', () => {
-  assert.match(votePrivacy, /revoke select on public\\.votes from anon, authenticated/i);
-  assert.match(votePrivacy, /get_public_vote_counts/);
+  assert.ok(votePrivacy.includes('REVOKE SELECT ON public.votes FROM anon, authenticated, PUBLIC;'));
   assert.match(votePrivacy, /get_public_vote_counts/);
   assert.match(votePrivacy, /security definer[\\s\\S]*set search_path = ''/i);
-  assert.match(voteOwnerPrivacy, /drop function if exists public\\.get_my_vote_ids/);
-  assert.match(voteOwnerPrivacy, /members read own votes/i);
-  assert.match(voteOwnerPrivacy, /user_id = \\(select auth\\.uid\\(\\)\\)/i);
+  assert.ok(voteOwnerPrivacy.includes('DROP FUNCTION IF EXISTS public.get_my_vote_ids();'));
+  assert.match(voteOwnerPrivacy, /Members read own votes/i);
+  assert.match(voteOwnerPrivacy, /user_id = \\(SELECT auth\\.uid\\(\\)\\)/i);
 });
 
 test('API roles do not receive table-wide TRUNCATE or structural privileges', () => {

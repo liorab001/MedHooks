@@ -8,9 +8,9 @@
 
 | AUTH-DELETE-HOTFIX-002 | M-04 | P1 | Done | Fix PL/pgSQL special CURRENT_ROLE keyword shadowing local role variable in prepare_medhooks_account_deletion. Production migration applied; test account verified active with both published posts intact. User must retry manually after refresh; no destructive retry performed. |
 
-| EMAIL-DELIVERY-001 | M-04 | P1 | Mitigation deployed | Resend returned HTTP 403 for farewell email. Aligned fallback sender to verified/restricted root domain medhooks.app; delete-account v14 logs bounded provider error body for future diagnosis. Confirm MODERATION_FROM_EMAIL secret and run a controlled future send to validate. |
+| EMAIL-DELIVERY-001 | M-04 | P1 | Verified | Resend domain `medhooks.app` is verified with sending enabled. The branded account-deletion email from `notices@medhooks.app` was accepted and reported delivered. The root-domain sender fallback resolves the earlier 403 for this flow. |
 
-| EMAIL-LIFECYCLE-002 | M-04 | P1 | Implemented; provider test pending | Welcome email for new Google registrations with server-side idempotency; branded HTML farewell email; sender fallback uses verified medhooks.app; readable 4-4-4 recovery code and in-app copy modal. Validate Resend acceptance with a user-controlled test address before declaring email delivery complete. |
+| EMAIL-LIFECYCLE-002 | M-04 | P1 | Provider delivery verified; inbox placement not independently confirmed | Resend reports both the branded farewell and welcome email as delivered from `notices@medhooks.app`. The welcome idempotency table contains one `sent` row with provider message ID and no error. Do not send duplicate tests; future welcome deliveries should be checked for idempotency. |
 
 | REPORT-UX-RECOVERY-001 | M-04 | P2 | Done | Hide anonymous-post recovery code until reason is Contributor request to remove a post; clear it when switching away. Rework report modal scrolling to keep scrollbar within rounded panel. |
 

@@ -99,13 +99,7 @@ BEGIN
   UPDATE public.mnemonics AS m
   SET author_id = NULL,
       is_anonymous = true,
-      image_path = NULL,
-      legacy_rights_reconfirmed_at = CASE
-        WHEN m.license_accepted_at IS NULL
-          AND m.legacy_rights_reconfirmed_at IS NULL
-        THEN m.legacy_rights_reconfirmed_at
-        ELSE m.legacy_rights_reconfirmed_at
-      END
+      image_path = NULL
   WHERE m.author_id = p_user_id
     AND m.status = 'published'
     AND m.content_license = 'CC-BY-SA-4.0'

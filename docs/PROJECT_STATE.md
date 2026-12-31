@@ -145,3 +145,7 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - `delete-account` v17 and `submit-report` v24 are ACTIVE. Account deletion now requires the explicit retention boolean and only retains eligible posts when true. Report intake accepts the current Crockford recovery-code format and legacy hex codes.
 - Future backups include the exact ordered migration history manifest. The corrected workflow has not yet produced a new manifest-bearing artifact; run it before relying on the new manifest path for disaster recovery.
 - Remaining acceptance: disposable non-admin deletion test for both choices; live moderator browser test using disposable report/post; run a new encrypted backup and restore from that manifest-bearing artifact.
+
+
+## 2027-01-01 — Recovery-code compatibility follow-up
+- Production `submit-report` v25 accepts both the current Crockford `MH-XXXX-XXXX-XXXX` format and previously issued `MH-`-prefixed 64-hex codes. This preserves existing recovery codes while supporting the current account-deletion generator.

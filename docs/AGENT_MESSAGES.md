@@ -59,3 +59,11 @@
 - Recovery code is hidden until reason `Contributor request to remove a post` is selected; changing away clears it. Active contributors can still submit without a code; former account holders use their code to prove ownership.
 - Report modal uses clipped rounded shell, fixed header, inner scroll form and subtle rounded scrollbar to avoid overflow past corners.
 - Commit: `940e6fbaaad9ae1963d72e637381850cc9576210`.
+
+## MSG-20261231-041 — Report target is fixed
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Status:** Committed to Solo.
+- When Report a Post is launched from a post, Post URL/ID is read-only and tied to that selected post. The general report entry point remains manually editable because no target is preselected.
+- Latest UI commit: `5115e0505e5fd8eada1994d4a32a019bb3f578d4`.

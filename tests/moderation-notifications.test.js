@@ -8,6 +8,7 @@ const privacyMigration = readFileSync(new URL("../supabase/migrations/2026123122
 const worker = readFileSync(new URL("../supabase/functions/process-moderation-notifications/index.ts", import.meta.url), "utf8");
 const config = readFileSync(new URL("../supabase/config.toml", import.meta.url), "utf8");
 const deliveryWorkflow = readFileSync(new URL("../.github/workflows/moderation-email-delivery.yml", import.meta.url), "utf8");
+const reportFunction = readFileSync(new URL("../supabase/functions/submit-report/index.ts", import.meta.url), "utf8");
 
 test("moderation email templates cover report and contributor decisions", () => {
   const report = buildModerationEmail({
@@ -99,4 +100,9 @@ test("scheduler runs automatically when the existing service-role secret is pres
   assert.match(deliveryWorkflow, /secrets\.SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(deliveryWorkflow, /cron: "\*\/5 \* \* \* \*"/);
   assert.match(config, /\[functions\.process-moderation-notifications\]\s+verify_jwt = true/);
+});
+
+test("report intake validates a session but never persists the reporter account ID", () => {
+  assert.match(reportFunction, /reporter_user_id: null/);
+  assert.doesNotMatch(reportFunction, /reporterUserId = data\.user\.id/);
 });

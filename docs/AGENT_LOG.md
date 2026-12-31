@@ -347,3 +347,14 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Change:** Increased the temporary launch-phase email allowance from 3 to 10 reports per 24 hours. Kept the HMAC network quota at 8 per hour and left mandatory Turnstile verification unchanged. Centralized both limits in `REPORT_RATE_LIMITS` in the Edge Function.
 - **Review:** Added MOD-RATE-LIMIT-REVIEW-001 for 2027-01-30 or later, after 30 days of production data. Target is to reduce the email cap toward 3/day once report volume stabilizes; no automatic rollback is scheduled.
 - **Remaining:** Deploy/read back the updated Edge Function, pass CI/health/Pages on the final commit, then repeat one legitimate report submission and verify moderator-queue visibility.
+
+
+## 2026-12-31 — Verify live Turnstile report submission and close smoke test
+- **Agent:** ChatGPT engineering session
+- **Tasks:** QA-REPORT-001, MOD-TURNSTILE-001
+- **Owner evidence:** The owner supplied a screenshot of the live form's success state: “Report received — our moderators will review it shortly.”
+- **Database verification:** A read-only query against `public.reports` found a newly inserted record at `2026-12-31 18:28:16.476911+00` with `status = 'pending'`. No reporter name, email or report explanation was copied into this log.
+- **Queue verification:** The live `backend/supabase-client.js` implementation of `getModeratorQueue()` selects `public.reports` with `.eq('status', 'pending')`; the saved record therefore qualifies for the moderator queue. The moderator UI was not independently opened in this session.
+- **Final deployment:** `submit-report` v16 ACTIVE; live read-back confirmed email quota 10/24h, network quota 8/hour and mandatory Turnstile Siteverify/action/hostname checks.
+- **CI:** Commit `3e0723d072bf239653bd13d4dc53237e65956d51`: tests [53016872127](https://github.com/liorab001/MedHooks/actions/runs/53016872127) passed 122/122; health [53016872171](https://github.com/liorab001/MedHooks/actions/runs/53016872171) passed 4/4; Pages build/deploy [53016870589](https://github.com/liorab001/MedHooks/actions/runs/53016870589) succeeded.
+- **Outcome:** QA-REPORT-001 and MOD-TURNSTILE-001 accepted as Done. MOD-ABUSE-001 remains In progress for broader abuse-control review; MOD-RATE-LIMIT-REVIEW-001 remains Open for the post-launch quota review on/after 2027-01-30.

@@ -336,3 +336,15 @@ Each message should include:
 - **Change:** Raise the launch-phase email quota to 10/24h; keep the network quota at 8/hour, HMAC-only identifiers and mandatory Turnstile. The Edge Function uses a centralized `REPORT_RATE_LIMITS` object.
 - **Review date:** Reassess on/after 2027-01-30 using 30 days of real report and abuse data; target 3/email/day once volume stabilizes. This is a review task, not an automatic rollback.
 - **Remaining acceptance:** Confirm deployed `submit-report` version, CI, health and Pages success, then verify one legitimate report is persisted and visible in the moderator queue. Do not mark QA-REPORT-001 / MOD-TURNSTILE-001 Done before that end-to-end check.
+
+
+## MSG-20261231-030 — Live report submission succeeded; Turnstile smoke test closed
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** QA-REPORT-001 (Done), MOD-TURNSTILE-001 (Done), MOD-ABUSE-001 (In progress), MOD-RATE-LIMIT-REVIEW-001 (Open)
+- **Owner evidence:** The live form displayed the report-received success state after retrying under submit-report v16.
+- **Database evidence:** Supabase read-only query found a newly inserted row in `public.reports` at 2026-12-31 18:28:16 UTC with status `pending`. No personal/report contents were copied into coordination files.
+- **Queue evidence:** `getModeratorQueue()` loads report rows where status is `pending`, so the saved row is queue-eligible. Moderator UI rendering was not separately inspected.
+- **Current production controls:** `submit-report` v16 ACTIVE; mandatory Turnstile; 8/network/hour; temporary 10/email/24h. Review email quota on/after 2027-01-30 using observed report/abuse volume.
+- **CI on commit 3e0723d:** tests 122/122, health checks 4/4 and GitHub Pages build/deploy all passed.

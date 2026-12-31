@@ -274,3 +274,14 @@ Each message should include:
 - **Turnstile owner dependency:** Client widget, CSP, browser token plumbing, server Siteverify and fail-closed validation are already deployed in `submit-report` v11, with enforcement off. Owner must create a Cloudflare Turnstile widget for `medhooks.app` and `www.medhooks.app`, save the secret directly in Supabase Edge Function Secrets as `TURNSTILE_SECRET_KEY`, and share only the public site key. Then configure `backend/supabase-config.js` with that public key and set browser `turnstileEnabled=true` plus server `TURNSTILE_REQUIRED=true`. Never ask for or commit the secret. Keep both switches disabled until both keys are present.
 - **Still unverified:** No Turnstile challenge has been tested with live owner credentials, and no new legitimate browser report submission was performed in this session. MOD-ABUSE-001 still needs its separate review and live report persistence smoke test when owner is ready.
 - **Do not:** Do not rerun the drill against production, alter production Auth/DB state as part of this restore test, enable Turnstile with only one key/switch, or weaken RLS/anonymous denial assertions.
+
+## MSG-20261231-026 — Seven evidence-linked demos added; public library now has 23
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Task:** CONTENT-SEED-001
+- **Live result:** 7 additional curated demos are published; public library total is 23 (previously 16). New topics: CSF circulation, rotator cuff SITS, facial nerve terminal branches, C6/C7/C8 dermatomes, brachial plexus five levels, acute pancreatitis 2-of-3 diagnosis, immunoglobulin classes.
+- **Migration:** `20261231190500_add_curated_medical_demo_samples.sql`, remote migration ledger version `20261231180035`. All 7 rows checked in `public.mnemonics` as published demos and all 7 found in `public.published_mnemonics`.
+- **Safety/quality:** explanations are original, link authoritative NCBI/ACG references and carry caveats for simplified landmarks. They are study aids, not clinical advice or an AI accuracy review; license is CC-BY-SA-4.0.
+- **Verification:** CI [53012897988](https://github.com/liorab001/MedHooks/actions/runs/53012897988) 122/122; Pages deployment [53012895716](https://github.com/liorab001/MedHooks/actions/runs/53012895716) success; health check [53012898005](https://github.com/liorab001/MedHooks/actions/runs/53012898005) 4/4.
+- **Next:** Continue only after a manual quality review or when additional curriculum areas are selected. Do not copy textbooks or unlicensed mnemonics into the sample library.

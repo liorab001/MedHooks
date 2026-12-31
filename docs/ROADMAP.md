@@ -55,7 +55,7 @@ Keep the platform safe, transparent, and accountable without pretending automate
 **Milestones**
 - M-04.1: publish community moderation rules and an appeal route. **Policy published**; persistent warning/strike/appeal workflow remains open.
 - M-04.2: reliable notices with delivery status and retry tracking. **Implementation prepared:** private outbox, JWT-protected worker, Resend idempotency/retries, Free-plan 80 reserved sends/rolling-day cap with serialized claims and gated 5-minute scheduler. **Blocked on owner domain verification, API key/secrets and privacy-notice update** before production activation.
-- M-04.3: add anonymous-report CAPTCHA/Turnstile. **Public Site Key configured; server function v13 checks success, hostname and action. Blocked only on owner-saved server secret and coordinated enablement/test.**
+- M-04.3: add anonymous-report CAPTCHA/Turnstile. **Turnstile is active in submit-report v15 with Siteverify success, hostname and anonymous_report action validation. Owner configured the secret and both feature flags; one real browser challenge/report remains for acceptance.**
 - M-04.4: published-post revision history and re-screening.
 - M-04.5: self-service account export/deletion and retention controls.
 

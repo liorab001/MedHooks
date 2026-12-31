@@ -56,17 +56,22 @@ Deno.serve(async (req) => {
   if (postsError) return json({ error: "Could not load published mnemonics" }, 503, headers);
   if (!posts?.length) return json({ checked: 0, safetyFlags: 0, similarityFlags: 0, note: "No published posts to patrol." });
 
-  const textInputs = posts.map(p => ({ type: "text", text: [p.title, p.hook, p.explanation, ...(p.tags || [])].join("\n\n") }));
   let moderationResults: any[] = [];
   try {
-    const response = await fetch("https://api.openai.com/v1/moderations", {
-      method: "POST", headers: { Authorization: "Bearer " + openai, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "omni-moderation-latest", input: textInputs }),
-    });
-    if (!response.ok) return json({ error: "OpenAI moderation request failed", status: response.status }, 503, headers);
-    const payload = await response.json();
-    moderationResults = Array.isArray(payload.results) ? payload.results : [];
-    if (moderationResults.length !== posts.length) return json({ error: "Incomplete moderation response; no records changed." }, 503, headers);
+    // Keep requests small enough for free-tier token-per-minute limits.
+    for (let start = 0; start < posts.length; start += 20) {
+      const batch = posts.slice(start, start + 20);
+      const textInputs = batch.map(p => ({ type: "text", text: [p.title, p.hook, p.explanation, ...(p.tags || [])].join("\n\n") }));
+      const response = await fetch("https://api.openai.com/v1/moderations", {
+        method: "POST", headers: { Authorization: "Bearer " + openai, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "omni-moderation-latest", input: textInputs }),
+      });
+      if (!response.ok) return json({ error: "OpenAI moderation request failed", status: response.status }, 503, headers);
+      const payload = await response.json();
+      const batchResults = Array.isArray(payload.results) ? payload.results : [];
+      if (batchResults.length !== batch.length) return json({ error: "Incomplete moderation response; no records changed." }, 503, headers);
+      moderationResults.push(...batchResults);
+    }
   } catch {
     return json({ error: "OpenAI moderation service unavailable; no records changed." }, 503, headers);
   }

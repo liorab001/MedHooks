@@ -100,6 +100,7 @@ test("account deletion honors the explicit published-post choice", () => {
   assert.match(selection, /keepPublishedPostIds\.push\(post\.id\)/);
   assert.match(deleteFunction, /if \(keepPublishedPostIds\.length > 0\)/);
   assert.match(deleteFunction, /p_keep_post_ids: keepPublishedPostIds/);
+  assert.match(deleteFunction, /p_confirm_legacy_post_ids: \[\]/);
   assert.match(deleteFunction, /Crockford-style Base32/);
   assert.match(deleteFunction, /new Uint8Array\(12\)/);
   assert.match(deleteFunction, /html: `<!doctype html>/);

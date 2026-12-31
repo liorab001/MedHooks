@@ -63,5 +63,5 @@ test('moderation policy distinguishes moderator-originated actions from communit
   assert.match(policy, /Direct moderator actions/);
   assert.match(policy, /do not create a community report/i);
   assert.match(policy, /does not hide the post or change its public visibility/i);
-  assert.match(policy, /8 characters/);
+  assert.match(policy, /8–1000 characters/);
 });

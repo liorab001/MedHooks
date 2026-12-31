@@ -153,6 +153,9 @@ test("notification outbox and worker remain server-only and clear recipient afte
 test("disposable PostgreSQL privacy integration exercises real grants, RLS, recovery scope, report lifecycle, and rollback", () => {
   assert.match(restoreRunner, /assertLocalOnly\(dbUrl, "RESTORE_DRILL_DB_URL"\)/);
   assert.match(restoreRunner, /privacy-postgres-integration\.sql/);
+  assert.match(restoreRunner, /"migration", "up", "--local"/);
+  assert.match(restoreRunner, /Restored migration history before catch-up/);
+  assert.match(restoreRunner, /Expected 4 current privacy tables after local migration catch-up/);
   assert.match(postgresIntegration, /BEGIN;/);
   assert.match(postgresIntegration, /ROLLBACK;\s*$/);
   assert.match(postgresIntegration, /has_table_privilege\('anon'/);

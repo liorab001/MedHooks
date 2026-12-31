@@ -29,7 +29,7 @@ Status vocabulary: **Open**, **In progress**, **Blocked**, **Done**, **Deferred*
 
 ## Open / blocked
 
-| DOMAIN-EUORG-001 | M-05 | P1 | In progress | Obtain `medhooks.edu.eu.org` through EU.org's EDU namespace. Owner must create a contact handle using a reachable non-Gmail address (EU.org warns Gmail validation mail is rejected), create a DNSExit Free DNS zone, then submit the request with its authoritative nameservers. Approval and availability are not yet confirmed. |
+| DOMAIN-EUORG-001 | M-05 | P1 | In progress | Obtain `medhooks.edu.eu.org` through EU.org's EDU namespace. Owner must create a contact handle using a reachable non-Gmail address (EU.org warns Gmail validation mail is rejected), prepare a pre-delegation DNS zone with Hostry Free DNS (candidate; verify the panel accepts an undelegated zone), then submit the request with its authoritative nameservers. Approval and availability are not yet confirmed. |
 | HOST-GHPAGES-CUSTOM-001 | M-05 | P1 | Blocked | After EU.org approval/delegation, attach `medhooks.edu.eu.org` to the existing GitHub Pages site, configure apex A records/CNAME as appropriate, wait for GitHub HTTPS certificate, then update canonical metadata and all Google/Supabase/function origin allowlists. Do not add a CNAME or change origins before domain control is verified. |
 
 | QA-EDIT-001 | M-01 | P1 | In progress | Fix owner edits for both published and pending mnemonics; preserve owner/status guards; verify with regression test and live retest. |

@@ -141,3 +141,13 @@ Each message should include:
 - **Safe next steps after approval:** Add custom domain to GitHub Pages after verifying domain control; configure DNS and HTTPS; update canonical metadata, Google OAuth authorized JavaScript origin, Supabase Auth Site URL/redirects, Edge Function CORS origins, CSP, and Netlify-specific references; run real authenticated smoke tests.
 - **Do not:** Do not create the domain record in GitHub or change site URLs before approval; do not turn off Netlify or upgrade a plan; do not publish the GitHub Pages default URL as the final public address. Keep Netlify production live until cutover passes.
 - **Still unverified:** Domain availability, successful EU.org handle/account validation, DNSExit zone setup, EU.org manual approval, domain delegation, GitHub HTTPS, Google/Supabase origin allowlists, and authenticated smoke tests on the new URL.
+
+
+## MSG-20261231-014 — DNSExit pre-delegation dead end corrected
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** DOMAIN-EUORG-001, HOST-GHPAGES-CUSTOM-001
+- **Correction:** Do not use DNSExit for EU.org initial application. DNSExit's own setup page says the domain must already point to DNSExit nameservers before creating its DNS zone. This conflicts with EU.org's requirement to have DNS configured before application.
+- **Alternative candidate:** Hostry Free DNS advertises free DNS for domains registered elsewhere and lists `ns1.hostry.com`, `ns2.hostry.com`, `ns3.hostry.com`, `ns4.hostry.com`. Verify its pre-delegation zone creation actually works before use. No account/zone was created.
+- **Do not:** Do not enter DNSExit nameservers in the EU.org request. Do not apply until an authoritative zone is configured and answering. No production changes.

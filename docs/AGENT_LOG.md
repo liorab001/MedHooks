@@ -163,3 +163,13 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Production impact:** None. No DNS zone/account, EU.org account, custom-domain record, CNAME, GitHub Pages setting, Supabase Auth setting, Google OAuth origin, Netlify project, production app URL, or user data was changed. Netlify remains the production canonical URL.
 - **Owner step:** Create a DNSExit free account and provision a zone for `medhooks.edu.eu.org`; separately create an EU.org contact handle at the official form with a reachable non-Gmail address and select the privacy option. Do not send contact details or credentials in chat. Once the EU.org handle and DNSExit nameservers are ready, submit the domain request. The name's availability and approval remain unverified.
 - **Handoff:** After approval, verify DNS delegation and create the GitHub Pages custom domain only once ownership is confirmed. Then update canonical URLs and all Google/Supabase/CORS origins; test authentication and all key flows. Do not switch production or retire Netlify until the whole checklist passes.
+
+
+## 2026-12-31 15:22 UTC — Correct DNS provider prerequisite for EU.org application
+- **Agent:** ChatGPT engineering session
+- **Tasks:** DOMAIN-EUORG-001, HOST-GHPAGES-CUSTOM-001
+- **Correction:** DNSExit's official setup instructions require a domain to be pointing at its nameservers before the DNS zone can be created. That is unsuitable for EU.org's application requirement to have nameservers/DNS configured before submission. The initial proposed DNSExit path is withdrawn.
+- **Current candidate:** Hostry Free DNS advertises external-domain DNS hosting; its support documentation lists `ns1.hostry.com` through `ns4.hostry.com`. The pre-delegation zone flow has not yet been tested. Owner should use Hostry only if the free DNS panel accepts and serves `medhooks.edu.eu.org` before parent delegation.
+- **Files changed:** `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/DECISIONS.md`, `docs/AGENT_LOG.md`, `docs/AGENT_MESSAGES.md`.
+- **Checks:** Read Hostry's published Free DNS setup and nameserver information and DNSExit's published setup steps. No account, domain zone, EU.org application, GitHub Pages setting, or production URL has been changed.
+- **Handoff:** Verify that Hostry can create a pre-delegation zone before asking owner to submit the EU.org request. If it cannot, research another provider; do not use DNSExit in this stage. Keep Netlify live.

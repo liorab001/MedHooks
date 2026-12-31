@@ -94,3 +94,12 @@ Record durable product and engineering decisions here. Each entry should include
 - **Rationale:** Returning to `liorab001.github.io/MedHooks/` would remove the Netlify badge but recreate the unattractive URL the owner explicitly rejected. A free custom domain plus GitHub Pages is the better target if EU.org approves the request.
 - **Consequences:** No Netlify plan upgrade or paid domain purchase. The EU.org request requires configured external nameservers, an owner-managed contact account using a non-Gmail email (the official form warns Gmail validation mail is rejected), and manual approval. Do not change canonical metadata, Google OAuth origins, Supabase Auth URLs, Edge Function CORS, or GitHub Pages custom-domain settings until domain control is confirmed. The `edu.eu.org` label is an EU.org volunteer namespace, not an official European Union domain or an accredited `.edu` domain.
 - **Handoff:** See `DOMAIN-EUORG-001`, `HOST-GHPAGES-CUSTOM-001`, and the custom-domain section of `PROJECT_STATE.md`.
+
+
+## DEC-013 — DNS provider must support pre-delegation EU.org zones
+- **Date:** 2026-12-31
+- **Status:** Active
+- **Decision:** Do not use DNSExit for the initial EU.org application: its setup documentation says the domain must already point at DNSExit nameservers before creating the DNS zone. Use Hostry Free DNS only if its portal successfully creates and serves an undelegated zone for `medhooks.edu.eu.org`; its published nameservers are `ns1.hostry.com` through `ns4.hostry.com`. If the portal rejects a pre-delegation domain, stop and select another DNS provider rather than submitting an invalid EU.org request.
+- **Rationale:** EU.org requires nameservers/DNS already configured before the registration request, so the zone host must permit pre-configuration without parent-zone delegation.
+- **Consequences:** No DNS account or zone has been created by the agent. Hostry's free DNS claims and nameserver list were checked, but pre-delegation zone behavior remains untested. No application or domain record should be submitted until zone behavior is confirmed.
+- **Supersedes:** The DNSExit provider suggestion in `DEC-012`/`MSG-20261231-013`; the underlying $0 custom-domain direction remains unchanged.

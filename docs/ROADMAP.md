@@ -69,7 +69,6 @@ Make development reproducible and resilient as additional agents and contributor
 - M-05.3: keep operational docs accurate and secrets out of Git.
 - M-05.4: persistent task, decision, work-log, and inter-agent handoff discipline.
 - M-05.5: define monitoring, incident response, and service-status communication.
-- M-05.6: provide a branded custom public URL while retaining the $0 constraint; migrate to GitHub Pages custom domain only after domain delegation, HTTPS, and all auth/backend origin checks pass.
 
 ## Roadmap rules
 

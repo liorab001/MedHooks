@@ -356,29 +356,12 @@ async function getAccountDeletionPreview() {
   assertConfigured();
   const identity = await getIdentity();
   if (!identity.user?.id) throw new Error('Sign in before reviewing account deletion.');
-  const pageSize = 100;
-  const maxPosts = 1000;
-  const posts = [];
-  for (let offset = 0; offset < maxPosts; offset += pageSize) {
-    const rows = unwrap(await client.from('mnemonics')
-      .select('id,title,license_accepted_at,legacy_rights_reconfirmed_at')
-      .eq('author_id', identity.user.id)
-      .eq('status', 'published')
-      .order('created_at', { ascending: true })
-      .range(offset, offset + pageSize - 1)) || [];
-    posts.push(...rows);
-    if (rows.length < pageSize) break;
-    if (posts.length >= maxPosts) {
-      throw new Error('This account has more than 1,000 published posts. Contact the operator so every contribution can be reviewed before deletion.');
-    }
-  }
-  return {
-    publishedPosts: posts.map(post => ({
-      id: post.id,
-      title: post.title || 'Untitled mnemonic',
-      requiresRightsConfirmation: !post.license_accepted_at && !post.legacy_rights_reconfirmed_at
-    }))
-  };
+  const { count, error } = await client.from('mnemonics')
+    .select('id', { count: 'exact', head: true })
+    .eq('author_id', identity.user.id)
+    .eq('status', 'published');
+  if (error) throw error;
+  return { publishedPosts: Number(count || 0) };
 }
 async function deleteAccount(options = {}) {
   assertConfigured();
@@ -387,8 +370,7 @@ async function deleteAccount(options = {}) {
   const { data, error } = await client.functions.invoke('delete-account', {
     body: {
       confirmDelete: true,
-      keepPublishedPostIds: Array.isArray(options.keepPublishedPostIds) ? options.keepPublishedPostIds : [],
-      confirmLegacyPostIds: Array.isArray(options.confirmLegacyPostIds) ? options.confirmLegacyPostIds : []
+      confirmDelete: true
     }
   });
   if (error || !data || data.error) {

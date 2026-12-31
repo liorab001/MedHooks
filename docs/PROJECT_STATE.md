@@ -68,3 +68,10 @@ When Report a Post is opened from a specific post, its Post URL/ID field is read
 - Missing/deleted posts receive an explicit unavailable state; removed posts are not offered as openable.
 - The production report shown in the owner screenshot was independently matched to an existing published post titled “Rotator cuff muscles — SITS”. No report or post data was changed during diagnosis.
 - Commits: backend `19c2ebf40e972e447b4aa19d46404184b53ce9a0`; UI `1d914649c6ca5248cc1b557079b8aace9ab297e9`; regression/docs follow-up pending.
+
+
+### Moderator report workflow verification — 2026-12-31
+- New regression test passed in GitHub Actions: “moderator report cards expose the linked post and separate post moderation from report resolution”.
+- Full test workflow run `53047969385` completed with 120/127 passing and 7 failing assertions in existing repository protocol/docs, report-intake, privacy-policy and account-deletion checks; none of the seven failures references the new report-card behavior. The new targeted test passed.
+- Production health-check workflow run `53047969452` passed 4/4 checks (GitHub Pages canonical site, Supabase public browse API, report-function CORS preflight, backup freshness).
+- A successful browser interaction against the deployed moderator UI has not yet been performed; do not mark the end-to-end UI acceptance as live-verified.

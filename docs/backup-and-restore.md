@@ -14,7 +14,7 @@ Supabase Free does not provide automatic database backups. This workflow is an e
 
 The repository is public. The workflow never commits plaintext backup files. Its uploaded artifact contains only ciphertext and the HMAC digest. Anyone with access to the repository's Actions artifacts may be able to download that ciphertext, so use a strong unique passphrase and keep it outside GitHub. For stronger isolation, move the artifact destination to a private off-site storage account before treating this as a long-term disaster-recovery arrangement.
 
-The workflow also runs `scripts/verify-backup.mjs` before uploading the artifact. On the temporary GitHub runner it verifies the HMAC before decrypting, checks that the database export files and Storage manifest are present, and verifies each Storage object against the manifest. The plaintext verification copy is kept only in a temporary directory and removed at the end of the step. This is an encryption/decryption and archive-integrity check; it is **not** a restore into a separate Supabase database.
+The workflow also runs `scripts/verify-backup.mjs` before uploading the artifact. On the temporary GitHub runner it verifies the HMAC before decrypting, checks that the database export files and Storage manifest are present, and verifies each Storage object against the manifest. The plaintext verification copy is kept only in a temporary directory and removed at the end of the step. This verifies the encryption/decryption round trip and archive contents; it is **not** a restore into a separate Supabase database. The actual workflow now executes this verifier on every backup before uploading the artifact. A separate restore drill is still required.
 
 ## GitHub Actions secrets
 

@@ -43,7 +43,7 @@ Report intake goes through `submit-report`, not direct browser inserts. It valid
 - The live Supabase project is active. All nine exposed application tables have RLS enabled, the image bucket is private, and the daily database retention-cleanup job is active.
 - GitHub Actions runs regression tests on pushes to `Solo` and feature branches.
 - The encrypted backup includes PostgreSQL roles/schema/data and private Storage objects. It does **not** include Supabase Auth users, OAuth identities, sessions, refresh tokens, or MFA secrets. A restored environment needs identity reconciliation and users may need to sign in again.
-- The first backup artifact is retained for 28 days. Keep an encrypted copy in separate private storage for longer-term retention; GitHub Actions artifacts alone are not an off-site disaster-recovery strategy.
+- Every new backup is HMAC-checked, decrypted on the temporary runner, and checked for expected SQL exports and Storage objects before upload. The first backup artifact is retained for 28 days. Keep an encrypted copy in separate private storage for longer-term retention; GitHub Actions artifacts alone are not an off-site disaster-recovery strategy.
 - The backup export has succeeded, but a restore drill against a separate disposable Supabase project has not yet been completed.
 - The public-beta security posture still needs a complete legal-operator identity/address in the privacy notice before broad EU launch, self-service account export/deletion, and a decision on CAPTCHA/Turnstile.
 - Email notices, a complete warning/strike/appeal workflow, and full synchronization of bookmarks/study preferences across devices remain future work.

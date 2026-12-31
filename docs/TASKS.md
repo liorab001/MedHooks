@@ -13,15 +13,16 @@ Status vocabulary: **Open**, **In progress**, **Blocked**, **Done**, **Deferred*
 | OPS-BACKUP-002 | P1 | Verify full database + Storage backup export, encryption, integrity sidecar, and artifact upload | Done | Run [52961480479](https://github.com/liorab001/MedHooks/actions/runs/52961480479) completed successfully; encrypted archive and HMAC sidecar verified inside artifact |
 | DB-MIGRATION-001 | P1 | Reconcile checked-in migrations with live Supabase history | Done | 17/17 live records match `Solo` migration version prefixes and normalized SQL |
 | DB-MIGRATION-002 | P1 | Record missing default-privilege hardening and unresolved-report retention as forward migrations | Done | Applied to Supabase as versions `20261231122431` and `20261231122440`; both migration files committed |
-| CI-001 | P1 | Ensure regression suite passes after branch and migration changes | Done | Latest run: [52964199624](https://github.com/liorab001/MedHooks/actions/runs/52964199624); verify newer docs commit run too |
+| CI-001 | P1 | Ensure regression suite passes after branch, migration, and coordination changes | Done | Latest run [52964848058](https://github.com/liorab001/MedHooks/actions/runs/52964848058): 109 tests passed, 0 failed |
 | DOC-COORD-001 | P1 | Establish persistent multi-agent coordination files and protocol | Done | `AGENTS.md`, project state, roadmap, task board, decisions, journal, and mailbox added |
 
 ## Open / blocked
 
 | ID | Parent mission | Priority | Status | Task and acceptance criteria |
 |---|---|---|---|---|
+| OPS-BACKUP-003 | M-05 | P1 | Open | Manually dispatch the backup workflow once after the verifier step was added; confirm the real GitHub secret-backed HMAC/decrypt check passes and a new encrypted artifact is uploaded. |
 | OPS-RESTORE-001 | M-01 / M-05 | P1 | Blocked | Restore the encrypted backup into a disposable Supabase environment. Verify HMAC, decrypt, restore roles/schema/data/Storage, and document what works/fails. A new paid project/branch requires a cost quote and owner approval; never test against production. The passphrase stays in the owner's password manager. |
-| QA-LIVE-001 | M-01 | P1 | Open | Perform authenticated smoke tests using a real member account: sign in, submit a mnemonic, attach an image, edit pending content, vote, report, and verify moderator review. Record only outcomes, never personal tokens or reporter details. |
+| QA-LIVE-001 | M-01 | P1 | Blocked | Perform authenticated smoke tests using a real member account: sign in, submit a mnemonic, attach an image, edit pending content, vote, report, and verify moderator review. Record only outcomes, never personal tokens or reporter details. |
 | ORG-ARCH-001 | M-03 | P1 | Open | Produce a design note for global vs organization-only visibility, membership, verified affiliation, roles, SSO, cross-org sharing, content ownership, and leaving an institution. No production schema changes before design review. |
 | I18N-001 | M-02 | P1 | Open | Design interface locale vs mnemonic language vs curriculum/region packs; include language fallback, RTL, Hebrew, search, tag overlays, and translation ownership. |
 | PRIV-LEGAL-001 | M-01 / M-04 | P1 | Blocked | Obtain and publish the operator's complete legal identity and postal address and confirm privacy notice/legal review before broad EU public launch. Requires owner input. |

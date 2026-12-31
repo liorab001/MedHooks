@@ -186,7 +186,7 @@ Deno.serve(async (req) => {
     return json({ error: "For copyright reports, confirm that you are the rights holder or authorized to report on their behalf." }, 400, corsHeaders);
   }
 
-  let reporterUserId: string | null = null;
+  // Validate an attached session when present, but never persist the account ID.
   const authHeader = req.headers.get("Authorization");
   const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
   // supabase-js may attach the public anon/publishable key as a Bearer value
@@ -201,7 +201,7 @@ Deno.serve(async (req) => {
     });
     const { data, error } = await userClient.auth.getUser();
     if (error || !data.user) return json({ error: "Your sign-in session expired. Refresh the page and retry." }, 401, corsHeaders);
-    reporterUserId = data.user.id;
+    // Deliberately do not retain data.user.id in the report.
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
@@ -282,7 +282,7 @@ Deno.serve(async (req) => {
     explanation: reportExplanation,
     reporter_name: reporterName,
     reporter_email: reporterEmail,
-    reporter_user_id: reporterUserId,
+    reporter_user_id: null,
     good_faith_confirmed: true,
     recovery_token_id: recoveryTokenId,
   });

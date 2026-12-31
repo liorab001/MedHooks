@@ -28,3 +28,11 @@
 - **Root cause:** Local PL/pgSQL variable `current_role` collided with PostgreSQL's special `CURRENT_ROLE` expression in the admin guard, causing enum comparison failure.
 - **Fix:** Renamed variable to `account_role` in migration `20261231212200_fix_account_deletion_role_variable_shadowing`.
 - **Safety:** Failed attempt did not delete the Auth account or alter its 2 published posts. One undisclosed/orphan recovery token from the failed attempt was removed. User must manually retry after refreshing; no deletion was retried automatically.
+
+
+## MSG-20261231-038 — Farewell email 403
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Finding:** Resend returned HTTP 403 on the farewell email request. Function attempted send; key was present. Fallback sender used by source was `notices@notifications.medhooks.app`, inconsistent with the verified/restricted root domain `medhooks.app` if no sender override secret was configured.
+- **Mitigation:** fallback sender corrected to `MedHooks <notices@medhooks.app>`; delete-account v14 deployed. Provider error body (bounded to 500 chars) now logged on rejection. Sender override secret still needs confirmation; no resend was attempted.

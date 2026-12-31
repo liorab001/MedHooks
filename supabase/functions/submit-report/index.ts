@@ -248,6 +248,28 @@ Deno.serve(async (req) => {
     mnemonicId = lookup.data?.id || null;
   }
 
+  const recoveryCode = typeof body.recoveryCode === "string" ? body.recoveryCode.trim().toUpperCase() : "";
+  let recoveryTokenId: string | null = null;
+  if (recoveryCode) {
+    if (reason !== "Contributor request to remove a post" || !/^MH-[0-9A-F]{64}$/.test(recoveryCode) || !mnemonicId) {
+      return json({ error: "Enter a valid recovery code for the exact post-removal request." }, 400, corsHeaders);
+    }
+    const hashBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(recoveryCode)));
+    const codeHash = Array.from(hashBytes, byte => byte.toString(16).padStart(2, "0")).join("");
+    const verified = await admin.rpc("verify_anonymous_post_recovery", {
+      p_code_hash: codeHash,
+      p_mnemonic_id: mnemonicId,
+    });
+    if (verified.error) {
+      console.error("Recovery-code verification unavailable", verified.error.message);
+      return json({ error: "Recovery-code verification is temporarily unavailable. Please try again later." }, 503, corsHeaders);
+    }
+    if (typeof verified.data !== "string") {
+      return json({ error: "That recovery code does not authorize a removal request for this post." }, 403, corsHeaders);
+    }
+    recoveryTokenId = verified.data;
+  }
+
   const reportExplanation = isCopyrightNotice
     ? explanation + "\n\nOriginal work identified by reporter: " + copyrightWorkDescription
       + "\n\nRights-holder/authorized-agent declaration: confirmed by reporter."

@@ -270,7 +270,7 @@ test('CC BY-SA acceptance is recorded server-side and account deletion removes i
   assert.doesNotMatch(accountDeletionFunction, /p_confirm_legacy_rights/);
   assert.match(accountErasureCleanupMigration, /delete from public\.user_roles where user_id = p_user_id/i);
   assert.match(accountErasureCleanupMigration, /delete from public\.profiles where id = p_user_id/i);
-  assert.match(accountErasureCleanupMigration, /on delete set null/i);
+  assert.match(licenseDeletionMigration, /foreign key \(author_id\) references public\.profiles\(id\) on delete set null/i);
   assert.match(perPostLegacyConfirmationMigration, /p_confirm_legacy_post_ids uuid\[\]/i);
   assert.match(perPostLegacyConfirmationMigration, /m\.id = any\(coalesce\(p_confirm_legacy_post_ids/i);
   assert.match(perPostLegacyConfirmationMigration, /cardinality\(coalesce\(p_confirm_legacy_post_ids/i);

@@ -186,3 +186,11 @@
 - Health checks [#426](https://github.com/liorab001/MedHooks/actions/runs/53057012230) passed; Pages deployment [#641](https://github.com/liorab001/MedHooks/actions/runs/53057010627) succeeded.
 - Live Supabase catalog recheck: migration applied; moderator flag columns present; moderation RPC is SECURITY INVOKER with empty search_path, anon execute=false, authenticated execute=true; moderation_actions grants to authenticated are SELECT and INSERT only. No production content/report was changed.
 - Remaining: authenticated owner browser acceptance with a disposable test post. Do not test by flagging/hiding/removing an existing community post.
+
+## 2027-01-01 — Copyright governance plan (DEC-025)
+- **Agent:** ChatGPT engineering session.
+- **Branch:** `Solo`; documentation commits: plan `552943e2359be4a5799238869257a701496aeca7`; coordination/policy updates `e3efe6d1afd6b01da30f1bd51016d14fc1b0a418`, `2be3e154fd14a2dae9952c34a10627ed177009b4`, `e78206e7629defb0973d86328d55872e6f769b6b`, `ef34c61fdcc55f3b1c2392db6d365f1490ad0156`, `52b6be4cbba335c50cfd9394905d1e3208fa7aa8`, `ab2bac2d1f02477f1b37b3af6c3cb2b1a10e65b0`.
+- **Decision:** Documented a Wikimedia-inspired but deliberately lightweight model. Keep the existing single server-enforced CC BY-SA 4.0 confirmation; no upload questionnaire, mandatory source URL, or proof attachment for ordinary mnemonics. Use automated screening as triage only, proactive moderator actions with audit, human review of rights-holder complaints, contributor notice/reconsideration where appropriate, and proportionate handling of repeat substantiated infringement.
+- **Files:** added `docs/copyright-governance-plan.md`; updated `README.md`, `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md`, and `docs/moderation-policy.md`.
+- **Checks:** documentation-only change. No application tests, CI, deployment, database migration, production content action, or legal review was run. No production data or secrets were accessed or changed.
+- **Remaining:** implement COPYRIGHT-MOD-001, COPYRIGHT-INTAKE-001 and COPYRIGHT-SCREEN-001 in scoped steps; obtain Czech/EU counsel review under COPYRIGHT-LEGAL-001 before claiming legal compliance or finalizing formal takedown/counter-notice procedures. Preserve DEC-024 and privacy architecture.

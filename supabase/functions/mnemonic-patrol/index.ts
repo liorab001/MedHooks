@@ -119,6 +119,18 @@ Deno.serve(async (req) => {
         reason: reasons.join(" "),
         after_state: { safety_flagged: flags, copyright_similarity_flagged: copyrightFlag, similar_post_id: similarityMatch?.id || null, similarity: similarityMatch?.score || null },
       });
+      // Route flagged published posts into the existing moderator report queue,
+      // but never remove a post automatically based on a similarity signal.
+      const existingReport = await admin.from("reports").select("id")
+        .eq("mnemonic_id", post.id).eq("reason_code", "ai_patrol").eq("status", "pending").limit(1);
+      if (!existingReport.error && !(existingReport.data || []).length) {
+        await admin.from("reports").insert({
+          mnemonic_id: post.id, post_reference: post.id, reason_code: "ai_patrol",
+          explanation: reasons.join(" "),
+          reporter_name: "MedHooks AI Patrol", reporter_email: "abk6.yt@gmail.com",
+          good_faith_confirmed: true, status: "pending",
+        });
+      }
     }
   }
   return json({ checked: posts.length, safetyFlags: safetyFlags.length, similarityFlags: similarityFlags.length, safetyFlaggedIds: safetyFlags, similarityFlaggedIds: similarityFlags, note: "Patrol results are risk signals only. It does not remove posts or make a legal copyright determination." });

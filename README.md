@@ -4,7 +4,7 @@
 
 This repository is the **persistent coordination layer** for implementation agents and project maintainers. Keep `AGENTS.md`, `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/AGENT_LOG.md`, and `docs/AGENT_MESSAGES.md` current so work, decisions, risks, and handoffs survive across sessions.
 
-**Backup/restore status:** the isolated restore drill passed on 2026-12-31 (latest repeat: [GitHub Actions run 53011622850](https://github.com/liorab001/MedHooks/actions/runs/53011622850)). The encrypted logical backup does not contain Supabase Auth users or OAuth identities; see [the restore runbook](docs/backup-and-restore.md) before treating it as complete disaster recovery.
+**Backup/restore status:** the latest isolated restore drill passed (2027-01-01: [GitHub Actions run 53055072050](https://github.com/liorab001/MedHooks/actions/runs/53055072050)). It verified migration reconstruction, RLS/grants, recovery/report privacy lifecycle, sanitized public access, and private Storage. The corrected backup workflow now writes a migration-history manifest; a new backup containing that manifest still needs to be generated and restored. The encrypted logical backup does not contain Supabase Auth users or OAuth identities; see [the restore runbook](docs/backup-and-restore.md) before treating it as complete disaster recovery.
 
 
 
@@ -46,3 +46,10 @@ A report is a case record, not a substitute for post moderation. Moderators must
 
 ### Privacy architecture (permanent requirement)
 The detailed engineering contract is in [`docs/privacy-architecture.md`](docs/privacy-architecture.md). Anonymous-post recovery must remain identity-detached: only a one-way recovery-code hash, opaque token ID, and exact authorized post IDs are permitted. Report contact is a separate, temporary, case-scoped channel. Future agents must read and preserve this contract; any proposed change requires an explicit decision and project-owner approval.
+
+
+### January 1, 2027 — Recovery and restore hardening
+- Production `delete-account` Edge Function v17 now requires the explicit `keepPublishedPosts` boolean and honors the contributor's choice; it retains eligible posts only when the user opted in.
+- Production `submit-report` v24 accepts the current `MH-XXXX-XXXX-XXXX` Crockford recovery code format while retaining legacy 64-hex compatibility.
+- Restore drill #35 passed, including a transactional PostgreSQL integration of actual grants/RLS and recovery/report lifecycle. Tests #747 passed 137/137; health checks #390 passed 4/4.
+- New backups will include an exact migration-history manifest. The next backup run and restore from that new artifact remain outstanding.

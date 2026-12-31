@@ -167,3 +167,10 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Future work is split into COPYRIGHT-MOD-001 (moderator operations), COPYRIGHT-INTAKE-001 (rights-holder intake), COPYRIGHT-SCREEN-001 (screening audit/signals), and COPYRIGHT-LEGAL-001 (Czech/EU counsel review and jurisdictional process).
 - Existing DEC-024 moderator actions are the operational foundation: proactive actions with reasons and audit, no fake report, and report disposition independent of post visibility.
 - This is a product/engineering direction only. No copyright UI, schema, AI screening, takedown process, or legal compliance claim has been implemented or verified in this documentation session.
+
+
+### AI-assisted moderation coverage principle — 2027-01-01
+- DEC-026 establishes AI as the coverage and triage layer that compensates for MedHooks' limited human moderator capacity. Screen every new submission and plan periodic re-screening of the published library; do not depend on student reports as the main detection mechanism.
+- AI provides explainable risk categories, evidence, uncertainty and review priority. Human moderators retain all consequential decisions; AI flags are not proof, final copyright findings, strikes, bans, or permanent removals.
+- Evaluation must measure false positives and missed detections, including sampled unflagged content. Screening must be cost-conscious, retryable, privacy-preserving, and integrated with DEC-024 audit actions.
+- New task: COPYRIGHT-SCREEN-COVERAGE-001. No implementation or production behavior changed in this documentation update.

@@ -54,6 +54,10 @@ async function mapMnemonic(row, votedIds) {
     imageData,
     imageName: null,
     imageMimeType: null,
+    aiModerationFlagged: Boolean(row.ai_moderation_flagged),
+    aiModerationCategories: row.ai_moderation_categories && typeof row.ai_moderation_categories === 'object'
+      ? row.ai_moderation_categories
+      : {},
     savesCount: 0,
     sharesCount: 0,
     ankiExportsCount: 0
@@ -116,6 +120,74 @@ async function removeImage(path) {
   const result = await client.storage.from('medhooks-images').remove([path]);
   if (result.error) console.warn('Could not remove replaced MedHooks image:', result.error.message);
 }
+async function base64ImageForModeration(file) {
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+}
+
+async function screenMnemonicSubmission(payload, existingImagePath) {
+  const text = [payload.title, payload.hook, payload.explanation]
+    .map(value => String(value || '').trim())
+    .filter(Boolean)
+    .join('\n\n')
+    .slice(0, 3000);
+
+  let imageBase64;
+  let imageMime;
+  let imageStatus = 'no_image';
+  if (payload.imageFile) {
+    const file = payload.imageFile;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      imageStatus = 'unsupported_image_type';
+    } else if (file.size > 3_600_000) {
+      // Keep the base64 request below the Edge Function payload guard.
+      imageStatus = 'skipped_size_limit';
+    } else {
+      imageBase64 = await base64ImageForModeration(file);
+      imageMime = file.type;
+      imageStatus = 'screened';
+    }
+  } else if (payload.removeImage) {
+    imageStatus = 'no_image';
+  } else if (existingImagePath) {
+    imageStatus = 'existing_image_not_rescreened';
+  }
+
+  try {
+    const { data, error } = await client.functions.invoke('ai-moderate', {
+      body: { text, imageBase64, imageMime }
+    });
+    if (error || !data || data.error) throw error || new Error(data?.error || 'No moderation result');
+    return {
+      flagged: Boolean(data.flagged),
+      metadata: {
+        status: 'complete',
+        model: data.model || 'omni-moderation-latest',
+        categories: data.categories || {},
+        image_status: imageStatus
+      }
+    };
+  } catch (error) {
+    // Screening is advisory only. Every cloud submission still enters pending_review,
+    // so an unavailable provider never blocks a user or silently publishes content.
+    console.warn('MedHooks AI screening unavailable; human review remains required.');
+    return {
+      flagged: false,
+      metadata: {
+        status: 'unavailable',
+        reason: 'provider_unavailable',
+        image_status: imageStatus
+      }
+    };
+  }
+}
+
 async function saveMnemonic(payload, user) {
   assertConfigured();
   if (!user?.id) throw new Error('Sign in with Google before submitting a mnemonic.');
@@ -135,6 +207,7 @@ async function saveMnemonic(payload, user) {
   }
   try {
     if (payload.imageFile) newImagePath = await uploadImage(payload.imageFile, user.id);
+    const screening = await screenMnemonicSubmission(payload, oldImagePath);
     const values = {
       title: String(payload.title || '').trim(),
       hook: String(payload.hook || '').trim(),
@@ -142,7 +215,9 @@ async function saveMnemonic(payload, user) {
       tags: Array.isArray(payload.tags) ? payload.tags : [],
       is_anonymous: Boolean(payload.isAnonymous),
       image_path: newImagePath || (payload.removeImage ? null : oldImagePath),
-      content_license: 'CC-BY-SA-4.0'
+      content_license: 'CC-BY-SA-4.0',
+      ai_moderation_flagged: screening.flagged,
+      ai_moderation_categories: screening.metadata
     };
     if (editingId) {
       const updated = unwrap(await client.from('mnemonics')
@@ -196,7 +271,7 @@ async function getModeratorQueue() {
   }
   const results = await Promise.all([
     client.from('mnemonics')
-      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle),votes(count)')
+      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle),votes(count)')
       .eq('status', 'pending_review').order('created_at', { ascending: true }).limit(100),
     client.from('reports')
       .select('id,mnemonic_id,post_reference,reason_code,explanation,reporter_name,reporter_email,reporter_user_id,status,created_at')

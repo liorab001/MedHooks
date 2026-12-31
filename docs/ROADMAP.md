@@ -94,3 +94,12 @@ Make development reproducible and resilient as additional agents and contributor
 - COPYRIGHT-LEGAL-001: Czech/EU counsel review and jurisdictional process decision.
 
 Preserve one contributor licence confirmation and keep routine uploads frictionless. Do not add paid detection services, automatic AI sanctions, or formal legal workflows without the approvals and review described in the canonical plan.
+
+
+### M-04 additional track — AI moderation coverage
+**Status:** Architectural direction approved; implementation not started. See DEC-026 and section 5A of docs/copyright-governance-plan.md.
+- Screen every new submission and periodically re-screen existing published content.
+- Use explainable, evidence-backed AI risk signals to prioritize human review; include image and text screening where feasible.
+- Measure false positives and missed detections, including sampled unflagged posts; deduplicate alerts and make failures retryable.
+- AI must not make final copyright findings or impose sanctions. Human moderators retain decision authority through DEC-024.
+- Task: COPYRIGHT-SCREEN-COVERAGE-001.

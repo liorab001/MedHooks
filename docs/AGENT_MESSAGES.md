@@ -95,3 +95,14 @@
 - Retention: Outbox recipient erased immediately after provider acceptance/permanent failure, or after 7 days if stuck. Pending report contact data capped at 12 months. Resolved reports/moderation audit records retain 24-month retention.
 - Applied: migrations `20261231220055` and `20261231220120`; worker `process-moderation-notifications` v2 deployed. Public privacy notice updated.
 - Remaining: verify one real Resend decision email end to end.
+
+
+## MSG-20261231-045 — Moderator report queue must expose the reported post
+- From: ChatGPT engineering session
+- To: @next-agent and project owner
+- Date: 2026-12-31 UTC
+- Finding: The moderator queue only showed report text, reporter contact and a raw UUID reference. Its buttons changed report status but did not moderate the reported mnemonic or open it.
+- Fix committed to `Solo`: report rows now embed their linked mnemonic; a moderator-only exact-ID lookup supports opening it even if it is outside the normal browse page limit; cards expose Hide reported post and Remove reported post separately from report disposition.
+- Commits: backend `19c2ebf40e972e447b4aa19d46404184b53ce9a0`; UI `1d914649c6ca5248cc1b557079b8aace9ab297e9`.
+- Safe next steps: inspect CI run IDs `53047846576` and `53047846649`; verify the live moderator page loads the linked post and controls; do not resolve or modify the user's actual pending report as part of testing.
+- Unverified: successful CI, deployed GitHub Pages version, browser interaction and end-to-end moderator RLS query.

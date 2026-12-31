@@ -332,3 +332,10 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Production read-back:** Supabase submit-report v15 ACTIVE, verify_jwt=false. Deployed source requires Siteverify success, checks hostname against medhooks.app / www.medhooks.app / local dev, and requires exact action anonymous_report. It preserves plain INSERT into private INSERT-only reports and the 16 KiB streamed request cap. Missing/invalid verification fails closed.
 - **CI:** Latest Solo run 53015606626 passed; Pages build 53015604848 succeeded; health checks 53015606698 passed 4/4.
 - **Remaining:** Real browser challenge + one legitimate report submission and moderator-queue confirmation have not yet been independently witnessed. Do not mark QA-REPORT-001 / MOD-TURNSTILE-001 Done until that smoke test succeeds.
+## 2026-12-31 — Review private off-site backup choices
+- **Agent:** ChatGPT engineering session
+- **Task:** OPS-OFFSITE-001
+- **Finding:** Current encrypted GitHub Actions artifact is a 28-day short-term copy outside Supabase. Latest observed artifact was about 20.9 KB. Because repo is public, artifact ciphertext is downloadable by repository readers; the unique passphrase is kept separately from Git.
+- **Candidate:** Private Cloudflare R2 Standard bucket. Free allowance is 10 GB-month storage, 1M Class A and 10M Class B operations/month, zero egress. Proposed cap is 3 GiB for MedHooks prefix with 400-day lifecycle; archive workflow caps each encrypted weekly backup at 50 MiB, so theoretical 400-day retention is under 3 GiB.
+- **Decision:** Do not activate R2 yet. Usage above free tier is billed; connected tools cannot read account-wide R2 usage/payment settings. Owner must confirm at least 3 GiB unused free quota and explicitly approve the provider before a bucket/token is created.
+- **Documentation:** Added docs/offsite-backup-options.md and updated backup/task/project state references. No new cloud resources, keys, billing settings or backup destination were created.

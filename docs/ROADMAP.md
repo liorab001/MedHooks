@@ -21,6 +21,7 @@ Keep browsing, search, contribution, profiles, voting, reporting, moderation, an
 - M-01.3: improve accessibility, reliability, and observable error handling.
 - M-01.4: define versioning/edit/re-screening for published content.
 - M-01.5: seed a useful curated demo library for first-time visitors. **Done:** 7 new reference-linked cards added; the live library now contains 23 published demo samples.
+- M-01.6: finish public read-only guest browsing and account-gate personal/member actions (bookmarks, official share, Anki export, votes, contribution and editing). Public sanitized reads already work; UI/interaction authorization and per-account persistence are still pending.
 
 ### M-02 — Internationalization and localized learning contexts
 **Status:** Planned
@@ -55,9 +56,9 @@ Keep the platform safe, transparent, and accountable without pretending automate
 **Milestones**
 - M-04.1: publish community moderation rules and an appeal route. **Policy published**; persistent warning/strike/appeal workflow remains open.
 - M-04.2: reliable notices with delivery status and retry tracking. **Implementation prepared:** private outbox, JWT-protected worker, Resend idempotency/retries, Free-plan 80 reserved sends/rolling-day cap with serialized claims and gated 5-minute scheduler. **Blocked on owner domain verification, API key/secrets and privacy-notice update** before production activation.
-- M-04.3: add anonymous-report CAPTCHA/Turnstile. **Turnstile is active in submit-report v15 with Siteverify success, hostname and anonymous_report action validation. Owner configured the secret and both feature flags; one real browser challenge/report remains for acceptance.**
+- M-04.3: add anonymous-report CAPTCHA/Turnstile. **Done:** submit-report v16 is ACTIVE; the owner completed a real browser challenge and a report was saved with status pending. Production tests, health checks and Pages deployment passed on the quota-adjustment commit.
 - M-04.4: published-post revision history and re-screening.
-- M-04.5: self-service account export/deletion and retention controls.
+- M-04.5: self-service account export/deletion and retention controls. Split into AUTH-EXPORT-001 and AUTH-DELETE-001; resolve published-contribution, Storage, moderation/audit and backup-retention behavior before implementation.
 
 ### M-05 — Operational maturity and maintainability
 **Status:** In progress

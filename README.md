@@ -26,10 +26,10 @@ The legacy `main` branch is retained as historical/legacy branch material. **New
 
 ## Product features in the public beta
 
-- Browse and search published mnemonics by text and tags.
+- Browse and search published mnemonics by text and tags without signing in (guest read access through the sanitized public projection).
 - Explore 23 published curated demo mnemonics across anatomy, physiology, pathology, pharmacology, microbiology, and clinical reasoning. Newer samples include source links for follow-up reading.
 - Submit focused mnemonics with an explanation, tags, and optional image.
-- Sign in with Google, vote once per post, and edit your own pending submissions.
+- Sign in with Google to vote, contribute, and edit your own submissions. Account-gated bookmarks, official share and Anki actions are the next access-control milestone; the current UI does not yet enforce that policy.
 - Create contributor profiles and show published contributions and aggregate votes.
 - Report public content without signing in.
 - Review pending submissions and reports using server-controlled moderator permissions.
@@ -46,7 +46,7 @@ Report intake goes through `submit-report`, not direct browser inserts. It valid
 - The encrypted backup includes PostgreSQL roles/schema/data and private Storage objects. It does **not** include Supabase Auth users, OAuth identities, sessions, refresh tokens, or MFA secrets. A restored environment needs identity reconciliation and users may need to sign in again.
 - Every new backup is HMAC-checked, decrypted on the temporary runner, and checked for expected SQL exports and Storage objects before upload. The first backup artifact is retained for 28 days. Keep an encrypted copy in separate private storage for longer-term retention; GitHub Actions artifacts alone are not an off-site disaster-recovery strategy.
 - Encrypted export, HMAC/decryption verification, artifact upload, and the isolated restore drill have all succeeded. The original drill [run 52980109525](https://github.com/liorab001/MedHooks/actions/runs/52980109525) and latest repeat [run 53011622850](https://github.com/liorab001/MedHooks/actions/runs/53011622850) restored roles/schema/data; the latest run also verified RLS on all nine application tables, anonymous denial on private base tables, 19 sanitized published rows, and private Storage restoration using one synthetic PNG in the disposable bucket (the encrypted source backup had zero real image objects). The latest runner pins the same Supabase CLI `3.8.0` in backup and restore workflows and normalizes target default privileges before replaying the dump. Supabase Auth users, OAuth identities, sessions, refresh tokens, and MFA secrets are not included in the archive and require a separate identity-reconciliation plan in a real disaster.
-- Self-service account export/deletion, verifying the live anonymous-report Turnstile flow, activating moderation email notices, and a private long-term off-site backup destination remain open. The current short-term GitHub artifact is encrypted but accessible as ciphertext to public-repository readers and retained 28 days. The operator/contact disclosure and privacy/terms notice are published for the current non-commercial beta; this is not a legal-compliance certification.
+- Self-service account export/deletion, account-gated and account-attributed bookmark/share/Anki actions, moderation decision emails, and a private long-term off-site backup destination remain open. The live anonymous-report Turnstile challenge and report insertion have been verified. The current short-term GitHub artifact is encrypted but accessible as ciphertext to public-repository readers and retained 28 days. The operator/contact disclosure and privacy/terms notice are published for the current non-commercial beta; this is not a legal-compliance certification.
 - A complete warning/strike/appeal workflow and full synchronization of bookmarks/study preferences across devices remain future work.
 - The current service is English-first. Organization-specific sharing, verified affiliation, institutional SSO, and localized curriculum packs are roadmap work; do not build separate forks for each institution.
 

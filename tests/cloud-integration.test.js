@@ -84,8 +84,10 @@ test('report intake runs through a server endpoint with HMAC rate limits', () =>
   assert.ok(reportFunction.includes('goodFaithConfirmed !== true'));
   assert.ok(reportFunction.includes('HMAC'));
   assert.ok(reportFunction.includes('cf-connecting-ip'));
-  assert.ok(reportFunction.includes('p_limit: 8'));
-  assert.ok(reportFunction.includes('p_limit: 3'));
+  assert.ok(reportFunction.includes('network: { limit: 8, windowSeconds: 3600 }'));
+  assert.ok(reportFunction.includes('email: { limit: 10, windowSeconds: 86400 }'));
+  assert.ok(reportFunction.includes('p_limit: REPORT_RATE_LIMITS.network.limit'));
+  assert.ok(reportFunction.includes('p_limit: REPORT_RATE_LIMITS.email.limit'));
   assert.ok(reportFunction.includes('copyrightWorkDescription'));
   assert.ok(reportFunction.includes('reporter_user_id: reporterUserId'));
   assert.ok(reportFunction.includes('parseJsonBody(req, 16 * 1024)'));

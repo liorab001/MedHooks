@@ -326,3 +326,13 @@ Each message should include:
 - **Security:** No service-role report SELECT was granted; server uses plain INSERT into the private reports table. Missing or invalid Turnstile verification fails closed. Never expose the server secret.
 - **CI/monitor:** latest Solo runs: tests 53015606626, Pages 53015604848, health 53015606698 passed; health 4/4.
 - **Remaining acceptance:** Owner must complete one real report-form challenge and submit a legitimate report; verify the new report appears in the moderator queue. Until then keep QA-REPORT-001 and MOD-TURNSTILE-001 In progress.
+
+## MSG-20261231-029 — Temporary launch-phase report quota raised
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** MOD-ABUSE-001, MOD-RATE-LIMIT-REVIEW-001, QA-REPORT-001, MOD-TURNSTILE-001
+- **Diagnosis:** A live attempt from a second network passed the network rate limiter but failed the email quota check (HTTP 429). The old cap was 3 reports/email/24h; Turnstile had passed before this stage. No report was saved.
+- **Change:** Raise the launch-phase email quota to 10/24h; keep the network quota at 8/hour, HMAC-only identifiers and mandatory Turnstile. The Edge Function uses a centralized `REPORT_RATE_LIMITS` object.
+- **Review date:** Reassess on/after 2027-01-30 using 30 days of real report and abuse data; target 3/email/day once volume stabilizes. This is a review task, not an automatic rollback.
+- **Remaining acceptance:** Confirm deployed `submit-report` version, CI, health and Pages success, then verify one legitimate report is persisted and visible in the moderator queue. Do not mark QA-REPORT-001 / MOD-TURNSTILE-001 Done before that end-to-end check.

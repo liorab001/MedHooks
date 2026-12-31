@@ -96,7 +96,7 @@ The current site is a standalone HTML/CSS/JavaScript application with shared hel
 | `delete-mnemonic` | Active, version 5 | Required | Server-authorized mnemonic deletion |
 | `ai-moderate` | Active legacy endpoint, version 8 | Required | Retired; returns HTTP 410; not the active submission flow |
 
-All five functions allow `https://medhooks.app` and `https://www.medhooks.app` plus the legacy Netlify and GitHub Pages origins in `allowedOrigins`; deployed custom-domain versions are submit-mnemonic v10, submit-report v15, mnemonic-patrol v10, delete-mnemonic v5 and ai-moderate v8.
+All five functions allow `https://medhooks.app` and `https://www.medhooks.app` plus the legacy Netlify and GitHub Pages origins in `allowedOrigins`; deployed custom-domain versions are submit-mnemonic v10, submit-report v16, mnemonic-patrol v10, delete-mnemonic v5 and ai-moderate v8.
 
 ## GitHub Actions
 
@@ -164,7 +164,7 @@ The second migration explicitly preserves pending reports until moderator resolu
 - **Curated demo library:** 23 published demo cards are live (16 existing + 7 new). The new seven are source-linked in the explanation and flagged `is_demo=true` / `curated_demo_sample`; migration file `20261231190500_add_curated_medical_demo_samples.sql` is recorded in Supabase as `20261231180035`. The public `published_mnemonics` projection contains all seven new cards.
 ## Current known limitations and open work
 
-- [MOD-TURNSTILE-001] Turnstile client/server enforcement is live in submit-report v15. One real browser challenge and legitimate report submission remain as final smoke verification.
+- [MOD-TURNSTILE-001] Turnstile client/server enforcement is live in submit-report v16. Owner completed the live challenge; the first report request was rejected by the old email quota. Successful persistence and moderator-queue visibility remain unverified.
 - [MOD-NOTICES-001] Resend Free moderation email pipeline is prepared in `docs/email-notification-setup.md` (private outbox migration, triggers, JWT-protected worker, capped 80 reserved sends/rolling day with serialized quota claims, retries and gated five-minute scheduler). It is not active until sender subdomain DNS is verified, three Supabase secrets and GitHub variable are configured, and the privacy notice is updated.
 - [MOD-ABUSE-001] Review rate-limit fallback paths, request size/field bounds and abuse controls.
 - [MOD-STRIKES-001] Implement a persistent warning/restriction/appeal state machine; the published policy does not imply these workflows are fully automated.
@@ -179,8 +179,10 @@ The second migration explicitly preserves pending reports until moderator resolu
 - The Supabase advisor reported seven unused indexes; do not remove them without workload evidence.
 
 
-### Turnstile activation — 2026-12-31
+### Turnstile activation and launch-phase report quota — 2026-12-31
 - The owner supplied the Cloudflare public Site Key and had already added `TURNSTILE_SECRET_KEY` to Supabase as instructed.
-- Browser widget is enabled in `backend/supabase-config.js`; server-side enforcement is enabled in the canonical Edge Function source and deployed as `submit-report` v15 (ACTIVE). Live read-back confirms the gate, Siteverify action binding (`anonymous_report`) and hostname checks.
+- Browser widget is enabled in `backend/supabase-config.js`; server-side enforcement is enabled in the canonical Edge Function source and deployed as `submit-report` v16 (ACTIVE). Live read-back confirms the gate, Siteverify action binding (`anonymous_report`) and hostname checks.
 - Enforcement is fail-closed if the server secret is absent. The secret value is not exposed to the repository or chat.
-- `MOD-TURNSTILE-001` remains In progress until a real browser challenge and legitimate report submission are verified. The automated test run after updating activation assertions is pending.
+- The owner's live challenge screenshot showed successful verification. Supabase logs for the report request show the network limit passed but the 3/email/day limit rejected it; no report was inserted. The temporary launch quota is now 10/email/24h, while the network limit remains 8/hour and Turnstile remains mandatory.
+- Recheck the email quota after at least 30 days of live report data (not before 2027-01-30); reduce toward 3/day once volume stabilizes. See MOD-RATE-LIMIT-REVIEW-001.
+- Latest test, health-check and Pages workflows on commit 471e90f passed; the quota-adjustment commit must receive its own CI/deployment verification.

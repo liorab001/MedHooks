@@ -339,3 +339,11 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Candidate:** Private Cloudflare R2 Standard bucket. Free allowance is 10 GB-month storage, 1M Class A and 10M Class B operations/month, zero egress. Proposed cap is 3 GiB for MedHooks prefix with 400-day lifecycle; archive workflow caps each encrypted weekly backup at 50 MiB, so theoretical 400-day retention is under 3 GiB.
 - **Decision:** Do not activate R2 yet. Usage above free tier is billed; connected tools cannot read account-wide R2 usage/payment settings. Owner must confirm at least 3 GiB unused free quota and explicitly approve the provider before a bucket/token is created.
 - **Documentation:** Added docs/offsite-backup-options.md and updated backup/task/project state references. No new cloud resources, keys, billing settings or backup destination were created.
+
+## 2026-12-31 — Raise launch-phase per-email report quota
+- **Agent:** ChatGPT engineering session
+- **Tasks:** MOD-ABUSE-001, MOD-RATE-LIMIT-REVIEW-001, QA-REPORT-001
+- **Diagnosis:** The owner's live report request from a second, non-institutional network still returned HTTP 429. Supabase trace showed the network quota RPC returned `true`, then the email quota RPC returned `false`; the previous 3-per-email-per-24-hour cap was the blocker. Turnstile had already passed far enough for the handler to reach these rate-limit checks. No report was inserted.
+- **Change:** Increased the temporary launch-phase email allowance from 3 to 10 reports per 24 hours. Kept the HMAC network quota at 8 per hour and left mandatory Turnstile verification unchanged. Centralized both limits in `REPORT_RATE_LIMITS` in the Edge Function.
+- **Review:** Added MOD-RATE-LIMIT-REVIEW-001 for 2027-01-30 or later, after 30 days of production data. Target is to reduce the email cap toward 3/day once report volume stabilizes; no automatic rollback is scheduled.
+- **Remaining:** Deploy/read back the updated Edge Function, pass CI/health/Pages on the final commit, then repeat one legitimate report submission and verify moderator-queue visibility.

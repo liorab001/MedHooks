@@ -37,7 +37,7 @@ The legacy `main` branch is retained as historical/legacy branch material. **New
 
 The submission pipeline lives in the `submit-mnemonic` Edge Function. It verifies the authenticated member, checks restrictions and image ownership, validates image signatures/dimensions, performs the configured OpenAI safety screen, and makes the publication decision server-side. The legacy `ai-moderate` function is retired; it is not the active submission path. The current public UI offers Google sign-in only, and the Email/password provider is disabled in Supabase.
 
-Report intake goes through `submit-report`, not direct browser inserts. It validates reports and applies privacy-preserving HMAC rate limits. Turnstile verification is enabled for anonymous reports with server-side Siteverify, hostname and action checks. The Resend Free moderation-email pipeline is prepared but not activated until sender DNS and server credentials are configured. The published community moderation and appeal policy is available in the Terms & Policies section of the app and `docs/moderation-policy.md`.
+Report intake goes through `submit-report`, not direct browser inserts. It validates reports and applies privacy-preserving HMAC rate limits (8 per network per hour; temporarily 10 per email per 24 hours during launch, pending review after 30 days of live data). Turnstile verification is enabled for anonymous reports with server-side Siteverify, hostname and action checks. The Resend Free moderation-email pipeline is prepared but not activated until sender DNS and server credentials are configured. The published community moderation and appeal policy is available in the Terms & Policies section of the app and `docs/moderation-policy.md`.
 
 ## Operations and known limitations
 

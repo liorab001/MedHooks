@@ -18,6 +18,13 @@ const allowedReasons = new Set([
   "Spam or off-topic",
 ]);
 
+// Launch-phase reporting allowance: support concentrated moderation without removing abuse controls.
+// Review after 30 days of live data; target returning to 3 reports/email/day once volume stabilizes.
+const REPORT_RATE_LIMITS = {
+  network: { limit: 8, windowSeconds: 3600 },
+  email: { limit: 10, windowSeconds: 86400 },
+} as const;
+
 function corsHeadersFor(req: Request) {
   const origin = req.headers.get("Origin") || "";
   const headers: Record<string, string> = {
@@ -210,8 +217,8 @@ Deno.serve(async (req) => {
   if (networkHash) {
     const { data: networkAllowed, error } = await admin.rpc("consume_report_rate_limit", {
       p_key_hash: networkHash,
-      p_limit: 8,
-      p_window_seconds: 3600,
+      p_limit: REPORT_RATE_LIMITS.network.limit,
+      p_window_seconds: REPORT_RATE_LIMITS.network.windowSeconds,
     });
     if (error) {
       console.error("Network report rate limit unavailable", error.message);
@@ -222,8 +229,8 @@ Deno.serve(async (req) => {
 
   const { data: emailAllowed, error: emailLimitError } = await admin.rpc("consume_report_rate_limit", {
     p_key_hash: emailHash,
-    p_limit: 3,
-    p_window_seconds: 86400,
+    p_limit: REPORT_RATE_LIMITS.email.limit,
+    p_window_seconds: REPORT_RATE_LIMITS.email.windowSeconds,
   });
   if (emailLimitError) {
     console.error("Email report rate limit unavailable", emailLimitError.message);

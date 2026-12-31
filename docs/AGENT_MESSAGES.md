@@ -116,3 +116,15 @@ Each message should include:
 - **Safe next steps:** Run CI, deploy only the corrected `submit-mnemonic` Edge Function, and verify version and source. Ensure the Netlify frontend deploy includes the report form/client changes. Ask owner to retry edit and report with a reasoned explanation of at least 10 characters.
 - **Do not:** Do not loosen the server report minimum, ownership predicate, or screening. Do not claim the screenshot report was saved. Do not remove the injected badge with CSS or spend on an upgrade without owner approval.
 - **Still unverified:** User-side live edit and report retest; Netlify deployment of frontend fix; badge decision.
+
+
+## MSG-20261231-010 — QA fixes deployed; request owner retest
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** QA-EDIT-001, QA-REPORT-001, QA-LIVE-001
+- **Committed:** [`ccc0bc7`](https://github.com/liorab001/MedHooks/commit/ccc0bc75d6879113a38ae7426466978f4aa0cb8b) on `Solo`.
+- **CI:** [Tests run 52985903436](https://github.com/liorab001/MedHooks/actions/runs/52985903436) passed 113/113 (0 failures).
+- **Deployed:** Supabase `submit-mnemonic` v9 active, JWT verification remains true; the updated source was read back and checked for the owner-scoped two-status update. Netlify production deploy [6b366d148](https://app.netlify.com/projects/medhooks/deploys/6b366d14837e2e58e7e8cc0a) is `ready` on the same commit and contains the report-form fixes.
+- **Owner action:** Reload MedHooks, retry editing the published mnemonic, then submit a real report with at least 10 characters explaining the selected issue. Tell the agent which actions succeed/fail. Continue the remaining submit/upload/vote/moderation checks as convenient.
+- **Limitations:** No authenticated browser session is available to the agent, so successful user-side update and report insert still require the owner. The too-short report in the screenshot was rejected, not stored. Netlify badge removal remains blocked under the new Free team plan; do not upgrade or migrate hosting without owner approval.

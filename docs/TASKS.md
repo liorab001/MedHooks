@@ -29,14 +29,14 @@ Status vocabulary: **Open**, **In progress**, **Blocked**, **Done**, **Deferred*
 
 ## Open / blocked
 
-| QA-EDIT-001 | M-01 | P1 | In progress | Fix owner edits for both published and pending mnemonics; preserve owner/status guards; verify with regression test and live retest. |
-| QA-REPORT-001 | M-01 / M-04 | P1 | In progress | Align report explanation min/max validation in the form and function; surface readable Edge Function validation errors; verify with regression test and live retest. |
+| QA-EDIT-001 | M-01 | P1 | In progress | Fixed and deployed in Supabase `submit-mnemonic` v9: update now matches only the same owner's `pending_review` or `published` post. Regression suite passed 113/113 in [run 52985903436](https://github.com/liorab001/MedHooks/actions/runs/52985903436). Owner live edit retest remains. |
+| QA-REPORT-001 | M-01 / M-04 | P1 | In progress | Frontend fix deployed in Netlify production deploy [6b366d148](https://app.netlify.com/projects/medhooks/deploys/6b366d14837e2e58e7e8cc0a): report form enforces 10–3,000 characters and displays the Edge Function's validation message. Server-side validation remains unchanged. Regression suite passed 113/113 in [run 52985903436](https://github.com/liorab001/MedHooks/actions/runs/52985903436). Owner live report retest remains. |
 | NETLIFY-BADGE-001 | M-05 | P2 | Blocked | Remove the server-injected Powered by Netlify badge for all visitors. Current Netlify team is Free and was created 2026-12-31; official docs say the badge cannot be disabled on this plan. Requires owner decision: paid Personal/Pro plan (no action without explicit approval) or move the canonical site to another host such as the existing free GitHub Pages mirror. |
 
 | ID | Parent mission | Priority | Status | Task and acceptance criteria |
 |---|---|---|---|---|
 | AUTH-NETLIFY-001 | M-01 / M-05 | P1 | In progress | Verify/update the **hosted Supabase Auth → URL Configuration**: Site URL `https://medhooks.netlify.app/`; Redirect URLs include `https://medhooks.netlify.app/**`. Keep the GitHub Pages redirect while the mirror is retained. The successful Google GIS popup sign-in does not verify the OAuth redirect fallback allowlist. |
-| QA-LIVE-001 | M-01 | P1 | In progress | Owner reported the app is live and Google sign-in works. 2026-12-31 live smoke test exposed published-edit and report-form failures (tracked as QA-EDIT-001 and QA-REPORT-001); repeat edit/report after fixes, then verify submit, image upload, vote, moderate/delete. |
+| QA-LIVE-001 | M-01 | P1 | In progress | Owner reported the app is live and Google sign-in works. Published-edit fix is deployed in Supabase v9 and report UI fix in Netlify production deploy [6b366d148](https://app.netlify.com/projects/medhooks/deploys/6b366d14837e2e58e7e8cc0a); regression suite passes 113/113. Owner must retest edit/report and complete submit, image upload, vote, moderate/delete. |
 | AUTH-EXPORT-001 | M-04 | P2 | Open | Design user data export, account deletion, identity/session revocation, storage cleanup, moderation/audit retention, and legal-hold behavior. |
 | MOD-TURNSTILE-001 | M-04 | P2 | Blocked | Add **Cloudflare Turnstile** (free tier) to anonymous reporting. Needs owner to create free Cloudflare Turnstile Site Key + Secret Key before live wiring. |
 | MOD-NOTICES-001 | M-04 | P2 | Blocked | Add **Resend** (free tier) email notices with delivery status, retry handling, templates. Needs owner to create free Resend account/API key before live wiring. |

@@ -122,6 +122,13 @@ test('encrypted backup covers database and Storage without uploading plaintext',
   assert.ok(backupRunbook.includes('Auth users, OAuth identities'));
   assert.ok(backupRunbook.includes('default branch'));
   assert.ok(!backupWorkflow.includes('path: private-backup/'));
+
+  const restoreDrillWorkflow = readFileSync(new URL('../.github/workflows/restore-drill.yml', import.meta.url), 'utf8');
+  const restoreDrillScript = readFileSync(new URL('../scripts/run-restore-drill.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(restoreDrillWorkflow, /secrets\.SUPABASE_DB_URL|secrets\.SUPABASE_SERVICE_ROLE_KEY/);
+  assert.ok(restoreDrillScript.includes('assertLocalOnly'));
+  assert.ok(restoreDrillScript.includes('127.0.0.1'));
+  assert.ok(restoreDrillScript.includes('scripts/restore-storage.mjs'));
 });
 
 test('public policy page lists the actual contact and privacy disclosures', () => {

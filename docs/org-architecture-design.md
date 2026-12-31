@@ -104,3 +104,25 @@ Affiliation badges shown publicly only reflect *verified, active* memberships th
 2. ~~For `org_only` posts, should safety screening run identically via OpenAI moderation before publishing inside the org?~~ **Decision (2026-12-31):** **Yes** (`DEC-007`).
 3. ~~What is the desired grace period for data export when an organization archives/leaves?~~ **Decision (2026-12-31):** **30 days** read-only export grace period before purging `org_only` data (preserving required moderation/legal audit records).
 4. Which **student organization website** (if any) would validate Phase 1 integration? (None currently selected; we are not targeting a specific university; see `DEC-007`.)
+
+## 11. Security, privacy, and operational constraints
+
+- Organization authorization must be based on the verified session subject (`auth.uid()` for the current Supabase Auth model) and rows in `organization_memberships`. Never authorize from editable `user_metadata`, an email suffix, a client-supplied organization ID, or a browser-only role flag.
+- If membership helpers are required, place them in the non-exposed `private` schema, use a fixed empty `search_path`, derive the caller from `auth.uid()` (do not accept an arbitrary caller user ID), revoke execution from `PUBLIC`, `anon`, and `authenticated` unless a narrowly reviewed policy requires it, and grant only the required execution path. Test both permitted and denied cross-organization reads/writes.
+- Organization configuration may store a non-secret reference to an SSO configuration. Never store client secrets, signing keys, or provider tokens in ordinary organization rows; use the approved secrets store.
+- The first pilot must remain compatible with the project's zero-additional-fee constraint. Start with manual verification or hashed, expiring invitations. Any OIDC/SAML provider or bridge must have its plan/price and operational burden checked before adoption; no paid SSO dependency is implied by this design.
+- Keep the privacy architecture contract in `docs/privacy-architecture.md` intact. Anonymous recovery records remain identity-detached; report contact remains case-scoped and temporary. Do not add organization IDs, membership IDs, reporter account IDs, or SSO subjects to recovery records or use them to reconstruct a deleted account.
+- Organization-only reports must route to moderators authorized for the linked organization. The reporter's Auth identity must not be persisted merely to support delegated moderation; derive the organization from the reported post and keep any supplied contact on the report case only.
+- Public projections, guest search, public profiles, and aggregate public vote counts must exclude `org_only` content. Organization-only image access must check both membership and post visibility at Storage authorization time, not just at upload.
+- Export packages must contain only the organization's own content, permitted metadata, and Storage objects. Exclude Auth identities, OAuth credentials, reporter contact, private recovery tokens, notification recipients, rate-limit hashes, and unrelated moderation cases.
+- The agreed organization archive/exit policy is a **30-day read-only export grace period**, followed by deletion of `org_only` content while retaining only legally/operationally required moderation records. This period is not a license to retain personal data beyond the privacy schedule.
+- Account deletion for a future organization-only contribution model is intentionally unresolved: decide whether eligible org-only content is removed or retained anonymously within the organization, and obtain explicit owner approval before changing the current account-deletion behavior.
+
+## 12. Acceptance criteria before any schema implementation
+
+1. Owner reviews and approves the visibility, membership, delegated-moderation, SSO, export, and account-deletion decisions.
+2. A disposable-database migration test proves global content remains public while org-only content is invisible to anon and unrelated organizations.
+3. Cross-org member, org moderator, org admin, global moderator, and unauthenticated negative tests cover reads, writes, Storage, reports, and membership management.
+4. SSO identity linking proves issuer-plus-subject binding and rejects silent email-based account merging.
+5. Export/exit and account-deletion behavior is tested with synthetic content and no production user records.
+6. No paid dependency or production schema migration is introduced before owner approval.

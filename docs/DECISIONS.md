@@ -103,3 +103,13 @@ Record durable product and engineering decisions here. Each entry should include
 - **Rationale:** EU.org requires nameservers/DNS already configured before the registration request, so the zone host must permit pre-configuration without parent-zone delegation.
 - **Consequences:** No DNS account or zone has been created by the agent. Hostry's free DNS claims and nameserver list were checked, but pre-delegation zone behavior remains untested. No application or domain record should be submitted until zone behavior is confirmed.
 - **Supersedes:** The DNSExit provider suggestion in `DEC-012`/`MSG-20261231-013`; the underlying $0 custom-domain direction remains unchanged.
+
+
+## DEC-014 — Registered `medhooks.app`; use custom-domain GitHub Pages for $0 static hosting
+- **Date:** 2026-12-31
+- **Status:** Active, domain registered; hosting cutover pending
+- **Decision:** Owner has purchased/claimed `medhooks.app` through the GitHub Student / Name.com promotion for $0 for the first year (renewal displayed as $26.99/year). Use the existing public GitHub Pages site with `medhooks.app` as its custom domain to remove the injected Netlify badge without moving to the ugly `github.io/MedHooks/` public URL. Keep Netlify production live until the new domain passes complete DNS, HTTPS, authentication, and authenticated journey checks.
+- **Rationale:** EU.org was unnecessarily complex and has been superseded. GitHub Pages custom domains are supported for public repositories on GitHub Free, and Name.com already provides DNS hosting. Name.com included Domain Safe for $0; do not purchase its separate SSL or paid Domain Safe Pro add-ons because GitHub Pages supplies HTTPS.
+- **Consequences:** First verify the domain at GitHub profile Settings → Pages using GitHub's generated TXT record. Only then add `medhooks.app` in repository Settings → Pages and configure Name.com A/CNAME records. After DNS and HTTPS, update Google OAuth JS origin, Supabase Auth Site URL/redirects, all Edge Function CORS lists, CSP and canonical/social metadata. Retain all old origins during migration.
+- **Supersedes:** DEC-012 and DEC-013's EU.org / third-party DNS route; the $0 branded-domain and no-Netlify-badge goals remain active.
+- **Handoff:** Follow `GITHUB-DOMAIN-VERIFY-001`, `NAME-DNS-001`, `AUTH-ORIGIN-CUTOVER-001`, and `HOST-GHPAGES-CUSTOM-001` in `TASKS.md`.

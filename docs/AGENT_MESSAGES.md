@@ -151,3 +151,16 @@ Each message should include:
 - **Correction:** Do not use DNSExit for EU.org initial application. DNSExit's own setup page says the domain must already point to DNSExit nameservers before creating its DNS zone. This conflicts with EU.org's requirement to have DNS configured before application.
 - **Alternative candidate:** Hostry Free DNS advertises free DNS for domains registered elsewhere and lists `ns1.hostry.com`, `ns2.hostry.com`, `ns3.hostry.com`, `ns4.hostry.com`. Verify its pre-delegation zone creation actually works before use. No account/zone was created.
 - **Do not:** Do not enter DNSExit nameservers in the EU.org request. Do not apply until an authoritative zone is configured and answering. No production changes.
+
+
+## MSG-20261231-015 — Domain purchased; move to Name.com + GitHub Pages custom domain
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** DOMAIN-NAMECOM-001, GITHUB-DOMAIN-VERIFY-001, NAME-DNS-001, AUTH-ORIGIN-CUTOVER-001, HOST-GHPAGES-CUSTOM-001
+- **Owner confirmation:** Name.com order confirmation shows `medhooks.app` registered for 1 year at $0.00 total, free Domain Safe. Renewal was displayed as $26.99/year. EU.org route is superseded and deferred.
+- **Plan:** Keep Netlify live. First GitHub profile Settings → Pages → Add a domain and enter `medhooks.app`; follow the generated TXT verification instructions in Name.com. After verification, add the domain under repo Settings → Pages. Then configure apex A records to `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` and `www` CNAME to `liorab001.github.io`. Do not delete MX or unrelated TXT records. GitHub Pages provides HTTPS; do not buy registrar SSL.
+- **Origins requiring update only after the new site works:** Google OAuth Authorized JavaScript origins; Supabase Auth Site URL and `https://medhooks.app/**` redirect; CORS allowlists in all five Edge Functions; CSP and canonical/OG/Twitter references. Preserve Netlify and prior GitHub Pages origins until full acceptance.
+- **Do not:** Do not publish `liorab001.github.io/MedHooks/` as canonical; do not switch Netlify off before real user sign-in and app flow pass on the new domain; do not buy paid add-ons; do not place secrets in Git/chat.
+- **Owner next action:** provide the TXT instructions screenshot after GitHub profile-level Add a domain. Do not create website A/CNAME records first.
+- **Still unverified:** GitHub domain TXT token/verification, repo-level Pages custom-domain save, Name.com DNS setup, DNS propagation, HTTPS issuance, Google/Supabase origins, Edge Function CORS, and authenticated smoke tests on `medhooks.app`.

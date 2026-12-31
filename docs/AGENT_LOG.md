@@ -173,3 +173,16 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Files changed:** `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/DECISIONS.md`, `docs/AGENT_LOG.md`, `docs/AGENT_MESSAGES.md`.
 - **Checks:** Read Hostry's published Free DNS setup and nameserver information and DNSExit's published setup steps. No account, domain zone, EU.org application, GitHub Pages setting, or production URL has been changed.
 - **Handoff:** Verify that Hostry can create a pre-delegation zone before asking owner to submit the EU.org request. If it cannot, research another provider; do not use DNSExit in this stage. Keep Netlify live.
+
+
+## 2026-12-31 15:31 UTC — Record Name.com domain acquisition and switch to GitHub Pages custom-domain plan
+- **Agent:** ChatGPT engineering session
+- **Tasks:** DOMAIN-NAMECOM-001, GITHUB-DOMAIN-VERIFY-001, NAME-DNS-001, AUTH-ORIGIN-CUTOVER-001, HOST-GHPAGES-CUSTOM-001, NETLIFY-BADGE-001
+- **Owner evidence:** Name.com order confirmation screenshot shows `medhooks.app` registration complete, 1-year term, zero total, and free Domain Safe. Previously displayed renewal was $26.99/year. No optional paid add-on selected.
+- **Decision:** Abandon the EU.org/Hostry route (deferred). Use Name.com DNS + existing GitHub Pages with `medhooks.app`. The live Netlify URL remains canonical until cutover acceptance passes.
+- **Technical discovery:** GitHub Docs says public repositories can use custom domains on GitHub Free; recommends verifying domain at profile-level Pages settings before adding the repository custom domain and before DNS records. For `medhooks.app`, apex A targets are `185.199.108.153`, `.109.153`, `.110.153`, `.111.153`; `www` CNAME target is `liorab001.github.io`. GitHub Pages supplies HTTPS; no paid registrar SSL add-on is needed.
+- **Code/config findings:** all five Edge Functions currently allow `https://medhooks.netlify.app` and `https://liorab001.github.io` but not `https://medhooks.app`. `supabase/config.toml` still sets Netlify as Site URL. Main app and root `index.html` canonical/OG values still point at Netlify. These will be changed only after DNS/HTTPS is working; Google OAuth JS origin and hosted Supabase Auth URL config need owner/provider-side updates.
+- **Files changed:** `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/DECISIONS.md`, `docs/AGENT_LOG.md`, `docs/AGENT_MESSAGES.md`.
+- **Production impact:** none. No DNS records, GitHub Pages setting, CNAME, Netlify setting, Google OAuth origin, Supabase Auth setting, Edge Function, canonical metadata, or user data was changed.
+- **Owner next step:** GitHub profile → Settings → Pages → Add a domain → `medhooks.app`; screenshot the generated TXT record instructions. Add that exact TXT record at Name.com and keep it permanently. Do not set A/CNAME records before verifying ownership and associating the repository custom domain.
+- **Handoff:** After TXT verification, add the domain in repository Settings → Pages, then configure the official GitHub Pages DNS records in Name.com. Enable HTTPS after certificate issuance. Add the new origin to Google/Supabase/Edge Functions, preserve old origins, smoke test all flows, then update canonical public URL and retire Netlify.

@@ -1,25 +1,31 @@
-# Netlify Hosting & Domain Migration Checklist (`OPS-DOMAIN-001`)
+# Hosting and custom-domain cutover record
 
-- **Cost:** **\$0 / free tier** (Netlify Starter).
-- **Target URL:** `https://medhooks.netlify.app`
-- **Status:** The canonical Netlify URL is `https://medhooks.netlify.app/`. Repository code, canonical/OG tags, `supabase/config.toml`, privacy disclosures, and all 5 live Supabase Edge Functions (`submit-mnemonic` v8, `submit-report` v7, `mnemonic-patrol` v9, `delete-mnemonic` v4, `ai-moderate` v7) were updated and deployed on 2026-12-31. The site was recorded as public (`HTTP 200`) and the owner reported successful Google GIS popup sign-in. One hosted Supabase Auth URL setting still needs owner confirmation below.
+_Last updated: 2026-12-31._
 
-## Remaining owner check
+## Current production configuration
 
-### Supabase Dashboard → Authentication → URL Configuration
+- **Canonical URL:** [https://medhooks.app/](https://medhooks.app/)
+- **Static host:** GitHub Pages, custom domain attached to the `Solo` publishing branch.
+- **Netlify:** [https://medhooks.netlify.app/](https://medhooks.netlify.app/) is not currently a dependable fallback. The team's 300-credit Free allowance has been exhausted and the latest production deploys were skipped with `account credit usage exceeded`.
+- **Legacy route:** [https://liorab001.github.io/MedHooks/](https://liorab001.github.io/MedHooks/) remains available as a legacy route.
+- **Cost:** No Netlify plan upgrade or paid hosting action was taken. The custom domain was registered for $0 for its first year; the order showed a $26.99/year renewal price. Auto-renew was turned off by the owner.
 
-Open the **live MedHooks project** (`nyfmtjewncporixcowcf`) and verify:
-- **Site URL:** `https://medhooks.netlify.app/`
-- **Redirect URLs:** include `https://medhooks.netlify.app/**`
-- Keep `https://liorab001.github.io/MedHooks/**` while the legacy mirror remains in use.
+## Cutover evidence (owner-reported unless stated otherwise)
 
-The repository's `supabase/config.toml` contains these values for local/project configuration, but changing that file does **not** prove the hosted Auth dashboard setting was changed. The primary Google GIS popup uses `signInWithIdToken`, so a successful popup login does not verify the redirect allowlist used by the OAuth fallback and redirect-based Auth flows.
+- GitHub domain ownership verified at profile level; repo Settings → Pages custom domain saved.
+- Name.com DNS records were reviewed from the owner's export; GitHub Pages DNS check passed and Enforce HTTPS was enabled.
+- The owner confirmed the homepage loads at `https://medhooks.app/`.
+- All five Supabase Edge Functions were deployed with `https://medhooks.app` and `https://www.medhooks.app` CORS origins, retaining the previous origins.
+- The owner reports Google OAuth Authorized JavaScript origins and hosted Supabase Auth Site URL / redirect patterns were updated for the custom domain.
+- The owner reports that all five tested core user flows succeeded on `medhooks.app`. Their Google account has admin/moderator access. These user-side checks are not independently replayable from the connected agent session.
+- The repository's `CNAME`, canonical/OG/Twitter tags, Supabase local Auth configuration, privacy hosting disclosure, and setup documentation now name `medhooks.app` as primary.
 
-## Completed by agent (2026-12-31)
-- [x] Added `netlify.toml` (publish `.` from `Solo` with security headers).
-- [x] Updated `supabase/config.toml` (`site_url` and `additional_redirect_urls`).
-- [x] Added `https://medhooks.netlify.app` to `allowedOrigins` in all 5 Edge Functions and deployed live (`v8`, `v7`, `v9`, `v4`, `v7`); verified live `OPTIONS` CORS preflight.
-- [x] Updated canonical / OpenGraph / Twitter image URLs in `index.html` and `MedHooks - Community Mnemonics Hub Prototype.html`.
-- [x] Disclosed Netlify in the privacy notice (`Service providers` and `International processing`).
-- [x] Recorded public HTTP 200 and owner-reported successful Google GIS popup sign-in on 2026-12-31.
-- [x] Updated `README.md`, `docs/PROJECT_STATE.md`, and `docs/backend-setup.md`.
+## Rollback and retirement
+
+Do not rely on the Netlify hostname as a rollback path until the credit balance has reset and an authenticated production deploy has succeeded. Do not upgrade or enable paid automatic recharge without explicit owner approval. Do not remove old origin allowlists merely because the Netlify site is currently credit-paused.
+
+## Historical notes
+
+- The Netlify deployment was configured as a temporary public host and still exists in the team account.
+- The custom-domain DNS uses GitHub Pages apex A records, AAAA records and a `www` CNAME; keep the GitHub verification TXT record in DNS.
+- The owner registered `medhooks.app` using the GitHub Student / Name.com promotion for $0 for the first year. Renewal was shown as $26.99/year. Paid add-ons were not selected.

@@ -2,14 +2,14 @@
 
 **An open, student-led library of focused medical mnemonics.** MedHooks helps medical students share, find, and improve memorable explanations without advertisements or commercial tracking.
 
-> **Project status:** Public early beta. The live site is served from the repository's default `Solo` branch on Netlify: [medhooks.netlify.app](https://medhooks.netlify.app/) (legacy GitHub Pages mirror: [liorab001.github.io/MedHooks](https://liorab001.github.io/MedHooks/)). The cloud-backed community features use Supabase. This is an educational study aid, not a clinical reference or a replacement for textbooks, guidelines, or professional judgement.
+> **Project status:** Public early beta. The canonical public site is [medhooks.app](https://medhooks.app/), served by GitHub Pages from the repository's default `Solo` branch. Netlify retains a deployment, but its Free team's credit allowance is currently exhausted and recent production deploys are being skipped. The original GitHub Pages URL is retained as a legacy route. The cloud-backed community features use Supabase. This is an educational study aid, not a clinical reference or a replacement for textbooks, guidelines, or professional judgement.
 
 ## Current operating status
 
 | Area | Current state |
 |---|---|
 | Source/default branch | `Solo` |
-| Public hosting | Netlify (`https://medhooks.netlify.app/`) from `Solo` (GitHub Pages mirror also retained) |
+| Public hosting | GitHub Pages custom domain (`https://medhooks.app/`) from `Solo`; Netlify currently credit-exhausted |
 | Supabase | Connected project is active and healthy |
 | Authentication | Google OAuth; Email/password provider disabled |
 | Public community data | Published mnemonics and aggregate vote counts use sanitized projections |
@@ -36,7 +36,7 @@ The legacy `main` branch is retained as historical/legacy branch material. **New
 
 The submission pipeline lives in the `submit-mnemonic` Edge Function. It verifies the authenticated member, checks restrictions and image ownership, validates image signatures/dimensions, performs the configured OpenAI safety screen, and makes the publication decision server-side. The legacy `ai-moderate` function is retired; it is not the active submission path. The current public UI offers Google sign-in only, and the Email/password provider is disabled in Supabase.
 
-Report intake goes through `submit-report`, not direct browser inserts. It validates reports and applies privacy-preserving HMAC rate limits. A full CAPTCHA/Turnstile challenge and outbound email-notification workflow are not yet configured.
+Report intake goes through `submit-report`, not direct browser inserts. It validates reports and applies privacy-preserving HMAC rate limits. A full CAPTCHA/Turnstile challenge and outbound moderation email-notification workflow are not yet configured. The published community moderation and appeal policy is available in the Terms & Policies section of the app and `docs/moderation-policy.md`.
 
 ## Operations and known limitations
 
@@ -45,7 +45,7 @@ Report intake goes through `submit-report`, not direct browser inserts. It valid
 - The encrypted backup includes PostgreSQL roles/schema/data and private Storage objects. It does **not** include Supabase Auth users, OAuth identities, sessions, refresh tokens, or MFA secrets. A restored environment needs identity reconciliation and users may need to sign in again.
 - Every new backup is HMAC-checked, decrypted on the temporary runner, and checked for expected SQL exports and Storage objects before upload. The first backup artifact is retained for 28 days. Keep an encrypted copy in separate private storage for longer-term retention; GitHub Actions artifacts alone are not an off-site disaster-recovery strategy.
 - Encrypted export, HMAC/decryption verification, artifact upload, and the isolated restore drill succeeded. The restore drill on [run 52980109525](https://github.com/liorab001/MedHooks/actions/runs/52980109525) restored roles/schema/data, verified RLS on all nine application tables, confirmed anonymous access is denied on private base tables, and verified the sanitized published projection. It also uploaded one synthetic PNG to the disposable private Storage bucket because the source backup had zero real image objects. The restore runner normalizes local target default privileges before replaying the dump. Supabase Auth users, OAuth identities, sessions, refresh tokens, and MFA secrets are not included in the archive and require a separate identity-reconciliation plan.
-- The public-beta security posture still needs a complete legal-operator identity/address in the privacy notice before broad EU launch, self-service account export/deletion, and a decision on CAPTCHA/Turnstile.
+- Self-service account export/deletion, anonymous-report CAPTCHA, reliable moderation email notices, and a durable off-site backup destination remain open. The operator/contact disclosure and privacy/terms notice are published for the current non-commercial beta; this is not a legal-compliance certification.
 - Email notices, a complete warning/strike/appeal workflow, and full synchronization of bookmarks/study preferences across devices remain future work.
 - The current service is English-first. Organization-specific sharing, verified affiliation, institutional SSO, and localized curriculum packs are roadmap work; do not build separate forks for each institution.
 
@@ -61,6 +61,7 @@ Report intake goes through `submit-report`, not direct browser inserts. It valid
 | `tests/` | Node.js regression and integration-contract tests |
 | `docs/architecture.md` | Application, identity, data, and API architecture |
 | `docs/security-and-operations.md` | Security posture, moderation, privacy, and operations |
+| `docs/moderation-policy.md` | Concise public community rules and appeal route |
 | `docs/backend-setup.md` | Supabase, OAuth, migrations, functions, and deployment setup |
 | `docs/backup-and-restore.md` | Backup scope, secrets, verification, and restore procedure |
 | `AGENTS.md` | Required instructions for coding agents and automated contributors |

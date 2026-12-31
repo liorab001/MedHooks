@@ -16,8 +16,8 @@ enabled = false
 
 [auth]
 enabled = true
-site_url = "https://medhooks.netlify.app/"
-additional_redirect_urls = ["http://127.0.0.1:8000/**", "http://localhost:8000/**", "https://medhooks.netlify.app/**", "https://liorab001.github.io/MedHooks/**"]
+site_url = "https://medhooks.app/"
+additional_redirect_urls = ["http://127.0.0.1:8000/**", "http://localhost:8000/**", "https://medhooks.app/**", "https://www.medhooks.app/**", "https://medhooks.netlify.app/**", "https://liorab001.github.io/MedHooks/**"]
 jwt_expiry = 3600
 enable_signup = true
 

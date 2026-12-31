@@ -148,8 +148,10 @@ test('public policy page lists the actual contact and privacy disclosures', () =
   assert.ok(html.includes('resolved reports'));
   assert.ok(html.includes('<strong>Controller:</strong> liorab001'));
   assert.ok(html.includes('non-commercial educational beta'));
-  assert.ok(html.includes('Netlify and GitHub Pages host the website'));
-  assert.ok(html.includes('href="https://medhooks.netlify.app/"'));
+  assert.ok(html.includes('GitHub Pages hosts the public website at medhooks.app; Netlify retains a deployment that is currently paused by its Free-plan credit limit;'));
+  assert.ok(html.includes('Community Moderation &amp; Appeals'));
+  assert.ok(html.includes('automatic three-strike rule'));
+  assert.ok(html.includes('href="https://medhooks.app/"'));
 });
 
 test('demo samples use a separate flag and IDs are shown only inside opened cards', () => {

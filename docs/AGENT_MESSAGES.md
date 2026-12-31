@@ -67,3 +67,12 @@
 - **Status:** Committed to Solo.
 - When Report a Post is launched from a post, Post URL/ID is read-only and tied to that selected post. The general report entry point remains manually editable because no target is preselected.
 - Latest UI commit: `5115e0505e5fd8eada1994d4a32a019bb3f578d4`.
+
+
+## MSG-20261231-042 — Signed-out profile fallback fixed
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Finding:** `@lior` in the screenshot was the local demo fallback, not the deleted account. `getCurrentDemoAuthor()` returned demo `@lior` when cloud mode had no authenticated user.
+- **Fix:** No fallback author in signed-out cloud mode; My Profile prompts for sign-in; stale profile state is cleared on SIGNED_OUT; public profiles opened from a specific contributor remain accessible.
+- **Commit:** `284021cbb971d0c84d901bfc80a8ffb634cd166c`.

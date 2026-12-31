@@ -17,9 +17,10 @@ or implemented in the connected Supabase project:
 - The `submit-mnemonic` Edge Function verifies the session, checks posting
   restrictions, validates text and owned image paths, screens text and eligible
   images, and assigns publication status on the server.
-- Automatic publication is deliberately disabled during calibration. Screening
-  failures, flagged content, and incomplete image screening remain in
-  `pending_review`. A database trigger forces unverified direct member writes
+- Automatic publication is enabled server-side. Only complete, unflagged
+  safety screens with every attached image successfully screened are published.
+  Flagged, unavailable, unsupported, or incompletely screened submissions stay
+  in `pending_review`. A database trigger forces unverified direct member writes
   to pending review and resets any client-supplied AI result.
 - Public content is served from `published_mnemonics`, a sanitized projection
   with no author UUID, email, role, or moderation fields. Anonymous posts display

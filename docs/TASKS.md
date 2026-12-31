@@ -13,3 +13,5 @@
 | EMAIL-LIFECYCLE-002 | M-04 | P1 | Implemented; provider test pending | Welcome email for new Google registrations with server-side idempotency; branded HTML farewell email; sender fallback uses verified medhooks.app; readable 4-4-4 recovery code and in-app copy modal. Validate Resend acceptance with a user-controlled test address before declaring email delivery complete. |
 
 | REPORT-UX-RECOVERY-001 | M-04 | P2 | Done | Hide anonymous-post recovery code until reason is Contributor request to remove a post; clear it when switching away. Rework report modal scrolling to keep scrollbar within rounded panel. |
+
+| REPORT-UX-TARGET-001 | M-04 | P2 | Done | Lock Post URL/ID when report modal is launched from a selected post; retain manual entry only for the general report entry point. |

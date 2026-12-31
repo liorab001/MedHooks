@@ -102,7 +102,8 @@ test('report intake runs through a server endpoint with HMAC rate limits', () =>
   assert.ok(html.includes('turnstile.getResponse(reportTurnstileWidgetId)'));
   assert.match(html, /connect-src[^;]*https:\/\/challenges\.cloudflare\.com;/);
   assert.ok(cloud.includes("turnstileToken: String(payload.turnstileToken || '')"));
-  assert.ok(config.includes('turnstileEnabled: false'), 'Turnstile must remain disabled until owner keys are configured');
+  assert.ok(config.includes('turnstileEnabled: true'), 'Turnstile browser widget must be enabled after owner key setup');
+  assert.ok(reportFunction.includes('const turnstileRequired = true;'), 'Server-side Turnstile enforcement must be enabled after owner key setup');
   const reportInsert = reportFunction.slice(reportFunction.indexOf('const inserted = await admin.from("reports").insert({'));
   assert.ok(reportInsert.length > 0);
   assert.equal(reportInsert.includes('.select('), false, 'report insertion must not request SELECT on the INSERT-only reports table');

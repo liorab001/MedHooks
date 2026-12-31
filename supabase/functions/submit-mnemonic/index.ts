@@ -338,11 +338,11 @@ Deno.serve(async (req) => {
     const update = await admin.from("mnemonics").update(values)
       .eq("id", existing.id)
       .eq("author_id", user.id)
-      .in("status", ["pending_review", "published"])
+      .eq("status", "pending_review")
       .select("id,status")
       .single();
     if (update.error) {
-      console.error("Mnemonic edit failed", update.error.message);
+      console.error("Pending submission update failed", update.error.message);
       return json({ error: "Could not save submission" }, 500, corsHeaders);
     }
     saved = update.data;

@@ -29,9 +29,12 @@ Status vocabulary: **Open**, **In progress**, **Blocked**, **Done**, **Deferred*
 
 ## Open / blocked
 
+| DOMAIN-EUORG-001 | M-05 | P1 | In progress | Obtain `medhooks.edu.eu.org` through EU.org's EDU namespace. Owner must create a contact handle using a reachable non-Gmail address (EU.org warns Gmail validation mail is rejected), create a DNSExit Free DNS zone, then submit the request with its authoritative nameservers. Approval and availability are not yet confirmed. |
+| HOST-GHPAGES-CUSTOM-001 | M-05 | P1 | Blocked | After EU.org approval/delegation, attach `medhooks.edu.eu.org` to the existing GitHub Pages site, configure apex A records/CNAME as appropriate, wait for GitHub HTTPS certificate, then update canonical metadata and all Google/Supabase/function origin allowlists. Do not add a CNAME or change origins before domain control is verified. |
+
 | QA-EDIT-001 | M-01 | P1 | In progress | Fix owner edits for both published and pending mnemonics; preserve owner/status guards; verify with regression test and live retest. |
 | QA-REPORT-001 | M-01 / M-04 | P1 | In progress | Align report explanation min/max validation in the form and function; surface readable Edge Function validation errors; verify with regression test and live retest. |
-| NETLIFY-BADGE-001 | M-05 | P2 | Blocked | Remove the server-injected Powered by Netlify badge for all visitors. Current Netlify team is Free and was created 2026-12-31; official docs say the badge cannot be disabled on this plan. Requires owner decision: paid Personal/Pro plan (no action without explicit approval) or move the canonical site to another host such as the existing free GitHub Pages mirror. |
+| NETLIFY-BADGE-001 | M-05 | P2 | In progress | Owner approved pursuing `medhooks.edu.eu.org` and existing GitHub Pages as a $0 custom-domain host. Keep Netlify production live until EU.org application is approved, DNS/HTTPS works, Google GIS sign-in succeeds, and Supabase Auth/CORS/origin configuration is verified. Do not upgrade Netlify or switch to the ugly `github.io/MedHooks` URL. Depends on DOMAIN-EUORG-001 and HOST-GHPAGES-CUSTOM-001. |
 
 | ID | Parent mission | Priority | Status | Task and acceptance criteria |
 |---|---|---|---|---|

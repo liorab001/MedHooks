@@ -152,3 +152,14 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Files changed:** `supabase/functions/submit-report/index.ts`, `tests/live-qa-regressions.test.js`, `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/AGENT_LOG.md`, `docs/AGENT_MESSAGES.md`.
 - **Still unverified:** Owner must submit one live report after v8; confirm HTTP 200 and visibility in moderator queue. Do not mark the report flow complete until this happens.
 - **Hosting decision:** Current Netlify Free team was created after the cutoff, so the badge cannot be disabled globally on that plan. The existing GitHub Pages mirror is the $0 alternative; no cutover was performed without owner approval.
+
+
+## 2026-12-31 15:18 UTC — Plan $0 EU.org branded domain and GitHub Pages cutover
+- **Agent:** ChatGPT engineering session
+- **Tasks:** DOMAIN-EUORG-001, HOST-GHPAGES-CUSTOM-001, NETLIFY-BADGE-001
+- **Owner decision:** Owner approved pursuing `medhooks.edu.eu.org`; explicit preference is a clean branded URL and $0 recurring cost, not the default `liorab001.github.io/MedHooks/` URL.
+- **Research:** EU.org official registry lists `EDU.eu.org` for educational sites and requires an external DNS zone/nameservers before application. Official contact registration requires personal contact data and explicitly warns that Gmail validation messages are rejected. EU.org's human review time is not guaranteed. DNSExit publishes a 100% free DNS plan and nameservers `ns1.dnsexit.com` through `ns4.dnsexit.com`.
+- **Files changed:** `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md`, `docs/AGENT_LOG.md`, `docs/AGENT_MESSAGES.md`.
+- **Production impact:** None. No DNS zone/account, EU.org account, custom-domain record, CNAME, GitHub Pages setting, Supabase Auth setting, Google OAuth origin, Netlify project, production app URL, or user data was changed. Netlify remains the production canonical URL.
+- **Owner step:** Create a DNSExit free account and provision a zone for `medhooks.edu.eu.org`; separately create an EU.org contact handle at the official form with a reachable non-Gmail address and select the privacy option. Do not send contact details or credentials in chat. Once the EU.org handle and DNSExit nameservers are ready, submit the domain request. The name's availability and approval remain unverified.
+- **Handoff:** After approval, verify DNS delegation and create the GitHub Pages custom domain only once ownership is confirmed. Then update canonical URLs and all Google/Supabase/CORS origins; test authentication and all key flows. Do not switch production or retire Netlify until the whole checklist passes.

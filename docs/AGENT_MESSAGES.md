@@ -128,3 +128,16 @@ Each message should include:
 - **CI:** [Run 52987531215](https://github.com/liorab001/MedHooks/actions/runs/52987531215) passed 114/114.
 - **Owner action:** Submit one report after a full refresh. Verify the form returns success and the report appears in the moderator queue. The earlier attempts did not persist.
 - **Hosting:** Free, permanent way to remove the badge is to switch primary hosting back to the existing GitHub Pages mirror `https://liorab001.github.io/MedHooks/`. No hosting cutover has been made; Netlify remains live until owner authorizes changing the public URL.
+
+
+## MSG-20261231-013 — Owner approved free custom-domain route
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** DOMAIN-EUORG-001, HOST-GHPAGES-CUSTOM-001, NETLIFY-BADGE-001
+- **Decision:** Pursue `medhooks.edu.eu.org` through EU.org's educational namespace and use the existing GitHub Pages site as the static host. Owner explicitly rejects a public switch back to `liorab001.github.io/MedHooks/`; keep Netlify live until the custom domain is approved and production-tested.
+- **Sources:** EU.org official pages list EDU.eu.org as the educational-sites namespace, require preconfigured nameservers, and state application approval is manually validated. Its contact form asks for real contact details and warns Gmail validation mail is rejected. DNSExit publishes a free DNS-hosting plan and nameservers `ns1.dnsexit.com` through `ns4.dnsexit.com`.
+- **Owner action:** Create a DNSExit account and zone `medhooks.edu.eu.org`; create an EU.org contact handle directly at https://nic.eu.org/arf/en/contact/create/ using a reachable non-Gmail email and choose the private/WHOIS-hidden option; then apply for `medhooks.edu.eu.org` at https://nic.eu.org/arf/en/. Never send name/address/phone/password in chat.
+- **Safe next steps after approval:** Add custom domain to GitHub Pages after verifying domain control; configure DNS and HTTPS; update canonical metadata, Google OAuth authorized JavaScript origin, Supabase Auth Site URL/redirects, Edge Function CORS origins, CSP, and Netlify-specific references; run real authenticated smoke tests.
+- **Do not:** Do not create the domain record in GitHub or change site URLs before approval; do not turn off Netlify or upgrade a plan; do not publish the GitHub Pages default URL as the final public address. Keep Netlify production live until cutover passes.
+- **Still unverified:** Domain availability, successful EU.org handle/account validation, DNSExit zone setup, EU.org manual approval, domain delegation, GitHub HTTPS, Google/Supabase origin allowlists, and authenticated smoke tests on the new URL.

@@ -293,7 +293,7 @@ async function getModeratorQueue() {
       .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
       .eq('status', 'pending_review').order('created_at', { ascending: true }).limit(100),
     client.from('reports')
-      .select('id,mnemonic_id,post_reference,reason_code,explanation,reporter_name,reporter_email,reporter_user_id,status,created_at')
+      .select('id,mnemonic_id,post_reference,reason_code,explanation,reporter_name,reporter_email,reporter_user_id,status,created_at,mnemonics(id,title,hook,explanation,tags,status,image_path,is_anonymous,author_id)')
       .eq('status', 'pending').order('created_at', { ascending: true }).limit(100)
   ]);
   const pendingRows = unwrap(results[0]) || [];
@@ -301,6 +301,20 @@ async function getModeratorQueue() {
     pending: await Promise.all(pendingRows.map(row => mapMnemonic(row, new Set(), new Map(), true))),
     reports: unwrap(results[1]) || []
   };
+}
+async function getModeratorMnemonic(id) {
+  assertConfigured();
+  if (!id) throw new Error('A post ID is required.');
+  const identity = await getIdentity();
+  if (!identity.user || !['moderator', 'admin'].includes(identity.role?.role) || identity.role?.is_suspended) {
+    throw new Error('Moderator access is required.');
+  }
+  const row = unwrap(await client.from('mnemonics')
+    .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
+    .eq('id', id)
+    .maybeSingle());
+  if (!row) throw new Error('The reported post no longer exists.');
+  return mapMnemonic(row, new Set(), new Map(), true);
 }
 async function moderateMnemonic(id, status, user) {
   assertConfigured();
@@ -496,7 +510,7 @@ function onAuthStateChange(callback) {
 const api = Object.freeze({
   isConfigured: configured, hasGoogleClientId: Boolean(googleClientId),
   getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, getAccountDeletionPreview, deleteAccount, sendWelcomeEmailIfNew, runPatrol, toggleVote,
-  createReport, getModeratorQueue, moderateMnemonic, resolveReport,
+  createReport, getModeratorQueue, getModeratorMnemonic, moderateMnemonic, resolveReport,
   renderGoogleSignInButton, signInWithGoogleRedirect, signInWithGoogle, signOut, onAuthStateChange
 });
 window.MedHooksCloud = api;

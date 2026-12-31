@@ -42,7 +42,8 @@ async function mapMnemonic(row, votedIds, voteCounts) {
     tags: Array.isArray(row.tags) ? row.tags : [],
     author: row.author || (row.is_anonymous ? 'Anonymous' : authorName(row.profiles)),
     isAnonymous: Boolean(row.is_anonymous),
-    status: mapStatus(row.status),
+    // Published view intentionally omits the internal moderation status column.
+    status: mapStatus(row.status || 'published'),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     publishedAt: row.published_at,
@@ -79,7 +80,7 @@ async function fetchMnemonics() {
   // Public browsing uses a view that exposes only published content and
   // intentionally omits internal author IDs, including for anonymous posts.
   const publishedRows = unwrap(await client.from('published_mnemonics')
-    .select('id,is_anonymous,author,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at')
+    .select('id,is_anonymous,author,title,hook,explanation,tags,image_path,created_at,updated_at,published_at')
     .order('created_at', { ascending: false })
     .limit(250)) || [];
 

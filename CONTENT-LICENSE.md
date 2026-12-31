@@ -32,32 +32,18 @@ profile and personal account data. It does not automatically revoke a
 CC BY-SA 4.0 licence already granted or recall copies that other people have
 already downloaded, shared or adapted.
 
-For eligible published contributions, MedHooks may retain the text without
-the contributor's account identifier and display the author as **Anonymous**.
-When a creator requests it, identifying attribution information is removed
-from the MedHooks copy to the extent reasonably practicable under the licence.
-This does not erase the identity of copies already redistributed by others.
+Eligible published contributions with a server-recorded licence grant may
+remain on MedHooks without the contributor's account identifier and display
+as **Anonymous**. Older contributions without a recorded grant or individual
+legacy rights reconfirmation, unpublished content, flagged content and other
+ineligible posts are removed during account deletion. Private uploaded images
+are deleted.
 
-For older contributions where MedHooks has no server-recorded licence grant,
-the contributor is asked to confirm rights for each individual post during
-account deletion. Only selected posts with that reconfirmation may be retained.
-Unselected or unconfirmed posts are removed from MedHooks. Unpublished,
-hidden, removed, flagged or otherwise ineligible content is also removed.
-Contributor-owned private images are deleted during account deletion.
+A contributor may request removal of any individual post before or after
+account deletion through **Report a Post** using the **Contributor request to
+remove a post** category. The requester should provide the post URL or ID and
+reasonable context explaining their connection to it. MedHooks uses human
+review and does not demand impossible documentary proof for an original idea
+that may never have existed in a written draft. Account deletion cannot recall
+copies already redistributed by others.
 
-Account deletion and a request to remove a particular contribution are
-different processes. A creator may submit a specific post-removal request,
-and any person may report personal-data or privacy concerns. Those requests
-are assessed by a human moderator or the project operator; submitting a report
-does not automatically hide or delete a post.
-
-The implementation policy is recorded in docs/DECISIONS.md (DEC-020) and
-the account-erasure code path. It is an engineering policy, not legal advice.
-The application operator should obtain qualified legal review of the licence,
-rights in each contribution, applicable erasure exceptions and retention
-obligations before broad public launch.
-
-Full licence: https://creativecommons.org/licenses/by-sa/4.0/
-
-This file is a project-level summary, not a substitute for the full licence
-text or legal advice.

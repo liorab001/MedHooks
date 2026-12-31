@@ -2427,6 +2427,23 @@
       }
     }
 
+    async function cloudOpenReportedPost(id) {
+      try {
+        const post = await cloudApi.getModeratorMnemonic(id);
+        if (post.status === 'removed') {
+          showToast('This post has already been removed.');
+          return;
+        }
+        const existingIndex = state.mnemonics.findIndex(item => item.id === post.id);
+        if (existingIndex >= 0) state.mnemonics[existingIndex] = post;
+        else state.mnemonics.unshift(post);
+        openMnemonicModal(post.id, null);
+      } catch (error) {
+        console.error('Could not open reported post:', error);
+        showToast(error.message || 'Could not open the reported post.');
+      }
+    }
+
     async function cloudResolveReport(id, status) {
       try {
         await cloudApi.resolveReport(id, status, cloudUser);
@@ -2492,18 +2509,39 @@
             '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'removed\')" class="rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">Remove</button></div>' +
             '</article>';
         }).join('');
-        const reportsHtml = cloudReports.map(report =>
-          '<article class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-2">' +
+        const reportsHtml = cloudReports.map(report => {
+          const reportedPost = report.mnemonics || null;
+          const postId = report.mnemonic_id || null;
+          const postStatus = reportedPost?.status || 'unavailable';
+          const postStatusLabel = postStatus === 'published' ? 'Published' : postStatus === 'hidden' ? 'Hidden' : postStatus === 'pending_review' ? 'Pending review' : postStatus === 'removed' ? 'Removed' : 'Unavailable';
+          const postReviewMarkup = reportedPost
+            ? '<div class="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 space-y-2">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[10px] font-bold uppercase tracking-wide text-indigo-700">Reported post</span><span class="text-[10px] font-semibold text-slate-500">' + escapeHtml(postStatusLabel) + '</span></div>' +
+              '<p class="text-sm font-semibold text-slate-900">' + escapeHtml(reportedPost.title || 'Untitled mnemonic') + '</p>' +
+              '<p class="text-xs leading-relaxed text-slate-600">' + escapeHtml(reportedPost.hook || '') + '</p>' +
+              (postId && postStatus !== 'removed' ? '<button type="button" onclick="cloudOpenReportedPost(' + htmlJsArg(postId) + ')" class="rounded-lg border border-indigo-200 bg-white px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Open full post</button>' : '<p class="text-xs text-slate-500">The original post is no longer available to open.</p>') +
+              '</div>'
+            : '<div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">The linked post is unavailable or has already been deleted. Review the report reference below.</div>';
+          const postActionsMarkup = postId && reportedPost && postStatus !== 'removed'
+            ? '<div class="flex flex-wrap gap-2 pt-1">' +
+              (postStatus !== 'hidden' ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(postId) + ', \'hidden\')" class="rounded-xl border border-amber-300 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50">Hide reported post</button>' : '') +
+              '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(postId) + ', \'removed\')" class="rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">Remove reported post</button>' +
+              '</div>'
+            : '';
+          return '<article class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">' +
           '<div class="flex flex-wrap items-center justify-between gap-2"><span class="rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700">Community report</span><span class="text-[11px] text-slate-400">' + escapeHtml(formatPostTimestamp(report.created_at)) + '</span></div>' +
           '<h3 class="font-semibold text-slate-900">' + escapeHtml(report.reason_code) + '</h3>' +
           '<p class="text-sm leading-relaxed text-slate-600">' + escapeHtml(report.explanation) + '</p>' +
-          '<p class="text-xs text-slate-500">Reporter: ' + escapeHtml(report.reporter_name) + ' · ' + escapeHtml(report.reporter_email) + '</p>' +
+          postReviewMarkup +
+          '<p class="text-xs text-slate-500">Reporter: ' + escapeHtml(report.reporter_name || 'Not provided') + (report.reporter_email ? ' · ' + escapeHtml(report.reporter_email) : '') + '</p>' +
           '<p class="break-all text-[11px] text-slate-400">Reference: ' + escapeHtml(report.post_reference) + '</p>' +
+          postActionsMarkup +
+          '<p class="text-[11px] text-slate-500">Post moderation and report resolution are separate. Review or moderate the post first, then record the report outcome below.</p>' +
           '<div class="flex flex-wrap gap-2 pt-1"><button type="button" onclick="cloudResolveReport(' + htmlJsArg(report.id) + ', \'dismissed\')" class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Dismiss report</button>' +
           '<button type="button" onclick="cloudResolveReport(' + htmlJsArg(report.id) + ', \'action_taken\')" class="rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Record action taken</button>' +
           '<button type="button" onclick="cloudResolveReport(' + htmlJsArg(report.id) + ', \'duplicate\')" class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Mark duplicate</button></div>' +
-          '</article>'
-        ).join('');
+          '</article>';
+        }).join('');
         panel.innerHTML =
           '<section class="space-y-3"><div class="flex items-center justify-between gap-3"><h2 class="text-sm font-extrabold text-slate-900">Pending submissions</h2><span class="text-xs text-slate-500">' + queue.pending.length + '</span></div>' +
           (pendingHtml || '<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No submissions waiting for review.</div>') + '</section>' +

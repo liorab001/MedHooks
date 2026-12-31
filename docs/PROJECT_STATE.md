@@ -164,7 +164,7 @@ The second migration explicitly preserves pending reports until moderator resolu
 - **Curated demo library:** 23 published demo cards are live (16 existing + 7 new). The new seven are source-linked in the explanation and flagged `is_demo=true` / `curated_demo_sample`; migration file `20261231190500_add_curated_medical_demo_samples.sql` is recorded in Supabase as `20261231180035`. The public `published_mnemonics` projection contains all seven new cards.
 ## Current known limitations and open work
 
-- [MOD-TURNSTILE-001] Add Turnstile to anonymous report intake after the owner supplies the site key and server-only secret.
+- [MOD-TURNSTILE-001] Turnstile public Site Key is configured on `Solo` (commit `f4e8955`); enforcement remains off until the owner confirms the matching `TURNSTILE_SECRET_KEY` is saved directly in Supabase Edge Function Secrets. Then enable both client/server flags together and verify.
 - [MOD-NOTICES-001] Resend Free moderation email pipeline is prepared in `docs/email-notification-setup.md` (private outbox migration, triggers, JWT-protected worker, capped 80 reserved sends/rolling day with serialized quota claims, retries and gated five-minute scheduler). It is not active until sender subdomain DNS is verified, three Supabase secrets and GitHub variable are configured, and the privacy notice is updated.
 - [MOD-ABUSE-001] Review rate-limit fallback paths, request size/field bounds and abuse controls.
 - [MOD-STRIKES-001] Implement a persistent warning/restriction/appeal state machine; the published policy does not imply these workflows are fully automated.

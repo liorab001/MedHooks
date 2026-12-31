@@ -115,6 +115,9 @@ jobs:
           echo "ENCRYPTED_BACKUP=$encrypted" >> "$GITHUB_ENV"
           echo "BACKUP_INTEGRITY_FILE=$encrypted.hmac" >> "$GITHUB_ENV"
 
+      - name: Verify encrypted backup integrity and contents
+        run: node scripts/verify-backup.mjs
+
       - name: Store encrypted backup artifact
         uses: actions/upload-artifact@v4
         with:

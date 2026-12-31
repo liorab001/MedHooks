@@ -22,6 +22,7 @@ const reportRetentionFix = readFileSync(new URL('../supabase/migrations/20261231
 const backupWorkflow = readFileSync(new URL('../.github/workflows/backup.yml', import.meta.url), 'utf8');
 const backupStorage = readFileSync(new URL('../scripts/backup-storage.mjs', import.meta.url), 'utf8');
 const restoreStorage = readFileSync(new URL('../scripts/restore-storage.mjs', import.meta.url), 'utf8');
+const backupVerifier = readFileSync(new URL('../scripts/verify-backup.mjs', import.meta.url), 'utf8');
 const backupRunbook = readFileSync(new URL('../docs/backup-and-restore.md', import.meta.url), 'utf8');
 const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
 const submissionGuard = readFileSync(new URL('../supabase/migrations/20261231011900_force_unverified_member_writes_to_human_review.sql', import.meta.url), 'utf8');
@@ -89,6 +90,10 @@ test('encrypted backup covers database and Storage without uploading plaintext',
   assert.ok(backupWorkflow.includes('createHmac("sha256"'));
   assert.ok(backupWorkflow.includes('BACKUP_INTEGRITY_FILE'));
   assert.ok(backupWorkflow.includes('workflow_call'));
+  assert.ok(backupWorkflow.includes('Verify encrypted backup integrity and contents'));
+  assert.ok(backupVerifier.includes('timingSafeEqual'));
+  assert.ok(backupVerifier.includes('openssl'));
+  assert.ok(backupVerifier.includes('storage-manifest.json'));
   assert.ok(backupWorkflow.includes('ref: Solo'));
   assert.ok(backupWorkflow.includes('retention-days: 28'));
   assert.ok(backupWorkflow.includes('max_size=$((50 * 1024 * 1024))'));

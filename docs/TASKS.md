@@ -19,3 +19,5 @@
 | PROFILE-AUTH-001 | M-04 | P1 | Done | Stop cloud-mode signed-out visitors falling back to demo author @lior; require sign-in for My Profile, preserve public contributor profiles, clear stale own-profile state on sign-out. |
 
 | RECOVERY-LINKAGE-001 | M-04 | P1 | Fixed; regression test pending | Persist verified `recoveryTokenId` into `reports.recovery_token_id` on contributor removal requests. Repair the initial test report only after independently validating the code hash and exact post mapping. |
+
+| REPORT-PRIVACY-RETENTION-001 | M-04 | P1 | Implemented; provider send test pending | On resolution, queue minimal outcome email then erase reporter name/email/user ID/free-text explanation from report. Erase outbox recipient immediately after provider acceptance/permanent failure, max 7 days for stuck queue; 12-month cap on unresolved reporter contact; 24-month case/audit retention. No implicit reporter user ID stored by intake. |

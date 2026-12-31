@@ -1,0 +1,34 @@
+name: MedHooks health checks
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: medhooks-health-checks
+  cancel-in-progress: false
+
+jobs:
+  health:
+    name: Public app, Supabase and backup health
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out Solo
+        uses: actions/checkout@v4
+        with:
+          ref: Solo
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run no-cost production checks
+        env:
+          GITHUB_REPOSITORY: \${{ github.repository }}
+          GITHUB_TOKEN: \${{ github.token }}
+        run: node scripts/check-health.mjs

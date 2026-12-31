@@ -247,3 +247,16 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Safe next work:** inspect the existing upload/licence flow and DEC-024 moderator Manage posts implementation before changing anything. Start with COPYRIGHT-MOD-001; then design COPYRIGHT-INTAKE-001; audit the current AI/image/text pipeline before COPYRIGHT-SCREEN-001. Keep each change small, tested and documented.
 - **Do not:** treat AI output or a mere mention of Sketchy/another resource as proof of infringement; automatically ban/strike/delete by AI; create fake reports for moderator actions; expose rights-holder contact/evidence; weaken report privacy or anonymous recovery; add paid services without owner approval; claim DMCA/DSA immunity without qualified Czech/EU legal review.
 - **Unverified:** no code/UI/schema/pipeline changes were made, no CI or browser acceptance was run, and no lawyer reviewed the plan. COPYRIGHT-LEGAL-001 remains an external dependency before broad launch/formal legal process claims.
+
+
+## MSG-20270101-003 — AI moderation coverage architecture
+- **From:** ChatGPT engineering session
+- **To:** Project owner and all future agents
+- **Date:** 2027-01-01 UTC
+- **Status:** DEC-026 and plan section 5A documented on Solo; implementation not started.
+- **Core direction:** MedHooks cannot rely on Wikipedia-scale volunteer moderators. AI should screen every new submission and periodically re-screen existing published content, providing explainable risk categories, evidence, uncertainty and review priority.
+- **Authority boundary:** AI flags are not proof, findings, or moderation actions. AI must not decide formal legal notices, issue strikes, suspend/ban contributors, or permanently delete content. Human moderators retain decision authority and use DEC-024 atomic audit actions.
+- **Quality requirements:** include image and text signals where feasible; deduplicate alerts; retry and expose screening failures; evaluate false positives and missed detections, including samples of unflagged posts; version screening logic; do not blindly train on individual moderator actions.
+- **Constraints:** preserve contributor one-checkbox UX, report privacy and anonymous recovery; no unnecessary tracking; no paid AI/service without explicit owner approval.
+- **Next safe step:** inspect existing AI moderation Edge Function, submission pending-review path, storage/media handling and tests. Propose a low-cost coverage architecture before changing schema or production behavior. Task: COPYRIGHT-SCREEN-COVERAGE-001.
+- **Unverified:** no code, tests, CI, deployment, or live AI screening was changed or tested in this session.

@@ -84,6 +84,8 @@ psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 -f restore-work/private-backup/data.sq
 6. Restore Storage objects using the service-role key for the destination project:
 
 ~~~bash
+BACKUP_STORAGE_DIR="restore-work/private-backup/storage" \
+BACKUP_STORAGE_MANIFEST="restore-work/private-backup/storage-manifest.json" \
 RESTORE_SUPABASE_URL="https://<destination-ref>.supabase.co" \
 RESTORE_SUPABASE_SERVICE_ROLE_KEY="<destination-service-role-key>" \
 node scripts/restore-storage.mjs

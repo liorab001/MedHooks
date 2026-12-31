@@ -99,6 +99,25 @@ Deno.serve(async (req) => {
       continue;
     }
 
+    const quotaWasExplicitlyRejected = [
+      "daily_quota_exceeded",
+      "monthly_quota_exceeded",
+    ].includes(event.last_error_code);
+    const firstAttemptAt = event.first_attempt_at ? Date.parse(event.first_attempt_at) : NaN;
+    if (
+      Number.isFinite(firstAttemptAt) &&
+      Date.now() - firstAttemptAt >= 23 * 60 * 60 * 1000 &&
+      !quotaWasExplicitlyRejected
+    ) {
+      await updateOutbox(admin, event.id, {
+        status: "failed",
+        locked_until: null,
+        last_error_code: "idempotency_window_expired",
+      });
+      summary.failed++;
+      continue;
+    }
+
     let message;
     try {
       message = buildModerationEmail(event);

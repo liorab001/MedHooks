@@ -80,7 +80,10 @@ INSERT INTO public.mnemonics (
   ARRAY['test'], 'published', 'CC-BY-SA-4.0', false, false, now(), now()
 );
 INSERT INTO public.profiles (id, display_name)
-VALUES ('00000000-0000-4000-8000-000000000298', 'Synthetic Moderator')
+VALUES
+  ('00000000-0000-4000-8000-000000000201', 'Synthetic Post Owner'),
+  ('00000000-0000-4000-8000-000000000202', 'Synthetic Other Post Owner'),
+  ('00000000-0000-4000-8000-000000000298', 'Synthetic Moderator')
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.user_roles (user_id, role, is_suspended, posting_blocked)
 VALUES ('00000000-0000-4000-8000-000000000298', 'moderator', false, false)

@@ -10,13 +10,15 @@ This setup currently targets the **current single-file prototype** served from G
 - Row Level Security policies for public published content, member submissions, votes, reports, and moderator-only operations.
 - A private image bucket with PNG/JPEG/WebP upload limits.
 - Browser Supabase client helper for Google OAuth sign-in/sign-out.
-- Supabase Edge Function `submit-mnemonic`, the server-authoritative submission endpoint. It verifies the user and posting restrictions, validates fields and owned image paths, screens text and eligible stored images, and assigns the final status server-side.
-- The legacy `ai-moderate` endpoint now returns HTTP 410; the live browser uses only the server-authoritative `submit-mnemonic` endpoint.
+- Supabase Edge Function `submit-mnemonic`, the server-authoritative submission endpoint. It validates the user, posting restrictions, fields, and owned image paths; checks image signatures/dimensions; screens text and eligible stored images; and decides publication on the server.
+- Supabase Edge Function `submit-report` handles anonymous and signed-in reports, validates fields, requires extra copyright declarations, and applies HMAC-based rate limits without persisting raw IP addresses.
+- The legacy `ai-moderate` endpoint now returns HTTP 410; the live browser uses only `submit-mnemonic` for submission screening.
 - Sanitized `published_mnemonics` and `published_vote_counts` projection tables expose only public content and aggregate vote totals.
-- Database guard triggers force unverified direct member writes into `pending_review`, reset forged AI results, and apply a basic per-account submission throttle.
-- AI screening is safety-only. It does not verify copyright, medical accuracy, or user bans.
+- A report-rate-limit table is private to the server role. A daily Supabase Cron cleanup removes rate-limit hashes after 24 hours and reports/audit rows after 24 months.
+- Database guard triggers force unverified direct member writes into `pending_review`, reset forged AI results, and apply a per-account submission throttle.
+- AI screening is safety-only. It does not verify copyright, medical accuracy, malware, or user bans.
 
-**Current implementation status (2026-12-31):** the public `Solo` branch is deployed to GitHub Pages and Google OAuth has been tested. The connected Supabase organization is on the Free plan. All six exposed public tables have RLS enabled. Public browse uses a sanitized projection table that omits author UUIDs; public vote totals use a separate aggregate-only table, while individual vote rows are visible only to their owners. Anonymous users cannot read base mnemonics, profiles, vote rows, reports, or moderation records. Table-wide `TRUNCATE` and other unnecessary structural privileges were revoked from API roles.
+**Current implementation status (2026-12-31):** the public `Solo` branch is deployed to GitHub Pages and Google OAuth has been tested. The connected Supabase organization is on the Free plan. All nine exposed application tables have RLS enabled. Public browse uses a sanitized projection table that omits author UUIDs; public vote totals use a separate aggregate-only table, while individual vote rows are visible only to their owners. Anonymous users cannot read base mnemonics, profiles, vote rows, reports, rate-limit hashes, or moderation records. Table-wide `TRUNCATE` and other unnecessary structural privileges were revoked from API roles. Public browser roles cannot insert reports directly; they must use the server-side report endpoint.
 
 The browser uses only the Supabase publishable key. The OpenAI key is stored as a Supabase Edge Function secret. Live submissions now go through the `submit-mnemonic` Edge Function, which validates the signed-in user, checks posting restrictions, verifies ownership and file signatures for attached images, screens content, and assigns status on the server. A database trigger prevents direct authenticated table writes from forging a green AI result or publishing a post. Automatic publication is now **enabled server-side**: a submission goes live only when screening completes successfully, no safety category is flagged, and every attached image is screened. Flagged, unavailable, unsupported, or oversized images remain in the moderator queue. The browser cannot supply or override the publication decision. The project owner's admin role is assigned.
 
@@ -46,32 +48,39 @@ The browser uses only the Supabase publishable key. The OpenAI key is stored as 
    - Create a restricted OpenAI project key with only Moderations → Request permission and store it as the Supabase Edge Function secret `OPENAI_API_KEY`.
    - OpenAI's Moderation endpoint is free to use and its calls do not count toward API usage limits. Do not add prepaid credit or enable paid generation models for this workflow.
    - If the key is absent, invalid, or the endpoint is unavailable, the function saves the content as `pending_review`; it never publishes on an unavailable result.
-   - `AUTO_PUBLISH_SAFE_SUBMISSIONS` is intentionally unset/off during calibration. Do not enable it until moderators have compared a meaningful sample of bot decisions with human decisions. It can only be read by the server function, never supplied by the browser.
-8. Add browser config using the example in `backend/supabase-config.example.js`:
+   - Automatic publication is enabled server-side only for a complete, unflagged safety result when every attached image has also been screened. Flagged, unavailable, unsupported, or oversized images stay in the moderator queue.
+   - The browser cannot provide or override the moderation result or publication status.
+8. Configure public report intake:
+   - Deploy `submit-report` with JWT verification disabled only because the endpoint explicitly validates any real bearer session and allows anonymous submissions.
+   - The server requires the public Supabase API key, validates a real user token when one is present, and writes reports using the server-only service role.
+   - Rate limits are 8 reports per network per hour where the edge network supplies a client-IP header, and 3 per email address per 24 hours. Only HMAC digests are stored; raw IP addresses are not.
+   - The form also uses a honeypot, a minimum completion time, and extra rights-holder declarations for copyright reports. This is friction and rate limiting, not a full CAPTCHA; Cloudflare Turnstile is not configured.
+9. Add browser config using the example in `backend/supabase-config.example.js`:
    - Set `window.MEDHOOKS_SUPABASE_CONFIG` before importing `backend/supabase-client.js`.
    - Only URL + publishable/anon key go in browser config.
    - Never commit secrets; use deployment environment variables/build-time config when moving to a build-based frontend.
-9. Add a moderator only after the person has signed in, then use the Supabase SQL editor as project owner to update the protected role table:
+10. Add a moderator only after the person has signed in, then use the Supabase SQL editor as project owner to update the protected role table:
    `update public.user_roles set role = 'moderator' where user_id = 'AUTH_USER_UUID';`
    Never expose role promotion in public UI. Human review remains mandatory for account bans/suspensions.
 
 ## Free-tier cautions
 
-The connected Supabase organization is currently on the Free plan. Supabase Free includes 500,000 Edge Function invocations per month and does not bill Edge Function overages on the Free plan; keep usage within the included quota. Do not upgrade the organization or project for this setup. OpenAI states its Moderation endpoint is free to use and calls do not count toward API usage limits. The only required provider credential is an OpenAI API key stored as a Supabase server secret.
+The connected Supabase organization is currently on the Free plan. Supabase Free includes 500,000 Edge Function invocations per month and does not bill Edge Function overages on the Free plan; keep usage within the included quota. Do not upgrade the organization or project for this setup. OpenAI states its Moderation endpoint is free to use and calls do not count toward API usage limits. The required provider credential for AI screening is an OpenAI API key stored as a Supabase server secret. Report intake and the server-side submission pipeline use the Supabase-provided service-role secret only inside Edge Functions.
 
-Supabase Free projects do not include automatic database backups. Export the database regularly with the Supabase CLI and keep an off-site copy; Supabase Storage objects need a separate backup/export plan. Free projects may pause after inactivity. The project is encrypted by Supabase at rest and over HTTPS in transit, but this does not replace access controls, retention limits, privacy notices, or backups. OpenAI API inputs are not used to train models by default; abuse-monitoring logs may retain prompts, images, and classifier metadata for up to 30 days. Disclose this processing to users. The free moderation endpoint does not provide medical fact-checking, copyright matching, or image malware scanning.
+Supabase Free projects do not include automatic database backups. A weekly encrypted database + Storage backup workflow and restore script are present on the Solo branch, but the workflow is **not running yet**: GitHub requires scheduled/manual workflows to exist on the repository's default branch (currently main), and four GitHub Actions secrets must be configured. The default branch has intentionally been left unchanged. No successful backup artifact or restore drill has yet been verified. See docs/backup-and-restore.md. Free projects may pause after inactivity. The project is encrypted by Supabase at rest and over HTTPS in transit, but this does not replace access controls, retention limits, privacy notices, or backups. OpenAI API inputs are not used to train models by default; abuse-monitoring logs may retain prompts, images, and classifier metadata for up to 30 days. The free moderation endpoint does not provide medical fact-checking, copyright matching, or malware scanning.
 
 ## Operational hardening for the live public beta
 
 - Google OAuth setup and sign-in on the GitHub Pages origin have been completed and verified on the live `Solo` deployment. The project owner's account has the `admin` role.
 - Disable the Supabase Email provider in Authentication → Sign In / Providers if the service is intended to remain Google-only; the current website UI exposes Google sign-in only.
-- Continue validating cloud browse, submission, image upload, voting, reporting, and moderator actions with real member/moderator accounts.
-- Connect the remaining prototype-only profile counters, saved/bookmark data, and moderation strike/warning workflows to their production equivalents.
-- The demo role selector is removed from cloud mode. The project owner's first admin role has already been assigned and audited; assign any additional trusted moderators/admins through a controlled owner-only process.
-- Make public reads return published rows only; pending/hidden/removed items must never leak.
-- Enforce rate limits and image size/dimension checks.
-- Add a copyright report intake, appeal/review path, and a human moderator queue.
-- Add a backup/export and restore test.
-- Publish privacy, user-content, copyright, and community policies.
-- Test RLS using anonymous, member, suspended member, and moderator accounts.
+- Test cloud browse, submission, image upload, voting, reporting, and moderator actions with real anonymous/member/moderator accounts after each deployment.
+- The demo role selector is removed from cloud mode. The project owner's first admin role has been assigned and audited; add moderators through a controlled owner-only process.
+- Public reads are routed through sanitized published-only projections; pending/hidden/removed rows stay out of public browse.
+- Report intake is server-side, HMAC-rate-limited, and has a honeypot/time check. CAPTCHA/Turnstile remains an optional extra requiring a site key and secret.
+- The published privacy and notice copy uses abk6.yt@gmail.com. The controller's full legal name and postal address still need to be supplied by the operator before broad EU public launch; legal review and processor-transfer verification remain outstanding.
+- The backup scripts/workflow are committed on Solo, but no recurring backup is active until workflow file placement on the default branch and GitHub Secrets setup are completed. A restore drill is still required.
+- The CSP is a baseline meta policy because GitHub Pages does not let this repo set arbitrary response headers. It allows inline/eval scripts for the current classic HTML/Tailwind design; moving to build-based hosting is needed for a strict CSP and full header controls.
+- The browser upload path re-encodes images to WebP and strips metadata, with pixel limits; the server checks file signatures and dimensions. Malware scanning is not implemented. Direct clients that bypass the browser re-encoding path may still submit accepted raster metadata.
+- Ordinary contributors cannot edit published posts. A published-post version-history and re-screening workflow is required before that feature is enabled. Continuous post-publication patrol is not deployed.
+- The email/password provider is disabled (confirmed by the project owner); the generic leaked-password-protection advisor warning is therefore not applicable to the current Google-only login configuration.
 - Never put a service-role key or OpenAI API key in browser JavaScript.

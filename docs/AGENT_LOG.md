@@ -387,3 +387,10 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Agent:** ChatGPT engineering session
 - **Change:** Added a dedicated scrollbar treatment to the account-deletion dialog: wider/high-contrast thumb, stable gutter, rounded track, hover state, contained smooth scrolling, and matching dark-mode colors. Other page scrollbars and modal content/behavior are unchanged.
 - **Commit:** `460f8a9606fb0b24370084f9aaa43d09ab05b9e8`.
+
+
+## 2026-12-31 — Correct account deletion dialog scrollbar geometry
+- **Agent:** ChatGPT engineering session
+- **Issue:** The first styling-only adjustment left the native scrollbar visually protruding beyond the rounded dialog edge, as shown in the user's screenshot.
+- **Fix:** Made the dialog a clipped `overflow-hidden` rounded shell and moved scrolling to an inset child viewport. Reduced the thumb to a thin rounded rail with a transparent track and dark-mode colors. No deletion behavior changed.
+- **Commit:** `2e4d784047ca1525b36c46c2dce93774c07e17ce`.

@@ -294,3 +294,14 @@ Each message should include:
 - **Change:** Owner supplied the public Site Key; `backend/supabase-config.js` now contains it on `Solo` (commit `f4e895535006aa0afd3bf2c0caaab5d98e2b33fe`). `turnstileEnabled` remains false.
 - **Owner dependency:** Add the matching private key directly in Supabase Edge Function Secrets as `TURNSTILE_SECRET_KEY`. Do not send it in chat or commit it. Once the owner confirms this is saved, enable browser and server enforcement together and test.
 - **Safety:** No production enforcement flag was enabled in this commit.
+
+
+## MSG-20261231-027 — Turnstile action binding deployed in submit-report v13; secret still owner-side
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Task:** MOD-TURNSTILE-001
+- **Change:** Browser widget renders with action `anonymous_report`; active Supabase `submit-report` v13 verifies token success, hostname and exact action. Endpoint remains public (`verify_jwt=false`) and continues to use INSERT-only report persistence and 16 KiB body limits.
+- **Current state:** Public Site Key is in browser config. Both Turnstile enforcement flags remain off. Supabase source read-back confirmed v13 is ACTIVE and action validation is deployed.
+- **Owner step:** Save the Turnstile secret directly in Supabase Edge Function Secrets as `TURNSTILE_SECRET_KEY` (never send it in chat). Then agent can coordinate enablement by setting browser `turnstileEnabled=true` and server `TURNSTILE_REQUIRED=true` together and verify one live challenge/report.
+- **Verification:** GitHub CI [53013808635](https://github.com/liorab001/MedHooks/actions/runs/53013808635) passed 122/122; production health check [53013808605](https://github.com/liorab001/MedHooks/actions/runs/53013808605) passed 4/4; Pages build [53013806957](https://github.com/liorab001/MedHooks/actions/runs/53013806957) succeeded.

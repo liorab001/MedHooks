@@ -2,3 +2,7 @@
 
 ### Contributor profile visibility fix
 The profile's owner-only query reads published rows from `public.mnemonics`. The RLS policy now permits an authenticated contributor to read their own `pending_review` and `published` rows, including anonymous contributions; public browse reads remain masked through the sanitized public view. Unrelated authenticated users still cannot read another contributor's base-table rows. Migration: `20261231211023_allow_authors_to_read_own_published_mnemonics.sql`.
+
+
+### Explicit account-deletion post choice
+The account-deletion dialog now defaults to **Delete all my published posts** (checked). A contributor must actively uncheck it to retain eligible published posts anonymously. The choice is passed to the authenticated `delete-account` Edge Function, which validates the boolean and only inspects/selects eligible posts when retention was explicitly requested. Recovery codes are created only for retained posts. The function is deployed as v13; no destructive account-deletion test was run as part of this UI/backend correction.

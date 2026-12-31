@@ -130,3 +130,9 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Added explicit security requirements for trusted membership claims, private-schema helper functions, zero-cost pilot constraints, org-scoped reports/Storage, export data exclusions, and the 30-day read-only export grace period.
 - Flagged org-only content behavior during account deletion as an unresolved owner decision; no code or schema changes were made.
 - Updated ORG-ARCH-001 from Planned to design complete / awaiting owner review. No implementation is authorized by this design note.
+
+
+### Transactional email delivery status — 2027-01-01
+- Resend domain `medhooks.app` is verified and sending-enabled. Both the branded account-deletion farewell and new-user welcome email are reported delivered by Resend from `notices@medhooks.app`.
+- The Supabase welcome-email idempotency record is `sent`, has a provider message ID, and has no error. No duplicate test email was sent.
+- Provider delivery is verified; inbox placement is not independently confirmed. Report-resolution notification delivery remains a separate acceptance item.

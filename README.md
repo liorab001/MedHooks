@@ -18,3 +18,6 @@ New Google registrations receive a one-time welcome email; returning sign-ins do
 
 ### Contributor-removal recovery field
 In Report a Post, the anonymous-post recovery-code field is hidden by default and appears only after selecting `Contributor request to remove a post`. The report modal now uses a clipped flex layout with a dedicated inner scroll region and subtle rounded scrollbar styling to prevent scrollbar bleed beyond rounded corners.
+
+### Logged-out profile behavior
+In cloud mode, no signed-out visitor is assigned the local demo identity `@lior`. The My Profile action prompts for Google sign-in; public contributor profiles remain viewable when opened from a specific contributor. On SIGNED_OUT, stale profile state is cleared and any own-profile view returns to the library.

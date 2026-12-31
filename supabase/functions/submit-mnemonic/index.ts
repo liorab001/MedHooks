@@ -232,9 +232,10 @@ Deno.serve(async (req) => {
     console.error("OpenAI moderation request failed", error instanceof Error ? error.message : "unknown error");
   }
 
-  // Phase 1 calibration is deliberately manual: keep this false until moderators
-  // have compared enough AI decisions with human decisions. Never set it from browser input.
-  const autoPublishEnabled = Deno.env.get("AUTO_PUBLISH_SAFE_SUBMISSIONS") === "true";
+  // User-approved automatic publication policy: publish only after a complete,
+  // unflagged safety screen and a successful screen of every attached image.
+  // This is server-side code; the browser cannot override the decision.
+  const autoPublishEnabled = true;
   const imageSafeToPublish = imageStatus === "no_image" || imageStatus === "screened";
   const autoPublish = autoPublishEnabled && moderationStatus === "complete" && !flagged && imageSafeToPublish;
   const status = autoPublish ? "published" : "pending_review";

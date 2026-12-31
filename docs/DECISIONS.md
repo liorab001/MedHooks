@@ -165,3 +165,12 @@ Record durable product and engineering decisions here. Each entry should include
 - **Data minimization:** Redact reporter name, email and explanatory free text; keep only minimum case-routing/moderation metadata for the documented retention period. Keep individual identities out of public projection and account-deletion audit metadata. Do not retain activity views or scroll history.
 - **Rationale:** Separate identity erasure from the status of a previously licensed public educational contribution, while never presuming that a historical checkbox was accepted when no server record exists.
 - **Legal qualification:** This is a conservative product/engineering policy, not a conclusion that every retention decision is lawful in every circumstance. Review GDPR erasure exceptions, the factual rights in each contribution, third-party material, and applicable notice-and-action obligations with qualified counsel before broad launch.
+
+
+## DEC-021 — Report contact data is temporary and detached from accounts
+- Date: 2026-12-31
+- Status: Implemented in production; provider-send acceptance test pending
+- Reporters explicitly provide name and email for each case. The intake validates an attached session but does not persist the reporter's account/user ID.
+- While pending, the report holds the contact details for moderator follow-up. On resolution, a database trigger queues a minimal outcome email and immediately erases reporter name, email, legacy user ID and free-text explanation from the report row.
+- The private outbox holds the email only while delivery is attempted. It is erased on provider acceptance/permanent failure, or after seven days if stuck. Pending case contact details are erased after 12 months. Non-identifying resolved reports and moderation audit records retain their 24-month retention.
+- No account identifier or email is included in the anonymous-post recovery mapping. The recovery-code hash maps only to retained post IDs.

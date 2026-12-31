@@ -184,14 +184,14 @@ try {
   // by this drill predates that manifest, so its baseline is recovered from the
   // verified backup creation timestamp and the known applied versions at that time.
   const backupName = basename(encryptedPath);
-  const backupTimestamp = backupName.match(/medhooks-backup-(\\d{8})T(\\d{6})Z/);
+  const backupTimestamp = backupName.match(/medhooks-backup-(\d{8})T(\d{6})Z/);
   if (!backupTimestamp) {
     throw new Error("Encrypted backup filename does not contain a trusted UTC snapshot timestamp.");
   }
   const migrationFiles = await readdir(resolve("supabase/migrations"));
   const localMigrationVersions = new Set(
     migrationFiles
-      .map((name) => name.match(/^(\\d{14})_/))
+      .map((name) => name.match(/^(\d{14})_/))
       .filter(Boolean)
       .map((match) => match[1]),
   );
@@ -200,10 +200,10 @@ try {
   const historyManifest = join(backupDir, "migration-history.txt");
   try {
     const rawHistory = await readFile(historyManifest, "utf8");
-    baselineVersions = rawHistory.split(/\\r?\\n/).map((value) => value.trim()).filter(Boolean);
+    baselineVersions = rawHistory.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
     if (
       baselineVersions.length === 0 ||
-      baselineVersions.some((version) => !/^\\d{14}$/.test(version)) ||
+      baselineVersions.some((version) => !/^\d{14}$/.test(version)) ||
       new Set(baselineVersions).size !== baselineVersions.length ||
       baselineVersions.some((version, index) => index > 0 && version <= baselineVersions[index - 1])
     ) {
@@ -233,9 +233,9 @@ try {
   const alreadyApplied = new Set(
     historyTableExists
       ? (await runPsqlQuery("SELECT version FROM supabase_migrations.schema_migrations ORDER BY version;"))
-          .split(/\\r?\\n/)
+          .split(/\r?\n/)
           .map((version) => version.trim())
-          .filter((version) => /^\\d{14}$/.test(version))
+          .filter((version) => /^\d{14}$/.test(version))
       : [],
   );
   const missingBaselineVersions = baselineVersions.filter((version) => !alreadyApplied.has(version));
@@ -251,10 +251,10 @@ try {
   const migrationUp = await execFileAsync("supabase", ["migration", "up", "--local"], {
     maxBuffer: 8 * 1024 * 1024,
   });
-  const migrationOutput = (migrationUp.stdout || "").trim().split(/\\r?\\n/).filter(Boolean).slice(-12).join(" | ");
+  const migrationOutput = (migrationUp.stdout || "").trim().split(/\r?\n/).filter(Boolean).slice(-12).join(" | ");
   const appliedVersions = (await runPsqlQuery(
     "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version;"
-  )).split(/\\r?\\n/).map((version) => version.trim()).filter(Boolean);
+  )).split(/\r?\n/).map((version) => version.trim()).filter(Boolean);
   const missingLocalMigrations = [...localMigrationVersions].filter((version) => !appliedVersions.includes(version));
   if (missingLocalMigrations.length > 0) {
     throw new Error("Local migration catch-up left checked-in migration versions unapplied.");

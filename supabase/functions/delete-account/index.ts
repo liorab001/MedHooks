@@ -84,15 +84,11 @@ Deno.serve(async (req) => {
   const { data: userData, error: userError } = await userClient.auth.getUser();
   if (userError || !userData.user) return json({ error: "Your sign-in session is invalid or expired." }, 401, headers);
 
-  let body: { confirmDelete?: unknown; confirmLegacyPostIds?: unknown };
+  let body: { confirmDelete?: unknown };
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400, headers); }
-  if (!body || body.confirmDelete !== true || !Array.isArray(body.confirmLegacyPostIds) ||
-      body.confirmLegacyPostIds.length > 1000 ||
-      body.confirmLegacyPostIds.some(id => typeof id !== "string" ||
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))) {
-    return json({ error: "Confirm account deletion and select only the older posts for which you can confirm licensing rights." }, 400, headers);
+  if (!body || body.confirmDelete !== true) {
+    return json({ error: "Confirm account deletion before continuing." }, 400, headers);
   }
-  const confirmedLegacyPostIds = [...new Set(body.confirmLegacyPostIds as string[])];
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -108,12 +104,38 @@ Deno.serve(async (req) => {
     return json({ error: "Could not safely inspect your stored images. No account data was changed; please retry." }, 503, headers);
   }
 
-  // This transaction retains only already-licensed published text, anonymizes
-  // its attribution and redacts personal details in reports. Legacy content
-  // without a recorded grant requires an explicit creator/rights-holder reconfirmation.
+  // Retain every eligible published contribution with a server-recorded grant
+  // (or a prior individual legacy rights reconfirmation). The user does not need
+  // to enumerate posts during deletion; they can request individual removals later.
+  const keepPublishedPostIds: string[] = [];
+  let postOffset = 0;
+  while (true) {
+    const { data: rows, error: postsError } = await admin.from("mnemonics")
+      .select("id,license_accepted_at,legacy_rights_reconfirmed_at")
+      .eq("author_id", userData.user.id)
+      .eq("status", "published")
+      .eq("content_license", "CC-BY-SA-4.0")
+      .eq("ai_moderation_flagged", false)
+      .eq("copyright_risk_flagged", false)
+      .order("id", { ascending: true })
+      .range(postOffset, postOffset + PAGE_SIZE - 1);
+    if (postsError) {
+      console.error("Account post inspection failed", postsError.message);
+      return json({ error: "Could not safely inspect your published posts. No account data was changed; please retry." }, 503, headers);
+    }
+    const page = Array.isArray(rows) ? rows : [];
+    for (const post of page) {
+      if (post.license_accepted_at || post.legacy_rights_reconfirmed_at) keepPublishedPostIds.push(post.id);
+    }
+    if (page.length < PAGE_SIZE) break;
+    postOffset += PAGE_SIZE;
+    if (postOffset >= 1000) return json({ error: "This account has more than 1,000 published posts. Please contact the project operator so every contribution can be reviewed safely." }, 400, headers);
+  }
+
   const { data: prepared, error: prepareError } = await admin.rpc("prepare_medhooks_account_deletion", {
     p_user_id: userData.user.id,
-    p_confirm_legacy_post_ids: confirmedLegacyPostIds,
+    p_keep_post_ids: keepPublishedPostIds,
+    p_confirm_legacy_post_ids: [],
   });
   if (prepareError) {
     const message = String(prepareError.message || "");
@@ -150,6 +172,6 @@ Deno.serve(async (req) => {
     removedPosts: Number(prepared?.removed_posts) || 0,
     redactedReports: Number(prepared?.redacted_reports) || 0,
     deletedImages: ownedObjects.length,
-    note: "The sign-in identity and profile were deleted. Eligible published text remains without contributor attribution under its existing licence. Copies previously redistributed by others may still exist.",
+    note: "The sign-in identity and profile were deleted. Eligible published text with a recorded licence grant remains without contributor attribution under its existing licence. Copies previously redistributed by others may still exist.",
   }, 200, headers);
 });

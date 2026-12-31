@@ -94,8 +94,11 @@ test('report intake runs through a server endpoint with HMAC rate limits', () =>
   assert.ok(reportFunction.includes('TURNSTILE_REQUIRED'));
   assert.ok(reportFunction.includes('TURNSTILE_SECRET_KEY'));
   assert.ok(reportFunction.includes('https://challenges.cloudflare.com/turnstile/v0/siteverify'));
+  assert.ok(reportFunction.includes('result.action === "anonymous_report"'));
+  assert.ok(reportFunction.includes('turnstileHostnames.has(result.hostname.toLowerCase())'));
   assert.ok(html.includes('id="reportTurnstileSection"'));
   assert.ok(html.includes('challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'));
+  assert.ok(html.includes("action: 'anonymous_report'"));
   assert.ok(html.includes('turnstile.getResponse(reportTurnstileWidgetId)'));
   assert.match(html, /connect-src[^;]*https:\/\/challenges\.cloudflare\.com;/);
   assert.ok(cloud.includes("turnstileToken: String(payload.turnstileToken || '')"));

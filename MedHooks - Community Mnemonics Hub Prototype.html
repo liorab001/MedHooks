@@ -5302,6 +5302,7 @@
       if (reportTurnstileWidgetId === null) {
         reportTurnstileWidgetId = api.render(container, {
           sitekey: config.siteKey,
+          action: 'anonymous_report',
           callback: () => setReportTurnstileStatus('Verification complete.'),
           'expired-callback': () => setReportTurnstileStatus('Verification expired. Please verify again.'),
           'error-callback': () => setReportTurnstileStatus('Verification failed to load. Please retry.'),

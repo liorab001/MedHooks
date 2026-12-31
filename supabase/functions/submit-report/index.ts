@@ -92,8 +92,10 @@ async function verifyTurnstileToken(token: string, secret: string): Promise<bool
     signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new Error("Turnstile Siteverify request failed");
-  const result = await response.json() as { success?: boolean; hostname?: string };
-  return result.success === true && typeof result.hostname === "string" && turnstileHostnames.has(result.hostname.toLowerCase());
+  const result = await response.json() as { success?: boolean; hostname?: string; action?: string };
+  return result.success === true &&
+    typeof result.hostname === "string" && turnstileHostnames.has(result.hostname.toLowerCase()) &&
+    result.action === "anonymous_report";
 }
 
 Deno.serve(async (req) => {

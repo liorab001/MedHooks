@@ -140,3 +140,9 @@
 - Wired the suite into `.github/workflows/restore-drill.yml` and added source-level contract assertions.
 - CI: Tests #698 passed **137/137**; health checks #341 passed. Isolated restore drill #21 was queued behind cancelled run #20 when last checked; the PostgreSQL behavior suite is **not yet claimed passed** until run #21 completes.
 - Supabase CLI is pinned at 3.8.0 in the isolated local restore workflow; current Supabase CLI v3 local-default behavior is compatible with this local-only approach. No hosted project/production DB writes were made.
+
+
+### Organization architecture design review — 2026-12-31
+- Reviewed the existing ORG-ARCH-001 design note and reconciled it with DEC-002, DEC-007, DEC-008, DEC-010, and docs/privacy-architecture.md.
+- Added security/privacy constraints: trusted membership only (never email-domain or editable user metadata), private-schema helper guidance, zero-additional-fee pilot path, org-only report and Storage boundaries, strict export exclusions, 30-day read-only exit grace, and explicit unresolved account-deletion handling for future org-only content.
+- Updated docs/TASKS.md and docs/ROADMAP.md to reflect that design documentation is complete but awaiting owner review. No schema, UI, or production changes.

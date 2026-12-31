@@ -1915,6 +1915,8 @@
             <option value="Irrelevant, excessive, or misleading tags">Irrelevant, excessive, or misleading tags</option>
             <option value="Inappropriate or offensive language/content">Inappropriate or offensive language/content</option>
             <option value="Spam or off-topic">Spam or off-topic</option>
+            <option value="Contributor request to remove a post">Contributor request to remove a post</option>
+            <option value="Personal data, privacy, or identity concern">Personal data, privacy, or identity concern</option>
           </select>
           <div id="medicalAccuracyNotice" class="hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
             Mnemonics are allowed to simplify or omit details to make information easier to remember. Please report omissions when they make a post misleading; factual errors that teach a false or materially inaccurate medical concept will be reviewed.
@@ -1925,6 +1927,8 @@
           <div id="inappropriateContentNotice" class="hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
             Report language or content that is gratuitously offensive, discriminatory, targeted at a person or group, or unrelated to the educational mnemonic. Informal wording or mild profanity used purposefully as a memory hook is not automatically a violation; explain the context in your report.
           </div>
+          <div id="contributorRemovalNotice" class="hidden mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700">Use this option if you contributed the post or are authorised to act for the contributor and want MedHooks to review its removal. Explain the reason and identify the exact post. A human moderator reviews the request; the post is not automatically hidden when a form is submitted.</div>
+          <div id="privacyRightsNotice" class="hidden mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700">Use this for concerns about personal information, attribution, anonymity or another privacy right. Identify the exact material and what should be reviewed. Requests are verified and assessed by a human; do not include passwords, patient details or identity documents.</div>
           <div id="copyrightNotice" class="hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-xs leading-relaxed text-amber-950 space-y-2">
             <p class="font-semibold">Copyright notice details</p>
             <p>Identify the original work you believe is infringed. This report is sent to the MedHooks moderation contact for review; it is not represented as a formal DMCA notice or legal finding.</p>
@@ -5475,6 +5479,10 @@
       document.getElementById('medicalAccuracyNotice').classList.toggle('hidden', reason !== 'Inaccurate medical info');
       document.getElementById('tagRelevanceNotice').classList.toggle('hidden', reason !== 'Irrelevant, excessive, or misleading tags');
       document.getElementById('inappropriateContentNotice').classList.toggle('hidden', reason !== 'Inappropriate or offensive language/content');
+      const contributorRemoval = reason === 'Contributor request to remove a post';
+      const privacyRights = reason === 'Personal data, privacy, or identity concern';
+      document.getElementById('contributorRemovalNotice').classList.toggle('hidden', !contributorRemoval);
+      document.getElementById('privacyRightsNotice').classList.toggle('hidden', !privacyRights);
       const copyrightReason = reason === 'Copyrighted text or commercial art' || reason === 'Scanned textbook page';
       document.getElementById('copyrightNotice').classList.toggle('hidden', !copyrightReason);
       document.getElementById('reportCopyrightWork').required = copyrightReason;

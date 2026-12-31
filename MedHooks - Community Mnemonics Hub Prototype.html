@@ -3989,7 +3989,7 @@
 
     let accountDeletionLegacyPostIds = [];
 
-    function openAccountDeletionModal() {
+    async function openAccountDeletionModal() {
       if (!cloudUser) {
         showToast('Sign in before deleting your account.');
         return;
@@ -3998,24 +3998,41 @@
         showToast('Administrator accounts must be transferred and handled by the project operator.');
         return;
       }
-      const ownPublished = state.mnemonics.filter(post => post.authorId === cloudUser.id && post.status === 'published');
-      const legacy = ownPublished.filter(post => !post.licenseAcceptedAt && !post.legacyRightsReconfirmedAt);
-      accountDeletionLegacyPostIds = legacy.map(post => post.id);
-      document.getElementById('deleteAccountLegacySection').classList.toggle('hidden', legacy.length === 0);
-      document.getElementById('deleteAccountNoLegacyNote').classList.toggle('hidden', legacy.length !== 0);
-      document.getElementById('deleteAccountLegacyIntro').textContent =
-        legacy.length + ' published post(s) have no server-recorded licence acceptance.';
-      document.getElementById('deleteAccountLegacyPosts').innerHTML = legacy.map(post =>
-        '<div class="break-words">• ' + escapeHtml(post.title || 'Untitled mnemonic') + '</div>'
-      ).join('');
+      accountDeletionLegacyPostIds = [];
+      document.getElementById('deleteAccountLegacySection').classList.add('hidden');
+      document.getElementById('deleteAccountNoLegacyNote').classList.add('hidden');
+      document.getElementById('deleteAccountLegacyPosts').textContent = '';
       document.getElementById('confirmLegacyRights').checked = false;
       document.getElementById('confirmAccountDeletionAck').checked = false;
       document.getElementById('confirmAccountDeletionWord').value = '';
       const status = document.getElementById('deleteAccountStatus');
-      status.textContent = '';
-      status.classList.add('hidden');
-      document.getElementById('confirmDeleteAccountBtn').disabled = false;
+      const button = document.getElementById('confirmDeleteAccountBtn');
+      status.textContent = 'Checking all of your published contributions…';
+      status.className = 'text-xs leading-relaxed text-slate-600';
+      status.classList.remove('hidden');
+      button.disabled = true;
       document.getElementById('deleteAccountModal').classList.remove('hidden');
+
+      try {
+        const preview = await cloudApi.getAccountDeletionPreview();
+        const legacy = Array.isArray(preview.legacyPosts) ? preview.legacyPosts : [];
+        accountDeletionLegacyPostIds = legacy.map(post => post.id).filter(Boolean);
+        document.getElementById('deleteAccountLegacySection').classList.toggle('hidden', legacy.length === 0);
+        document.getElementById('deleteAccountNoLegacyNote').classList.toggle('hidden', legacy.length !== 0);
+        document.getElementById('deleteAccountLegacyIntro').textContent =
+          legacy.length + ' of ' + Number(preview.publishedPosts || 0) + ' published post(s) have no server-recorded licence acceptance.';
+        document.getElementById('deleteAccountLegacyPosts').innerHTML = legacy.map(post =>
+          '<div class="break-words">• ' + escapeHtml(post.title || 'Untitled mnemonic') + '</div>'
+        ).join('');
+        status.textContent = 'Review the treatment of every older post listed above before confirming.';
+        status.className = 'text-xs leading-relaxed text-slate-600';
+        button.disabled = false;
+      } catch (error) {
+        accountDeletionLegacyPostIds = [];
+        status.textContent = error.message || 'Could not load the complete list of your published posts. Account deletion is disabled until this review can be completed.';
+        status.className = 'text-xs leading-relaxed text-rose-700';
+        button.disabled = true;
+      }
     }
 
     function closeAccountDeletionModal() {
@@ -4051,9 +4068,7 @@
         state.profileAuthor = null;
         await refreshCloudIdentityAndContent();
         switchTab('browse');
-        const retained = Number(result.retainedPublishedPosts) || 0;
-        const removed = Number(result.removedPosts) || 0;
-        showToast('Account deleted. ' + retained + ' published post(s) retained anonymously; ' + removed + ' post(s) removed.');
+        showToast('Account deleted. Eligible published contributions remain without account attribution; personal account details and private images were removed.');
       } catch (error) {
         console.error('Account deletion request failed:', error);
         status.textContent = error.message || 'Account deletion could not be completed. Your sign-in identity may still be active; retry or contact the operator.';

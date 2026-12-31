@@ -76,7 +76,7 @@ test("worker validates a service-role caller, uses Resend idempotency and retrie
   assert.match(worker, /response.status === 409 && errorCode === "concurrent_idempotent_requests"/);
   assert.match(worker, /response\.status === 429/);
   assert.match(worker, /response\.status >= 500/);
-  assert.match(worker, /summary\\.failed > 0 \\? 500 : 200/);
+  assert.match(worker, /summary\.failed > 0 \? 500 : 200/);
   assert.match(worker, /notifications\.medhooks\.app/);
   assert.doesNotMatch(worker, /console\.(log|error)\([^)]*recipient_email/);
 });

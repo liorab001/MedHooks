@@ -224,3 +224,10 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 ## 2027-01-01 — Recovery-code legacy compatibility correction
 - Follow-up review caught that the initial Crockford-format fix excluded previously issued 64-hex codes. Corrected the validator to accept both the current `MH-XXXX-XXXX-XXXX` format and legacy `MH-` + 64-hex format.
 - Production `submit-report` v25 ACTIVE; source fetched after deployment and both alternatives confirmed. No report was submitted or modified.
+
+## 2027-01-01 — Direct moderator action workflow handoff
+- DEC-024 separates moderator-originated actions from community reports. No fake report/reporter is created for direct staff action.
+- Direct action RPC: `public.moderate_mnemonic_with_audit(uuid,text,text,uuid)`; only authenticated active moderators/admins can execute. Requires 8–1000 character reason. Supported: flag/unflag (internal follow-up, no visibility change), hide, soft-remove, publish/restore. Post change and audit row are atomic. Optional report link must match the exact post.
+- Production migration `20261231233354_moderator_direct_actions_and_atomic_audit` is applied. UI adds Manage posts and a moderator audit log. Direct actions use null report ID.
+- Next: verify CI, run isolated restore drill with new SQL integration (synthetic moderator fixture and post; all writes rollback), verify actual production columns/RPC grants/definition, then wait for Pages deployment and ask owner to verify using a disposable test post only.
+- Do not use any existing user post/report for acceptance. No production content has been modified.

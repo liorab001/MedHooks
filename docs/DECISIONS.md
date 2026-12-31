@@ -133,3 +133,11 @@ Record durable product and engineering decisions here. Each entry should include
 - **Status:** Active
 - **Decision:** No paid Netlify upgrade, auto-recharge, email service tier, CAPTCHA add-on, monitoring service or storage spend without the owner's explicit approval. Prefer included/free tiers and GitHub/Supabase features already available. If a Free hard limit is reached, preserve the current canonical GitHub Pages service rather than automatically upgrading.
 - **Consequences:** Netlify is not a dependable rollback host while exhausted; email and Turnstile remain blocked only on owner setup credentials once code is ready.
+ 
+## DEC-018 — Use Resend Free for transactional moderation notices, only after sender verification
+- **Date:** 2026-12-31
+- **Status:** Active, implementation prepared / activation pending owner setup
+- **Decision:** Use Resend's Free transactional email tier for notices to report submitters and contributors after a moderator decision. Use a dedicated subdomain `notifications.medhooks.app`, a Sending-access API key restricted to that subdomain, and the private Supabase outbox pipeline. Do not use marketing lists or promotional email.
+- **Quota guard:** Current Free quota is 100 emails/day and 3,000/month (inbound also counts). The database queue caps MedHooks to 80 sends per rolling 24 hours to preserve headroom. The scheduler is gated by a GitHub repository variable and defaults off. No paid plan or pay-as-you-go.
+- **Activation condition:** Owner verifies the exact provider-generated DNS records, configures `RESEND_API_KEY`, `MODERATION_FROM_EMAIL`, and `MODERATION_REPLY_TO_EMAIL` in Supabase Edge Function Secrets, updates the privacy notice, then enables `MODERATION_EMAILS_ENABLED=true`. No keys are stored in Git or chat.
+- **Consequences:** `docs/email-notification-setup.md` is the operational runbook. The migration and worker are not yet applied/deployed; no emails are sent before owner activation.

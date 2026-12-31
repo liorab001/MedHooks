@@ -19,4 +19,5 @@ grant select, update on public.reports to authenticated;
 
 grant select, insert on public.moderation_actions to authenticated;
 
+-- The auth service invokes the signup trigger; grant it schema resolution as well as function execution.
 grant usage on schema private to supabase_auth_admin;

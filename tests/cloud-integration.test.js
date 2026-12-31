@@ -7,23 +7,25 @@ const cloud = readFileSync(new URL('../backend/supabase-client.js', import.meta.
 const config = readFileSync(new URL('../backend/supabase-config.js', import.meta.url), 'utf8');
 const hardening = readFileSync(new URL('../supabase/migrations/20261230225856_harden_rls_and_published_images.sql', import.meta.url), 'utf8');
 const grants = readFileSync(new URL('../supabase/migrations/20261230230427_grant_api_table_access.sql', import.meta.url), 'utf8');
-const unsafePrivileges = readFileSync(new URL('../supabase/migrations/20261231001000_revoke_unsafe_table_privileges.sql', import.meta.url), 'utf8');
-const votePrivacy = readFileSync(new URL('../supabase/migrations/20261231002000_hide_individual_votes_behind_aggregates.sql', import.meta.url), 'utf8');
-const voteOwnerPrivacy = readFileSync(new URL('../supabase/migrations/20261231003000_limit_vote_reads_to_aggregates_and_owner.sql', import.meta.url), 'utf8');
-const anonymousPrivacy = readFileSync(new URL('../supabase/migrations/20261231004000_mask_anonymous_author_ids_from_public_reads.sql', import.meta.url), 'utf8');
-const projectionPrivacy = readFileSync(new URL('../supabase/migrations/20261231007000_sanitized_public_content_projection.sql', import.meta.url), 'utf8');
-const voteProjection = readFileSync(new URL('../supabase/migrations/20261231008000_sanitized_public_vote_count_table.sql', import.meta.url), 'utf8');
-const demoMigration = readFileSync(new URL('../supabase/migrations/20261231020000_add_demo_flag_and_expand_sample_library.sql', import.meta.url), 'utf8');
+const unsafePrivileges = readFileSync(new URL('../supabase/migrations/20261231010642_revoke_unsafe_table_privileges.sql', import.meta.url), 'utf8');
+const defaultPrivilegeHardening = readFileSync(new URL('../supabase/migrations/20261231120000_revoke_default_structural_privileges.sql', import.meta.url), 'utf8');
+const votePrivacy = readFileSync(new URL('../supabase/migrations/20261231010734_hide_individual_votes_behind_aggregates.sql', import.meta.url), 'utf8');
+const voteOwnerPrivacy = readFileSync(new URL('../supabase/migrations/20261231010915_limit_vote_reads_to_aggregates_and_owner.sql', import.meta.url), 'utf8');
+const anonymousPrivacy = readFileSync(new URL('../supabase/migrations/20261231011302_mask_anonymous_author_ids_from_public_reads.sql', import.meta.url), 'utf8');
+const projectionPrivacy = readFileSync(new URL('../supabase/migrations/20261231012156_replace_security_definer_browse_view_with_sanitized_table.sql', import.meta.url), 'utf8');
+const voteProjection = readFileSync(new URL('../supabase/migrations/20261231012229_replace_public_vote_rpc_with_sanitized_count_table.sql', import.meta.url), 'utf8');
+const demoMigration = readFileSync(new URL('../supabase/migrations/20261231091310_add_demo_flag_and_expand_sample_library.sql', import.meta.url), 'utf8');
 const submitFunction = readFileSync(new URL('../supabase/functions/submit-mnemonic/index.ts', import.meta.url), 'utf8');
 const reportFunction = readFileSync(new URL('../supabase/functions/submit-report/index.ts', import.meta.url), 'utf8');
-const reportMigration = readFileSync(new URL('../supabase/migrations/20261231009000_secure_report_intake_and_schedule_retention_cleanup.sql', import.meta.url), 'utf8');
+const reportMigration = readFileSync(new URL('../supabase/migrations/20261231014139_secure_report_intake_and_schedule_retention_cleanup.sql', import.meta.url), 'utf8');
+const reportRetentionFix = readFileSync(new URL('../supabase/migrations/20261231121000_preserve_unresolved_report_retention.sql', import.meta.url), 'utf8');
 const backupWorkflow = readFileSync(new URL('../.github/workflows/backup.yml', import.meta.url), 'utf8');
 const backupStorage = readFileSync(new URL('../scripts/backup-storage.mjs', import.meta.url), 'utf8');
 const restoreStorage = readFileSync(new URL('../scripts/restore-storage.mjs', import.meta.url), 'utf8');
 const backupRunbook = readFileSync(new URL('../docs/backup-and-restore.md', import.meta.url), 'utf8');
 const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
-const submissionGuard = readFileSync(new URL('../supabase/migrations/20261231006000_force_unverified_writes_to_human_review.sql', import.meta.url), 'utf8');
-const imagePrivacy = readFileSync(new URL('../supabase/migrations/20261231005000_use_safe_public_view_for_image_access.sql', import.meta.url), 'utf8');
+const submissionGuard = readFileSync(new URL('../supabase/migrations/20261231011900_force_unverified_member_writes_to_human_review.sql', import.meta.url), 'utf8');
+const imagePrivacy = readFileSync(new URL('../supabase/migrations/20261231011339_use_safe_public_view_for_image_access.sql', import.meta.url), 'utf8');
 
 test('prototype loads cloud config and adapter before the application script', () => {
   assert.match(html, /backend\/supabase-config\.js/);
@@ -70,6 +72,7 @@ test('report intake runs through a server endpoint with HMAC rate limits', () =>
   assert.ok(reportMigration.includes('REVOKE INSERT ON public.reports FROM anon, authenticated, PUBLIC;'));
   assert.ok(reportMigration.includes('GRANT INSERT ON public.reports TO service_role;'));
   assert.ok(reportMigration.includes('medhooks-data-retention-cleanup'));
+  assert.ok(reportRetentionFix.includes("WHERE status <> 'pending'"));
   assert.ok(html.includes('id="reportWebsite"'));
   assert.ok(html.includes('id="reportCopyrightWork"'));
   assert.ok(html.includes('reportCopyrightAuthority'));
@@ -151,7 +154,7 @@ test('server submission endpoint validates identity, roles, content, and AI befo
   assert.ok(submissionGuard.includes("NEW.ai_moderation_categories := jsonb_build_object("));
   assert.ok(submissionGuard.includes("'direct_database_write_requires_human_review'"));
   assert.ok(submissionGuard.includes("'pending_review'"));
-  assert.ok(submissionGuard.includes('pg_advisory_xact_lock'));
+  assert.ok(demoMigration.includes('pg_advisory_xact_lock'));
   assert.ok(supabaseConfig.includes('[functions.submit-mnemonic]'));
   assert.ok(supabaseConfig.includes('verify_jwt = true'));
 });
@@ -188,7 +191,7 @@ test('public browse masks anonymous author IDs and restricts base-table reads', 
 
 test('API roles do not receive table-wide TRUNCATE or structural privileges', () => {
   assert.match(unsafePrivileges, /revoke truncate, references, trigger, maintain/i);
-  assert.match(unsafePrivileges, /alter default privileges/i);
+  assert.match(defaultPrivilegeHardening, /alter default privileges/i);
 });
 
 test('cloud UI removes demo role controls and guards member actions', () => {

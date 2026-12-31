@@ -1,3 +1,4 @@
+
 DROP POLICY IF EXISTS "Published mnemonic images and owners may read" ON storage.objects;
 CREATE POLICY "Published mnemonic images and owners may read" ON storage.objects
 FOR SELECT TO public USING (

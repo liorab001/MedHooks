@@ -1,3 +1,4 @@
+
 -- Individual vote rows contain user identifiers and must not be publicly readable.
 -- Expose only aggregate counts for published posts and the caller's own vote IDs.
 DROP POLICY IF EXISTS "Votes visible on published mnemonics" ON public.votes;

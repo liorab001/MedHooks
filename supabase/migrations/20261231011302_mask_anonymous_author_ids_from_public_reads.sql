@@ -1,3 +1,4 @@
+
 -- Public browse should never expose internal author UUIDs for anonymous posts.
 -- Publish only sanitized fields from this owner-owned view, with an explicit
 -- published-only predicate; moderators and authors use the protected base table.

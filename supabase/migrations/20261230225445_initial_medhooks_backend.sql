@@ -18,7 +18,6 @@ create table public.profiles (
   constraint handle_format check (handle is null or handle ~ '^[A-Za-z0-9_]{3,30}$')
 );
 
--- Keep authorization flags private; the public profile table only has display fields.
 create table public.user_roles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   role public.medhooks_role not null default 'member',
@@ -91,7 +90,6 @@ create table public.moderation_actions (
   created_at timestamptz not null default now()
 );
 
--- New auth.users accounts receive a private profile record automatically.
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -143,15 +141,12 @@ alter table public.votes enable row level security;
 alter table public.reports enable row level security;
 alter table public.moderation_actions enable row level security;
 
--- Public profiles expose display name/handle only through table access; avoid selecting email.
 create policy "Profiles are publicly readable" on public.profiles
 for select using (true);
 create policy "Users may update their public profile" on public.profiles
 for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 create policy "Users read own role state" on public.user_roles
 for select to authenticated using (user_id = auth.uid() or public.is_moderator());
--- Role changes and suspensions are admin-only for now (SQL editor/service role).
--- Add a separately audited server-side moderator action before exposing this to UI.
 
 create policy "Published mnemonics are public" on public.mnemonics
 for select using (status = 'published' or author_id = auth.uid() or public.is_moderator());
@@ -167,7 +162,6 @@ with check (
   )
 );
 
--- Authors can revise only their own items while they are pending review.
 create policy "Authors edit pending submissions" on public.mnemonics
 for update to authenticated
 using (author_id = auth.uid() and status = 'pending_review')
@@ -186,7 +180,6 @@ for insert to authenticated with check (
 create policy "Members remove own vote" on public.votes
 for delete to authenticated using (user_id = auth.uid());
 
--- Public reports are allowed, but RLS exposes no report contents to the public.
 create policy "Anyone can submit a report" on public.reports
 for insert to anon, authenticated with check (
   good_faith_confirmed = true
@@ -202,7 +195,6 @@ for select to authenticated using (public.is_moderator());
 create policy "Moderators add audit entries" on public.moderation_actions
 for insert to authenticated with check (public.is_moderator());
 
--- Private upload bucket: pending images are not exposed through public URLs.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('medhooks-images', 'medhooks-images', false, 5242880, array['image/png','image/jpeg','image/webp'])
 on conflict (id) do update set public = false, file_size_limit = 5242880,

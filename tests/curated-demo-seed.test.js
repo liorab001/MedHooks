@@ -19,7 +19,7 @@ test("new demo migration adds seven evidence-linked samples idempotently", () =>
   ];
   for (const title of titles) assert.ok(migration.includes(title), "missing demo title: " + title);
   assert.equal((migration.match(/ARRAY\['/g) || []).length, 7);
-  assert.equal((migration.match(/https:\/\//g) || []).length, 7);
+  assert.equal((migration.match(/https:\/\//g) || []).length, 8);
   assert.match(migration, /'CC-BY-SA-4\.0'/);
   assert.match(migration, /'curated_demo_sample'/);
   assert.match(migration, /existing\.title = seed\.title\s+AND existing\.is_demo = true/);

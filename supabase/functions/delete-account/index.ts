@@ -148,8 +148,11 @@ Deno.serve(async (req) => {
   let recoveryCode = "";
   let recoveryEmailSent = false;
   if (keepPublishedPostIds.length > 0) {
-    const randomBytes = crypto.getRandomValues(new Uint8Array(32));
-    recoveryCode = "MH-" + Array.from(randomBytes, b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    // 12 uniformly random Crockford-style Base32 characters (60 bits), grouped for readability.
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const randomBytes = crypto.getRandomValues(new Uint8Array(12));
+    const compactCode = Array.from(randomBytes, b => alphabet[b & 31]).join("");
+    recoveryCode = "MH-" + compactCode.match(/.{4}/g).join("-");
     const codeHashBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(recoveryCode)));
     const codeHash = Array.from(codeHashBytes, b => b.toString(16).padStart(2, "0")).join("");
     const { data: tokenId, error: recoveryError } = await admin.rpc("store_anonymous_post_recovery", {
@@ -200,7 +203,8 @@ Deno.serve(async (req) => {
             to: [userData.user.email],
             reply_to: replyTo,
             subject: "Your MedHooks account has been deleted",
-            text: "Your MedHooks account has been deleted. Thank you for contributing to the community. You can continue browsing and learning as a guest at https://medhooks.app." + (recoveryCode ? "\\n\\nYour anonymous-post recovery code is: " + recoveryCode + "\\n\\nKeep this code private. It lets you request removal of the anonymous posts retained from your account. Requests are reviewed by a human moderator; this code does not automatically remove content. Keep it somewhere safe." : "\\n\\nNo eligible published posts were retained, so no recovery code was needed."),
+            text: "Your MedHooks account has been deleted. Thank you for contributing to the community. You can continue browsing as a guest at https://medhooks.app." + (recoveryCode ? "\n\nYour anonymous-post recovery code is: " + recoveryCode + "\n\nKeep this code private. It lets you request removal of retained anonymous posts through Report a Post. A human moderator reviews each request." : "\n\nNo eligible published posts were retained, so no recovery code was needed."),
+            html: `<!doctype html><html><body style="margin:0;background:#f8fafc;font-family:Arial,sans-serif;color:#172033"><div style="max-width:560px;margin:32px auto;padding:32px 28px;background:#fff;border:1px solid #e2e8f0;border-radius:20px"><div style="font-size:13px;font-weight:700;letter-spacing:2px;color:#0f766e">MEDHOOKS</div><h1 style="font-size:24px;margin:22px 0 12px">Your account has been deleted</h1><p style="line-height:1.65;color:#475569">Your MedHooks account has been deleted. Thank you for contributing to the community. You can continue browsing and learning as a guest.</p>${recoveryCode ? `<div style="margin:24px 0;padding:20px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:14px"><div style="font-size:12px;font-weight:700;color:#0f766e;text-transform:uppercase;letter-spacing:1px">Your anonymous-post recovery code</div><div style="margin:12px 0;font-size:23px;font-weight:700;letter-spacing:2px;color:#134e4a;font-family:monospace">${recoveryCode}</div><p style="margin:0;font-size:13px;line-height:1.6;color:#475569">Keep this code private. It lets you request removal of retained anonymous posts through Report a Post. A human moderator reviews each request.</p></div>` : ""}<p style="margin-top:24px"><a href="https://medhooks.app" style="display:inline-block;padding:12px 18px;background:#0f766e;color:#fff;text-decoration:none;border-radius:10px;font-weight:700">Visit MedHooks</a></p><p style="font-size:12px;color:#94a3b8;margin-top:28px">A student-run library of quick medical mnemonics.</p></div></body></html>`,
           }),
         });
         recoveryEmailSent = response.ok;

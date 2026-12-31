@@ -17,7 +17,7 @@ CREATE TABLE public.moderation_notification_outbox (
   provider_message_id text,
   last_error_code text CHECK (last_error_code IS NULL OR char_length(last_error_code) <= 80),
   created_at timestamptz NOT NULL DEFAULT now(),
-  sent_at timestamptz,
+  sent_at timestamptz
 );
 
 CREATE INDEX moderation_notification_outbox_due_idx
@@ -35,7 +35,7 @@ RETURNS SETOF public.moderation_notification_outbox
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 DECLARE
   daily_sent_count integer;
   safe_batch_limit integer;
@@ -53,10 +53,6 @@ BEGIN
   -- Resend Free allows 100/day and 3,000/month. Cap this project at 80 sends
   -- per rolling 24 hours, leaving headroom for any account-level non-project use.
   safe_batch_limit := least(p_limit, greatest(0, 80 - daily_sent_count));
-  IF safe_batch_limit = 0 THEN
-    RETURN;
-  END IF;
-
   IF safe_batch_limit = 0 THEN
     RETURN;
   END IF;

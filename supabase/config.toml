@@ -33,3 +33,6 @@ file_size_limit = "5MiB"
 
 [functions.ai-moderate]
 verify_jwt = true
+
+[functions.submit-mnemonic]
+verify_jwt = true

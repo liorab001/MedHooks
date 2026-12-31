@@ -51,6 +51,64 @@ function detectImageMime(bytes: Uint8Array): string | null {
   return null;
 }
 
+function readImageDimensions(bytes: Uint8Array, mime: string): { width: number; height: number } | null {
+  if (mime === "image/png") {
+    if (bytes.length < 24) return null;
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const width = view.getUint32(16, false);
+    const height = view.getUint32(20, false);
+    return width > 0 && height > 0 ? { width, height } : null;
+  }
+
+  if (mime === "image/jpeg") {
+    const sofMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+    let offset = 2;
+    while (offset + 4 < bytes.length) {
+      if (bytes[offset] !== 0xff) { offset++; continue; }
+      while (offset < bytes.length && bytes[offset] === 0xff) offset++;
+      const marker = bytes[offset++];
+      if (marker === 0xd9 || marker === 0xda) break;
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (offset + 2 > bytes.length) return null;
+      const segmentLength = (bytes[offset] << 8) | bytes[offset + 1];
+      if (segmentLength < 2 || offset + segmentLength > bytes.length) return null;
+      if (sofMarkers.has(marker)) {
+        if (segmentLength < 7) return null;
+        const height = (bytes[offset + 3] << 8) | bytes[offset + 4];
+        const width = (bytes[offset + 5] << 8) | bytes[offset + 6];
+        return width > 0 && height > 0 ? { width, height } : null;
+      }
+      offset += segmentLength;
+    }
+    return null;
+  }
+
+  if (mime === "image/webp") {
+    if (bytes.length < 30) return null;
+    const chunk = String.fromCharCode(...bytes.subarray(12, 16));
+    if (chunk === "VP8X") {
+      const width = 1 + bytes[24] + (bytes[25] << 8) + (bytes[26] << 16);
+      const height = 1 + bytes[27] + (bytes[28] << 8) + (bytes[29] << 16);
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    if (chunk === "VP8L" && bytes[20] === 0x2f) {
+      const width = 1 + bytes[21] + ((bytes[22] & 0x3f) << 8);
+      const height = 1 + ((bytes[22] & 0xc0) >> 6) + (bytes[23] << 2) + ((bytes[24] & 0x0f) << 10);
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    if (
+      chunk === "VP8 " &&
+      bytes[23] === 0x9d && bytes[24] === 0x01 && bytes[25] === 0x2a
+    ) {
+      const width = (bytes[26] | (bytes[27] << 8)) & 0x3fff;
+      const height = (bytes[28] | (bytes[29] << 8)) & 0x3fff;
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+  }
+
+  return null;
+}
+
 type SubmissionBody = {
   title?: unknown;
   hook?: unknown;
@@ -186,10 +244,19 @@ Deno.serve(async (req) => {
       const fileBytes = new Uint8Array(await download.data.arrayBuffer());
       const imageMime = detectImageMime(fileBytes);
       if (!imageMime) {
-        imageStatus = "unsupported_or_invalid_image";
-      } else if (fileBytes.byteLength > 3_600_000) {
-        imageStatus = "skipped_size_limit";
+        return json({ error: "The uploaded image is not a valid PNG, JPEG or WebP file." }, 400, corsHeaders);
       } else {
+        const dimensions = readImageDimensions(fileBytes, imageMime);
+        if (!dimensions) {
+          return json({ error: "The image dimensions could not be verified. Please re-save the image and upload it again." }, 400, corsHeaders);
+        }
+        if (dimensions.width * dimensions.height > 12_000_000) {
+          return json({ error: "Images must be 12 megapixels or smaller. Resize the image and upload it again." }, 413, corsHeaders);
+        }
+      }
+      if (imageMime && fileBytes.byteLength > 3_600_000) {
+        imageStatus = "skipped_size_limit";
+      } else if (imageMime) {
         inputs.push({
           type: "image_url",
           image_url: { url: `data:${imageMime};base64,${bytesToBase64(fileBytes)}` }

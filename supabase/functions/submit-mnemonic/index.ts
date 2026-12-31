@@ -121,6 +121,7 @@ type SubmissionBody = {
   editingId?: unknown;
   imagePath?: unknown;
   removeImage?: unknown;
+  licenseAccepted?: unknown;
 };
 
 Deno.serve(async (req) => {
@@ -175,6 +176,9 @@ Deno.serve(async (req) => {
   const isAnonymous = body.isAnonymous === true;
   const editingId = typeof body.editingId === "string" && body.editingId ? body.editingId : null;
   const removeImage = body.removeImage === true;
+  if (body.licenseAccepted !== true) {
+    return json({ error: "Confirm that you have the right to share this contribution under CC BY-SA 4.0." }, 400, corsHeaders);
+  }
 
   const { data: role, error: roleError } = await admin
     .from("user_roles")
@@ -321,6 +325,7 @@ Deno.serve(async (req) => {
     image_path: imagePath,
     status,
     content_license: "CC-BY-SA-4.0",
+    license_accepted_at: now,
     ai_moderation_flagged: flagged,
     ai_moderation_categories: {
       status: moderationStatus,

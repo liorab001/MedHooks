@@ -183,7 +183,7 @@ test('public policy page lists the actual contact and privacy disclosures', () =
   assert.ok(html.includes('<strong>Moderation decision emails:</strong> When enabled'));
   assert.ok(html.includes('Full report explanations, patient information and authentication tokens are not sent to Resend.'));
   assert.ok(html.includes('HMAC-based report-abuse rate-limit identifiers'));
-  assert.ok(html.includes('resolved reports'));
+  assert.ok(html.includes('Resolved reports are scheduled for deletion 24 months after submission.'));
   assert.ok(html.includes('<strong>Controller:</strong> liorab001'));
   assert.ok(html.includes('non-commercial educational beta'));
   assert.ok(html.includes('GitHub Pages hosts the public website at medhooks.app; Netlify retains a deployment that is currently paused by its Free-plan credit limit;'));

@@ -285,3 +285,12 @@ Each message should include:
 - **Safety/quality:** explanations are original, link authoritative NCBI/ACG references and carry caveats for simplified landmarks. They are study aids, not clinical advice or an AI accuracy review; license is CC-BY-SA-4.0.
 - **Verification:** CI [53012897988](https://github.com/liorab001/MedHooks/actions/runs/53012897988) 122/122; Pages deployment [53012895716](https://github.com/liorab001/MedHooks/actions/runs/53012895716) success; health check [53012898005](https://github.com/liorab001/MedHooks/actions/runs/53012898005) 4/4.
 - **Next:** Continue only after a manual quality review or when additional curriculum areas are selected. Do not copy textbooks or unlicensed mnemonics into the sample library.
+
+## MSG-20261231-027 — Turnstile public key configured; secret confirmation needed
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Task:** MOD-TURNSTILE-001
+- **Change:** Owner supplied the public Site Key; `backend/supabase-config.js` now contains it on `Solo` (commit `f4e895535006aa0afd3bf2c0caaab5d98e2b33fe`). `turnstileEnabled` remains false.
+- **Owner dependency:** Add the matching private key directly in Supabase Edge Function Secrets as `TURNSTILE_SECRET_KEY`. Do not send it in chat or commit it. Once the owner confirms this is saved, enable browser and server enforcement together and test.
+- **Safety:** No production enforcement flag was enabled in this commit.

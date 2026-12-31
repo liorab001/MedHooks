@@ -278,7 +278,7 @@ async function getModeratorQueue() {
   }
   const results = await Promise.all([
     client.from('mnemonics')
-      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle),votes(count)')
+      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
       .eq('status', 'pending_review').order('created_at', { ascending: true }).limit(100),
     client.from('reports')
       .select('id,mnemonic_id,post_reference,reason_code,explanation,reporter_name,reporter_email,reporter_user_id,status,created_at')

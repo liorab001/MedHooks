@@ -2,6 +2,13 @@ name: Encrypted MedHooks backup
 
 on:
   workflow_call:
+    secrets:
+      SUPABASE_DB_URL:
+        required: true
+      SUPABASE_SERVICE_ROLE_KEY:
+        required: true
+      BACKUP_ENCRYPTION_PASSPHRASE:
+        required: true
 
 permissions:
   contents: read

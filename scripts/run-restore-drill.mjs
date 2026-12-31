@@ -37,15 +37,46 @@ async function runPsqlFile(sqlFile, { onErrorStop = true } = {}) {
   return execFileAsync("psql", args, { maxBuffer: 16 * 1024 * 1024 });
 }
 
-function safeSqlErrorMessage(stderr) {
-  const line = String(stderr || "").split(/\r?\n/).find((item) => /\\bERROR:/i.test(item));
-  if (!line) return "unclassified SQL error";
-  return line
-    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/gi, "[redacted-id]")
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[redacted-email]")
-    .slice(0, 240);
-}
+function safeSqlErrorMessage(error) {
+  const values = [
+    error?.stderr,
+    error?.stdout,
+    error?.message,
+    ...(Array.isArray(error?.output) ? error.output : []),
+  ];
+  const combined = values
+    .map((value) => {
+      if (value == null) return "";
+      if (typeof value === "string") return value;
+      if (value instanceof Uint8Array) return new TextDecoder().decode(value);
+      return String(value);
+    })
+    .filter(Boolean)
+    .join("\n");
 
+  const patterns = [
+    [/duplicate key value violates unique constraint/i, "duplicate_key_violation"],
+    [/violates foreign key constraint/i, "foreign_key_violation"],
+    [/violates not-null constraint/i, "not_null_violation"],
+    [/violates check constraint/i, "check_constraint_violation"],
+    [/invalid input syntax for type ([a-z ]+)/i, (_, type) => "invalid_input_syntax_" + type.trim().replace(/\s+/g, "_")],
+    [/permission denied/i, "permission_denied"],
+    [/relation .* does not exist/i, "missing_relation"],
+    [/column .* does not exist/i, "missing_column"],
+    [/syntax error/i, "sql_syntax_error"],
+    [/could not connect|connection refused/i, "database_connection_error"],
+    [/out of memory/i, "database_out_of_memory"],
+  ];
+
+  for (const [pattern, category] of patterns) {
+    const match = combined.match(pattern);
+    if (match) return typeof category === "function" ? category(...match) : category;
+  }
+  const sqlState = combined.match(/SQLSTATE\s*[:=]?\s*([0-9A-Z]{5})/i)?.[1];
+  if (sqlState) return "postgres_sqlstate_" + sqlState.toUpperCase();
+  const exitCode = Number.isInteger(error?.code) ? "exit_" + error.code : "";
+  return exitCode || "unclassified_sql_error";
+}
 async function runPsqlQuery(sql) {
   const { stdout } = await execFileAsync(
     "psql",
@@ -120,10 +151,10 @@ try {
     await runPsqlFile(wrappedDirect, { onErrorStop: true });
   } catch (err) {
     directDataSucceeded = false;
-    const stderr = String(err?.stderr || err?.message || "");
+    const stderr = [err?.stderr, err?.stdout, err?.message, ...(Array.isArray(err?.output) ? err.output : [])].filter(Boolean).map(value => value instanceof Uint8Array ? new TextDecoder().decode(value) : String(value)).join("\n");
     const isAuthFk = /violates foreign key constraint|auth\.users|table "users"/i.test(stderr);
     if (!isAuthFk) {
-      const safeError = safeSqlErrorMessage(stderr);
+      const safeError = safeSqlErrorMessage(err);
       console.error("Restore drill data.sql SQL error (sanitized):", safeError);
       throw new Error("data.sql failed with a non-Auth SQL error during restore drill: " + safeError);
     }

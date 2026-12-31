@@ -332,7 +332,7 @@ async function resolveReport(id, status, user) {
   }));
   return updated;
 }
-async function signInWithGoogle() {
+async function deleteMnemonic(id, user) {\n  assertConfigured();\n  if (!user?.id || !id) throw new Error('Sign in before deleting a mnemonic.');\n  const { data, error } = await client.functions.invoke('delete-mnemonic', { body: { id } });\n  if (error || !data || data.error) throw error || new Error(data?.error || 'Delete failed');\n  return data;\n}\nasync function signInWithGoogle() {
   assertConfigured();
   const redirectTo = window.location.origin + window.location.pathname;
   const result = await client.auth.signInWithOAuth({
@@ -353,7 +353,7 @@ function onAuthStateChange(callback) {
 }
 
 const api = Object.freeze({
-  isConfigured: configured, getIdentity, fetchMnemonics, saveMnemonic, toggleVote,
+  isConfigured: configured, getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, toggleVote,
   createReport, getModeratorQueue, moderateMnemonic, resolveReport,
   signInWithGoogle, signOut, onAuthStateChange
 });

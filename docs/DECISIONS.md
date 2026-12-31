@@ -136,11 +136,11 @@ Record durable product and engineering decisions here. Each entry should include
  
 ## DEC-018 — Use Resend Free for transactional moderation notices, only after sender verification
 - **Date:** 2026-12-31
-- **Status:** Active, implementation prepared / activation pending owner setup
-- **Decision:** Use Resend's Free transactional email tier for notices to report submitters and contributors after a moderator decision. Use a dedicated subdomain `notifications.medhooks.app`, a Sending-access API key restricted to that subdomain, and the private Supabase outbox pipeline. Do not use marketing lists or promotional email.
-- **Quota guard:** Current Free quota is 100 emails/day and 3,000/month (inbound also counts). The database claim RPC caps MedHooks to 80 reserved sends per rolling 24 hours using an advisory transaction lock; it counts completed, in-flight and ambiguous attempts and releases only provider-confirmed quota rejections. The scheduler is gated by a GitHub repository variable and defaults off. No paid plan or pay-as-you-go.
-- **Activation condition:** Owner verifies the exact provider-generated DNS records, configures `RESEND_API_KEY`, `MODERATION_FROM_EMAIL`, and `MODERATION_REPLY_TO_EMAIL` in Supabase Edge Function Secrets, updates the privacy notice, then enables `MODERATION_EMAILS_ENABLED=true`. No keys are stored in Git or chat.
-- **Consequences:** `docs/email-notification-setup.md` is the operational runbook. The migration and worker are not yet applied/deployed; no emails are sent before owner activation.
+- **Status:** Active, database lifecycle and worker deployed; provider send verification pending
+- **Decision:** Use Resend's Free transactional email tier for notices to report submitters and contributors after a moderator decision. Use the verified root sender `notices@medhooks.app` (existing restricted Sending-access Resend key) and the private Supabase outbox pipeline. Do not use marketing lists or promotional email.
+- **Quota guard:** Current Free quota is 100 emails/day and 3,000/month (inbound also counts). The database claim RPC caps MedHooks to 80 reserved sends per rolling 24 hours using an advisory transaction lock; it counts completed, in-flight and ambiguous attempts and releases only provider-confirmed quota rejections. The scheduler runs every five minutes and skips safely if the existing GitHub Actions service-role secret is absent. No paid plan or pay-as-you-go.
+- **Activation condition:** `RESEND_API_KEY` must be present in Supabase Edge Function Secrets and the GitHub Actions `SUPABASE_SERVICE_ROLE_KEY` must be present. The worker uses the verified root sender fallback; the privacy notice discloses Resend. No keys are stored in Git or chat.
+- **Consequences:** `docs/email-notification-setup.md` is the operational runbook. The outbox and privacy lifecycle migrations are applied and the worker is deployed. A controlled provider send remains to be verified.
 
 
 ## DEC-019 — Public guest browsing; account-gated and attributable member actions

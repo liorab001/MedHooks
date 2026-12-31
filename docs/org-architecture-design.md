@@ -8,10 +8,11 @@
 ## 1. Goals and non-goals
 
 ### Goals
-- Support medical schools, student organizations, and partner institutions on **one shared MedHooks platform** without creating forks.
+- Support student organizations (and optionally broader partner organizations later) on **one shared MedHooks platform** without creating forks.
 - Keep the shared global core fully functional when no organization is selected.
+- **Scope note (2026-12-31):** MedHooks is **not** currently aiming to partner with a specific university. The primary practical scenario is optionally integrating with a **student organization's website** that already has its own user base, adapting its auth/membership system to MedHooks if and when needed.
 - Enforce every visibility, membership, and moderator boundary in PostgreSQL RLS and server-side Edge Functions, never in the browser alone.
-- Make affiliation, SSO, and institutional packs opt-in and modular.
+- Make affiliation, SSO/identity adaptation, and organization packs opt-in and modular.
 
 ### Non-goals
 - Do not infer or auto-grant organization membership solely from an email domain (`@school.edu`).
@@ -99,7 +100,7 @@ Affiliation badges shown publicly only reflect *verified, active* memberships th
 
 ## 10. Open questions for owner review
 
-1. Should a contributor be allowed to attach an *optional public affiliation badge* on `global` posts?
-2. For `org_only` posts, should safety screening run identically via OpenAI moderation before publishing inside the org? (Recommended: yes.)
-3. What is the desired grace period for data export when an institution archives/leaves? (Suggested: 30–60 days.)
-4. Which pilot institution (if any) will validate Phase 1 before designing SSO?
+1. ~~Should a contributor be allowed to attach an *optional public affiliation badge* on `global` posts?~~ **Decision (2026-12-31):** Deferred for later (`DEC-007`). Note: an affiliation badge is only a community label, never a copyright license.
+2. ~~For `org_only` posts, should safety screening run identically via OpenAI moderation before publishing inside the org?~~ **Decision (2026-12-31):** **Yes** (`DEC-007`).
+3. What is the desired grace period for data export when an organization archives/leaves? (Suggested: 30–60 days.)
+4. Which **student organization website** (if any) would validate Phase 1 integration? (We are not currently targeting a specific university; see `DEC-007`.)

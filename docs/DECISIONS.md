@@ -43,3 +43,10 @@ Record durable product and engineering decisions here. Each entry should include
 - **Decision:** Automated moderation can help identify safety-policy concerns but must not be represented as verifying medical accuracy, copyright, or clinical correctness.
 - **Rationale:** A moderation classifier is not a medical reviewer or legal review process.
 - **Consequences:** The server controls publication status; incomplete or flagged screens remain in review; human moderation remains available.
+
+## DEC-007 — No current university target; optional student-organization integration only
+- **Date:** 2026-12-31
+- **Status:** Active
+- **Decision:** MedHooks is **not** currently aiming to integrate with a specific university. The primary practical partner scenario is optionally adapting a **student organization's website** (which already manages its own users) to MedHooks' shared core if that comes up. Public affiliation badges on `global` posts are deferred.
+- **Rationale:** Matches current project scope and avoids premature university-specific SSO/tenancy complexity.
+- **Consequences:** Keep the standalone Google OAuth beta core primary; treat student-organization user-system adaptation as an optional future integration; keep `org_only` safety screening aligned with `global` screening (OpenAI moderation) when implemented.

@@ -111,7 +111,7 @@ Use regression tests when changing shared helpers, moderation, storage, or cloud
 
 ## Production direction
 
-MedHooks should evolve as **one shared, international core platform** with optional organization-specific capabilities layered on top. The roadmap explores verified affiliation, institutional SSO, organization-level workspaces/permissions, and localization/curriculum packs. Institutional integrations should be modular and permission-gated rather than separate code forks. See [the roadmap](./docs/ROADMAP.md) and [the architecture](./docs/architecture.md).
+MedHooks should evolve as **one shared, international core platform** with optional organization-specific capabilities layered on top. We are **not** currently aiming to partner with a specific university; the most practical future partner scenario is optionally integrating with a **student organization's website** (adapting its existing user system if that happens) rather than building university-specific systems or separate code forks. See [the roadmap](./docs/ROADMAP.md), [the organization design note](./docs/org-architecture-design.md), and [the architecture](./docs/architecture.md).
 
 Identity, tenant membership, permissions, votes, publication state, reports, and moderation decisions must be enforced server-side. Never trust a browser-supplied role or publication decision. Before a production database change, inspect migration history and create a versioned migration; see [backend setup](./docs/backend-setup.md).
 

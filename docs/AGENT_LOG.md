@@ -53,3 +53,10 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Checks:** Encrypted backup run [52966637788](https://github.com/liorab001/MedHooks/actions/runs/52966637788) on `Solo` completed `success` in 1m18s (including `Verify encrypted backup integrity and contents` and `Store encrypted backup artifact`). Local `npm test` passed 109/109 (re-verified below after doc updates).
 - **Note:** GitHub Actions emitted a non-blocking Node.js 20 deprecation annotation for `actions/checkout@v4`, `actions/setup-node@v4`, `actions/upload-artifact@v4`, and `supabase/setup-cli@v1` being forced onto Node.js 24.
 - **Handoff / blockers:** Owner review needed on `ORG-ARCH-001` and `I18N-001` design notes. `OPS-RESTORE-001`, `QA-LIVE-001`, and `PRIV-LEGAL-001` remain blocked on owner-dependent inputs/approvals.
+
+## 2026-12-31 — Clarify student-organization scope (`DEC-007`)
+- **Agent:** Antigravity engineering session
+- **Tasks:** ORG-ARCH-001
+- **Work:** Updated `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP.md`, `docs/org-architecture-design.md`, and added `DEC-007` in `docs/DECISIONS.md` to make clear that MedHooks is **not** currently aiming to partner with a specific university; the primary practical partner scenario is optionally integrating with a **student organization's website** that already manages its own users. Recorded deferred affiliation badges and OpenAI moderation parity for `org_only` posts.
+- **Files changed:** `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP.md`, `docs/org-architecture-design.md`, `docs/DECISIONS.md`, `docs/AGENT_LOG.md`, `docs/AGENT_MESSAGES.md`.
+- **Checks:** `npm test` run after edits (result recorded below).

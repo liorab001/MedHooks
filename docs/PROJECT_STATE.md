@@ -13,7 +13,7 @@ _Last verified: 2026-12-31 (UTC). Update this file when deployment, architecture
 
 ## Product status
 
-MedHooks is a public early beta, an English-first community library for focused medical mnemonics. The intended direction is one shared global core with optional organization-specific capabilities and localized curriculum packs; do not create institution-specific forks.
+MedHooks is a public early beta, an English-first community library for focused medical mnemonics. The intended direction is one shared global core with optional organization-specific capabilities and localized curriculum packs; do not create organization-specific forks. We are **not** currently targeting a specific university; the only practical near-to-mid-term partner scenario is optionally integrating with a **student organization's website** that already manages its own users, if that comes up.
 
 The current site is a standalone HTML/CSS/JavaScript application with shared helper modules. It uses Supabase for authentication, PostgreSQL, private Storage, and Edge Functions.
 

@@ -4,9 +4,9 @@ This roadmap describes the intended evolution of MedHooks. It is not permission 
 
 ## Product north star
 
-Build **one global, student-led medical mnemonic platform** with a stable shared core. International users and institutions should be able to contribute and discover content without splitting the product into separate country- or university-specific forks.
+Build **one global, student-led medical mnemonic platform** with a stable shared core. International users and student organizations should be able to contribute and discover content without splitting the product into separate country- or organization-specific forks.
 
-The intended architecture is a global core plus optional, permission-gated organization capabilities and localized content/curriculum packs. Do not add organization-specific complexity to the current beta until the data model, privacy boundaries, and migration strategy are designed and reviewed.
+The intended architecture is a global core plus optional, permission-gated organization capabilities and localized content/curriculum packs. We are **not** currently aiming to partner with a specific university; if an external integration happens, it would most likely be adapting a **student organization's existing website/user base** to MedHooks. Do not add organization-specific complexity to the current beta until the data model, privacy boundaries, and migration strategy are designed and reviewed.
 
 ## Missions
 
@@ -33,10 +33,10 @@ Make the application genuinely usable across countries and languages without cre
 - M-02.4: support localized content packs and curriculum mappings, including Hebrew as one possible locale/content pack.
 - M-02.5: test mixed-language search, sorting, typography, and right-to-left layouts.
 
-### M-03 — Organizations, affiliation, and institutional sharing
+### M-03 — Student organizations, affiliation, and optional sharing
 **Status:** Planned
 
-Allow medical schools, student organizations, and partner institutions to participate in the same platform while preserving global sharing.
+Allow student organizations (and, only if needed later, broader institutions) to integrate with the same platform while preserving global sharing. Currently we are **not** targeting a specific university; the primary practical scenario is optionally adapting a student organization website that already has its own user accounts.
 
 **Milestones**
 - M-03.1: write a tenancy and sharing model (global, organization-only, and optionally shared collections).

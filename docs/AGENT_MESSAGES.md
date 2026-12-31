@@ -50,3 +50,14 @@ Each message should include:
 - **Do not:** Do not treat backup verification as a restore drill (`OPS-RESTORE-001` still requires an isolated disposable Supabase environment and cost approval). Do not implement org/i18n schema migrations before design review.
 - **Still unverified:** `OPS-RESTORE-001` (restore drill), `QA-LIVE-001` (real Google-authenticated user journey), `PRIV-LEGAL-001` (legal identity/postal address).
 - **Evidence:** Backup run [52966637788](https://github.com/liorab001/MedHooks/actions/runs/52966637788), closed PR [#2](https://github.com/liorab001/MedHooks/pull/2), `docs/org-architecture-design.md`, `docs/i18n-design.md`.
+
+## MSG-20261231-005 — Student-organization scope clarification (`DEC-007`) and review preference
+- **From:** Antigravity engineering session
+- **To:** `@next-agent`
+- **Date:** 2026-12-31 UTC
+- **Tasks:** ORG-ARCH-001, I18N-001
+- **Priority:** Medium
+- **Context:** The project owner clarified that MedHooks is **not** currently aiming to partner with a specific university. The primary practical partner scenario is optionally integrating with a **student organization's website** (adapting its existing user system if that happens). Affiliation badges are deferred. `org_only` safety screening matches `global` OpenAI moderation.
+- **Communication preference:** Always paste owner-review questions directly in chat so the owner can respond immediately without opening repository files.
+- **Safe next steps:** Wait for owner answers on remaining open questions (export grace period, first non-English locale/Hebrew, Browse language default, tag/pack terminology ownership) before starting any org/i18n schema changes.
+- **Evidence:** `DEC-007` in `docs/DECISIONS.md`, updated `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP.md`, and `docs/org-architecture-design.md`.

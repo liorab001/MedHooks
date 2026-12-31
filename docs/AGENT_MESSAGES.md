@@ -1,4 +1,4 @@
-
+Append-only message thread: add new dated entries below; do not rewrite or remove historical entries.
 
 ## MSG-20261231-035 — Contributor profile RLS fix
 - **From:** ChatGPT engineering session
@@ -163,3 +163,12 @@
 - Synced the entire deployed delete-account v16 source into Solo, preserving the newer Crockford Base32 recovery code and HTML farewell email, then applied the explicit keep/delete choice fix. Current branch source differs from live v16 only by the intended choice validation/conditional selection.
 - **Production still runs v16 and is not fixed.** Do not use account deletion on real accounts until this is deployed and tested with a disposable non-admin account. No deployment, database write, report mutation, email send, or destructive test was performed.
 - Latest health check #314 and Pages build #531 passed. Test run #672 remained pending with no job records; do not call the test suite green until a completed successful run is observed.
+
+
+## MSG-20261231-051 — Privacy audit CI follow-up
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Status:** Run #681 completed with 135/136 tests passing; one repository-protocol assertion failed because this required append-only marker was absent.
+- **Fix:** Restored the marker at the top of this file. No application behavior changed.
+- **Next:** Re-run the full test workflow and record the final result. Production delete-account v16 still lacks the explicit keep/delete choice fix; do not use account deletion on real accounts until reviewed deployment and disposable-account acceptance.

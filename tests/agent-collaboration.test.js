@@ -13,7 +13,7 @@ test('repository has an explicit multi-agent collaboration protocol', () => {
   assert.match(agents, /Read the latest entries in/);
   assert.match(agents, /Append a journal entry/);
   assert.match(agents, /Use .*AGENT_MESSAGES\.md/);
-  assert.match(agents, /Applied migrations as immutable history/);
+  assert.match(agents, /Treat applied migrations as immutable history/);
   assert.match(readme, /persistent coordination layer/);
   assert.match(journal, /Append-only record/);
   assert.match(mailbox, /Append-only message thread/);

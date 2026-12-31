@@ -76,3 +76,12 @@
 - **Finding:** `@lior` in the screenshot was the local demo fallback, not the deleted account. `getCurrentDemoAuthor()` returned demo `@lior` when cloud mode had no authenticated user.
 - **Fix:** No fallback author in signed-out cloud mode; My Profile prompts for sign-in; stale profile state is cleared on SIGNED_OUT; public profiles opened from a specific contributor remain accessible.
 - **Commit:** `284021cbb971d0c84d901bfc80a8ffb634cd166c`.
+
+
+## MSG-20261231-043 — Recovery-token linkage bug fixed
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Finding:** Report UI success did not prove recovery linkage. Edge Function verified code and found token, but omitted `recovery_token_id` in the report insert.
+- **Repair:** Verified the already-submitted test code against the active token and exact mnemonic; attached that token to the existing pending report. No post deleted.
+- **Fix:** Deployed `submit-report` v21 and synced function source to Solo. Regression test with another harmless post still recommended.

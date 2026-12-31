@@ -161,6 +161,8 @@ test('encrypted backup covers database and Storage without uploading plaintext',
 test('public policy page lists the actual contact and privacy disclosures', () => {
   assert.ok(html.includes('mailto:abk6.yt@gmail.com'));
   assert.ok(html.includes('International processing'));
+  assert.ok(html.includes('Moderation decision emails (not yet enabled)'));
+  assert.ok(html.includes('Full report explanations, patient information and authentication tokens are not sent to Resend.'));
   assert.ok(html.includes('HMAC-based report-abuse rate-limit identifiers'));
   assert.ok(html.includes('resolved reports'));
   assert.ok(html.includes('<strong>Controller:</strong> liorab001'));

@@ -42,6 +42,7 @@ Controls still outstanding before a broader public launch:
 
 - The privacy and terms notice publishes operator label `liorab001` and contact `abk6.yt@gmail.com`; the owner considers this disclosure complete for the present non-commercial beta. This checklist is not a legal opinion or compliance certification. Reassess legal bases, processor terms, transfer safeguards and retention as the service model changes.
 - Report intake is server-side with a 16 KiB JSON request cap, field/type validation, honeypot/minimum-time checks, HMAC-based limits (8/network/hour where the gateway supplies the network header; 3/email/day), and a daily cleanup job. The live `submit-report` v11 performs a plain INSERT into the INSERT-only `reports` table; no broad read grant was added. Turnstile widget + Siteverify code is deployed but enforcement remains off until the owner's matching site key and server-only secret are configured.
+- Moderation decision email delivery is prepared but not active. The proposed Resend integration uses a private outbox, JWT-protected worker, idempotency, retries and an 80-send rolling-day cap; migration and worker are not applied/deployed until sender DNS, provider secrets and privacy notice are ready. See `docs/email-notification-setup.md`.
 - `Solo` is now the repository default branch. Its encrypted backup workflow supports manual dispatch and a weekly Monday 03:30 UTC schedule, in addition to reusable-workflow calls. A full backup run completed successfully on 2026-12-31 and uploaded an encrypted artifact retained until 2027-01-28. The current workflow also verifies HMAC integrity, decrypts the archive, and checks database exports and Storage objects against the manifest before upload. An isolated restore drill passed in run [52980109525](https://github.com/liorab001/MedHooks/actions/runs/52980109525); repeat only if the backup format, schema, RLS or Storage restore behavior changes. The workflow requires three repository Actions secrets: `SUPABASE_DB_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `BACKUP_ENCRYPTION_PASSPHRASE`.
 - The CSP is a baseline meta policy. GitHub Pages does not let this repo set arbitrary HTTP response headers. The current policy allows inline/eval scripts to support the classic single-file page and Tailwind CDN; a stricter policy requires a build-based migration and removal of inline/eval dependencies.
 - The browser re-encodes normal image uploads as WebP and strips metadata, while the submission endpoint verifies signatures and dimensions (maximum 12 MP). There is no malware scanner, and a direct API upload can bypass the browser re-encoding path while still being subject to server signature/dimension checks.
@@ -236,6 +237,8 @@ Those behaviors are demo-only and must not be copied into production.
   lawful security need and retention period are approved.
 
 ## Operations
+
+The no-cost GitHub Actions health workflow runs on Solo pushes and every 30 minutes. Production run [53007468470](https://github.com/liorab001/MedHooks/actions/runs/53007468470) passed all four checks: GitHub Pages homepage, Supabase public browse API, report-function CORS preflight and recent encrypted-backup success. GitHub Actions failure email preferences still need to be enabled in the owner's GitHub account.
 
 Before launch, assign owners for:
 

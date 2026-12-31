@@ -65,7 +65,7 @@ jobs:
         # while pinning the CLI itself to the compatible v2 stable channel.
         uses: supabase/setup-cli@v3
         with:
-          version: v2.stable
+          version: 3.8.0
 
       - name: Download latest encrypted backup artifact from Solo
         shell: bash
@@ -105,7 +105,7 @@ jobs:
           # (matching a blank destination project rather than pre-applying migrations).
           mv supabase/migrations /tmp/migrations-aside
           mkdir -p supabase/migrations
-          supabase start -x studio,edge-runtime,logflare,vector,imgproxy,inbucket
+          supabase start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit
           STATUS_ENV="$(supabase status -o env)"
           DB_URL="$(printf '%s\n' "$STATUS_ENV" | sed -n 's/^DB_URL="\?\([^"]*\)"\?$/\1/p' | head -n 1)"
           API_URL="$(printf '%s\n' "$STATUS_ENV" | sed -n 's/^API_URL="\?\([^"]*\)"\?$/\1/p' | head -n 1)"

@@ -1,5 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const path = require("node:path");
+
+const patrolSource = readFileSync(path.join(__dirname, "../supabase/functions/mnemonic-patrol/index.ts"), "utf8");
 
 const helpersPromise = import("../supabase/functions/mnemonic-patrol/moderation-utils.mjs");
 
@@ -77,4 +81,17 @@ testWithHelpers("rejects missing response results", ({ validateModerationResults
   assert.equal(validation.ok, false);
   assert.equal(validation.expected, 3);
   assert.equal(validation.received, 0);
+});
+
+testWithHelpers("recognizes the service_role claim from a JWT after gateway verification", ({ getJwtRoleFromVerifiedToken }) => {
+  const payload = Buffer.from(JSON.stringify({ role: "service_role" })).toString("base64url");
+  const token = "header." + payload + ".signature";
+
+  assert.equal(getJwtRoleFromVerifiedToken(token), "service_role");
+  assert.equal(getJwtRoleFromVerifiedToken("not-a-jwt"), "");
+  assert.equal(getJwtRoleFromVerifiedToken("header.e30.signature"), "");
+});
+
+testWithHelpers("uses the verified service-role claim in the patrol handler", () => {
+  assert.match(patrolSource, /getJwtRoleFromVerifiedToken\(bearerToken\) === "service_role"/);
 });

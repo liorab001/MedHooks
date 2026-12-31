@@ -24,3 +24,11 @@
 - Production function log confirmed Resend returned HTTP 403 for the post-deletion farewell email. The request was attempted; this was not a missing-key skip.
 - Function fallback sender was `notices@notifications.medhooks.app`, while the verified DNS domain / intended API-key domain restriction was `medhooks.app`. This is a likely mismatch if `MODERATION_FROM_EMAIL` was unset; secret values are not readable through current tooling, so whether the fallback was used is unconfirmed.
 - Corrected fallback to `MedHooks <notices@medhooks.app>`; deployed delete-account v14. Non-2xx responses now log a bounded (500-char) Resend response body so future failures expose the provider's specific reason. No additional email was sent during this fix.
+
+### Recovery UX and account emails — 2026-12-31
+- New recovery codes use `MH-XXXX-XXXX-XXXX`, with 12 random Crockford-style Base32 characters (60 bits), grouped 4-4-4. Existing 64-hex recovery codes remain valid for compatibility with codes already issued.
+- Replaced browser `window.prompt()` with a branded in-app recovery modal, explicit copy action, delivery status, and acknowledgement button.
+- Farewell email now has a branded HTML version and readable plain-text version. Sender fallback is `MedHooks <notices@medhooks.app>`; no new sender secret required.
+- Added welcome email for new Google registrations only. Client invokes an authenticated Edge Function only for accounts created within 30 minutes; database claim table/RPC makes delivery idempotent and allows controlled retry after failures. Returning logins are skipped.
+- Production: delete-account v16, submit-report v20, send-welcome-email v1. Database migration `20261231230000_add_welcome_email_delivery_tracking` applied. GitHub changes committed to Solo.
+- Email delivery still requires a real provider send test. The previous farewell send returned HTTP 403; delete-account v14 added provider response-body logging, but the original recipient is no longer available from Auth after deletion. Do not claim delivery is fixed until a controlled test confirms Resend accepts the sender and API key.

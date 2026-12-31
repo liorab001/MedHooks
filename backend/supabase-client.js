@@ -386,7 +386,7 @@ async function deleteAccount(options = {}) {
   const { data, error } = await client.functions.invoke('delete-account', {
     body: {
       confirmDelete: true,
-      confirmLegacyRights: options.confirmLegacyRights === true
+      confirmLegacyPostIds: Array.isArray(options.confirmLegacyPostIds) ? options.confirmLegacyPostIds : []
     }
   });
   if (error || !data || data.error) {

@@ -76,67 +76,12 @@ jobs:
           supabase db dump --remote="$SUPABASE_DB_URL" -f private-backup/schema.sql
           supabase db dump --remote="$SUPABASE_DB_URL" -f private-backup/data.sql --data-only --use-copy -x "storage.buckets_vectors" -x "storage.vector_indexes"
           # Preserve the exact applied migration baseline alongside the logical dump.
-          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -At -c \
-            "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version;" \
-            > private-backup/migration-history.txt
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -At -c "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version;" > private-backup/migration-history.txt
           if [[ ! -s private-backup/migration-history.txt ]]; then
             echo "::error::Remote migration history is empty; refusing to create an ambiguous backup."
             exit 1
           fi
-          if grep -Ev '^[0-9]{14}
-
-      - name: Export private Storage objects
-        run: node scripts/backup-storage.mjs
-
-      - name: Encrypt and integrity-protect the complete backup
-        shell: bash
-        run: |
-          set -euo pipefail
-          archive="medhooks-backup-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
-          encrypted="${archive}.enc"
-          trap 'rm -f "$archive"; rm -rf private-backup' EXIT
-          tar -czf "$archive" private-backup
-          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
-            -pass env:BACKUP_ENCRYPTION_PASSPHRASE \
-            -in "$archive" -out "$encrypted"
-          rm -f "$archive"
-          rm -rf private-backup
-
-          ENCRYPTED_BACKUP="$encrypted" node --input-type=module <<'NODE'
-          import { createHmac } from "node:crypto";
-          import { readFile, writeFile } from "node:fs/promises";
-          const file = process.env.ENCRYPTED_BACKUP;
-          const passphrase = process.env.BACKUP_ENCRYPTION_PASSPHRASE;
-          const ciphertext = await readFile(file);
-          const digest = createHmac("sha256", passphrase + ":medhooks-backup-integrity:v1")
-            .update(ciphertext).digest("hex") + "\n";
-          await writeFile(file + ".hmac", digest, { mode: 0o600 });
-          NODE
-
-          size="$(stat -c '%s' "$encrypted")"
-          max_size=$((50 * 1024 * 1024))
-          if (( size > max_size )); then
-            echo "::error::Encrypted backup is larger than 50 MiB. It was not uploaded, to protect the GitHub Free storage allowance. Review the backup destination before increasing this cap."
-            exit 1
-          fi
-
-          echo "Encrypted backup ready: $size bytes."
-          echo "ENCRYPTED_BACKUP=$encrypted" >> "$GITHUB_ENV"
-          echo "BACKUP_INTEGRITY_FILE=$encrypted.hmac" >> "$GITHUB_ENV"
-
-      - name: Verify encrypted backup integrity and contents
-        run: node scripts/verify-backup.mjs
-
-      - name: Store encrypted backup artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: medhooks-encrypted-backup-${{ github.run_id }}
-          path: |
-            ${{ env.ENCRYPTED_BACKUP }}
-            ${{ env.BACKUP_INTEGRITY_FILE }}
-          if-no-files-found: error
-          retention-days: 28
- private-backup/migration-history.txt; then
+          if grep -Ev '^[0-9]{14}$' private-backup/migration-history.txt; then
             echo "::error::Remote migration history contains an invalid version."
             exit 1
           fi

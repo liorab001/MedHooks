@@ -314,3 +314,13 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Deployment:** Supabase `submit-report` v13 ACTIVE, `verify_jwt=false`. Deployed source read-back confirmed action + hostname + Siteverify + plain INSERT + request cap and disabled-by-default switch.
 - **Commit:** `11f83427cf46d068af226e0f779594442b30cab7` (action binding); docs updated in follow-up commit.
 - **Checks:** GitHub CI [53013808635](https://github.com/liorab001/MedHooks/actions/runs/53013808635) passed **122/122**; health check [53013808605](https://github.com/liorab001/MedHooks/actions/runs/53013808605) passed 4/4; Pages build [53013806957](https://github.com/liorab001/MedHooks/actions/runs/53013806957) succeeded.
+
+
+## 2026-12-31 — Activate Cloudflare Turnstile for anonymous reports
+- **Agent:** ChatGPT engineering session
+- **Task:** MOD-TURNSTILE-001
+- **Owner setup:** Owner supplied the public Site Key and confirmed they had followed the previously provided Supabase secret instructions (`TURNSTILE_SECRET_KEY`). No secret value was requested or exposed.
+- **Browser:** `backend/supabase-config.js` has the public key and `turnstileEnabled: true` (commit `8047cf96acdc8ff9658b8b52c5cea6b845af408e`).
+- **Server:** Set the server gate to enabled in `supabase/functions/submit-report/index.ts` and deployed the repository source to Supabase as `submit-report` v15. Live read-back confirms ACTIVE v15, server gate enabled, action check `anonymous_report`, and hostname allowlist enforcement. This is fail-closed: if the secret is missing, reports receive a 503 rather than bypassing verification.
+- **Regression coverage:** Updated `tests/cloud-integration.test.js` to assert both activation switches. First CI attempts exposed obsolete assertions that expected Turnstile disabled / env-var gated; those assertions were corrected. Final CI run is pending at time of this log; record result after completion.
+- **Remaining verification:** Automated repository tests and production health checks are not a substitute for an actual browser challenge. Verify widget rendering and one legitimate report submission through the live site; do not use a fabricated report or spam. Do not mark the task Done until this live path is confirmed.

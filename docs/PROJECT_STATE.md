@@ -33,7 +33,7 @@ The current site is a standalone HTML/CSS/JavaScript application with shared hel
 | Function | Status | JWT verification | Role |
 |---|---|---:|---|
 | `submit-mnemonic` | Active, version 8 | Required | Validates submissions, performs safety screening, assigns publication state server-side |
-| `submit-report` | Active, version 7 | Not required at gateway | Public report intake; validates any supplied user session and rate-limits |
+| `submit-report` | Active, version 8 | Not required at gateway | Public report intake; validates any supplied user session, rate-limits, and inserts reports using its INSERT-only private-table grant |
 | `mnemonic-patrol` | Active, version 9 | Required | Scheduled moderation/similarity patrol |
 | `delete-mnemonic` | Active, version 4 | Required | Server-authorized mnemonic deletion |
 | `ai-moderate` | Active legacy endpoint, version 7 | Required | Retired; returns HTTP 410; not the active submission flow |
@@ -87,6 +87,14 @@ The second migration explicitly preserves pending reports until moderator resolu
 - Report submission for the observed test was rejected with HTTP 400 because its explanation contained fewer than the server's 10 required characters. The form did not declare the minimum and the browser client displayed only the generic SDK non-2xx message. The server-side minimum remains; UI validation and readable error extraction are being corrected.
 - The user-posted report was **not inserted**; the Edge Function rejected it before database insertion.
 - Netlify's injected badge is not part of the application bundle. The Netlify team is Free and was created on 2026-12-31. Netlify's published plan rules lock global badge removal for such Free teams. No plan upgrade or hosting cutover has been performed; owner decision is required.
+
+
+### 2026-12-31 report persistence follow-up
+
+- Owner's follow-up report passed the 10-character validation and reached the database, but the live function returned HTTP 500. Supabase function logs recorded `Report insert failed permission denied for table reports`.
+- Live table grants confirmed `service_role` has INSERT but not SELECT on private `public.reports`. The handler chained `.select("id").single()` to an insert, requiring unnecessary SELECT to return a row ID that the frontend never uses.
+- **Fixed and deployed as `submit-report` version 8**: removed the read-back and return only `{ received: true }`. Did not add any privilege, change RLS, or create a migration. Re-read the deployed source to confirm the plain insert and receipt response.
+- The live report has not yet been re-submitted after v8, so report persistence is not yet live-verified.
 
 ## Known limitations and open work
 

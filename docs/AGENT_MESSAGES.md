@@ -116,3 +116,15 @@ Each message should include:
 - **Safe next steps:** Run CI, deploy only the corrected `submit-mnemonic` Edge Function, and verify version and source. Ensure the Netlify frontend deploy includes the report form/client changes. Ask owner to retry edit and report with a reasoned explanation of at least 10 characters.
 - **Do not:** Do not loosen the server report minimum, ownership predicate, or screening. Do not claim the screenshot report was saved. Do not remove the injected badge with CSS or spend on an upgrade without owner approval.
 - **Still unverified:** User-side live edit and report retest; Netlify deployment of frontend fix; badge decision.
+
+
+## MSG-20261231-012 — INSERT-only report handler deployed; owner retest required
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** QA-REPORT-002, QA-LIVE-001, NETLIFY-BADGE-001
+- **Deployed:** Supabase `submit-report` v8 active. The handler no longer requests SELECT after inserting a report; response is `{ received: true }`. Gateway JWT behavior remains `false` as before.
+- **Security:** No change to grants, policies, or schema. `service_role` can INSERT and cannot SELECT on `public.reports`; anonymous readers cannot SELECT it. Do not broaden privileges to fix this class of issue.
+- **CI:** [Run 52987531215](https://github.com/liorab001/MedHooks/actions/runs/52987531215) passed 114/114.
+- **Owner action:** Submit one report after a full refresh. Verify the form returns success and the report appears in the moderator queue. The earlier attempts did not persist.
+- **Hosting:** Free, permanent way to remove the badge is to switch primary hosting back to the existing GitHub Pages mirror `https://liorab001.github.io/MedHooks/`. No hosting cutover has been made; Netlify remains live until owner authorizes changing the public URL.

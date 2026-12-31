@@ -140,3 +140,15 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Netlify badge:** Verified the team is Free and was created on 2026-12-31. Official Netlify docs say the global badge toggle is locked on Free teams created on/after 2026-10-30. No upgrade or host switch was made; owner decision remains open.
 - **Checks:** Regression test and full CI run to be recorded after commit. Supabase source was compared with deployed `submit-mnemonic` v8 before making changes; production function deployment will be verified separately. No production SQL/migrations or user data were modified.
 - **Handoff:** Owner must repeat a published-post edit and submit a report with at least 10 explanatory characters after deployment. The screenshot's too-short report was rejected and not stored. Do not mark QA complete without that live retest. Do not hide the badge through CSS: choose whether to retain the Netlify badge, approve a paid plan, or move to the existing GitHub Pages mirror.
+
+
+## 2026-12-31 15:10 UTC — Deploy report INSERT-only correction and record owner edit retest
+- **Agent:** ChatGPT engineering session
+- **Tasks:** QA-EDIT-001, QA-REPORT-001, QA-REPORT-002, QA-LIVE-001, NETLIFY-BADGE-001
+- **Owner feedback:** Owner confirmed published mnemonic editing now works. A follow-up report passed form validation but still failed.
+- **Diagnosis:** Live Supabase `function_logs` recorded `Report insert failed permission denied for table reports`. `information_schema.role_table_grants` showed `service_role` has INSERT but not SELECT on `public.reports`. The function appended `.select("id").single()` to an insert, which required SELECT on a private table only to return an identifier unused by the frontend.
+- **Fix/deployment:** Removed the select/read-back; the Edge Function now performs a plain insert and returns `{ received: true }`. Deployed to Supabase as `submit-report` **version 8**, `verify_jwt=false` preserved. Read back deployed source; verified the response and plain insert. A read-only privilege query reconfirmed service_role INSERT=true, SELECT=false; anon SELECT=false. No grant/RLS/schema change was performed.
+- **Tests:** [GitHub Actions run 52987531215](https://github.com/liorab001/MedHooks/actions/runs/52987531215) passed **114/114** tests (0 failures), including the new regression that locks down INSERT-only report intake and forbids read-back.
+- **Files changed:** `supabase/functions/submit-report/index.ts`, `tests/live-qa-regressions.test.js`, `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/AGENT_LOG.md`, `docs/AGENT_MESSAGES.md`.
+- **Still unverified:** Owner must submit one live report after v8; confirm HTTP 200 and visibility in moderator queue. Do not mark the report flow complete until this happens.
+- **Hosting decision:** Current Netlify Free team was created after the cutoff, so the badge cannot be disabled globally on that plan. The existing GitHub Pages mirror is the $0 alternative; no cutover was performed without owner approval.

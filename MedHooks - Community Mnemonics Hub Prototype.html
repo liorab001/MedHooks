@@ -6,6 +6,7 @@
   <title>MedHooks — Student Mnemonics Library</title>
   <meta name="description" content="A student-run library of quick, focused medical mnemonics. Open this memory hook, save it, study flashcards, or export to Anki." />
   <meta name="theme-color" content="#0f766e" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <link rel="canonical" href="https://liorab001.github.io/MedHooks/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="MedHooks" />
@@ -1673,7 +1674,7 @@
         <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
           <h2 class="text-base font-bold text-slate-900">4. Repeat-Infringer Policy</h2>
           <p class="text-sm text-slate-600 leading-relaxed">
-            In production, contributor accounts will be linked to the student organization's sign-in system. Confirmed copyright infringement follows a three-strike policy: the first strike removes the material and issues a warning; the second issues a final warning; the third suspends posting access. Other reports, such as medical accuracy or spam, may lead to correction or removal but do not automatically count as copyright strikes.
+            MedHooks currently uses Google sign-in and case-by-case human moderation. There is no active automated three-strike system. A moderator may hide or remove content after review and may restrict an account where justified; the contributor should be told the reason and how to contact the moderation team. Reports about medical accuracy, tags, spam or conduct are not automatically treated as copyright strikes.
           </p>
         </div>
 
@@ -1683,20 +1684,42 @@
             MedHooks is intended to provide a student-run platform for member contributions. The hosting organization does not endorse every contribution. A notice should identify the material, explain the concern, provide its exact location, and include a way to contact the reporter. Notices are reviewed by an authorized moderator, relevant material may be restricted while it is assessed, and the decision is recorded.
           </p>
           <p class="text-sm text-slate-600 leading-relaxed">
-            For EU deployment, the operator should configure a notice channel and handling process designed around applicable Digital Services Act requirements. This prototype is not a legal compliance determination; the operator should confirm the final process and any U.S. DMCA agent details before launch.
+            The Report a Post form is the electronic channel for community notices. Include the exact post URL or ID, the reason and a clear explanation; copyright reports also ask you to identify the original work and confirm your authority to report it. Reports are reviewed by a human moderator. This form is a community notice channel, not a representation that MedHooks has a designated U.S. DMCA agent or that every report is a formal statutory notice. For formal legal correspondence, use <a class="text-indigo-600 underline" href="mailto:abk6.yt@gmail.com">abk6.yt@gmail.com</a>.
           </p>
         </div>
 
         <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
           <h2 class="text-base font-bold text-slate-900">6. Privacy, Anonymity &amp; Contact</h2>
           <p class="text-sm text-slate-600 leading-relaxed">
-            The production service should collect only the account and report details needed to operate the library, protect the community, and respond to notices. Access to reports and moderation records should be limited to designated moderators. The organization should publish its retention period, privacy contact, and role-based copyright contact before accepting public submissions.
+            <strong>Controller:</strong> MedHooks project operator. The operator's full legal name and postal address still need to be published before broad EU public launch. The privacy and copyright contact address is
+            <a class="text-indigo-600 underline" href="mailto:abk6.yt@gmail.com">abk6.yt@gmail.com</a>.
+            This interim notice is not a substitute for confirming the controller's legal identity and obtaining legal review.
           </p>
           <p class="text-sm text-slate-600 leading-relaxed">
-            Contributors may choose to post a mnemonic anonymously so their username is hidden in the public library and omitted from their public contributor profile. Even for anonymous posts, the uploading account remains linked internally and visible to authorized moderators so they can review reports, issue notices, and enforce community guidelines when needed.
+            <strong>Information collected:</strong> Google sign-in supplies an account identifier, email address and available profile information. MedHooks stores a display name/handle, submitted mnemonics, explanations, tags and images, individual votes, reports (including reporter name and email), and moderator/security audit records. The website also stores a theme preference locally in your browser. The service does not ask for patient records; do not upload patient-identifiable or confidential clinical information.
           </p>
           <p class="text-sm text-slate-600 leading-relaxed">
-            Contact: <strong>[designated role-based community or copyright email]</strong>
+            <strong>Public and private data:</strong> Published mnemonics and non-anonymous display names are public. Anonymous posts are displayed as “Anonymous”; the contributor's identity remains available to authorized moderators for abuse handling. Public users see aggregate vote totals, not individual voter identities. Pending posts, individual votes, reporter contact details, account roles and moderation records are restricted.
+          </p>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            <strong>Why and on what basis:</strong> Account access and contribution storage are needed to provide the service (contract or pre-contractual steps where applicable). Security, spam prevention, moderation, report handling and service integrity are based on the operator's legitimate interests, balanced against user rights. Information may also be retained where necessary to comply with legal obligations or establish, exercise or defend legal claims. No advertising or cross-site analytics tracker is intentionally used by the current application.
+          </p>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            <strong>Service providers:</strong> Supabase provides authentication, database and image storage; GitHub Pages hosts the website; Google provides sign-in; OpenAI's Moderation API receives the mnemonic title, hook, explanation and an eligible uploaded image for safety screening. The contributor's Google email and authentication token are not sent to OpenAI for moderation. OpenAI states API data is not used to train its models by default, but abuse-monitoring logs may retain submitted content and classifier metadata for up to 30 days.
+          </p>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            <strong>International processing:</strong> The Supabase project is hosted in EU West (Ireland). Google, GitHub and OpenAI may process data in other countries depending on their service operations. The operator must ensure appropriate contractual safeguards and disclose relevant transfer arrangements; ask the contact address for the applicable processor information.
+          </p>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            <strong>Retention:</strong> Account/profile information is retained while an account is active. Published contributions remain until removed or the service closes; copies already shared by others under CC BY-SA 4.0 may continue to exist. Reports and moderation audit records are scheduled for deletion after 24 months. HMAC-based report-abuse rate-limit identifiers are removed by a daily cleanup job after 24 hours. OpenAI abuse-monitoring retention is governed by OpenAI's API policy (up to 30 days by default). Database backups are kept separately for a limited period and may contain records until the backup expires.
+          </p>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            <strong>Your rights:</strong> Subject to applicable law, you may request access, correction, erasure, restriction, portability or object to processing. You may also complain to your competent data-protection authority. Email
+            <a class="text-indigo-600 underline" href="mailto:abk6.yt@gmail.com">abk6.yt@gmail.com</a>
+            and identify the account or contribution involved. The operator may request proportionate information to verify a request before disclosing or deleting personal data.
+          </p>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            <strong>Automated moderation:</strong> The safety classifier screens new submissions. A clean screen may allow a post to publish automatically; a flag, unavailable result or incomplete image screen sends it to human review. The classifier does not determine medical accuracy or copyright ownership and does not automatically ban contributors.
           </p>
         </div>
       </div>

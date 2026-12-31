@@ -141,7 +141,8 @@ async function screenMnemonicSubmission(payload, existingImagePath) {
   let imageBase64;
   let imageMime;
   let imageStatus = 'no_image';
-  if (payload.imageFile) {
+  try {
+    if (payload.imageFile) {
     const file = payload.imageFile;
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
       imageStatus = 'unsupported_image_type';
@@ -155,11 +156,10 @@ async function screenMnemonicSubmission(payload, existingImagePath) {
     }
   } else if (payload.removeImage) {
     imageStatus = 'no_image';
-  } else if (existingImagePath) {
-    imageStatus = 'existing_image_not_rescreened';
-  }
+    } else if (existingImagePath) {
+      imageStatus = 'existing_image_not_rescreened';
+    }
 
-  try {
     const { data, error } = await client.functions.invoke('ai-moderate', {
       body: { text, imageBase64, imageMime }
     });

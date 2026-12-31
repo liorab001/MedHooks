@@ -381,3 +381,9 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Safety verification:** live function signature/privileges checked; anon/authenticated cannot execute deletion RPC; rollback-only projection test confirmed the public view changes retained posts to author `Anonymous`; no historical acceptance was backfilled; live published base/projection row counts remained equal; no existing accounts or posts were deleted.
 - **Outstanding acceptance:** a full destructive journey needs a disposable non-admin Google account. Do not use the project-owner admin account. Account data export remains a separate open task. The system does not yet provide self-service export, and this work is not a legal-compliance certification.
 - **Other work:** added human-review contributor removal and privacy/identity request categories. The form does not auto-hide content on submission. Updated licence, moderation and privacy docs; legal counsel should review rights/erasure applicability before broader launch.
+
+
+## 2026-12-31 — Improve account deletion dialog scrolling
+- **Agent:** ChatGPT engineering session
+- **Change:** Added a dedicated scrollbar treatment to the account-deletion dialog: wider/high-contrast thumb, stable gutter, rounded track, hover state, contained smooth scrolling, and matching dark-mode colors. Other page scrollbars and modal content/behavior are unchanged.
+- **Commit:** `460f8a9606fb0b24370084f9aaa43d09ab05b9e8`.

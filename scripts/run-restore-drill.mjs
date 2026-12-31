@@ -216,7 +216,6 @@ try {
     throw new Error("Anon projection count mismatch on restored public.published_mnemonics.");
   }
 
-  const manifest = JSON.parse(await readFile(join(backupDir, "storage-manifest.json"), "utf8"));
   const bucketState = await runPsqlQuery(
     "SELECT public::text || ':' || (SELECT count(*)::int FROM storage.objects WHERE bucket_id = 'medhooks-images')::text FROM storage.buckets WHERE id = 'medhooks-images';"
   );

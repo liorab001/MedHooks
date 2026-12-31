@@ -158,3 +158,36 @@ Do not claim that DMCA safe harbor, DSA hosting exemption, or any other immunity
 ## 12. Instructions for future agents
 
 Read this document before changing contribution licensing, upload UX, AI moderation, copyright reports, moderator actions, takedown handling, contributor notices, or repeat-infringer enforcement. Preserve the one-confirmation UX. Inspect the current implementation and existing migrations before proposing schema changes. Update `TASKS.md`, `DECISIONS.md`, `PROJECT_STATE.md`, `AGENT_LOG.md`, and `AGENT_MESSAGES.md` as work progresses. Do not claim a legal process is compliant or deployed until its implementation and applicable legal review are verified.
+
+
+## 5A. AI compensates for limited moderator capacity (core architectural principle)
+
+MedHooks should not assume it will have Wikipedia-scale volunteer moderation. Use AI to provide broad, repeatable coverage that a small human team cannot provide manually. AI is the platform's screening and prioritization layer; humans remain the decision-makers for consequential moderation and legal judgments.
+
+### Coverage
+- Screen every new submission before publication using the existing pending-review/moderation architecture. Do not rely on community reports as the primary detection mechanism.
+- Periodically re-screen the existing published library as detection improves and new risk patterns become known. Prefer bounded batches, deduplication and resumable jobs so this is reliable and affordable.
+- Consider text, images, captions, tags and relevant post context together. Use OCR/page-layout and image-similarity signals where feasible; text-only moderation is insufficient for textbook-page and commercial-illustration risks.
+- Keep a clear distinction between screening coverage and certainty: every item can be checked, but not every signal is reliable and not every risk can be detected.
+
+### Risk-based triage
+- AI should return structured signals: concern category, concise explanation, evidence locations (e.g. text span or image region when available), confidence/uncertainty, and recommended review priority.
+- Prioritize likely page scans, recognizable commercial illustrations, long near-verbatim passages, question-bank reproductions and repeat patterns. A mere mention of Sketchy or another resource is not a violation signal by itself.
+- Group duplicate alerts and avoid repeatedly sending the same unchanged item to moderators. Reopen review when content changes, a new signal/model materially changes the assessment, or new external evidence arrives.
+- Present AI's explanation and evidence to the moderator. Do not present a numeric score as proof or hide uncertainty behind a single opaque label.
+
+### Authority boundary
+- AI may flag, classify, prioritize, and recommend that a human inspect or temporarily restrict an item under an owner-approved safety rule.
+- AI must not make a final copyright finding, issue a strike, suspend/ban a contributor, permanently delete content, or decide a formal rights-holder notice.
+- A human moderator records the actual action and reason through the existing DEC-024 atomic audit path. AI flags are not themselves moderation actions or proof of wrongdoing.
+
+### Feedback and quality controls
+- Capture moderator outcomes in a way that can be used to evaluate false positives, missed cases, and category-specific performance. Do not automatically train or change production behavior from an individual moderator click.
+- Maintain a small synthetic evaluation set covering obvious infringements, permitted original work, factual/common acronyms, resource mentions, licensed material, and ambiguous edge cases. Track precision/recall trade-offs and review regressions before changing thresholds.
+- Periodically sample unflagged content for human review to estimate missed detections; otherwise the system only measures its own false positives.
+- Version screening rules/models and retain minimal decision metadata needed to explain why an item was flagged. Avoid retaining unnecessary user data or copying third-party protected works into model prompts/logs.
+
+### Cost, reliability and privacy
+- Prefer existing infrastructure, batch processing, caching, deduplication and low-cost/free options. Do not add a paid model/API or recurring service without explicit owner approval and a realistic usage estimate.
+- Screening failure must be visible and retryable; do not silently treat an unavailable AI service as a clean bill of health. Preserve the existing safe pending/human-review behavior for submissions requiring screening.
+- Respect docs/privacy-architecture.md: do not add IP/device tracking, account-linked browsing surveillance, or unnecessary personal data to moderation logs. Keep evidence access restricted to authorized reviewers.

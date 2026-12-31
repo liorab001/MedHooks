@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { buildModerationEmail } from "../supabase/functions/process-moderation-notifications/notification-templates.mjs";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261231183000_add_moderation_notification_outbox.sql", import.meta.url), "utf8");
+const privacyMigration = readFileSync(new URL("../supabase/migrations/20261231220120_erase_reporter_contact_after_resolution.sql", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../supabase/functions/process-moderation-notifications/index.ts", import.meta.url), "utf8");
 const config = readFileSync(new URL("../supabase/config.toml", import.meta.url), "utf8");
 const deliveryWorkflow = readFileSync(new URL("../.github/workflows/moderation-email-delivery.yml", import.meta.url), "utf8");
@@ -86,7 +87,7 @@ test("worker validates a service-role caller, uses Resend idempotency and retrie
 });
 
 
-test("scheduler is gated until owner explicitly enables notices and Edge Function requires JWT", () => {
+test("scheduler runs automatically when the existing service-role secret is present and Edge Function requires JWT", () => {
   assert.match(deliveryWorkflow, /vars\.MODERATION_EMAILS_ENABLED == 'true'/);
   assert.match(deliveryWorkflow, /secrets\.SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(deliveryWorkflow, /cron: "\*\/5 \* \* \* \*"/);

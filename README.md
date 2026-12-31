@@ -6,3 +6,7 @@ The profile's owner-only query reads published rows from `public.mnemonics`. The
 
 ### Explicit account-deletion post choice
 The account-deletion dialog now defaults to **Delete all my published posts** (checked). A contributor must actively uncheck it to retain eligible published posts anonymously. The choice is passed to the authenticated `delete-account` Edge Function, which validates the boolean and only inspects/selects eligible posts when retention was explicitly requested. Recovery codes are created only for retained posts. The function is deployed as v13; no destructive account-deletion test was run as part of this UI/backend correction.
+
+
+### Account-deletion database hotfix
+Fixed a PostgreSQL PL/pgSQL name collision in `prepare_medhooks_account_deletion`: the local variable `current_role` collided with PostgreSQL's special `CURRENT_ROLE` expression, causing the role comparison to fail. The variable is now `account_role`. Applied in production migration `20261231212200_fix_account_deletion_role_variable_shadowing`.

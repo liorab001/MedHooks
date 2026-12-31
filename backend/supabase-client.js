@@ -143,19 +143,19 @@ async function screenMnemonicSubmission(payload, existingImagePath) {
   let imageStatus = 'no_image';
   try {
     if (payload.imageFile) {
-    const file = payload.imageFile;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-      imageStatus = 'unsupported_image_type';
-    } else if (file.size > 3_600_000) {
-      // Keep the base64 request below the Edge Function payload guard.
-      imageStatus = 'skipped_size_limit';
-    } else {
-      imageBase64 = await base64ImageForModeration(file);
-      imageMime = file.type;
-      imageStatus = 'screened';
-    }
-  } else if (payload.removeImage) {
-    imageStatus = 'no_image';
+      const file = payload.imageFile;
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+        imageStatus = 'unsupported_image_type';
+      } else if (file.size > 3_600_000) {
+        // Keep the base64 request below the Edge Function payload guard.
+        imageStatus = 'skipped_size_limit';
+      } else {
+        imageBase64 = await base64ImageForModeration(file);
+        imageMime = file.type;
+        imageStatus = 'screened';
+      }
+    } else if (payload.removeImage) {
+      imageStatus = 'no_image';
     } else if (existingImagePath) {
       imageStatus = 'existing_image_not_rescreened';
     }

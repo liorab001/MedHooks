@@ -13,6 +13,7 @@ const voteOwnerPrivacy = readFileSync(new URL('../supabase/migrations/2026123100
 const anonymousPrivacy = readFileSync(new URL('../supabase/migrations/20261231004000_mask_anonymous_author_ids_from_public_reads.sql', import.meta.url), 'utf8');
 const projectionPrivacy = readFileSync(new URL('../supabase/migrations/20261231007000_sanitized_public_content_projection.sql', import.meta.url), 'utf8');
 const voteProjection = readFileSync(new URL('../supabase/migrations/20261231008000_sanitized_public_vote_count_table.sql', import.meta.url), 'utf8');
+const demoMigration = readFileSync(new URL('../supabase/migrations/20261231020000_add_demo_flag_and_expand_sample_library.sql', import.meta.url), 'utf8');
 const submitFunction = readFileSync(new URL('../supabase/functions/submit-mnemonic/index.ts', import.meta.url), 'utf8');
 const reportFunction = readFileSync(new URL('../supabase/functions/submit-report/index.ts', import.meta.url), 'utf8');
 const reportMigration = readFileSync(new URL('../supabase/migrations/20261231009000_secure_report_intake_and_schedule_retention_cleanup.sql', import.meta.url), 'utf8');
@@ -99,6 +100,40 @@ test('public policy page lists the actual contact and privacy disclosures', () =
   assert.ok(html.includes('HMAC-based report-abuse rate-limit identifiers'));
   assert.ok(html.includes('resolved reports'));
   assert.ok(html.includes('The operator\'s full legal name and postal address still need to be published'));
+});
+
+test('demo samples use a separate flag and IDs are shown only inside opened cards', () => {
+  const browseStart = html.indexOf('const cardsHtml = list.map((m, idx) => {');
+  const browseEnd = html.indexOf('function openSubmitWithActiveTags()', browseStart);
+  const browse = html.slice(browseStart, browseEnd);
+  const profileStart = html.indexOf('function renderProfile()');
+  const profileEnd = html.indexOf('function ', profileStart + 20);
+  const profile = html.slice(profileStart, profileEnd);
+  const studyStart = html.indexOf('function renderStudyCard()');
+  const studyEnd = html.indexOf('function scrollToAndFocusSearch()', studyStart);
+  const study = html.slice(studyStart, studyEnd);
+  const detailStart = html.indexOf('function renderMnemonicDetailContent(post)');
+  const detailEnd = html.indexOf('function openMnemonicModal(', detailStart);
+  const detail = html.slice(detailStart, detailEnd);
+
+  assert.ok(cloud.includes('isDemo: Boolean(row.is_demo)'));
+  assert.ok(cloud.includes('published_at,is_demo'));
+  assert.ok(demoMigration.includes('ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false'));
+  assert.ok(demoMigration.includes("tags = array_remove(tags, 'demo')"));
+  assert.ok(demoMigration.includes('NEW.is_demo'));
+  assert.ok(demoMigration.includes('Nephrotic versus nephritic patterns'));
+  assert.ok(demoMigration.includes('Complement activation pathways'));
+  assert.ok(submitFunction.includes('is_demo: false'));
+
+  assert.match(browse, /m\.isDemo[\s\S]*?>DEMO</);
+  assert.doesNotMatch(browse, /escapeHtml\(m\.id\)/);
+  assert.match(profile, /post\.isDemo[\s\S]*?>DEMO</);
+  assert.doesNotMatch(profile, /escapeHtml\(post\.id\)/);
+  assert.match(study, /post\.isDemo[\s\S]*?>DEMO</);
+  assert.doesNotMatch(study, /escapeHtml\(post\.id\)/);
+  assert.match(detail, /Reference ID · \$\{escapeHtml\(post\.id\)\}/);
+  assert.doesNotMatch(detail, /font-mono text-\[11px\][^\n]*escapeHtml\(post\.id\)/);
+  assert.doesNotMatch(demoMigration, /tags\s*=\s*array_append\(tags,\s*'demo'\)/);
 });
 
 test('server submission endpoint validates identity, roles, content, and AI before choosing status', () => {

@@ -1614,6 +1614,9 @@
           <button type="button" onclick="switchModTab('reports')" id="modTabReports" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">
             Reports (<span id="modReportsCount">1</span>)
           </button>
+          <button type="button" onclick="switchModTab('content')" id="modTabContent" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+            Manage posts
+          </button>
           <button type="button" onclick="switchModTab('strikes')" id="modTabStrikes" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
             Strikes
           </button>
@@ -1624,6 +1627,27 @@
       </div>
 
       <div id="modPanelReports" class="space-y-4"></div>
+
+      <div id="modPanelContent" class="hidden space-y-4">
+        <div class="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
+          <h2 class="text-sm font-bold text-indigo-950">Direct content moderation</h2>
+          <p class="mt-1 text-xs leading-relaxed text-indigo-900/80">Find and act on any post, whether or not a community member reported it. Flagging marks a post for moderator follow-up without hiding it. Hiding removes it from public browsing; removing is a soft removal that preserves the audit trail. Every action requires a reason and is recorded separately from community reports.</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="moderatorPostSearch" type="search" oninput="renderCloudModeratorContentResults()" placeholder="Search titles, hooks, explanations, tags, or contributor…" class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+          <select id="moderatorPostStatusFilter" onchange="renderCloudModeratorContentResults()" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
+            <option value="all">All post states</option>
+            <option value="published">Published</option>
+            <option value="hidden">Hidden</option>
+            <option value="pending">Pending review</option>
+            <option value="removed">Removed</option>
+            <option value="flagged">Moderator-flagged</option>
+          </select>
+        </div>
+        <div id="moderatorContentResults" class="space-y-3">
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">Open Manage posts to load the library.</div>
+        </div>
+      </div>
 
       <div id="modPanelStrikes" class="hidden bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100">
@@ -1659,11 +1683,32 @@
                 <th class="px-5 py-3 font-semibold">Post ID</th>
                 <th class="px-5 py-3 font-semibold">Action Taken</th>
                 <th class="px-5 py-3 font-semibold">Moderator</th>
-                <th class="px-5 py-3 font-semibold">Notification</th>
+                <th class="px-5 py-3 font-semibold">Reason</th>
               </tr>
             </thead>
             <tbody id="auditLogBody" class="divide-y divide-slate-100"></tbody>
           </table>
+        </div>
+      </div>
+      <div id="moderationActionModal" class="hidden fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="moderationActionTitle">
+        <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 id="moderationActionTitle" class="text-lg font-bold text-slate-900">Record moderation action</h2>
+              <p id="moderationActionPost" class="mt-1 text-xs text-slate-500 break-all"></p>
+            </div>
+            <button type="button" onclick="closeCloudModerationModal()" aria-label="Close" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100">✕</button>
+          </div>
+          <p id="moderationActionHelp" class="text-sm text-slate-600">This action is recorded in the moderator audit log. It does not create a community report.</p>
+          <label for="moderationActionReason" class="block text-xs font-semibold text-slate-700">Reason (required)</label>
+          <textarea id="moderationActionReason" rows="4" maxlength="1000" placeholder="Explain what you observed and why this action is appropriate (8–1000 characters)." class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-[11px] text-slate-500">8–1000 characters. Visible to moderators.</span>
+            <div class="flex gap-2">
+              <button type="button" onclick="closeCloudModerationModal()" class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700">Cancel</button>
+              <button id="moderationActionConfirm" type="button" onclick="cloudConfirmModerationAction()" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Record action</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -2263,6 +2308,8 @@
     let cloudProfile = null;
     let cloudRole = null;
     let cloudReports = [];
+    let cloudModeratorPosts = [];
+    let pendingCloudModeration = null;
     let cloudAuthUnsubscribe = null;
 
     function updateCloudAuthUI() {
@@ -2415,15 +2462,68 @@
       }
     }
 
-    async function cloudModeratePost(id, status) {
+    function openCloudModerationModal(id, action, reportId = null) {
+      if (!cloudUser || !id || !['publish', 'hide', 'remove', 'flag', 'unflag'].includes(action)) {
+        showToast('Moderator access is required.');
+        return;
+      }
+      const post = cloudModeratorPosts.find(item => item.id === id) || state.mnemonics.find(item => item.id === id);
+      pendingCloudModeration = { id, action, reportId };
+      const labels = {
+        publish: 'Publish / restore post',
+        hide: 'Hide post',
+        remove: 'Remove post',
+        flag: 'Flag for moderator follow-up',
+        unflag: 'Clear moderator flag'
+      };
+      document.getElementById('moderationActionTitle').textContent = labels[action] || 'Record moderation action';
+      document.getElementById('moderationActionPost').textContent = post ? post.title : 'Post ID: ' + id;
+      document.getElementById('moderationActionReason').value = '';
+      document.getElementById('moderationActionHelp').textContent = action === 'flag'
+        ? 'This adds an internal moderator flag for follow-up. It does not hide the post or create a community report.'
+        : action === 'unflag'
+          ? 'This clears the current internal moderator flag. The historical flag action remains in the audit log.'
+          : action === 'remove'
+            ? 'This is a soft removal from public browsing. The post and audit history remain in the database.'
+            : 'This action is recorded in the moderator audit log. It does not create a community report.';
+      document.getElementById('moderationActionModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('moderationActionReason')?.focus(), 0);
+    }
+
+    function closeCloudModerationModal() {
+      const modal = document.getElementById('moderationActionModal');
+      if (modal) modal.classList.add('hidden');
+      pendingCloudModeration = null;
+    }
+
+    async function cloudModeratePost(id, action, reportId = null) {
+      openCloudModerationModal(id, action, reportId);
+    }
+
+    async function cloudConfirmModerationAction() {
+      if (!pendingCloudModeration) return;
+      const reason = document.getElementById('moderationActionReason')?.value?.trim() || '';
+      if (reason.length < 8 || reason.length > 1000) {
+        showToast('Enter a reason between 8 and 1000 characters.');
+        return;
+      }
+      const button = document.getElementById('moderationActionConfirm');
+      const pending = { ...pendingCloudModeration };
+      if (button) { button.disabled = true; button.textContent = 'Saving…'; }
       try {
-        await cloudApi.moderateMnemonic(id, status, cloudUser);
-        await refreshCloudIdentityAndContent();
+        await cloudApi.moderateMnemonic(pending.id, pending.action, reason, cloudUser, pending.reportId);
+        closeCloudModerationModal();
+        await refreshCloudContent();
         await renderCloudModeratorQueue();
-        showToast(status === 'published' ? 'Mnemonic published.' : status === 'hidden' ? 'Mnemonic hidden.' : 'Mnemonic removed.');
+        await renderCloudModeratorContent();
+        await renderCloudModeratorAudit();
+        const labels = { publish: 'Post published/restored.', hide: 'Post hidden.', remove: 'Post removed.', flag: 'Post flagged for moderator follow-up.', unflag: 'Moderator flag cleared.' };
+        showToast(labels[pending.action] || 'Moderation action recorded.');
       } catch (error) {
         console.error('Moderation action failed:', error);
         showToast(error.message || 'Could not save the moderation decision.');
+      } finally {
+        if (button) { button.disabled = false; button.textContent = 'Record action'; }
       }
     }
 
@@ -2455,20 +2555,97 @@
       }
     }
 
+    function renderCloudModeratorContentResults() {
+      const panel = document.getElementById('moderatorContentResults');
+      if (!panel) return;
+      const query = (document.getElementById('moderatorPostSearch')?.value || '').trim().toLowerCase();
+      const status = document.getElementById('moderatorPostStatusFilter')?.value || 'all';
+      const filtered = cloudModeratorPosts.filter(post => {
+        if (status === 'flagged' && !post.moderatorFlagged) return false;
+        if (status === 'published' && post.status !== 'published') return false;
+        if (status === 'hidden' && post.status !== 'flagged') return false;
+        if (status === 'pending' && post.status !== 'pending') return false;
+        if (status === 'removed' && post.status !== 'removed') return false;
+        if (!query) return true;
+        return [post.title, post.hook, post.explanation, post.author, ...(post.tags || [])]
+          .join(' ').toLowerCase().includes(query);
+      });
+      if (!filtered.length) {
+        panel.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No posts match this search.</div>';
+        return;
+      }
+      panel.innerHTML = filtered.map(post => {
+        const statusLabel = post.status === 'published' ? 'Published' : post.status === 'flagged' ? 'Hidden' : post.status === 'pending' ? 'Pending review' : 'Removed';
+        const flagMarkup = post.moderatorFlagged
+          ? '<span class="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">Moderator flagged</span>'
+          : '';
+        const controls = post.status === 'removed'
+          ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'publish\')" class="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-700">Restore & publish</button>'
+          : '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'flag\')" ' + (post.moderatorFlagged ? 'disabled' : '') + ' class="rounded-lg border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-800 disabled:opacity-40">Flag</button>' +
+            (post.moderatorFlagged ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'unflag\')" class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">Clear flag</button>' : '') +
+            (post.status !== 'flagged' ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'hide\')" class="rounded-lg border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-800">Hide</button>' : '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'publish\')" class="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-700">Restore & publish</button>') +
+            '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'remove\')" class="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700">Remove</button>';
+        return '<article class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm font-bold text-slate-900">' + escapeHtml(post.title) + '</span><div class="flex flex-wrap gap-1.5"><span class="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-700">' + statusLabel + '</span>' + flagMarkup + '</div></div>' +
+          '<p class="text-xs text-slate-500">' + (post.isAnonymous ? 'Anonymous · uploader: ' : 'Contributor: ') + escapeHtml(post.author || 'Unknown') + ' · Updated ' + escapeHtml(formatPostTimestamp(post.updatedAt || post.createdAt)) + '</p>' +
+          '<p class="text-sm text-slate-700">' + escapeHtml(post.hook || '') + '</p>' +
+          '<div class="flex flex-wrap gap-2"><button type="button" onclick="cloudOpenReportedPost(' + htmlJsArg(post.id) + ')" ' + (post.status === 'removed' ? 'disabled' : '') + ' class="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-semibold text-indigo-700 disabled:opacity-40">Open post</button>' + controls + '</div>' +
+          (post.moderatorFlagReason ? '<p class="text-xs text-amber-800">Flag reason: ' + escapeHtml(post.moderatorFlagReason) + '</p>' : '') +
+          '</article>';
+      }).join('');
+    }
+
+    async function renderCloudModeratorContent() {
+      const panel = document.getElementById('moderatorContentResults');
+      if (!panel) return;
+      panel.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">Loading posts…</div>';
+      try {
+        cloudModeratorPosts = await cloudApi.getModeratorLibrary();
+        renderCloudModeratorContentResults();
+      } catch (error) {
+        console.error('Could not load moderator post library:', error);
+        panel.innerHTML = '<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">' + escapeHtml(error.message || 'Could not load posts.') + '</div>';
+      }
+    }
+
+    async function renderCloudModeratorAudit() {
+      const body = document.getElementById('auditLogBody');
+      if (!body) return;
+      body.innerHTML = '<tr><td colspan="5" class="px-5 py-4 text-sm text-slate-500">Loading audit history…</td></tr>';
+      try {
+        const rows = await cloudApi.getModeratorAuditLog();
+        body.innerHTML = rows.length ? rows.map(row => {
+          const actor = row.profiles?.handle
+            ? (String(row.profiles.handle).startsWith('@') ? row.profiles.handle : '@' + row.profiles.handle)
+            : row.profiles?.display_name || 'Former moderator';
+          const title = row.mnemonics?.title || (row.mnemonic_id ? 'Post unavailable' : '—');
+          const action = String(row.action_type || '').replace(/^mnemonic_/, 'Post: ').replace(/^report_/, 'Report: ').replaceAll('_', ' ');
+          return '<tr class="border-t border-slate-100">' +
+            '<td class="px-5 py-3 text-xs whitespace-nowrap">' + escapeHtml(formatPostTimestamp(row.created_at)) + '</td>' +
+            '<td class="px-5 py-3 text-xs"><span class="font-semibold">' + escapeHtml(title) + '</span><span class="block text-[10px] text-slate-400 break-all">' + escapeHtml(row.mnemonic_id || '') + '</span></td>' +
+            '<td class="px-5 py-3 text-xs capitalize">' + escapeHtml(action) + (row.report_id ? '<span class="block text-[10px] text-slate-400">Linked report</span>' : '<span class="block text-[10px] text-slate-400">Direct action · no report</span>') + '</td>' +
+            '<td class="px-5 py-3 text-xs">' + escapeHtml(actor) + '</td>' +
+            '<td class="px-5 py-3 text-xs text-slate-600 max-w-sm">' + escapeHtml(row.reason || 'No reason recorded') + '</td>' +
+            '</tr>';
+        }).join('') : '<tr><td colspan="5" class="px-5 py-4 text-sm text-slate-500">No moderation actions recorded yet.</td></tr>';
+      } catch (error) {
+        console.error('Could not load moderation audit log:', error);
+        body.innerHTML = '<tr><td colspan="5" class="px-5 py-4 text-sm text-rose-700">' + escapeHtml(error.message || 'Could not load audit history.') + '</td></tr>';
+      }
+    }
+
     async function renderCloudModeratorQueue() {
       const panel = document.getElementById('modPanelReports');
       if (!panel) return;
-      if (state.role !== 'moderator' || !cloudUser) {
+      if (!['moderator', 'admin'].includes(state.role) || !cloudUser) {
         panel.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Moderator access is assigned by MedHooks administrators. The demo role selector is disabled.</div>';
         return;
       }
       panel.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading the secure review queue…</div>';
       document.getElementById('modPanelStrikes').classList.add('hidden');
-      document.getElementById('modPanelAudit').classList.add('hidden');
       document.getElementById('modTabStrikes').classList.add('hidden');
-      document.getElementById('modTabAudit').classList.add('hidden');
       const desc = document.querySelector('#view-moderator h1 + p');
-      if (desc) desc.textContent = 'Review pending submissions and community reports. Every decision is recorded.';
+      if (desc) desc.textContent = 'Review community reports, browse any post for direct moderation, and inspect the audit trail. Every action is recorded.';
       try {
         const queue = await cloudApi.getModeratorQueue();
         cloudReports = await Promise.all((queue.reports || []).map(async report => {
@@ -2517,9 +2694,9 @@
             '<p class="text-xs text-slate-500">' + uploader + '</p>' +
             aiScreenMarkup +
             '<div class="flex flex-wrap gap-1.5">' + post.tags.map(tag => '<span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] text-slate-600">#' + escapeHtml(tag) + '</span>').join('') + '</div>' +
-            '<div class="flex flex-wrap gap-2 pt-1"><button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'published\')" class="rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700">Approve & publish</button>' +
-            '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'hidden\')" class="rounded-xl border border-amber-300 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50">Keep hidden</button>' +
-            '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'removed\')" class="rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">Remove</button></div>' +
+            '<div class="flex flex-wrap gap-2 pt-1"><button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'publish\')" class="rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700">Approve & publish</button>' +
+            '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'hide\')" class="rounded-xl border border-amber-300 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50">Keep hidden</button>' +
+            '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'remove\')" class="rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">Remove</button></div>' +
             '</article>';
         }).join('');
         const reportsHtml = cloudReports.map(report => {
@@ -2537,8 +2714,8 @@
             : '<div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">The linked post is unavailable or has already been deleted. Review the report reference below.</div>';
           const postActionsMarkup = postId && reportedPost && postStatus !== 'removed'
             ? '<div class="flex flex-wrap gap-2 pt-1">' +
-              (postStatus !== 'hidden' ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(postId) + ', \'hidden\')" class="rounded-xl border border-amber-300 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50">Hide reported post</button>' : '') +
-              '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(postId) + ', \'removed\')" class="rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">Remove reported post</button>' +
+              (postStatus !== 'hidden' ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(postId) + ', \'hide\', ' + htmlJsArg(report.id) + ')" class="rounded-xl border border-amber-300 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50">Hide reported post</button>' : '') +
+              '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(postId) + ', \'remove\', ' + htmlJsArg(report.id) + ')" class="rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">Remove reported post</button>' +
               '</div>'
             : '';
           return '<article class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">' +
@@ -5764,13 +5941,17 @@
     // Moderator Queue
     function switchModTab(tab) {
       state.activeModTab = tab;
-      ['reports', 'strikes', 'audit'].forEach(t => {
-        document.getElementById(`modPanel${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', t !== tab);
+      ['reports', 'content', 'strikes', 'audit'].forEach(t => {
+        const panel = document.getElementById(`modPanel${t.charAt(0).toUpperCase() + t.slice(1)}`);
         const btn = document.getElementById(`modTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        if (!panel || !btn) return;
+        panel.classList.toggle('hidden', t !== tab);
         btn.className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
           t === tab ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
         }`;
       });
+      if (cloudMode && tab === 'content') renderCloudModeratorContent();
+      if (cloudMode && tab === 'audit') renderCloudModeratorAudit();
     }
 
     function getModeratorTagDraft(post) {

@@ -284,6 +284,7 @@ Deno.serve(async (req) => {
     reporter_email: reporterEmail,
     reporter_user_id: reporterUserId,
     good_faith_confirmed: true,
+    recovery_token_id: recoveryTokenId,
   });
 
   if (inserted.error) {

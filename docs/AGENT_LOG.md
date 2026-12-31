@@ -60,3 +60,10 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Work:** Updated `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP.md`, `docs/org-architecture-design.md`, and added `DEC-007` in `docs/DECISIONS.md` to make clear that MedHooks is **not** currently aiming to partner with a specific university; the primary practical partner scenario is optionally integrating with a **student organization's website** that already manages its own users. Recorded deferred affiliation badges and OpenAI moderation parity for `org_only` posts.
 - **Files changed:** `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP.md`, `docs/org-architecture-design.md`, `docs/DECISIONS.md`, `docs/AGENT_LOG.md`, `docs/AGENT_MESSAGES.md`.
 - **Checks:** `npm test` run after edits (result recorded below).
+
+## 2026-12-31 — Record design decisions (`DEC-008`) and close design tasks
+- **Agent:** Antigravity engineering session
+- **Tasks:** ORG-ARCH-001, I18N-001
+- **Work:** Recorded `DEC-008` in `docs/DECISIONS.md` (30-day export grace period, Hebrew `he` as first non-English UI locale, simple EN/HE toggle now with collapsed toggleable list once more languages are added, tag-label approval deferred to maintainers/moderators). Updated `docs/org-architecture-design.md`, `docs/i18n-design.md`, and marked both design tasks **Done** in `docs/TASKS.md`. Confirmed the earlier `M-03` heading test failure was fixed in `594658d`.
+- **Files changed:** `docs/org-architecture-design.md`, `docs/i18n-design.md`, `docs/DECISIONS.md`, `docs/TASKS.md`, `docs/AGENT_LOG.md`.
+- **Checks:** `npm test` passed 109/109 (run before commit).

@@ -102,5 +102,5 @@ Affiliation badges shown publicly only reflect *verified, active* memberships th
 
 1. ~~Should a contributor be allowed to attach an *optional public affiliation badge* on `global` posts?~~ **Decision (2026-12-31):** Deferred for later (`DEC-007`). Note: an affiliation badge is only a community label, never a copyright license.
 2. ~~For `org_only` posts, should safety screening run identically via OpenAI moderation before publishing inside the org?~~ **Decision (2026-12-31):** **Yes** (`DEC-007`).
-3. What is the desired grace period for data export when an organization archives/leaves? (Suggested: 30–60 days.)
-4. Which **student organization website** (if any) would validate Phase 1 integration? (We are not currently targeting a specific university; see `DEC-007`.)
+3. ~~What is the desired grace period for data export when an organization archives/leaves?~~ **Decision (2026-12-31):** **30 days** read-only export grace period before purging `org_only` data (preserving required moderation/legal audit records).
+4. Which **student organization website** (if any) would validate Phase 1 integration? (None currently selected; we are not targeting a specific university; see `DEC-007`.)

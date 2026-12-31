@@ -85,6 +85,6 @@ Medical students frequently mix RTL prose (e.g., Hebrew) with LTR medical terms,
 
 ## 10. Open questions for owner review
 
-1. Should the first non-English UI locale be **Hebrew (`he`)** to validate RTL early, or another locale first?
-2. Should Browse default to showing **all languages** with a subtle language badge, or filter to the user's UI/content language by default?
-3. Who owns review/sign-off for medical terminology in `tag_labels` and future curriculum packs?
+1. ~~Should the first non-English UI locale be **Hebrew (`he`)** to validate RTL early, or another locale first?~~ **Decision (2026-12-31):** **Hebrew (`he`)** confirmed (`DEC-008`).
+2. ~~Should Browse default to showing **all languages** with a subtle language badge, or filter to the user's UI/content language by default?~~ **Decision (2026-12-31):** While only **English and Hebrew** are active, keep a simple toggle alternating between them. Once more languages are added, move to a **collapsed toggleable language list** (`DEC-008`).
+3. Who approves translations of medical tag labels (e.g., deciding that `Cardiology` → `קרדיולוגיה`)? **Status:** Deferred until `tag_labels` is built; default is project maintainers/moderators (`DEC-008`).

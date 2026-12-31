@@ -50,3 +50,14 @@ Record durable product and engineering decisions here. Each entry should include
 - **Decision:** MedHooks is **not** currently aiming to integrate with a specific university. The primary practical partner scenario is optionally adapting a **student organization's website** (which already manages its own users) to MedHooks' shared core if that comes up. Public affiliation badges on `global` posts are deferred.
 - **Rationale:** Matches current project scope and avoids premature university-specific SSO/tenancy complexity.
 - **Consequences:** Keep the standalone Google OAuth beta core primary; treat student-organization user-system adaptation as an optional future integration; keep `org_only` safety screening aligned with `global` screening (OpenAI moderation) when implemented.
+
+## DEC-008 — Design defaults for `ORG-ARCH-001` and `I18N-001`
+- **Date:** 2026-12-31
+- **Status:** Active
+- **Decision:**
+  1. Student-organization archive/exit export grace period is **30 days** before purging `org_only` content (while keeping required moderation/legal audit records).
+  2. First non-English UI locale for RTL validation is **Hebrew (`he`)**.
+  3. While only English and Hebrew are supported, use a simple language toggle; once more languages are added, switch to a **collapsed toggleable language list**.
+  4. Review/approval of translated medical tag labels (`tag_labels`) is deferred until that table is built, defaulting to project maintainers/moderators.
+- **Rationale:** Matches owner preferences and keeps early UX simple while preserving a clean upgrade path.
+- **Consequences:** `ORG-ARCH-001` and `I18N-001` design notes are complete for the current planning phase; no production schema changes have been applied.

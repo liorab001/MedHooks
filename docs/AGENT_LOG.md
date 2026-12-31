@@ -38,3 +38,8 @@
 - Added `send-welcome-email` v1, authenticated and limited to accounts created in the last 30 minutes; delivery is idempotent via `welcome_email_deliveries` and service-only claim RPC. Hooked into SIGNED_IN for new Google registrations. Added and applied migration `20261231230000_add_welcome_email_delivery_tracking`.
 - Deployed delete-account v16 and submit-report v20; committed UI, adapter, migration and docs to Solo.
 - Testing still needed: fresh Google signup receives exactly one welcome email; a controlled farewell send is accepted by Resend. No email has been sent to an address chosen by the user in this implementation session.
+
+## 2026-12-31 — Report form conditional recovery field and scrollbar
+- Recovery-code entry hidden for ordinary reports; revealed only for `Contributor request to remove a post`. Switching to another reason clears the field. Copy explains use for people whose accounts were deleted.
+- Report modal now clips content within rounded wrapper; header fixed, form is the inner scroll container. Added thin rounded light/dark scrollbar styling.
+- Commit: `940e6fbaaad9ae1963d72e637381850cc9576210`.

@@ -8,15 +8,17 @@ that the prototype complies with any law.
 The public deployment is an early beta. The following controls have been checked
 or implemented in the connected Supabase project:
 
-- All eight exposed application tables (six core tables plus two sanitized public projections) have Row Level Security enabled.
-- Google OAuth is the only sign-in method shown by the website. The Supabase
-  dashboard's Email provider toggle has not been independently verified; confirm
-  it is disabled if password sign-in is not intended.
+- All nine exposed application tables (six core tables, two sanitized public projections, and the private report-rate-limit table) have Row Level Security enabled.
+- Google OAuth is the only sign-in method shown by the website. The project
+  owner supplied a Supabase Authentication screenshot confirming the Email
+  provider toggle is disabled. Supabase's leaked-password advisor warning is
+  therefore not relevant to the current Google-only login configuration.
 - The browser contains only the Supabase publishable key. The OpenAI API key and
   Supabase service-role key remain server-side in Edge Function secrets/runtime.
 - The `submit-mnemonic` Edge Function verifies the session, checks posting
-  restrictions, validates text and owned image paths, screens text and eligible
-  images, and assigns publication status on the server.
+  restrictions, validates text and owned image paths, verifies image signatures
+  and pixel dimensions, screens text and eligible images, and assigns publication
+  status on the server.
 - Automatic publication is enabled server-side. Only complete, unflagged
   safety screens with every attached image successfully screened are published.
   Flagged, unavailable, unsupported, or incompletely screened submissions stay
@@ -27,8 +29,10 @@ or implemented in the connected Supabase project:
   as "Anonymous". Public vote totals use `published_vote_counts`; individual
   vote rows are visible only to the voter.
 - Anonymous users cannot select base mnemonics, profile rows, individual votes,
-  reports, or moderation records. The private image bucket exposes only images
-  belonging to the owner, moderators, or published posts.
+  reports, rate-limit hashes, or moderation records. The private image bucket
+  exposes only images belonging to the owner, moderators, or published posts.
+- The report-rate-limit table permits service-role access only; report rows can
+  be inserted only by the server-side report Edge Function.
 - API roles no longer have table-wide `TRUNCATE`, `REFERENCES`, or `TRIGGER`
   privileges on application tables.
 
@@ -55,12 +59,18 @@ not individual voter identities. Report details, pending content, role state,
 and moderation records remain restricted.
 
 For safety screening, MedHooks sends the post title, mnemonic hook, explanation,
-and an attached image only when the image passes the server's basic signature
-and size checks to OpenAI's Moderation API. It does not send the contributor's
+and an attached image only when the image passes the server's signature and
+dimension checks to OpenAI's Moderation API. It does not send the contributor's
 Google email or authentication token to OpenAI. OpenAI states API data is not
 used for model training by default, but abuse-monitoring logs may contain
 prompts, images, and classifier metadata and are retained for up to 30 days by
 default. The privacy notice must disclose this processing.
+
+The browser Supabase client stores its sign-in session in browser local storage
+so the user remains signed in between visits; the site does not use a custom
+HttpOnly session cookie. The application also stores the user's theme preference
+locally. Google Fonts and the Tailwind CSS CDN receive ordinary browser requests
+and may see connection metadata such as IP address and user-agent.
 
 The Supabase project is hosted in the EU West (Ireland) region. Supabase states
 that project APIs use TLS 1.2/1.3 and stored database data/backups use AES-256.

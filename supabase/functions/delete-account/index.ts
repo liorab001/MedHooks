@@ -186,7 +186,7 @@ Deno.serve(async (req) => {
 
   if (userData.user.email) {
     const resendKey = Deno.env.get("RESEND_API_KEY");
-    const from = Deno.env.get("MODERATION_FROM_EMAIL") || "MedHooks <notices@medhooks.app>";
+    const from = Deno.env.get("MODERATION_FROM_EMAIL") || "MedHooks <notices@notifications.medhooks.app>";
     const replyTo = Deno.env.get("MODERATION_REPLY_TO_EMAIL") || "abk6.yt@gmail.com";
     if (resendKey) {
       try {

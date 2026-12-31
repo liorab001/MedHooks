@@ -37,17 +37,18 @@ test('cloud adapter enforces authenticated submissions and votes', () => {
   assert.ok(cloud.includes("mnemonicQuery = mnemonicQuery.eq('status', 'published')"));
   assert.ok(cloud.includes("client.rpc('get_public_vote_counts')"));
   assert.ok(cloud.includes(".from('votes').select('mnemonic_id').eq('user_id', identity.user.id)"));
-  assert.doesNotMatch(cloud, /get_my_vote_ids/);
-  assert.doesNotMatch(cloud, /votes\\(count\\)/);
+  assert.ok(!cloud.includes('get_my_vote_ids'));
+  assert.ok(!cloud.includes('votes(count)'));
 });
 
 test('public vote data exposes aggregates but not individual voter rows', () => {
   assert.ok(votePrivacy.includes('REVOKE SELECT ON public.votes FROM anon, authenticated, PUBLIC;'));
-  assert.match(votePrivacy, /get_public_vote_counts/);
-  assert.match(votePrivacy, /security definer[\\s\\S]*set search_path = ''/i);
+  assert.ok(votePrivacy.includes('get_public_vote_counts'));
+  assert.ok(votePrivacy.includes('SECURITY DEFINER'));
+  assert.ok(votePrivacy.includes("SET search_path = ''"));
   assert.ok(voteOwnerPrivacy.includes('DROP FUNCTION IF EXISTS public.get_my_vote_ids();'));
-  assert.match(voteOwnerPrivacy, /Members read own votes/i);
-  assert.match(voteOwnerPrivacy, /user_id = \\(SELECT auth\\.uid\\(\\)\\)/i);
+  assert.ok(voteOwnerPrivacy.includes('Members read own votes'));
+  assert.ok(voteOwnerPrivacy.includes('USING (user_id = (SELECT auth.uid()));'));
 });
 
 test('API roles do not receive table-wide TRUNCATE or structural privileges', () => {

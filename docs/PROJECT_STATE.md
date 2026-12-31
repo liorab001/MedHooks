@@ -149,3 +149,9 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 
 ## 2027-01-01 — Recovery-code compatibility follow-up
 - Production `submit-report` v25 accepts both the current Crockford `MH-XXXX-XXXX-XXXX` format and previously issued `MH-`-prefixed 64-hex codes. This preserves existing recovery codes while supporting the current account-deletion generator.
+
+## 2027-01-01 — Direct moderator content management
+- Added a searchable moderator-only content library, independent of the community report queue. Moderators can flag/unflag for internal follow-up, hide, soft-remove, and publish/restore any loaded post without a report.
+- Added mandatory 8–1000 character reason capture and an audit log view showing moderator, post, action, reason and timestamp. Direct actions have a null report link; report-originated actions preserve the exact report link.
+- Production migration `20261231233354_moderator_direct_actions_and_atomic_audit` applied. The `SECURITY INVOKER` RPC checks active moderator status and atomically updates the post plus audit entry. Existing table RLS and authenticated-only execute grants apply.
+- Current verification boundary: migration applied and source/UI implemented; disposable restore-drill integration, fresh CI, Pages deployment, and live browser acceptance still pending. No production posts or reports were changed.

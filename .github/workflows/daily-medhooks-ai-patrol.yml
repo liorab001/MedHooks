@@ -1,0 +1,32 @@
+name: Daily MedHooks AI Patrol
+
+on:
+  schedule:
+    - cron: "15 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  patrol:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate required secret
+        env:
+          PATROL_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$PATROL_KEY" ]; then
+            echo "::error::Add SUPABASE_SERVICE_ROLE_KEY in GitHub repository Actions secrets to enable scheduled patrol."
+            exit 1
+          fi
+      - name: Run MedHooks moderation and similarity patrol
+        env:
+          PATROL_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            -X POST "https://nyfmtjewncporixcowcf.supabase.co/functions/v1/mnemonic-patrol" \
+            -H "Authorization: Bearer $PATROL_KEY" \
+            -H "apikey: $PATROL_KEY" \
+            -H "Content-Type: application/json" \
+            --data '{}'

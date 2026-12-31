@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
   });
   if (prepareError) {
     const message = String(prepareError.message || "");
-    if (message.includes("administrator accounts")) {
+    if (message.toLowerCase().includes("administrator accounts")) {
       return json({ error: "Administrator accounts cannot be deleted from the public account screen. Transfer administrator responsibility and contact the project operator to arrange this safely." }, 403, headers);
     }
     console.error("Account deletion preparation failed", message.slice(0, 300));

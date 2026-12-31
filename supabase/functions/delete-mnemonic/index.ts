@@ -61,25 +61,48 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (lookupError) return json({ error: "Could not load mnemonic" }, 503, headers);
   if (!post || post.author_id !== userData.user.id) return json({ error: "You can only delete your own mnemonics" }, 403, headers);
-  if (!["published", "pending_review", "hidden"].includes(post.status)) return json({ error: "Mnemonic is already removed or unavailable" }, 409, headers);
-
-  const now = new Date().toISOString();
-  const { error: updateError } = await admin.from("mnemonics")
-    .update({ status: "removed", removed_at: now })
-    .eq("id", post.id)
-    .eq("author_id", userData.user.id);
-  if (updateError) {
-    console.error("Mnemonic removal failed", updateError.message);
-    return json({ error: "Could not remove mnemonic" }, 500, headers);
-  }
-  const audit = await admin.from("moderation_actions").insert({
-    mnemonic_id: post.id,
-    actor_id: userData.user.id,
-    action_type: "author_deleted_mnemonic",
-    reason: "Author removed their own mnemonic from public/pending content",
-    before_state: { status: post.status },
-    after_state: { status: "removed", removed_at: now },
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
   });
-  if (audit.error) console.error("Delete audit log failed", audit.error.message);
+  const now = new Date().toISOString();
+  if (post.status !== "removed") {
+    if (!["published", "pending_review", "hidden"].includes(post.status)) {
+      return json({ error: "Mnemonic is unavailable" }, 409, headers);
+    }
+    const { error: updateError } = await admin.from("mnemonics")
+      .update({ status: "removed", removed_at: now })
+      .eq("id", post.id)
+      .eq("author_id", userData.user.id);
+    if (updateError) {
+      console.error("Mnemonic removal failed", updateError.message);
+      return json({ error: "Could not remove mnemonic" }, 500, headers);
+    }
+    const audit = await admin.from("moderation_actions").insert({
+      mnemonic_id: post.id,
+      actor_id: userData.user.id,
+      action_type: "author_deleted_mnemonic",
+      reason: "Author removed their own mnemonic from public/pending content",
+      before_state: { status: post.status },
+      after_state: { status: "removed", removed_at: now },
+    });
+    if (audit.error) console.error("Delete audit log failed", audit.error.message);
+  }
+
+  // Image cleanup is retriable: leave image_path until Storage confirms removal.
+  if (post.image_path) {
+    const { error: storageError } = await admin.storage.from("medhooks-images").remove([post.image_path]);
+    if (storageError) {
+      console.error("Mnemonic image cleanup failed", storageError.message);
+      return json({ error: "The mnemonic was removed, but its private image could not be cleaned up yet. Retry deletion to finish." }, 503, headers);
+    }
+    const { error: clearPathError } = await admin.from("mnemonics")
+      .update({ image_path: null })
+      .eq("id", post.id)
+      .eq("author_id", userData.user.id);
+    if (clearPathError) {
+      console.error("Mnemonic image reference cleanup failed", clearPathError.message);
+      return json({ error: "The image was removed, but its database reference could not be cleared yet. Retry deletion to finish." }, 503, headers);
+    }
+  }
   return json({ id: post.id, status: "removed" }, 200, headers);
 });

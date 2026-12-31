@@ -97,7 +97,8 @@ test('report intake runs through a server endpoint with HMAC rate limits', () =>
   assert.ok(reportFunction.includes('p_limit: REPORT_RATE_LIMITS.network.limit'));
   assert.ok(reportFunction.includes('p_limit: REPORT_RATE_LIMITS.email.limit'));
   assert.ok(reportFunction.includes('copyrightWorkDescription'));
-  assert.ok(reportFunction.includes('reporter_user_id: reporterUserId'));
+  assert.ok(reportFunction.includes('reporter_user_id: null'));
+  assert.doesNotMatch(reportFunction, /reporterUserId\\s*=\\s*data\\.user\\.id/);
   assert.ok(reportFunction.includes('Contributor request to remove a post'));
   assert.ok(reportFunction.includes('Personal data, privacy, or identity concern'));
   assert.ok(reportFunction.includes('parseJsonBody(req, 16 * 1024)'));

@@ -66,6 +66,12 @@ test("migration creates a private-to-browser durable outbox and safe batch claim
   assert.match(migration, /enqueue_contributor_post_review_notification/);
   assert.match(migration, /status <> 'pending'/);
   assert.match(migration, /status IN \('sent', 'failed'\)/);
+  assert.match(privacyMigration, /ALTER COLUMN reporter_email DROP NOT NULL/);
+  assert.match(privacyMigration, /reporter_email = NULL/);
+  assert.match(privacyMigration, /reporter_user_id = NULL/);
+  assert.match(privacyMigration, /recipient_email = NULL/);
+  assert.match(privacyMigration, /7 days/);
+  assert.match(privacyMigration, /12 months/);
 });
 
 test("worker validates a service-role caller, uses Resend idempotency and retries transient failures", () => {
@@ -82,7 +88,8 @@ test("worker validates a service-role caller, uses Resend idempotency and retrie
   assert.match(worker, /response\.status === 429/);
   assert.match(worker, /response\.status >= 500/);
   assert.match(worker, /summary\.failed > 0 \? 500 : 200/);
-  assert.match(worker, /notifications\.medhooks\.app/);
+  assert.match(worker, /notices@medhooks/);
+  assert.match(worker, /recipient_email: null/);
   assert.doesNotMatch(worker, /console\.(log|error)\([^)]*recipient_email/);
 });
 

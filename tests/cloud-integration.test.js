@@ -85,7 +85,11 @@ test('encrypted backup covers database and Storage without uploading plaintext',
   assert.ok(backupWorkflow.includes('openssl enc -aes-256-cbc -salt -pbkdf2'));
   assert.ok(backupWorkflow.includes('createHmac("sha256"'));
   assert.ok(backupWorkflow.includes('BACKUP_INTEGRITY_FILE'));
-  assert.ok(backupWorkflow.includes('retention-days: 30'));
+  assert.ok(backupWorkflow.includes('workflow_call'));
+  assert.ok(backupWorkflow.includes('ref: Solo'));
+  assert.ok(backupWorkflow.includes('retention-days: 28'));
+  assert.ok(backupWorkflow.includes('max_size=$((50 * 1024 * 1024))'));
+  assert.ok(restoreStorage.includes('ensurePrivateBucket'));
   assert.ok(backupStorage.includes('/storage/v1/object/list/'));
   assert.ok(backupStorage.includes('/storage/v1/object/authenticated/'));
   assert.ok(restoreStorage.includes('/storage/v1/object/'));

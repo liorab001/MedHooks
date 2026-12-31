@@ -80,6 +80,22 @@ async function parseJsonBody(req: Request, maxBytes: number): Promise<Record<str
   return parsed as Record<string, unknown>;
 }
 
+
+const turnstileHostnames = new Set(["medhooks.app", "www.medhooks.app", "localhost", "127.0.0.1"]);
+
+async function verifyTurnstileToken(token: string, secret: string): Promise<boolean> {
+  const form = new URLSearchParams({ secret, response: token });
+  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: form,
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error("Turnstile Siteverify request failed");
+  const result = await response.json() as { success?: boolean; hostname?: string };
+  return result.success === true && typeof result.hostname === "string" && turnstileHostnames.has(result.hostname.toLowerCase());
+}
+
 Deno.serve(async (req) => {
   const corsHeaders = corsHeadersFor(req);
   const origin = req.headers.get("Origin") || "";
@@ -112,6 +128,27 @@ Deno.serve(async (req) => {
   if (typeof body.website === "string" && body.website.trim()) {
     return json({ received: true }, 200, corsHeaders);
   }
+  const turnstileRequired = Deno.env.get("TURNSTILE_REQUIRED") === "true";
+  const turnstileSecret = Deno.env.get("TURNSTILE_SECRET_KEY") || "";
+  const turnstileToken = typeof body.turnstileToken === "string" ? body.turnstileToken.trim() : "";
+  if (turnstileRequired && !turnstileSecret) {
+    console.error("Turnstile is required but its server secret is not configured");
+    return json({ error: "Human verification is temporarily unavailable. Please try again later." }, 503, corsHeaders);
+  }
+  if (turnstileRequired) {
+    if (!turnstileToken || turnstileToken.length > 2048) {
+      return json({ error: "Complete the human verification before sending your report." }, 400, corsHeaders);
+    }
+    try {
+      if (!await verifyTurnstileToken(turnstileToken, turnstileSecret)) {
+        return json({ error: "Human verification failed. Please try again." }, 400, corsHeaders);
+      }
+    } catch (error) {
+      console.error("Turnstile verification unavailable", error instanceof Error ? error.message : "unknown error");
+      return json({ error: "Human verification is temporarily unavailable. Please try again later." }, 503, corsHeaders);
+    }
+  }
+
   const elapsed = Number(body.formElapsedMs);
   if (!Number.isFinite(elapsed) || elapsed < 1200 || elapsed > 60 * 60 * 1000) {
     return json({ error: "Please review the form and try again." }, 400, corsHeaders);

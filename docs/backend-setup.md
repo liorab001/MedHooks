@@ -54,7 +54,7 @@ The browser uses only the Supabase publishable key. The OpenAI key is stored as 
    - Deploy `submit-report` with JWT verification disabled only because the endpoint explicitly validates any real bearer session and allows anonymous submissions.
    - The server requires the public Supabase API key, validates a real user token when one is present, and writes reports using the server-only service role.
    - The endpoint enforces a 16 KiB JSON body cap and string/length validation. Rate limits are 8 reports per network per hour where the edge network supplies a client-IP header, and 3 per email address per 24 hours. Only HMAC digests are stored; raw IP addresses are not.
-   - The form also uses a honeypot, a minimum completion time, and extra rights-holder declarations for copyright reports. This is friction and rate limiting, not a full CAPTCHA; Cloudflare Turnstile is not configured.
+   - The form also uses a honeypot, a minimum completion time, and extra rights-holder declarations for copyright reports. Cloudflare Turnstile code is prepared but disabled by default until the owner supplies a site key and server-only secret. Enable with browser `turnstileEnabled=true`, `TURNSTILE_REQUIRED=true`, and `TURNSTILE_SECRET_KEY` configured together; the server verifies tokens through Cloudflare Siteverify and fails closed.
 9. Add browser config using the example in `backend/supabase-config.example.js`:
    - Set `window.MEDHOOKS_SUPABASE_CONFIG` before importing `backend/supabase-client.js`.
    - Only URL + publishable/anon key go in browser config.

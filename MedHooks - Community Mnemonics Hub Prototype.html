@@ -7,7 +7,7 @@
   <meta name="description" content="A student-run library of quick, focused medical mnemonics. Open this memory hook, save it, study flashcards, or export to Anki." />
   <meta name="theme-color" content="#0f766e" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://esm.sh https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://nyfmtjewncporixcowcf.supabase.co; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://nyfmtjewncporixcowcf.supabase.co wss://nyfmtjewncporixcowcf.supabase.co https://esm.sh https://accounts.google.com/gsi/;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://esm.sh https://accounts.google.com/gsi/client https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://nyfmtjewncporixcowcf.supabase.co; frame-src https://accounts.google.com/gsi/ https://challenges.cloudflare.com; connect-src 'self' https://nyfmtjewncporixcowcf.supabase.co wss://nyfmtjewncporixcowcf.supabase.co https://esm.sh https://accounts.google.com/gsi/ https://challenges.cloudflare.com;" />
   <link rel="canonical" href="https://medhooks.app/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="MedHooks" />
@@ -1938,6 +1938,12 @@
         <div>
           <label for="reportEmail" class="block text-xs font-semibold text-slate-700 mb-1">Your Email <span class="text-rose-500">*</span></label>
           <input id="reportEmail" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.org" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+        </div>
+
+        <div id="reportTurnstileSection" class="hidden space-y-2">
+          <p class="text-xs font-semibold text-slate-700">Human verification</p>
+          <div id="reportTurnstile"></div>
+          <p id="reportTurnstileStatus" class="text-xs text-slate-500" role="status" aria-live="polite"></p>
         </div>
 
         <label class="flex items-start gap-2.5 cursor-pointer p-3 rounded-xl bg-slate-50 border border-slate-200">
@@ -5248,6 +5254,74 @@
       }
     }
 
+    let reportTurnstileScriptPromise = null;
+    let reportTurnstileWidgetId = null;
+
+    function getReportTurnstileConfig() {
+      const config = window.MEDHOOKS_SUPABASE_CONFIG || {};
+      return config.turnstileEnabled === true && typeof config.turnstileSiteKey === 'string' && config.turnstileSiteKey.trim()
+        ? { enabled: true, siteKey: config.turnstileSiteKey.trim() }
+        : { enabled: false, siteKey: '' };
+    }
+
+    function setReportTurnstileStatus(message) {
+      const status = document.getElementById('reportTurnstileStatus');
+      if (status) status.textContent = message;
+    }
+
+    function loadReportTurnstileApi() {
+      if (window.turnstile) return Promise.resolve(window.turnstile);
+      if (reportTurnstileScriptPromise) return reportTurnstileScriptPromise;
+      reportTurnstileScriptPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async = true;
+        script.defer = true;
+        script.onload = () => window.turnstile ? resolve(window.turnstile) : reject(new Error('Turnstile did not initialize.'));
+        script.onerror = () => {
+          reportTurnstileScriptPromise = null;
+          reject(new Error('Could not load the human-verification service.'));
+        };
+        document.head.appendChild(script);
+      });
+      return reportTurnstileScriptPromise;
+    }
+
+    async function initializeReportTurnstile() {
+      const section = document.getElementById('reportTurnstileSection');
+      const container = document.getElementById('reportTurnstile');
+      const config = getReportTurnstileConfig();
+      if (!section || !container) return;
+      section.classList.toggle('hidden', !config.enabled);
+      if (!config.enabled) return;
+      setReportTurnstileStatus('Loading human verification…');
+      const api = await loadReportTurnstileApi();
+      if (reportTurnstileWidgetId === null) {
+        reportTurnstileWidgetId = api.render(container, {
+          sitekey: config.siteKey,
+          callback: () => setReportTurnstileStatus('Verification complete.'),
+          'expired-callback': () => setReportTurnstileStatus('Verification expired. Please verify again.'),
+          'error-callback': () => setReportTurnstileStatus('Verification failed to load. Please retry.'),
+        });
+      } else {
+        api.reset(reportTurnstileWidgetId);
+      }
+      setReportTurnstileStatus('Complete the verification before sending your report.');
+    }
+
+    function resetReportTurnstile() {
+      if (reportTurnstileWidgetId !== null && window.turnstile) {
+        try { window.turnstile.reset(reportTurnstileWidgetId); } catch (error) { console.warn('Turnstile reset failed:', error); }
+      }
+      setReportTurnstileStatus('');
+    }
+
+    function getReportTurnstileToken() {
+      const config = getReportTurnstileConfig();
+      if (!config.enabled) return '';
+      if (reportTurnstileWidgetId === null || !window.turnstile) return '';
+      try { return window.turnstile.getResponse(reportTurnstileWidgetId) || ''; } catch { return ''; }
+    }
     // Report Modal
     function updateReportReasonNotices() {
       const reason = document.getElementById('reportReason').value;
@@ -5268,10 +5342,15 @@
       document.getElementById('reportModal').dataset.openedAt = String(Date.now());
       updateReportReasonNotices();
       document.getElementById('reportModal').classList.remove('hidden');
+      initializeReportTurnstile().catch(error => {
+        console.error('Report human verification failed to initialize:', error);
+        setReportTurnstileStatus('Human verification could not load. Please close and reopen the report form.');
+      });
     }
 
     function closeReportModal() {
       document.getElementById('reportModal').classList.add('hidden');
+      resetReportTurnstile();
     }
 
     async function handleReportSubmit(e) {
@@ -5283,6 +5362,12 @@
       const ts = `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`;
 
       if (cloudMode) {
+        const turnstileConfig = getReportTurnstileConfig();
+        const turnstileToken = getReportTurnstileToken();
+        if (turnstileConfig.enabled && !turnstileToken) {
+          showToast('Complete the human verification before sending your report.');
+          return;
+        }
         try {
           await cloudApi.createReport({
             postReference: submittedReference,
@@ -5293,7 +5378,8 @@
             goodFaithConfirmed: document.getElementById('reportGoodFaith').checked,
             copyrightWorkDescription: document.getElementById('reportCopyrightWork').value.trim(),
             copyrightAuthorityConfirmed: document.getElementById('reportCopyrightAuthority').checked,
-            website: document.getElementById('reportWebsite').value
+            website: document.getElementById('reportWebsite').value,
+            turnstileToken
           }, cloudUser);
           document.getElementById('reportForm').classList.add('hidden');
           document.getElementById('reportConfirmation').classList.remove('hidden');

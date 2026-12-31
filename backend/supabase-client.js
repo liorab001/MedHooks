@@ -270,6 +270,7 @@ async function createReport(payload, user) {
       copyrightWorkDescription: String(payload.copyrightWorkDescription || '').trim(),
       copyrightAuthorityConfirmed: Boolean(payload.copyrightAuthorityConfirmed),
       website: String(payload.website || ''),
+      turnstileToken: String(payload.turnstileToken || ''),
       formElapsedMs
     }
   });

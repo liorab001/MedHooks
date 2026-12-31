@@ -7,7 +7,7 @@
   <meta name="description" content="A student-run library of quick, focused medical mnemonics. Open this memory hook, save it, study flashcards, or export to Anki." />
   <meta name="theme-color" content="#0f766e" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://nyfmtjewncporixcowcf.supabase.co; connect-src 'self' https://nyfmtjewncporixcowcf.supabase.co wss://nyfmtjewncporixcowcf.supabase.co https://esm.sh;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://esm.sh https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://nyfmtjewncporixcowcf.supabase.co; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://nyfmtjewncporixcowcf.supabase.co wss://nyfmtjewncporixcowcf.supabase.co https://esm.sh https://accounts.google.com/gsi/;" />
   <link rel="canonical" href="https://medhooks.netlify.app/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="MedHooks" />
@@ -1707,7 +1707,7 @@
             <strong>Why and on what basis:</strong> Account access and contribution storage are needed to provide the service (contract or pre-contractual steps where applicable). Security, spam prevention, moderation, report handling and service integrity are based on the operator's legitimate interests, balanced against user rights. Information may also be retained where necessary to comply with legal obligations or establish, exercise or defend legal claims. No advertising or cross-site analytics tracker is intentionally used by the current application.
           </p>
           <p class="text-sm text-slate-600 leading-relaxed">
-            <strong>Service providers:</strong> Supabase provides authentication, database and image storage; Netlify and GitHub Pages host the website; Google provides sign-in and Google Fonts; the Tailwind CSS library is loaded from its public CDN; OpenAI's Moderation API receives the mnemonic title, hook, explanation and an eligible uploaded image for safety screening. Browser requests to the hosting, font and CDN providers may expose normal connection metadata such as IP address and user-agent. The contributor's Google email and authentication token are not sent to OpenAI for moderation. OpenAI states API data is not used to train its models by default, but abuse-monitoring logs may retain submitted content and classifier metadata for up to 30 days.
+            <strong>Service providers:</strong> Supabase provides authentication, database and image storage; Netlify and GitHub Pages host the website; Google provides Google Fonts and on-demand Google Identity Services sign-in (loaded only when you choose to sign in, not during anonymous browsing); the Tailwind CSS library is loaded from its public CDN; OpenAI's Moderation API receives the mnemonic title, hook, explanation and an eligible uploaded image for safety screening. Browser requests to the hosting, font and CDN providers may expose normal connection metadata such as IP address and user-agent. The contributor's Google email and authentication token are not sent to OpenAI for moderation. OpenAI states API data is not used to train its models by default, but abuse-monitoring logs may retain submitted content and classifier metadata for up to 30 days.
           </p>
           <p class="text-sm text-slate-600 leading-relaxed">
             <strong>International processing:</strong> The Supabase project is hosted in EU West (Ireland). Google, Netlify, GitHub and OpenAI may process data in other countries depending on their service operations. The operator must ensure appropriate contractual safeguards and disclose relevant transfer arrangements; ask the contact address for the applicable processor information.
@@ -2006,6 +2006,36 @@
     </div>
   </div>
 
+  <!-- ===================== GOOGLE SIGN-IN MODAL ===================== -->
+  <div id="googleSignInModal" class="hidden fixed inset-0 z-[58] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onclick="if(event.target===this) closeGoogleSignInModal()">
+    <div role="dialog" aria-modal="true" aria-labelledby="googleSignInHeading" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-2xl max-w-sm w-full overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 id="googleSignInHeading" class="text-base font-bold text-slate-900 dark:text-slate-100">Sign in to MedHooks</h2>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Share mnemonics, vote, and edit pending posts.</p>
+        </div>
+        <button type="button" onclick="closeGoogleSignInModal()" aria-label="Close sign-in dialog" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-4 text-center">
+        <div id="googleGisButtonContainer" class="min-h-[44px] flex items-center justify-center">
+          <span class="text-xs text-slate-500">Loading Google Sign-In…</span>
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+          Google Sign-In is loaded only when you open this dialog. MedHooks never sees or stores your Google password.
+        </p>
+        <div class="pt-1 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="cloudSignInRedirectFallback()" class="text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:underline">
+            Popup or script blocked? Continue via browser redirect
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- STUDY MODE MODAL (3D Flashcard Deck) -->
   <div id="studyModeModal" onclick="if(event.target === this) closeStudyMode()" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/65 backdrop-blur-sm fade-in" role="dialog" aria-modal="true" aria-labelledby="studyModeHeading">
     <div class="w-full max-w-2xl max-h-[90dvh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
@@ -2159,6 +2189,7 @@
       updateCloudAuthUI();
       if (cloudAuthUnsubscribe) cloudAuthUnsubscribe();
       cloudAuthUnsubscribe = cloudApi.onAuthStateChange((event) => {
+        if (event === 'SIGNED_IN') closeGoogleSignInModal();
         // INITIAL_SESSION is handled by the explicit initial refresh below.
         // Refreshing from both paths at startup caused duplicate concurrent
         // identity/content requests and could leave the UI in a stale state.
@@ -2182,14 +2213,50 @@
       if (storageHint) storageHint.textContent = 'Mnemonics, votes, and reports are stored in the shared MedHooks cloud. Bookmarks and study preferences remain in this browser.';
     }
 
+    function closeGoogleSignInModal() {
+      const modal = document.getElementById('googleSignInModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function cloudSignInRedirectFallback() {
+      if (!cloudApi) return;
+      closeGoogleSignInModal();
+      try {
+        await (cloudApi.signInWithGoogleRedirect ? cloudApi.signInWithGoogleRedirect() : cloudApi.signInWithGoogle());
+      } catch (error) {
+        console.error('Google redirect sign-in failed:', error);
+        showToast('Google sign-in is not ready yet. Check Google OAuth settings in Supabase.');
+      }
+    }
+
     async function cloudSignIn() {
       if (!cloudApi) return;
-      try {
-        await cloudApi.signInWithGoogle();
-      } catch (error) {
-        console.error('Google sign-in failed:', error);
-        showToast('Google sign-in is not ready yet. Google OAuth credentials must be enabled in Supabase.');
+      if (cloudApi.hasGoogleClientId && typeof cloudApi.renderGoogleSignInButton === 'function') {
+        const modal = document.getElementById('googleSignInModal');
+        const container = document.getElementById('googleGisButtonContainer');
+        if (modal && container) {
+          container.innerHTML = '<span class="text-xs text-slate-500">Loading Google Sign-In…</span>';
+          modal.classList.remove('hidden');
+          try {
+            await cloudApi.renderGoogleSignInButton(container, {
+              onSuccess: () => {
+                closeGoogleSignInModal();
+                showToast('Signed in to MedHooks.');
+              },
+              onError: (err) => {
+                console.error('Google ID token sign-in failed:', err);
+                showToast(err?.message || 'Could not verify Google sign-in. Try the browser redirect option below.');
+              }
+            });
+            return;
+          } catch (error) {
+            console.warn('Google Identity Services unavailable; offering redirect fallback:', error);
+            container.innerHTML = '<span class="text-xs text-amber-700 dark:text-amber-400">Google Sign-In button could not load in this browser. Use the redirect link below.</span>';
+            return;
+          }
+        }
       }
+      await cloudSignInRedirectFallback();
     }
 
     async function cloudSignOut() {
@@ -3161,6 +3228,11 @@
         }
         if (studyOpen) {
           closeStudyMode();
+          return;
+        }
+        const googleSignInModal = document.getElementById('googleSignInModal');
+        if (googleSignInModal && !googleSignInModal.classList.contains('hidden')) {
+          closeGoogleSignInModal();
           return;
         }
         const shareModal = document.getElementById('shareModal');

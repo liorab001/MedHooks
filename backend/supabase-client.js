@@ -4,6 +4,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const config = window.MEDHOOKS_SUPABASE_CONFIG || {};
 const supabaseUrl = String(config.url || '').trim();
 const supabaseKey = String(config.anonKey || config.publishableKey || '').trim();
+const googleClientId = String(config.googleClientId || '').trim();
 const configured = Boolean(supabaseUrl && supabaseKey);
 const client = configured ? createClient(supabaseUrl, supabaseKey, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
@@ -346,7 +347,82 @@ async function deleteMnemonic(id, user) {
   if (error || !data || data.error) throw error || new Error(data?.error || 'Delete failed');
   return data;
 }
-async function signInWithGoogle() {
+let gisScriptPromise = null;
+function loadGoogleIdentityScript() {
+  if (window.google?.accounts?.id) return Promise.resolve(window.google.accounts.id);
+  if (gisScriptPromise) return gisScriptPromise;
+  gisScriptPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      if (window.google?.accounts?.id) resolve(window.google.accounts.id);
+      else {
+        gisScriptPromise = null;
+        reject(new Error('Google Identity Services did not initialize.'));
+      }
+    };
+    script.onerror = () => {
+      gisScriptPromise = null;
+      reject(new Error('Could not load Google Sign-In script.'));
+    };
+    document.head.appendChild(script);
+  });
+  return gisScriptPromise;
+}
+
+async function generateGoogleNoncePair() {
+  const randomBytes = new Uint8Array(32);
+  crypto.getRandomValues(randomBytes);
+  const rawNonce = Array.from(randomBytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawNonce));
+  const hashedNonce = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  return { rawNonce, hashedNonce };
+}
+
+async function renderGoogleSignInButton(container, handlers = {}) {
+  assertConfigured();
+  if (!googleClientId) throw new Error('Google Web Client ID is not configured.');
+  if (!container) throw new Error('Missing Google Sign-In button container.');
+  const googleId = await loadGoogleIdentityScript();
+  const { rawNonce, hashedNonce } = await generateGoogleNoncePair();
+  googleId.initialize({
+    client_id: googleClientId,
+    ux_mode: 'popup',
+    context: 'signin',
+    use_fedcm_for_prompt: true,
+    itp_support: true,
+    nonce: hashedNonce,
+    callback: async (response) => {
+      try {
+        if (!response?.credential) throw new Error('No credential returned from Google.');
+        const result = await client.auth.signInWithIdToken({
+          provider: 'google',
+          token: response.credential,
+          nonce: rawNonce
+        });
+        if (result.error) throw result.error;
+        if (typeof handlers.onSuccess === 'function') handlers.onSuccess(result.data);
+      } catch (err) {
+        if (typeof handlers.onError === 'function') handlers.onError(err);
+      }
+    }
+  });
+  container.innerHTML = '';
+  const isDark = document.documentElement.classList.contains('dark');
+  googleId.renderButton(container, {
+    type: 'standard',
+    theme: isDark ? 'filled_black' : 'outline',
+    size: 'large',
+    text: 'continue_with',
+    shape: 'pill',
+    logo_alignment: 'left',
+    width: 280
+  });
+}
+
+async function signInWithGoogleRedirect() {
   assertConfigured();
   const redirectTo = window.location.origin + window.location.pathname;
   const result = await client.auth.signInWithOAuth({
@@ -356,8 +432,14 @@ async function signInWithGoogle() {
   if (result.error) throw result.error;
   return result.data;
 }
+
+const signInWithGoogle = signInWithGoogleRedirect;
+
 async function signOut() {
   assertConfigured();
+  if (window.google?.accounts?.id?.disableAutoSelect) {
+    window.google.accounts.id.disableAutoSelect();
+  }
   unwrap(await client.auth.signOut());
 }
 function onAuthStateChange(callback) {
@@ -367,9 +449,10 @@ function onAuthStateChange(callback) {
 }
 
 const api = Object.freeze({
-  isConfigured: configured, getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, runPatrol, toggleVote,
+  isConfigured: configured, hasGoogleClientId: Boolean(googleClientId),
+  getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, runPatrol, toggleVote,
   createReport, getModeratorQueue, moderateMnemonic, resolveReport,
-  signInWithGoogle, signOut, onAuthStateChange
+  renderGoogleSignInButton, signInWithGoogleRedirect, signInWithGoogle, signOut, onAuthStateChange
 });
 window.MedHooksCloud = api;
 window.MedHooksCloudReady = Promise.resolve(api);

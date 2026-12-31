@@ -1,6 +1,8 @@
-// Public Supabase browser configuration for MedHooks.
-// This is the publishable key, not a service-role secret. RLS is enabled on all public tables.
+// Public Supabase & Google Sign-In browser configuration for MedHooks.
+// Only public identifiers belong here (Supabase publishable key and Google OAuth Web Client ID).
+// Never place service_role keys, OAuth client secrets, or OpenAI API keys in browser code.
 window.MEDHOOKS_SUPABASE_CONFIG = Object.freeze({
   url: 'https://nyfmtjewncporixcowcf.supabase.co',
-  anonKey: 'sb_publishable_69jJmaJapI4V-hNYaBI0JA_9XgfnDoQ'
+  anonKey: 'sb_publishable_69jJmaJapI4V-hNYaBI0JA_9XgfnDoQ',
+  googleClientId: '772664876395-ualiununc7006dgr7ffr1ebil63bkvsb.apps.googleusercontent.com'
 });

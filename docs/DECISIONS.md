@@ -78,3 +78,10 @@ Record durable product and engineering decisions here. Each entry should include
   3. The privacy notice publishes operator label **`liorab001`** and contact email **`abk6.yt@gmail.com`** (no personal phone number or home address for this free non-commercial beta).
 - **Rationale:** Matches the owner's zero-cost requirement and personal privacy preferences while improving the public URL and keeping auth/CORS safe during cutover.
 - **Consequences:** Paid domains, paid Supabase branches, and paid email plans are excluded by default; Netlify migration proceeds once the owner creates the site and supplies its exact URL.
+
+## DEC-011 — On-demand Google Identity Services (`signInWithIdToken`) with SHA-256 cryptographic nonce
+- **Date:** 2026-12-31
+- **Status:** Active
+- **Decision:** Use Google Identity Services popup sign-in (`accounts.google.com/gsi/client`) paired with `supabase.auth.signInWithIdToken({ provider: 'google', token, nonce: rawNonce })` and a fresh 256-bit random `rawNonce` / `SHA-256(rawNonce)` pair per sign-in dialog, while retaining `signInWithOAuth` as an explicit fallback if popups or third-party scripts are blocked. Load `gsi/client` **on demand only** when the user clicks `Sign in`.
+- **Rationale:** Removes `nyfmtjewncporixcowcf.supabase.co` from Google's user-facing sign-in prompt at **\$0 cost** (without a paid Supabase Custom Domain), preserves full server-side RS256 + nonce verification in Supabase Auth, keeps the exact same `(provider='google', sub)` user identity, and avoids third-party requests to `accounts.google.com` during anonymous browsing.
+- **Consequences:** Only the public Google OAuth Web Client ID is stored in `backend/supabase-config.js` (the OAuth Client Secret remains server-only); narrow GIS paths are whitelisted in CSP and `Cross-Origin-Opener-Policy: same-origin-allow-popups` is set on Netlify.

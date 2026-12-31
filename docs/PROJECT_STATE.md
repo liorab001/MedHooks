@@ -6,10 +6,10 @@ _Last verified: 2026-12-31 (UTC). Update this file when deployment, architecture
 
 - GitHub repository: `liorab001/MedHooks`
 - Default/development/publishing branch: `Solo`
-- Public Netlify URL: https://medhooks.netlify.app/ (published from `Solo`; note: verify Netlify Project Access is set to **Public**, not team-login protected).
+- Public Netlify URL: https://medhooks.netlify.app/ (published from `Solo`; verified returning `HTTP 200` publicly on 2026-12-31).
 - Legacy GitHub Pages mirror: https://liorab001.github.io/MedHooks/ (retained from `Solo` during cutover).
 - Legacy branch: `main` is retained; it is not the active development/publishing source.
-- Latest verified coordination baseline: commit `c7a1cd9` (superseded PR `#2` closed on 2026-12-31).
+- Latest verified coordination baseline: commit `b78727e` (superseded PR `#2` closed on 2026-12-31).
 
 ## Product status
 
@@ -23,8 +23,8 @@ The current site is a standalone HTML/CSS/JavaScript application with shared hel
 - Region: `eu-west-1` (Ireland)
 - Project status: `ACTIVE_HEALTHY`
 - Database: PostgreSQL 17
-- Auth: Google OAuth; Email/password provider disabled (project owner confirmed).
-- Browser configuration contains the public project URL and publishable key only. Never copy server-side credentials into this file.
+- Auth: Google OAuth via on-demand Google Identity Services popup (`signInWithIdToken` with SHA-256 cryptographic nonce, avoiding `nyfmtjewncporixcowcf.supabase.co` on the Google prompt, plus browser-redirect fallback); Email/password provider disabled.
+- Browser configuration contains only public identifiers (Supabase project URL, publishable key, and public Google OAuth Web Client ID). Never copy server-side credentials or OAuth client secrets into this file.
 - Private Storage bucket: `medhooks-images`, private, PNG/JPEG/WebP, 5 MiB limit.
 - Nine exposed public application tables currently have RLS enabled.
 

@@ -34,9 +34,27 @@ test('prototype loads cloud config and adapter before the application script', (
   assert.ok(html.indexOf('backend/supabase-config.js') < html.indexOf('const { normalizeTagKey }'));
 });
 
-test('public browser config uses only the Supabase publishable key', () => {
+test('public browser config uses only public identifiers and never secrets', () => {
   assert.match(config, /sb_publishable_/);
-  assert.doesNotMatch(config, /service_role|OPENAI_API_KEY|postgres(?:ql)?:\/\//i);
+  assert.match(config, /\.apps\.googleusercontent\.com/);
+  assert.doesNotMatch(config, /service_role|OPENAI_API_KEY|GOCSPX-|client_secret|postgres(?:ql)?:\/\//i);
+});
+
+test('Google Sign-In uses SHA-256 nonce-protected signInWithIdToken, loads GIS on demand only, and keeps narrow CSP', () => {
+  assert.match(cloud, /signInWithIdToken\(\{/);
+  assert.match(cloud, /crypto\.getRandomValues/);
+  assert.match(cloud, /crypto\.subtle\.digest\('SHA-256'/);
+  assert.match(cloud, /nonce:\s*hashedNonce/);
+  assert.match(cloud, /nonce:\s*rawNonce/);
+  assert.match(cloud, /https:\/\/accounts\.google\.com\/gsi\/client/);
+  // Privacy/data minimization: GIS script must NOT be eagerly loaded on anonymous page views.
+  assert.doesNotMatch(html, /<script[^>]+src=["']https:\/\/accounts\.google\.com\/gsi\/client["']/i);
+  // Strict narrow GIS CSP paths:
+  assert.match(html, /script-src[^;]*https:\/\/accounts\.google\.com\/gsi\/client/);
+  assert.match(html, /frame-src https:\/\/accounts\.google\.com\/gsi\/;/);
+  assert.match(html, /style-src[^;]*https:\/\/accounts\.google\.com\/gsi\/style/);
+  assert.match(html, /connect-src[^;]*https:\/\/accounts\.google\.com\/gsi\//);
+  assert.ok(html.includes('id="googleSignInModal"'));
 });
 
 test('cloud adapter enforces authenticated submissions and votes', () => {

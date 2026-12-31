@@ -24,7 +24,7 @@ test("profiles are reachable from navigation and contributor names", () => {
 });
 
 test("profile summaries display post counts and received upvotes", () => {
-  assert.match(script, /getAuthorSummary\(state\.mnemonics, author\)/);
+  assert.match(script, /getAuthorSummary\(state\.mnemonics, author, cloudMode && cloudUser \? cloudUser\.id : null\)/);
   assert.match(script, /t\('statPublishedLabel'\)/);
   assert.match(script, /t\('statUpvotesLabel'\)/);
   assert.match(script, /\$\{Number\(post\.upvotes\) \|\| 0\} upvotes/);

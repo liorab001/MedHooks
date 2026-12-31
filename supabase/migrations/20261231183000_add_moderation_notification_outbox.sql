@@ -1,5 +1,4 @@
--- Durable moderation decision email queue. This migration is prepared but should only
--- be applied after the Resend sender domain and server-side credentials are ready.
+-- Durable moderation decision email queue. Uses a private outbox and a service-role-only worker.
 CREATE TABLE public.moderation_notification_outbox (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   event_key text NOT NULL UNIQUE CHECK (char_length(event_key) BETWEEN 1 AND 256),

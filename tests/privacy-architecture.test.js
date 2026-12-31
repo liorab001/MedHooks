@@ -104,7 +104,9 @@ test("account deletion honors the explicit published-post choice", () => {
   assert.match(deleteFunction, /Crockford-style Base32/);
   assert.match(deleteFunction, /new Uint8Array\(12\)/);
   assert.match(deleteFunction, /html: `<!doctype html>/);
-});\n\ntest("report intake validates a session if present but never stores the reporter Auth user ID", () => {
+});
+
+test("report intake validates a session if present but never stores the reporter Auth user ID", () => {
   assert.match(reportFunction, /reporter_user_id:\s*null/);
   assert.doesNotMatch(reportFunction, /reporter_user_id:\s*(?:user|data\.user|userData)\.id/);
   assert.doesNotMatch(reportFunction, /reporterUserId\s*=\s*data\.user\.id/);

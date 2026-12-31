@@ -2172,7 +2172,8 @@
         await refreshCloudIdentityAndContent();
       } catch (error) {
         console.error('MedHooks initial session/data refresh failed:', error);
-        showToast('Could not load your MedHooks session or community posts. Check your connection and try again.');
+        const detail = error?.message || error?.details || error?.hint || error?.code || 'Unknown error';
+        showToast('MedHooks load failed: ' + String(detail).slice(0, 180));
         throw error;
       }
       updateStorageStatusLabel('Connected to shared MedHooks cloud');

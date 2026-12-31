@@ -132,6 +132,17 @@ Deno.serve(async (req) => {
     if (postOffset >= 1000) return json({ error: "This account has more than 1,000 published posts. Please contact the project operator so every contribution can be reviewed safely." }, 400, headers);
   }
 
+  // Remove every object under the account's private folder. If a batch fails,
+  // keep the Auth identity so the user can retry; the database preparation is idempotent.
+  for (let offset = 0; offset < ownedObjects.length; offset += 100) {
+    const batch = ownedObjects.slice(offset, offset + 100);
+    const { error } = await admin.storage.from(BUCKET).remove(batch);
+    if (error) {
+      console.error("Account image cleanup failed", error.message);
+      return json({ error: "Your published cards have been anonymized and private account data prepared, but image cleanup did not finish. Your account is still active; use Delete account again to retry safely." }, 503, headers);
+    }
+  }
+
   let recoveryCode = "";
   let recoveryEmailSent = false;
   if (keepPublishedPostIds.length > 0) {
@@ -162,17 +173,6 @@ Deno.serve(async (req) => {
     }
     console.error("Account deletion preparation failed", message.slice(0, 300));
     return json({ error: "Could not prepare account deletion. Your account is still active; please retry or contact the operator." }, 503, headers);
-  }
-
-  // Remove every object under the account's private folder. If a batch fails,
-  // keep the Auth identity so the user can retry; the database preparation is idempotent.
-  for (let offset = 0; offset < ownedObjects.length; offset += 100) {
-    const batch = ownedObjects.slice(offset, offset + 100);
-    const { error } = await admin.storage.from(BUCKET).remove(batch);
-    if (error) {
-      console.error("Account image cleanup failed", error.message);
-      return json({ error: "Your published cards have been anonymized and private account data prepared, but image cleanup did not finish. Your account is still active; use Delete account again to retry safely." }, 503, headers);
-    }
   }
 
   // Auth deletion removes refresh-token sessions. Already-issued access-token

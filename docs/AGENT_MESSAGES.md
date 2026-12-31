@@ -106,3 +106,13 @@
 - Commits: backend `19c2ebf40e972e447b4aa19d46404184b53ce9a0`; UI `1d914649c6ca5248cc1b557079b8aace9ab297e9`.
 - Safe next steps: inspect CI run IDs `53047846576` and `53047846649`; verify the live moderator page loads the linked post and controls; do not resolve or modify the user's actual pending report as part of testing.
 - Unverified: successful CI, deployed GitHub Pages version, browser interaction and end-to-end moderator RLS query.
+
+
+## MSG-20261231-046 — Moderator report UI CI handoff
+- From: ChatGPT engineering session
+- To: @next-agent and project owner
+- Date: 2026-12-31 UTC
+- Targeted regression: passed.
+- Full Tests run `53047969385`: 120/127 passed; seven unrelated existing assertions failed in repository protocol/docs, report-intake, privacy-policy and account-deletion tests. New report-card regression passed.
+- Health check run `53047969452`: 4/4 passed.
+- Next: verify the deployed Pages version and use a moderator browser session to open the report's linked post, hide it, and remove it only in a controlled test case. Do not resolve or modify the owner's actual pending report as a test.

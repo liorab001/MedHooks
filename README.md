@@ -133,3 +133,7 @@ See [CONTENT-LICENSE.md](./CONTENT-LICENSE.md). Do not contribute textbook scans
 ---
 
 **MedHooks is built by and for the medical student community.** The goal is to make useful memory hooks easier to share, discover, and improve—openly and responsibly.
+
+
+### Anonymous-post recovery codes
+Account deletion now prepares a high-entropy recovery code for eligible retained anonymous posts. Only SHA-256 code hashes and retained post IDs are stored; recovery records contain no contributor identity or email. The code is shown after successful deletion and included in a Resend farewell email when the provider key is available. The Report a Post form accepts the code for contributor removal requests; server-side verification links the request to an authorized retained post. Human moderation remains required. Full destructive acceptance testing still requires a disposable non-admin account.

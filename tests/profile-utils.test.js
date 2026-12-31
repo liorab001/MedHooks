@@ -30,3 +30,16 @@ test("profile summary excludes anonymous posts from public totals and tracks the
   assert.deepEqual(profile.anonymousPosts.map(post => post.id), ["MH-6"]);
   assert.equal(profile.posts.some(post => post.id === "MH-6"), false);
 });
+
+
+test("cloud profile ownership uses user ID when two accounts share a display name", () => {
+  const sameDisplayName = [
+    { id: "ADMIN-POST-1", author: "Lior Abecassis", authorId: "admin-user", upvotes: 12, status: "published" },
+    { id: "ADMIN-POST-2", author: "Lior Abecassis", authorId: "admin-user", upvotes: 8, status: "published" },
+    { id: "MEMBER-POST", author: "Lior Abecassis", authorId: "member-user", upvotes: 3, status: "published" }
+  ];
+  const memberProfile = getAuthorSummary(sameDisplayName, "Lior Abecassis", "member-user");
+  assert.deepEqual(memberProfile.posts.map(post => post.id), ["MEMBER-POST"]);
+  assert.equal(memberProfile.postCount, 1);
+  assert.equal(memberProfile.totalUpvotes, 3);
+});

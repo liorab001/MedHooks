@@ -117,3 +117,9 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Added a regression assertion. UI commit: `c9bb96f657653b4b7d8f0942b9f7792dfd424e5a`; test commit: `64c35b453a7c82f83598650d1129eb5eee607cb8`.
 - **Not yet accepted in production:** Pages deployment and live moderator browser verification remain outstanding. No report, post, user, or production database row was modified.
 - Latest previously confirmed green checks before this UI patch: Tests #682 and health checks #325. The new commits require their own workflow verification.
+
+
+### PostgreSQL privacy integration suite — 2026-12-31
+- Added a transactionally rolled-back behavioral SQL suite to the isolated restore drill, covering actual grants/RLS, recovery ownership/exact-post scope/revocation, contributor-removal report linkage, resolution-time contact erasure, minimal notification payload, retention cleanup, and non-moderator report visibility.
+- The runner checks both database and API endpoints are localhost; the workflow deliberately receives no production DB URL or service-role key. All synthetic rows and cleanup effects are rolled back.
+- Tests #698: **137/137 passed**. Health checks #341: **passed**. Restore drill #21 was queued behind run #20 at last check; PostgreSQL behavioral acceptance remains pending until #21 completes.

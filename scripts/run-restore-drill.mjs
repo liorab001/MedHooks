@@ -37,6 +37,15 @@ async function runPsqlFile(sqlFile, { onErrorStop = true } = {}) {
   return execFileAsync("psql", args, { maxBuffer: 16 * 1024 * 1024 });
 }
 
+function safeSqlErrorMessage(stderr) {
+  const line = String(stderr || "").split(/\r?\n/).find((item) => /\\bERROR:/i.test(item));
+  if (!line) return "unclassified SQL error";
+  return line
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/gi, "[redacted-id]")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[redacted-email]")
+    .slice(0, 240);
+}
+
 async function runPsqlQuery(sql) {
   const { stdout } = await execFileAsync(
     "psql",
@@ -114,7 +123,9 @@ try {
     const stderr = String(err?.stderr || err?.message || "");
     const isAuthFk = /violates foreign key constraint|auth\.users|table "users"/i.test(stderr);
     if (!isAuthFk) {
-      throw new Error("data.sql failed with a non-Auth error during restore drill.");
+      const safeError = safeSqlErrorMessage(stderr);
+      console.error("Restore drill data.sql SQL error (sanitized):", safeError);
+      throw new Error("data.sql failed with a non-Auth SQL error during restore drill: " + safeError);
     }
     // Expected when auth.users is excluded from logical dump and profiles/user_roles reference auth.users(id).
     // Apply data in session_replication_role=replica within a single transaction so data & triggers/projections can be verified,

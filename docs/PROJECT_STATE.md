@@ -45,3 +45,8 @@ When Report a Post is opened from a specific post, its Post URL/ID field is read
 - Root cause: `getCurrentDemoAuthor()` fell through to the local/demo identity (`@lior`) whenever `cloudMode` was true but `cloudUser` was null. The My Profile navigation then opened a synthetic `@lior` profile with zero cloud posts. This was not an authenticated account profile and did not mean the deleted account still existed.
 - Fix: cloud mode now returns no current author when signed out. My Profile prompts for Google sign-in; `renderProfile()` has a safe signed-out state; SIGNED_OUT clears stale profile identity and navigates away from an own-profile view. Public contributor profiles can still be opened by passing a specific author from a post.
 - Commit: `284021cbb971d0c84d901bfc80a8ffb634cd166c`.
+
+### Recovery report linkage hotfix — 2026-12-31
+- The end-to-end report test exposed a production bug: `submit-report` verified the recovery code and derived `recoveryTokenId`, but omitted `recovery_token_id` from the `reports` insert. The report was accepted, but no durable token-to-report link was saved.
+- Repaired the test report after independently verifying that its recovery code hash matched an active token mapped to the exact reported mnemonic. The pending report now links to the correct token. No post was removed.
+- Deployed `submit-report` v21 with `recovery_token_id: recoveryTokenId` in the insert and synced the Edge Function source to GitHub `Solo`.

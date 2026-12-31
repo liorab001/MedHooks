@@ -42,6 +42,7 @@ async function mapMnemonic(row, votedIds, voteCounts) {
     tags: Array.isArray(row.tags) ? row.tags : [],
     author: row.author || (row.is_anonymous ? 'Anonymous' : authorName(row.profiles)),
     isAnonymous: Boolean(row.is_anonymous),
+    isDemo: Boolean(row.is_demo),
     // Published view intentionally omits the internal moderation status column.
     status: mapStatus(row.status || 'published'),
     createdAt: row.created_at,
@@ -80,7 +81,7 @@ async function fetchMnemonics() {
   // Public browsing uses a view that exposes only published content and
   // intentionally omits internal author IDs, including for anonymous posts.
   const publishedRows = unwrap(await client.from('published_mnemonics')
-    .select('id,is_anonymous,author,title,hook,explanation,tags,image_path,created_at,updated_at,published_at')
+    .select('id,is_anonymous,author,title,hook,explanation,tags,image_path,created_at,updated_at,published_at,is_demo')
     .order('created_at', { ascending: false })
     .limit(250)) || [];
 
@@ -88,7 +89,7 @@ async function fetchMnemonics() {
   if (identity.user) {
     // Authors can read only their own pending submissions through base-table RLS.
     pendingRows = unwrap(await client.from('mnemonics')
-      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
+      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,is_demo,profiles!mnemonics_author_id_fkey(display_name,handle)')
       .eq('author_id', identity.user.id)
       .eq('status', 'pending_review')
       .order('created_at', { ascending: false })

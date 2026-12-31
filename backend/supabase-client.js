@@ -332,7 +332,14 @@ async function resolveReport(id, status, user) {
   }));
   return updated;
 }
-async function runPatrol(user) {\n  assertConfigured();\n  if (!user?.id) throw new Error('Moderator sign-in required.');\n  const { data, error } = await client.functions.invoke('mnemonic-patrol', { body: {} });\n  if (error || !data || data.error) throw error || new Error(data?.error || 'AI patrol failed');\n  return data;\n}\nasync function deleteMnemonic(id, user) {\n  assertConfigured();\n  if (!user?.id || !id) throw new Error('Sign in before deleting a mnemonic.');\n  const { data, error } = await client.functions.invoke('delete-mnemonic', { body: { id } });\n  if (error || !data || data.error) throw error || new Error(data?.error || 'Delete failed');\n  return data;\n}\nasync function signInWithGoogle() {
+async function runPatrol(user) {\n  assertConfigured();\n  if (!user?.id) throw new Error('Moderator sign-in required.');\n  const { data, error } = await client.functions.invoke('mnemonic-patrol', { body: {} });\n  if (error || !data || data.error) throw error || new Error(data?.error || 'AI patrol failed');\n  return data;\n}\nasync function deleteMnemonic(id, user) {
+  assertConfigured();
+  if (!user?.id || !id) throw new Error('Sign in before deleting a mnemonic.');
+  const { data, error } = await client.functions.invoke('delete-mnemonic', { body: { id } });
+  if (error || !data || data.error) throw error || new Error(data?.error || 'Delete failed');
+  return data;
+}
+async function signInWithGoogle() {
   assertConfigured();
   const redirectTo = window.location.origin + window.location.pathname;
   const result = await client.auth.signInWithOAuth({

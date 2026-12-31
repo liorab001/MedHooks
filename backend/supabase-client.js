@@ -352,6 +352,33 @@ async function deleteMnemonic(id, user) {
   if (error || !data || data.error) throw error || new Error(data?.error || 'Delete failed');
   return data;
 }
+async function getAccountDeletionPreview() {
+  assertConfigured();
+  const identity = await getIdentity();
+  if (!identity.user?.id) throw new Error('Sign in before reviewing account deletion.');
+  const pageSize = 100;
+  const maxPosts = 1000;
+  const posts = [];
+  for (let offset = 0; offset < maxPosts; offset += pageSize) {
+    const rows = unwrap(await client.from('mnemonics')
+      .select('id,title,license_accepted_at,legacy_rights_reconfirmed_at')
+      .eq('author_id', identity.user.id)
+      .eq('status', 'published')
+      .order('created_at', { ascending: true })
+      .range(offset, offset + pageSize - 1)) || [];
+    posts.push(...rows);
+    if (rows.length < pageSize) break;
+    if (posts.length >= maxPosts) {
+      throw new Error('This account has more than 1,000 published posts. Contact the operator so every contribution can be reviewed before deletion.');
+    }
+  }
+  return {
+    publishedPosts: posts.length,
+    legacyPosts: posts
+      .filter(post => !post.license_accepted_at && !post.legacy_rights_reconfirmed_at)
+      .map(post => ({ id: post.id, title: post.title || 'Untitled mnemonic' }))
+  };
+}
 async function deleteAccount(options = {}) {
   assertConfigured();
   const identity = await getIdentity();
@@ -471,7 +498,7 @@ function onAuthStateChange(callback) {
 
 const api = Object.freeze({
   isConfigured: configured, hasGoogleClientId: Boolean(googleClientId),
-  getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, deleteAccount, runPatrol, toggleVote,
+  getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, getAccountDeletionPreview, deleteAccount, runPatrol, toggleVote,
   createReport, getModeratorQueue, moderateMnemonic, resolveReport,
   renderGoogleSignInButton, signInWithGoogleRedirect, signInWithGoogle, signOut, onAuthStateChange
 });

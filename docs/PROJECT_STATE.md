@@ -37,3 +37,6 @@
 - Recovery-code input is now hidden by default. It appears only when the reporter selects the reason `Contributor request to remove a post`; changing away clears any entered code. It is labelled as required for former account holders, while active contributors may still submit without a recovery code.
 - Reworked report modal structure: rounded outer panel clips content; header remains fixed; form owns the scroll area with thin, rounded, theme-aware scrollbar styling. This addresses the square scrollbar protruding past rounded panel edges.
 - Commit: `940e6fbaaad9ae1963d72e637381850cc9576210`.
+
+### Report target integrity
+When Report a Post is opened from a specific post, its Post URL/ID field is read-only and displays the selected post reference. The general report entry point (opened without a selected post) still allows manual URL/ID entry.

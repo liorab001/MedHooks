@@ -9,7 +9,7 @@ _Last verified: 2026-12-31 (UTC). Update this file when deployment, architecture
 - GitHub Pages URL: https://liorab001.github.io/MedHooks/
 - Pages source: `Solo` (confirmed by project owner).
 - Legacy branch: `main` is retained; it is not the active development/publishing source.
-- Latest verified coordination baseline: commit `80f872ecdeaa8a9fb57584aa69a273634b7396ea`.
+- Latest verified coordination baseline: commit `7c9e31d` (superseded PR `#2` closed on 2026-12-31).
 
 ## Product status
 
@@ -49,13 +49,11 @@ The deployed source for all five functions and the patrol helper was compared wi
 
 ### Backup state
 
-- Full manual encrypted backup run: [52961480479](https://github.com/liorab001/MedHooks/actions/runs/52961480479).
-- Artifact: `medhooks-encrypted-backup-52961480479`.
-- Artifact contains encrypted archive plus HMAC sidecar; no plaintext SQL/Storage files were present in the artifact ZIP.
-- Artifact retention expiry: 2027-01-28.
+- Latest manual encrypted backup run on `Solo`: [52966637788](https://github.com/liorab001/MedHooks/actions/runs/52966637788) (completed `success` in 1m18s; includes live secret-backed `scripts/verify-backup.mjs` HMAC/decrypt/manifest check and artifact upload). Previous run on `main`: [52961480479](https://github.com/liorab001/MedHooks/actions/runs/52961480479) (`medhooks-encrypted-backup-52961480479`, expires 2027-01-28).
+- Artifacts contain encrypted archive plus HMAC sidecar; no plaintext SQL/Storage files are uploaded.
 - Database roles/schema/data and private Storage objects are included.
 - Auth users, OAuth identities, sessions, refresh tokens, and MFA secrets are not included.
-- Export/encryption/upload succeeded in run `52961480479`. The current workflow now runs `scripts/verify-backup.mjs` to verify HMAC, decryption, SQL exports, and Storage manifest/object consistency before upload. A synthetic end-to-end verifier test passes in CI. A separate restore drill has **not** been completed.
+- Export, encryption, live HMAC/decrypt verification, and artifact upload succeeded in run `52966637788`. A separate restore drill against a disposable Supabase environment has **not** been completed.
 
 ## Migration history
 

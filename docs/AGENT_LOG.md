@@ -44,3 +44,12 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Commit snapshot:** `a660c7cbb7a5c3dc4d2e67646670480c6eff74c3`.
 - **CI:** [Run 52965084396](https://github.com/liorab001/MedHooks/actions/runs/52965084396) passed 109/109 tests, 0 failed.
 - **Still open:** The new backup verifier has not yet run against the real GitHub secrets; a full restore drill still requires an isolated environment and cost approval; a real signed-in submission journey still requires the owner's Google session.
+
+## 2026-12-31 — Live backup verifier run, PR #2 triage, and design notes
+- **Agent:** Antigravity engineering session
+- **Tasks:** OPS-BACKUP-003, GIT-PR-CLEANUP-001, ORG-ARCH-001, I18N-001
+- **Work:** Dispatched `backup.yml` on `Solo` and confirmed the live secret-backed verifier step passes end to end. Closed superseded open PR `#2` (`feat/supabase-backend-auth-moderation` → `main`). Drafted `docs/org-architecture-design.md` (`ORG-ARCH-001`) and `docs/i18n-design.md` (`I18N-001`) with no production schema changes. Updated `docs/PROJECT_STATE.md` and `docs/TASKS.md`.
+- **Files changed:** `docs/org-architecture-design.md`, `docs/i18n-design.md`, `docs/PROJECT_STATE.md`, `docs/TASKS.md`, `docs/AGENT_LOG.md`, `docs/AGENT_MESSAGES.md`.
+- **Checks:** Encrypted backup run [52966637788](https://github.com/liorab001/MedHooks/actions/runs/52966637788) on `Solo` completed `success` in 1m18s (including `Verify encrypted backup integrity and contents` and `Store encrypted backup artifact`). Local `npm test` passed 109/109 (re-verified below after doc updates).
+- **Note:** GitHub Actions emitted a non-blocking Node.js 20 deprecation annotation for `actions/checkout@v4`, `actions/setup-node@v4`, `actions/upload-artifact@v4`, and `supabase/setup-cli@v1` being forced onto Node.js 24.
+- **Handoff / blockers:** Owner review needed on `ORG-ARCH-001` and `I18N-001` design notes. `OPS-RESTORE-001`, `QA-LIVE-001`, and `PRIV-LEGAL-001` remain blocked on owner-dependent inputs/approvals.

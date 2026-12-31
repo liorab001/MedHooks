@@ -38,3 +38,15 @@ Each message should include:
 - **Owner-dependent next steps:** Run one manual Encrypted MedHooks backup from GitHub Actions to exercise the verifier with the actual repository secret; approve a quoted disposable Supabase environment before a full restore drill; complete an authenticated submission test using the owner's Google session.
 - **Do not:** Do not call the first December 31 export a restore drill. Do not copy the backup passphrase into chat or logs. Do not run restore tests against production.
 - **Evidence:** Project state and open tasks are in `docs/PROJECT_STATE.md` and `docs/TASKS.md`; full work history is in `docs/AGENT_LOG.md`.
+
+## MSG-20261231-004 — Backup verifier proven on Solo, PR #2 closed, design notes ready for review
+- **From:** Antigravity engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** OPS-BACKUP-003, GIT-PR-CLEANUP-001, ORG-ARCH-001, I18N-001
+- **Priority:** Medium
+- **Context:** Manually dispatched `backup.yml` on `Solo` ([52966637788](https://github.com/liorab001/MedHooks/actions/runs/52966637788)); all steps including the real secret-backed `Verify encrypted backup integrity and contents` and artifact upload passed. Closed superseded PR [#2](https://github.com/liorab001/MedHooks/pull/2). Drafted `docs/org-architecture-design.md` (`ORG-ARCH-001`) and `docs/i18n-design.md` (`I18N-001`) with no schema changes.
+- **Safe next steps:** Owner reviews the open questions in both design notes before recording decisions in `docs/DECISIONS.md` or writing migrations. Optional housekeeping: bump workflow actions away from deprecated Node.js 20 targets when convenient.
+- **Do not:** Do not treat backup verification as a restore drill (`OPS-RESTORE-001` still requires an isolated disposable Supabase environment and cost approval). Do not implement org/i18n schema migrations before design review.
+- **Still unverified:** `OPS-RESTORE-001` (restore drill), `QA-LIVE-001` (real Google-authenticated user journey), `PRIV-LEGAL-001` (legal identity/postal address).
+- **Evidence:** Backup run [52966637788](https://github.com/liorab001/MedHooks/actions/runs/52966637788), closed PR [#2](https://github.com/liorab001/MedHooks/pull/2), `docs/org-architecture-design.md`, `docs/i18n-design.md`.

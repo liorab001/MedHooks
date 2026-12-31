@@ -15,16 +15,17 @@ Status vocabulary: **Open**, **In progress**, **Blocked**, **Done**, **Deferred*
 | DB-MIGRATION-002 | P1 | Record missing default-privilege hardening and unresolved-report retention as forward migrations | Done | Applied to Supabase as versions `20261231122431` and `20261231122440`; both migration files committed |
 | CI-001 | P1 | Ensure regression suite passes after branch, migration, and coordination changes | Done | Latest run [52965084396](https://github.com/liorab001/MedHooks/actions/runs/52965084396): 109 tests passed, 0 failed |
 | DOC-COORD-001 | P1 | Establish persistent multi-agent coordination files and protocol | Done | `AGENTS.md`, project state, roadmap, task board, decisions, journal, and mailbox added |
+| OPS-BACKUP-003 | P1 | Dispatch backup workflow on `Solo` to verify real secret-backed HMAC/decrypt check and artifact upload | Done | Run [52966637788](https://github.com/liorab001/MedHooks/actions/runs/52966637788) on `Solo` succeeded (1m18s); `Verify encrypted backup integrity and contents` and artifact upload passed |
+| GIT-PR-CLEANUP-001 | P2 | Triage and close superseded PR #2 (`feat/supabase-backend-auth-moderation` -> `main`) | Done | PR [#2](https://github.com/liorab001/MedHooks/pull/2) closed on 2026-12-31 with comment noting `Solo` is the active default branch |
 
 ## Open / blocked
 
 | ID | Parent mission | Priority | Status | Task and acceptance criteria |
 |---|---|---|---|---|
-| OPS-BACKUP-003 | M-05 | P1 | Open | Manually dispatch the backup workflow once after the verifier step was added; confirm the real GitHub secret-backed HMAC/decrypt check passes and a new encrypted artifact is uploaded. The verifier's synthetic CI test is already green; the secret-backed workflow step itself still needs a live run. |
 | OPS-RESTORE-001 | M-01 / M-05 | P1 | Blocked | Restore the encrypted backup into a disposable Supabase environment. Verify HMAC, decrypt, restore roles/schema/data/Storage, and document what works/fails. A new paid project/branch requires a cost quote and owner approval; never test against production. The passphrase stays in the owner's password manager. |
 | QA-LIVE-001 | M-01 | P1 | Blocked | Perform authenticated smoke tests using a real member account: sign in, submit a mnemonic, attach an image, edit pending content, vote, report, and verify moderator review. Record only outcomes, never personal tokens or reporter details. |
-| ORG-ARCH-001 | M-03 | P1 | Open | Produce a design note for global vs organization-only visibility, membership, verified affiliation, roles, SSO, cross-org sharing, content ownership, and leaving an institution. No production schema changes before design review. |
-| I18N-001 | M-02 | P1 | Open | Design interface locale vs mnemonic language vs curriculum/region packs; include language fallback, RTL, Hebrew, search, tag overlays, and translation ownership. |
+| ORG-ARCH-001 | M-03 | P1 | In progress | Drafted [org-architecture-design.md](./org-architecture-design.md) covering global vs org-only visibility, membership, verified affiliation, roles, SSO, cross-org sharing, content ownership, and leaving an institution. Awaiting owner design review before any schema changes. |
+| I18N-001 | M-02 | P1 | In progress | Drafted [i18n-design.md](./i18n-design.md) covering UI locale vs mnemonic language vs curriculum/region packs, fallback, RTL, Hebrew, search, tag overlays, and translation ownership. Awaiting owner design review before implementation. |
 | PRIV-LEGAL-001 | M-01 / M-04 | P1 | Blocked | Obtain and publish the operator's complete legal identity and postal address and confirm privacy notice/legal review before broad EU public launch. Requires owner input. |
 | AUTH-EXPORT-001 | M-04 | P2 | Open | Design user data export, account deletion, identity/session revocation, storage cleanup, moderation/audit retention, and legal-hold behavior. |
 | MOD-TURNSTILE-001 | M-04 | P2 | Open | Decide whether to add Turnstile/CAPTCHA to anonymous reporting. Document abuse impact, accessibility, privacy, and operating cost before implementation. |

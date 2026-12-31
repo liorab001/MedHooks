@@ -91,12 +91,12 @@ The current site is a standalone HTML/CSS/JavaScript application with shared hel
 | Function | Status | JWT verification | Role |
 |---|---|---:|---|
 | `submit-mnemonic` | Active, version 10 | Required | Validates submissions, performs safety screening, assigns publication state server-side |
-| `submit-report` | Active, version 9 | Not required at gateway | Public report intake; validates any supplied user session, rate-limits, and inserts reports using its INSERT-only private-table grant |
+| `submit-report` | Active, version 10 | Not required at gateway | Public report intake; validates any supplied user session, rate-limits, and inserts reports using its INSERT-only private-table grant |
 | `mnemonic-patrol` | Active, version 10 | Required | Scheduled moderation/similarity patrol |
 | `delete-mnemonic` | Active, version 5 | Required | Server-authorized mnemonic deletion |
 | `ai-moderate` | Active legacy endpoint, version 8 | Required | Retired; returns HTTP 410; not the active submission flow |
 
-All five functions allow `https://medhooks.app` and `https://www.medhooks.app` plus the legacy Netlify and GitHub Pages origins in `allowedOrigins`; deployed custom-domain versions are submit-mnemonic v10, submit-report v9, mnemonic-patrol v10, delete-mnemonic v5 and ai-moderate v8.
+All five functions allow `https://medhooks.app` and `https://www.medhooks.app` plus the legacy Netlify and GitHub Pages origins in `allowedOrigins`; deployed custom-domain versions are submit-mnemonic v10, submit-report v10, mnemonic-patrol v10, delete-mnemonic v5 and ai-moderate v8.
 
 ## GitHub Actions
 
@@ -152,7 +152,10 @@ The second migration explicitly preserves pending reports until moderator resolu
 - Owner's follow-up report passed the 10-character validation and reached the database, but the live function returned HTTP 500. Supabase function logs recorded `Report insert failed permission denied for table reports`.
 - Live table grants confirmed `service_role` has INSERT but not SELECT on private `public.reports`. The handler chained `.select("id").single()` to an insert, requiring unnecessary SELECT to return a row ID that the frontend never uses.
 - **Fixed and deployed as `submit-report` version 8**: removed the read-back and return only `{ received: true }`. Did not add any privilege, change RLS, or create a migration. Re-read the deployed source to confirm the plain insert and receipt response.
-- The live report has not yet been re-submitted after v8, so report persistence is not yet live-verified.
+- The active v9 bundle read back from Supabase still contained `.select("id").single()` after the INSERT, despite the old v8 resolution note. A read-only live grants query confirmed `service_role` can INSERT but cannot SELECT on `public.reports` (and browser roles cannot INSERT).
+- **Fixed and deployed as `submit-report` v10:** the handler now performs a plain INSERT and returns only `{ received: true }`, matching the browser client's needs. No grant, RLS policy, or schema change was made.
+- Added a 16 KiB streaming JSON-body cap (including for requests without `Content-Length`), rejects non-object JSON, enforces string types for all report text fields, and caps copyright-work descriptions at 3,000 characters.
+- GitHub Actions run [53003621372](https://github.com/liorab001/MedHooks/actions/runs/53003621372) passed 111/111. Supabase read-back confirms v10 is ACTIVE with the plain INSERT and request-size guard. A fresh browser report attempt after v10 is not yet independently verified.
 
 ## Current known limitations and open work
 

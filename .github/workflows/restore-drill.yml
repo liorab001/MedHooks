@@ -9,7 +9,6 @@ on:
       - "scripts/run-restore-drill.mjs"
       - "scripts/restore-storage.mjs"
       - "scripts/verify-backup.mjs"
-      - "supabase/migrations/**"
   workflow_dispatch:
     inputs:
       backup_run_id:
@@ -23,7 +22,7 @@ permissions:
 
 concurrency:
   group: medhooks-restore-drill
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   restore-drill:

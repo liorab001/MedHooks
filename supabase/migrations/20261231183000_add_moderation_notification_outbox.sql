@@ -44,11 +44,16 @@ BEGIN
     RAISE EXCEPTION 'Invalid moderation notification batch size';
   END IF;
 
+  -- Serialize all claims so two workers cannot reserve overlapping capacity.
+  PERFORM pg_catalog.pg_advisory_xact_lock(20261231, 18000);
+
+  -- A claimed/ambiguous send reserves quota before the network call. Keep the
+  -- reservation for 24 hours; only explicit provider quota rejections are free.
   SELECT count(*)::integer
   INTO daily_sent_count
   FROM public.moderation_notification_outbox
-  WHERE status = 'sent'
-    AND sent_at >= now() - interval '24 hours';
+  WHERE first_attempt_at >= now() - interval '24 hours'
+    AND coalesce(last_error_code, '') NOT IN ('daily_quota_exceeded', 'monthly_quota_exceeded');
 
   -- Resend Free allows 100/day and 3,000/month. Cap this project at 80 sends
   -- per rolling 24 hours, leaving headroom for any account-level non-project use.
@@ -81,7 +86,14 @@ BEGIN
   SET
     status = 'processing',
     attempts = outbox.attempts + 1,
-    first_attempt_at = coalesce(outbox.first_attempt_at, now()),
+    first_attempt_at = CASE
+      WHEN outbox.last_error_code IN ('daily_quota_exceeded', 'monthly_quota_exceeded') THEN now()
+      ELSE coalesce(outbox.first_attempt_at, now())
+    END,
+    last_error_code = CASE
+      WHEN outbox.last_error_code IN ('daily_quota_exceeded', 'monthly_quota_exceeded') THEN NULL
+      ELSE outbox.last_error_code
+    END,
     locked_until = now() + interval '5 minutes'
   FROM candidate_ids
   WHERE outbox.id = candidate_ids.id

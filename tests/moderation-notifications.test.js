@@ -52,6 +52,10 @@ test("migration creates a private-to-browser durable outbox and safe batch claim
   assert.match(migration, /GRANT SELECT, UPDATE ON public\.moderation_notification_outbox TO service_role/);
   assert.match(migration, /FOR UPDATE\s+SKIP LOCKED/);
   assert.match(migration, /safe_batch_limit := least\(p_limit, greatest\(0, 80 - daily_sent_count\)\)/);
+  assert.match(migration, /pg_advisory_xact_lock\(20261231, 18000\)/);
+  assert.match(migration, /first_attempt_at >= now\(\) - interval '24 hours'/);
+  assert.match(migration, /coalesce\(last_error_code, ''\) NOT IN \('daily_quota_exceeded', 'monthly_quota_exceeded'\)/);
+  assert.match(migration, /WHEN outbox\.last_error_code IN \('daily_quota_exceeded', 'monthly_quota_exceeded'\) THEN now\(\)/);
   assert.match(migration, /first_attempt_at timestamptz/);
   assert.match(migration, /first_attempt_at = coalesce\(outbox\.first_attempt_at, now\(\)\)/);
   assert.match(migration, /outbox\.attempts < 20/);

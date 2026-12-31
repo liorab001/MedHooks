@@ -394,3 +394,11 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Issue:** The first styling-only adjustment left the native scrollbar visually protruding beyond the rounded dialog edge, as shown in the user's screenshot.
 - **Fix:** Made the dialog a clipped `overflow-hidden` rounded shell and moved scrolling to an inset child viewport. Reduced the thumb to a thin rounded rail with a transparent track and dark-mode colors. No deletion behavior changed.
 - **Commit:** `2e4d784047ca1525b36c46c2dce93774c07e17ce`.
+
+
+## 2026-12-31 — Anonymous contribution recovery codes
+- **Agent:** ChatGPT engineering session
+- **Change:** Added service-role-only recovery token and post-mapping tables; 256-bit MH- codes are SHA-256 hashed in storage. Deletion function v7 stores the code mapping, preserves the existing eligible-post anonymization policy, deletes the account, then attempts a Resend farewell email. The browser prompts the user to save the code. Report form/adapter accepts the code; submit-report v19 verifies that it belongs to the exact post and associates the verified token with the report. Requests remain human-reviewed.
+- **Production:** migration applied; delete-account v7 and submit-report v19 deployed with JWT settings preserved. Privilege checks confirm no browser read/verification access and service-role verification access.
+- **Commits:** migration 64c278e; deletion function 72c44ff; report endpoint d749217; report form 02f9553; adapter aa50898; deletion code display e97e4fe.
+- **Outstanding:** no destructive end-to-end test was run. Verify Resend key/sender configuration without exposing values, then test with a disposable non-admin account. Do not use any existing contributor account.

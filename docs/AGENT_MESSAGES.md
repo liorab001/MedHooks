@@ -127,3 +127,15 @@
 - **Moderation invariant:** Post actions (inspect/open, hide, remove) are separate from report disposition (dismiss, resolve/record action, duplicate). Neither action class may implicitly perform the other.
 - **Change control:** Any proposed change to these invariants requires an explicit architecture decision and owner approval, plus regression coverage.
 - **Verification boundary:** Linked-post moderator UI and separate hide/remove actions are implemented on Solo with a targeted regression pass; live browser/Pages acceptance remains pending. Do not alter the owner's real pending report during testing.
+
+
+## MSG-20261231-048 — Canonical privacy architecture contract
+- **From:** ChatGPT engineering session
+- **To:** All future agents and project owner
+- **Date:** 2026-12-31 UTC
+- **Status:** Contract documented; test-coverage audit remains open.
+- Read `docs/privacy-architecture.md` before changing account deletion, anonymous recovery, report intake/resolution, notification delivery, or retention. `AGENTS.md` now makes this mandatory.
+- Non-negotiable: anonymous recovery stores only a one-way code hash, opaque token ID, and exact authorized post IDs. No email, name, Auth user ID, profile ID, IP/device identifier, or indirect account-derived join. Per-report contact is a separate temporary case channel and must be erased under the documented lifecycle.
+- Any proposed change requires a new/superseding decision, explicit owner approval, privacy review, and negative regression tests before implementation. DEC-022 remains governing.
+- This session changed documentation only; no production data, database, secrets, or services were touched. No tests or live email were run.
+- Next safe step: audit regression tests against the checklist in section 6 of `docs/privacy-architecture.md`; add missing assertions only after inspecting current tests. Do not change production behavior as part of that audit.

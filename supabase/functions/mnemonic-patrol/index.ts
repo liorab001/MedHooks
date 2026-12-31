@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildModerationInputs, validateModerationResults, getJwtRoleFromVerifiedToken } from "./moderation-utils.mjs";
 
-const allowedOrigins = new Set(["https://medhooks.netlify.app", "https://liorab001.github.io", "http://127.0.0.1:8000", "http://localhost:8000"]);
+const allowedOrigins = new Set(["https://medhooks.netlify.app", "https://liorab001.github.io", "https://medhooks.app", "https://www.medhooks.app", "http://127.0.0.1:8000", "http://localhost:8000"]);
 function cors(req: Request) {
   const origin = req.headers.get("Origin") || "";
   const headers: Record<string, string> = {

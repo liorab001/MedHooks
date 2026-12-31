@@ -11,6 +11,8 @@ const outboxMigration = read("../supabase/migrations/20261231183000_add_moderati
 const reportPrivacyMigration = read("../supabase/migrations/20261231220120_erase_reporter_contact_after_resolution.sql");
 const notificationWorker = read("../supabase/functions/process-moderation-notifications/index.ts");
 const prototype = read("../MedHooks - Community Mnemonics Hub Prototype.html");
+const postgresIntegration = read("../scripts/privacy-postgres-integration.sql");
+const restoreRunner = read("../scripts/run-restore-drill.mjs");
 
 function between(source, start, end) {
   const from = source.indexOf(start);
@@ -145,4 +147,22 @@ test("notification outbox and worker remain server-only and clear recipient afte
   assert.match(notificationWorker, /recipient_email:\s*null/);
   assert.match(notificationWorker, /status:\s*"sent"[\s\S]*?recipient_email:\s*null/);
   assert.doesNotMatch(notificationWorker, /console\.(?:log|error)\([^)]*recipient_email/);
+});
+
+
+test("disposable PostgreSQL privacy integration exercises real grants, RLS, recovery scope, report lifecycle, and rollback", () => {
+  assert.match(restoreRunner, /assertLocalOnly\(dbUrl, "RESTORE_DRILL_DB_URL"\)/);
+  assert.match(restoreRunner, /privacy-postgres-integration\.sql/);
+  assert.match(postgresIntegration, /^BEGIN;/);
+  assert.match(postgresIntegration, /ROLLBACK;\s*$/);
+  assert.match(postgresIntegration, /has_table_privilege\('anon'/);
+  assert.match(postgresIntegration, /has_function_privilege\('authenticated'/);
+  assert.match(postgresIntegration, /verify_anonymous_post_recovery\(v_hash, v_post\)/);
+  assert.match(postgresIntegration, /Recovery token incorrectly authorized a post outside its exact mapping/);
+  assert.match(postgresIntegration, /contributor-removal report did not retain the exact recovery token link/i);
+  assert.match(postgresIntegration, /Reporter contact details and explanation erased/);
+  assert.match(postgresIntegration, /recipient_retention_expired/);
+  assert.match(postgresIntegration, /Twelve-month unresolved report contact cleanup failed/);
+  assert.match(postgresIntegration, /Twenty-four-month resolved report cleanup failed/);
+  assert.match(postgresIntegration, /Non-moderator authenticated user can read report rows under RLS/);
 });

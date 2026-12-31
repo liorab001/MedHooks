@@ -83,3 +83,14 @@ Make development reproducible and resilient as additional agents and contributor
 - Global/community sharing and institution-only sharing must have explicit visibility semantics.
 - Every new privacy boundary must be enforced by PostgreSQL RLS and server-side authorization, not only hidden in the UI.
 - Record decisions and trade-offs in `DECISIONS.md`.
+
+
+### M-04 additional track — Copyright governance
+**Status:** Plan documented; implementation not started. See `docs/copyright-governance-plan.md` and DEC-025.
+- COPYRIGHT-GOV-001: establish the low-friction governance plan.
+- COPYRIGHT-MOD-001: moderator triage, audit, contributor notice and reconsideration.
+- COPYRIGHT-INTAKE-001: rights-holder notice intake and human escalation.
+- COPYRIGHT-SCREEN-001: audit and improve conservative AI/image/text screening.
+- COPYRIGHT-LEGAL-001: Czech/EU counsel review and jurisdictional process decision.
+
+Preserve one contributor licence confirmation and keep routine uploads frictionless. Do not add paid detection services, automatic AI sanctions, or formal legal workflows without the approvals and review described in the canonical plan.

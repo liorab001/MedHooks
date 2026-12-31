@@ -10,6 +10,7 @@ const grants = readFileSync(new URL('../supabase/migrations/20261230230427_grant
 const unsafePrivileges = readFileSync(new URL('../supabase/migrations/20261231001000_revoke_unsafe_table_privileges.sql', import.meta.url), 'utf8');
 const votePrivacy = readFileSync(new URL('../supabase/migrations/20261231002000_hide_individual_votes_behind_aggregates.sql', import.meta.url), 'utf8');
 const voteOwnerPrivacy = readFileSync(new URL('../supabase/migrations/20261231003000_limit_vote_reads_to_aggregates_and_owner.sql', import.meta.url), 'utf8');
+const anonymousPrivacy = readFileSync(new URL('../supabase/migrations/20261231004000_mask_anonymous_author_ids_from_public_reads.sql', import.meta.url), 'utf8');
 
 test('prototype loads cloud config and adapter before the application script', () => {
   assert.match(html, /backend\/supabase-config\.js/);
@@ -33,8 +34,9 @@ test('cloud adapter enforces authenticated submissions and votes', () => {
   assert.match(cloud, /status: 'unavailable'/);
   assert.ok(html.includes('AI safety screen flagged:'));
   assert.ok(html.includes('AI safety screen unavailable or incomplete.'));
-  assert.ok(cloud.includes("status.eq.published,and(author_id.eq."));
-  assert.ok(cloud.includes("mnemonicQuery = mnemonicQuery.eq('status', 'published')"));
+  assert.ok(cloud.includes("client.from('public_mnemonics')"));
+  assert.ok(cloud.includes(".eq('author_id', identity.user.id)"));
+  assert.ok(cloud.includes(".eq('status', 'pending_review')"));
   assert.ok(cloud.includes("client.rpc('get_public_vote_counts')"));
   assert.ok(cloud.includes(".from('votes').select('mnemonic_id').eq('user_id', identity.user.id)"));
   assert.ok(!cloud.includes('get_my_vote_ids'));
@@ -49,6 +51,19 @@ test('public vote data exposes aggregates but not individual voter rows', () => 
   assert.ok(voteOwnerPrivacy.includes('DROP FUNCTION IF EXISTS public.get_my_vote_ids();'));
   assert.ok(voteOwnerPrivacy.includes('Members read own votes'));
   assert.ok(voteOwnerPrivacy.includes('USING (user_id = (SELECT auth.uid()));'));
+});
+
+test('public browse masks anonymous author IDs and restricts base-table reads', () => {
+  const viewProjection = anonymousPrivacy.slice(
+    anonymousPrivacy.indexOf('AS\\nSELECT') + 3,
+    anonymousPrivacy.indexOf('\\nFROM public.mnemonics')
+  );
+  assert.ok(!viewProjection.includes('author_id'));
+  assert.ok(anonymousPrivacy.includes("WHEN m.is_anonymous THEN 'Anonymous'"));
+  assert.ok(anonymousPrivacy.includes("WHERE m.status = 'published'"));
+  assert.ok(anonymousPrivacy.includes('REVOKE SELECT ON public.mnemonics FROM anon;'));
+  assert.ok(anonymousPrivacy.includes('REVOKE SELECT ON public.profiles FROM anon;'));
+  assert.ok(anonymousPrivacy.includes('Owners and moderators read non-public mnemonics'));
 });
 
 test('API roles do not receive table-wide TRUNCATE or structural privileges', () => {

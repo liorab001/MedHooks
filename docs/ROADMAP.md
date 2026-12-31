@@ -1,0 +1,81 @@
+# Roadmap and long-term missions
+
+This roadmap describes the intended evolution of MedHooks. It is not permission to implement every idea immediately. Break each mission into small tasks in `TASKS.md`, record decisions in `DECISIONS.md`, and update mission status only when its acceptance criteria are met.
+
+## Product north star
+
+Build **one global, student-led medical mnemonic platform** with a stable shared core. International users and institutions should be able to contribute and discover content without splitting the product into separate country- or university-specific forks.
+
+The intended architecture is a global core plus optional, permission-gated organization capabilities and localized content/curriculum packs. Do not add organization-specific complexity to the current beta until the data model, privacy boundaries, and migration strategy are designed and reviewed.
+
+## Missions
+
+### M-01 — Reliable global core
+**Status:** In progress
+
+Keep browsing, search, contribution, profiles, voting, reporting, moderation, and content licensing reliable across regions. Maintain a clear canonical content model, stable tags, safe public projections, and accessible UX.
+
+**Milestones**
+- M-01.1: complete operational backup restore drill.
+- M-01.2: authenticated end-to-end smoke tests for the critical member journeys.
+- M-01.3: improve accessibility, reliability, and observable error handling.
+- M-01.4: define versioning/edit/re-screening for published content.
+
+### M-02 — Internationalization and localized learning contexts
+**Status:** Planned
+
+Make the application genuinely usable across countries and languages without creating forks.
+
+**Milestones**
+- M-02.1: document locale model, language fallback, and translation ownership.
+- M-02.2: separate interface localization from mnemonic language/content.
+- M-02.3: design country/curriculum/specialty taxonomy overlays without breaking canonical global tags.
+- M-02.4: support localized content packs and curriculum mappings, including Hebrew as one possible locale/content pack.
+- M-02.5: test mixed-language search, sorting, typography, and right-to-left layouts.
+
+### M-03 — Organizations, affiliation, and institutional sharing
+**Status:** Planned
+
+Allow medical schools, student organizations, and partner institutions to participate in the same platform while preserving global sharing.
+
+**Milestones**
+- M-03.1: write a tenancy and sharing model (global, organization-only, and optionally shared collections).
+- M-03.2: define membership, verified affiliation, organization roles, and moderator delegation.
+- M-03.3: compare institutional SSO/OIDC approaches and account-linking behavior.
+- M-03.4: design RLS policies and API authorization for organization boundaries.
+- M-03.5: design organization-specific curricula, tags, and feature gates as add-ons/modules.
+- M-03.6: migration and data-portability plan for institutions joining/leaving.
+
+### M-04 — Trust, safety, and community governance
+**Status:** In progress
+
+Keep the platform safe, transparent, and accountable without pretending automated screening can judge medical accuracy or replace humans.
+
+**Milestones**
+- M-04.1: implement a full report review and warning/strike/appeal lifecycle.
+- M-04.2: reliable notices with delivery status and retry tracking.
+- M-04.3: decide on anonymous-report CAPTCHA/Turnstile.
+- M-04.4: published-post revision history and re-screening.
+- M-04.5: self-service account export/deletion and retention controls.
+
+### M-05 — Operational maturity and maintainability
+**Status:** In progress
+
+Make development reproducible and resilient as additional agents and contributors work in the repository.
+
+**Milestones**
+- M-05.1: keep GitHub Actions, Supabase migrations, and deployed Edge Function source aligned.
+- M-05.2: verify encrypted backup restoration in an isolated environment.
+- M-05.3: keep operational docs accurate and secrets out of Git.
+- M-05.4: persistent task, decision, work-log, and inter-agent handoff discipline.
+- M-05.5: define monitoring, incident response, and service-status communication.
+
+## Roadmap rules
+
+- Every milestone should have one or more task IDs in `TASKS.md`.
+- Do discovery/design before introducing database tables or production tenancy policies.
+- Shared core behavior must remain coherent when no organization is selected.
+- Organization membership is not inferred solely from an email domain; use a documented verification/SSO claim or owner-approved process.
+- Global/community sharing and institution-only sharing must have explicit visibility semantics.
+- Every new privacy boundary must be enforced by PostgreSQL RLS and server-side authorization, not only hidden in the UI.
+- Record decisions and trade-offs in `DECISIONS.md`.

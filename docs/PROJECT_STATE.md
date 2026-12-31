@@ -1,0 +1,92 @@
+# Project state
+
+_Last verified: 2026-12-31 (UTC). Update this file when deployment, architecture, secrets setup, or operational status changes._
+
+## Source of truth
+
+- GitHub repository: `liorab001/MedHooks`
+- Default/development/publishing branch: `Solo`
+- GitHub Pages URL: https://liorab001.github.io/MedHooks/
+- Pages source: `Solo` (confirmed by project owner).
+- Legacy branch: `main` is retained; it is not the active development/publishing source.
+- Latest coordination baseline at the time of this update: commit `[record commit after publication]`.
+
+## Product status
+
+MedHooks is a public early beta, an English-first community library for focused medical mnemonics. The intended direction is one shared global core with optional organization-specific capabilities and localized curriculum packs; do not create institution-specific forks.
+
+The current site is a standalone HTML/CSS/JavaScript application with shared helper modules. It uses Supabase for authentication, PostgreSQL, private Storage, and Edge Functions.
+
+## Live Supabase environment
+
+- Project ref: `nyfmtjewncporixcowcf`
+- Region: `eu-west-1` (Ireland)
+- Project status: `ACTIVE_HEALTHY`
+- Database: PostgreSQL 17
+- Auth: Google OAuth; Email/password provider disabled (project owner confirmed).
+- Browser configuration contains the public project URL and publishable key only. Never copy server-side credentials into this file.
+- Private Storage bucket: `medhooks-images`, private, PNG/JPEG/WebP, 5 MiB limit.
+- Nine exposed public application tables currently have RLS enabled.
+
+### Active Edge Functions
+
+| Function | Status | JWT verification | Role |
+|---|---|---:|---|
+| `submit-mnemonic` | Active, version 7 | Required | Validates submissions, performs safety screening, assigns publication state server-side |
+| `submit-report` | Active, version 6 | Not required at gateway | Public report intake; validates any supplied user session and rate-limits |
+| `mnemonic-patrol` | Active, version 8 | Required | Scheduled moderation/similarity patrol |
+| `delete-mnemonic` | Active, version 3 | Required | Server-authorized mnemonic deletion |
+| `ai-moderate` | Active legacy endpoint, version 6 | Required | Retired; returns HTTP 410; not the active submission flow |
+
+The deployed source for all five functions and the patrol helper was compared with `Solo` on 2026-12-31 and matched exactly at that time. A repository/deployment source match does not replace an authenticated end-to-end user test.
+
+## GitHub Actions
+
+- `.github/workflows/test.yml`: tests on pushes to `Solo`/feature branches, pull requests, and manual dispatch.
+- `.github/workflows/daily-medhooks-ai-patrol.yml`: daily at 04:15 UTC, plus manual dispatch.
+- `.github/workflows/backup.yml`: weekly Monday at 03:30 UTC, manual dispatch, and reusable `workflow_call`.
+- Required backup repository secrets are `SUPABASE_DB_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `BACKUP_ENCRYPTION_PASSPHRASE`. Never record their values here.
+
+### Backup state
+
+- Full manual encrypted backup run: [52961480479](https://github.com/liorab001/MedHooks/actions/runs/52961480479).
+- Artifact: `medhooks-encrypted-backup-52961480479`.
+- Artifact contains encrypted archive plus HMAC sidecar; no plaintext SQL/Storage files were present in the artifact ZIP.
+- Artifact retention expiry: 2027-01-28.
+- Database roles/schema/data and private Storage objects are included.
+- Auth users, OAuth identities, sessions, refresh tokens, and MFA secrets are not included.
+- Export/encryption/upload have been verified. A separate restore drill has **not** been completed.
+
+## Migration history
+
+As of 2026-12-31, the live database has 17 migration records. The `Solo` branch now has 17 migration files with matching timestamp prefixes and SQL statements (ignoring comments/formatting). The 15 historical entries were aligned to the live record; two unapplied follow-up changes were then applied through Supabase and committed as migrations:
+
+- `20261231122431_revoke_default_structural_privileges`
+- `20261231122440_preserve_unresolved_report_retention`
+
+The second migration explicitly preserves pending reports until moderator resolution; resolved reports and moderation audit rows are retained for 24 months, rate-limit hashes for 24 hours, and old cron run details for 14 days.
+
+**Migration rule:** keep applied migration files immutable. For every future production schema change, add a new migration, verify it in an isolated environment, and compare the remote migration list before applying it. Never replay or repair migration history blindly.
+
+## Verified capabilities
+
+- Public browsing uses sanitized published-content projections and aggregate vote counts.
+- Individual vote rows are not publicly readable.
+- Anonymous readers cannot access private base records, report contents, or moderation records.
+- Reports are submitted through a server endpoint with HMAC rate limiting.
+- Submissions are checked server-side; only complete, unflagged safety checks with eligible screened images may auto-publish. Incomplete/flagged/unsupported cases stay pending review.
+- Direct authenticated writes are forced to pending review and have a per-account submission throttle.
+- Private image access is enforced by Storage policies and ownership/published-content checks.
+
+## Known limitations and open work
+
+- [OPS-RESTORE-001] Run a complete restore drill on a disposable Supabase environment. A new paid project/branch needs an explicit price quote and user approval. The backup passphrase must stay in the user's password manager; do not request it in chat.
+- [QA-LIVE-001] Verify a real authenticated submission (and, ideally, edit, upload, vote, report, and moderation flows) after the latest deployed function versions. Agents without the user's Google session must not fake this test.
+- [PRIV-LEGAL-001] Add the operator's complete legal identity and postal address to the privacy notice before broad EU public launch; owner input is required.
+- [AUTH-EXPORT-001] Design account export/deletion workflow.
+- [MOD-TURNSTILE-001] Decide whether to add CAPTCHA/Turnstile for anonymous report intake.
+- [MOD-NOTICES-001] Design reliable email notices and warning/strike/appeal history.
+- [ORG-ARCH-001] Specify organization, affiliation, SSO, and institutional content-pack architecture before coding.
+- [I18N-001] Specify internationalization/localized curriculum pack model.
+- Email/password remains disabled, so the Supabase leaked-password-protection advisor warning is not an active password-login exposure. Reassess if password-based auth is ever enabled.
+- The Supabase advisor also reports seven currently unused indexes; don't remove them without workload evidence.

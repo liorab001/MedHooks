@@ -1,0 +1,45 @@
+# Decision log
+
+Record durable product and engineering decisions here. Each entry should include date, status, decision, rationale, consequences, and a superseding decision if it changes. Do not silently rewrite history.
+
+## DEC-001 — `Solo` is the active source branch
+- **Date:** 2026-12-31
+- **Status:** Active
+- **Decision:** `Solo` is the GitHub default branch, active development branch, and GitHub Pages source. `main` is retained as a legacy branch unless the project owner explicitly requests its removal.
+- **Rationale:** `Solo` contains the live cloud-enabled product, backend integrations, current tests, and operational workflows.
+- **Consequences:** New commits and agent work target `Solo`. Scheduled GitHub workflows must live on this default branch.
+
+## DEC-002 — One shared international core, optional institutional modules
+- **Date:** 2026-12-31
+- **Status:** Direction approved; implementation not started
+- **Decision:** Build one global MedHooks platform. Organization sharing, institutional identity/SSO, curriculum packs, and locale-specific capabilities should be modular and permission-gated, not implemented as separate forks.
+- **Rationale:** Preserve global discovery and shared knowledge while allowing institutions to add affiliation-based/private workflows.
+- **Consequences:** Complete tenancy/visibility/affiliation design before schema changes. The shared core must work without an organization context.
+
+## DEC-003 — Applied migrations are immutable
+- **Date:** 2026-12-31
+- **Status:** Active
+- **Decision:** Migration files in `supabase/migrations/` must stay aligned with the live migration timestamps and SQL. Once applied, a migration is historical record; corrections are new forward migrations.
+- **Rationale:** Avoid schema drift, accidental duplicate execution, and unreproducible environments.
+- **Consequences:** Check live migration history before every production schema change. Never blindly run `db push`, repair, or reset.
+
+## DEC-004 — Backups are encrypted before artifact storage
+- **Date:** 2026-12-31
+- **Status:** Active
+- **Decision:** Database and private Storage backup exports are encrypted before upload; an HMAC sidecar is included. The passphrase remains outside GitHub and chat.
+- **Rationale:** The repository is public; artifacts may be downloaded by users with repository access.
+- **Consequences:** Loss of the passphrase means the archive cannot be decrypted. The workflow export is not a full Auth backup and is not considered disaster-recovery-ready until a restore drill succeeds.
+
+## DEC-005 — Repository files are the inter-agent coordination layer
+- **Date:** 2026-12-31
+- **Status:** Active
+- **Decision:** `AGENTS.md`, `PROJECT_STATE.md`, `ROADMAP.md`, `TASKS.md`, `DECISIONS.md`, `AGENT_LOG.md`, and `AGENT_MESSAGES.md` are mandatory shared context for every agent.
+- **Rationale:** Multiple agents must be able to continue work without depending on one chat transcript or hidden context.
+- **Consequences:** Agents read before acting, update tasks, append logs, and leave explicit handoffs. Journal and mailbox entries are append-only.
+
+## DEC-006 — AI screening is a safety gate, not a medical fact checker
+- **Date:** 2026-12-31
+- **Status:** Active
+- **Decision:** Automated moderation can help identify safety-policy concerns but must not be represented as verifying medical accuracy, copyright, or clinical correctness.
+- **Rationale:** A moderation classifier is not a medical reviewer or legal review process.
+- **Consequences:** The server controls publication status; incomplete or flagged screens remain in review; human moderation remains available.

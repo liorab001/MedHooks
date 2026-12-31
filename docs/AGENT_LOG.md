@@ -1,0 +1,37 @@
+# Agent work journal
+
+**Append-only record.** Add a new dated entry after every meaningful work session. Do not rewrite old entries to make them look cleaner; add a correction entry if needed.
+
+Each entry should record: UTC date/time, agent/session, task IDs, summary, changed files or database objects, commit SHA, checks actually run, result, and handoff/blockers. Never place secrets or personal data here.
+
+## 2026-12-31 — Branch promotion and backup activation
+- **Agent:** ChatGPT engineering session
+- **Tasks:** GIT-DEFAULT-001, OPS-BACKUP-001, OPS-BACKUP-002
+- **Work:** Added direct `workflow_dispatch` and weekly Monday 03:30 UTC schedule to the reusable backup workflow on `Solo`, retaining `workflow_call` for compatibility with the legacy `main` wrapper. Verified the repository default branch is `Solo`.
+- **Commit:** `8cd7c190307f9f1047a81503505f8dae621dd198`
+- **Checks:** Full encrypted backup run [52961480479](https://github.com/liorab001/MedHooks/actions/runs/52961480479) completed successfully; database export, Storage export, encryption, integrity sidecar, and artifact upload passed. Artifact expires 2027-01-28.
+- **Handoff:** Restore drill remains outstanding; Auth identities are not in the archive.
+
+## 2026-12-31 — Repository and Supabase audit
+- **Agent:** ChatGPT engineering session
+- **Tasks:** DB-MIGRATION-001, DB-MIGRATION-002, QA-LIVE-001, OPS-RESTORE-001
+- **Work:** Confirmed default branch `Solo`; checked all three GitHub Actions workflows; checked Supabase project health, 9 public-table RLS flags, private Storage bucket, active cron cleanup job, deployed function versions/source, migration records, and recent logs. Identified migration filename/statement drift and stale documentation.
+- **Findings:** Deployed Edge Function source matched `Solo` for all five functions plus the patrol helper. Historical logs contained older `submit-mnemonic` version 4 permission/503 errors; latest deployed version 7 has matching repository source. A fresh authenticated end-to-end user submission still needs real-account verification.
+- **Checks:** Supabase reported `ACTIVE_HEALTHY`; security/performance/health checks completed. All 9 exposed application tables had RLS enabled. The current retention function preserves pending reports; no restore drill has been completed.
+- **Handoff:** Reconcile migration history before any future production push. Do not run destructive migrations against production as a shortcut.
+
+## 2026-12-31 — Migration history reconciliation
+- **Agent:** ChatGPT engineering session
+- **Tasks:** DB-MIGRATION-001, DB-MIGRATION-002
+- **Work:** Rebuilt the 15 historical migration files from the exact live Supabase migration statements and timestamp versions, preserving immutable history. Added two forward migrations for default structural-privilege revocation and preserving unresolved report retention.
+- **Database changes:** Applied `revoke_default_structural_privileges` (version `20261231122431`) and `preserve_unresolved_report_retention` (version `20261231122440`) through the Supabase migration tool. No table data was deleted or rewritten.
+- **Repository commit:** `aff94e1a8215b75e9ec4225c50da09ef129db23f`
+- **Verification:** Compared all 17 remote migration versions with the 17 checked-in migration files and normalized SQL; all 17 version and SQL comparisons passed.
+- **Handoff:** Check the new CI run and preserve the migration immutability rule.
+
+## 2026-12-31 — Agent coordination system and project documentation
+- **Agent:** ChatGPT engineering session
+- **Tasks:** DOC-COORD-001
+- **Work:** Added `AGENTS.md`, project-state, roadmap, task board, decision log, append-only journal, and agent mailbox. Reworked README as the human/agent entry point and corrected stale claims about `main`, moderation, and backup status.
+- **Checks:** Pending CI run for the commit that introduces these documents.
+- **Handoff:** Every subsequent agent must read these files and append task/log/message updates rather than relying on a chat summary.

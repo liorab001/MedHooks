@@ -17,11 +17,27 @@ Do not submit:
 - Private personal information, patient-identifiable information, clinical records, or confidential institutional material.
 - Content that presents a materially false or dangerously misleading medical claim as fact.
 
-## Reports and review
+## Reports, privacy and removal requests
 
 Anyone may report a post using the in-app report form, without signing in. Include the exact post URL or ID, the reason, and enough detail for a moderator to assess it. Formal copyright notices may require additional declarations. Do not include patient details in a report.
 
+The form distinguishes ordinary community reports from:
+- **Contributor request to remove a post:** for the creator or an authorized rights-holder who wants a particular contribution reviewed for removal.
+- **Personal data, privacy, or identity concern:** for a concern about personal information, public attribution, anonymity or another privacy right.
+
+These requests enter the human moderation queue. They do not automatically hide a post merely because a form was submitted. A moderator or the project operator verifies the requester and the exact material, assesses rights and context, and records the outcome. Where applicable law requires restriction or removal, the request is escalated and handled accordingly.
+
+## Human review and proportionate enforcement
+
 An authorized human moderator reviews reports in context. Automated screening is only an initial signal; it is not a finding of misconduct and does not verify medical accuracy, ownership, or copyright. A report may be dismissed, or a moderator may request a correction, correct tags, hide or remove content, issue a warning, or restrict posting access. The response should be proportionate to the seriousness, evidence and history. Not every removal is a copyright strike, and MedHooks does not use an automatic three-strike rule.
+
+## Account deletion and published contributions
+
+A member may request deletion of their MedHooks account. The sign-in identity and profile are removed; report contact details and personal report text are redacted; private uploaded images and unpublished or otherwise ineligible posts are removed.
+
+A published contribution may remain without account attribution only when it has a server-recorded CC BY-SA 4.0 grant or, for older posts, the creator individually reconfirms rights for that exact post during deletion. The retained MedHooks copy is detached from the account and displayed as **Anonymous**. Older posts without a recorded grant that are not individually reconfirmed are removed. A creator may still submit a separate request to remove a particular published contribution; the request is reviewed independently.
+
+CC BY-SA 4.0 is generally irrevocable for copies already licensed. Account deletion cannot recall copies already redistributed by others. When a creator requests it, identifying attribution information is removed from the MedHooks copy to the extent reasonably practicable under the licence. This policy does not excuse MedHooks from assessing a separate copyright, privacy or legal removal request.
 
 ## Decisions and appeals
 

@@ -26,15 +26,13 @@ function authorName(profile) {
   if (profile.handle) return String(profile.handle).startsWith('@') ? profile.handle : '@' + profile.handle;
   return profile.display_name || 'MedHooks member';
 }
-async function mapMnemonic(row, votedIds) {
+async function mapMnemonic(row, votedIds, voteCounts) {
   let imageData = null;
   if (row.image_path) {
     const signed = await client.storage.from('medhooks-images').createSignedUrl(row.image_path, 3600);
     if (!signed.error) imageData = signed.data?.signedUrl || null;
   }
-  const voteCount = Array.isArray(row.votes) && row.votes.length
-    ? Number(row.votes[0].count) || 0
-    : 0;
+  const voteCount = Number(voteCounts.get(row.id)) || 0;
   return {
     id: row.id,
     authorId: row.author_id,
@@ -79,7 +77,7 @@ async function fetchMnemonics() {
   assertConfigured();
   const identity = await getIdentity();
   let mnemonicQuery = client.from('mnemonics')
-    .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle),votes(count)');
+    .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)');
   if (identity.user) {
     // Admins and moderators can read every status under RLS for queue review.
     // Keep the normal Browse/profile feed limited to published posts and the
@@ -93,12 +91,14 @@ async function fetchMnemonics() {
   const rows = unwrap(await mnemonicQuery
     .order('created_at', { ascending: false })
     .limit(250)) || [];
+  const countRows = unwrap(await client.rpc('get_public_vote_counts')) || [];
+  const voteCounts = new Map(countRows.map(row => [row.mnemonic_id, Number(row.vote_count) || 0]));
   let votedIds = new Set();
   if (identity.user) {
-    const voteRows = unwrap(await client.from('votes').select('mnemonic_id').eq('user_id', identity.user.id)) || [];
+    const voteRows = unwrap(await client.rpc('get_my_vote_ids')) || [];
     votedIds = new Set(voteRows.map(row => row.mnemonic_id));
   }
-  return Promise.all(rows.map(row => mapMnemonic(row, votedIds)));
+  return Promise.all(rows.map(row => mapMnemonic(row, votedIds, voteCounts)));
 }
 async function uploadImage(file, userId) {
   if (!file) return null;

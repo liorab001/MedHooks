@@ -186,7 +186,7 @@ Deno.serve(async (req) => {
 
   if (userData.user.email) {
     const resendKey = Deno.env.get("RESEND_API_KEY");
-    const from = Deno.env.get("MODERATION_FROM_EMAIL") || "MedHooks <notices@notifications.medhooks.app>";
+    const from = Deno.env.get("MODERATION_FROM_EMAIL") || "MedHooks <notices@medhooks.app>";
     const replyTo = Deno.env.get("MODERATION_REPLY_TO_EMAIL") || "abk6.yt@gmail.com";
     if (resendKey) {
       try {
@@ -202,7 +202,10 @@ Deno.serve(async (req) => {
           }),
         });
         recoveryEmailSent = response.ok;
-        if (!response.ok) console.error("Account deletion email provider returned", response.status);
+        if (!response.ok) {
+          const providerError = (await response.text()).slice(0, 500);
+          console.error("Account deletion email provider rejected the request", response.status, providerError);
+        }
       } catch (error) {
         console.error("Account deletion email delivery failed", error instanceof Error ? error.message : "unknown error");
       }

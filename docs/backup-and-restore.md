@@ -5,10 +5,11 @@
 The reusable workflow in `.github/workflows/backup.yml` on `Solo` exports:
 
 - PostgreSQL custom roles, schema, and application data with the Supabase CLI.
+- The exact ordered `supabase_migrations.schema_migrations` version list, stored as `migration-history.txt`, so a restore can reconstruct the correct migration baseline before applying newer checked-in migrations.
 - All objects in the medhooks-images Storage bucket, with an object manifest.
 - The resulting archive is encrypted with AES-256-CBC/PBKDF2 before upload and accompanied by an HMAC-SHA256 integrity file.
 
-The Supabase CLI dump intentionally excludes Supabase-managed schemas, including auth and storage. Storage object bytes are exported separately by scripts/backup-storage.mjs, but Auth users, OAuth identities, sessions, refresh tokens, and MFA secrets are not part of this archive. In a disaster restore, users may need to sign in again with Google and profile/ownership references will require a deliberate identity-reconciliation plan. Do not treat this as a complete point-in-time recovery solution.
+The Supabase CLI dump intentionally excludes Supabase-managed schemas, including auth and storage, and its internal migration-history schema. The separate `migration-history.txt` manifest records the applied version list without exporting any user data. Storage object bytes are exported separately by scripts/backup-storage.mjs, but Auth users, OAuth identities, sessions, refresh tokens, and MFA secrets are not part of this archive. In a disaster restore, users may need to sign in again with Google and profile/ownership references will require a deliberate identity-reconciliation plan. Do not treat this as a complete point-in-time recovery solution.
 
 Supabase Free does not provide automatic database backups. This workflow is an encrypted logical backup/export, not a physical Supabase restore point. A restore should be tested against a separate, disposable Supabase project before an incident.
 

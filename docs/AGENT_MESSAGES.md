@@ -244,3 +244,12 @@ Each message should include:
 - **CI/read-back:** run 53003621372 passed 111/111; deployed source read-back verified the v10 code.
 - **Safe next step:** When the owner next opens the report form, send one legitimate report with an explanation of at least 10 characters and verify it appears in the moderator queue. Do not ask for a retry until the owner is ready.
 - **Do not:** Do not give service_role SELECT on `public.reports`; keep report contents private and moderator-only.
+## MSG-20261231-024 — Turnstile implementation is deployed but disabled pending owner keys
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Task:** MOD-TURNSTILE-001
+- **Status:** UI widget, lazy API load, CSP, browser token plumbing, server Siteverify, hostname allowlist and fail-closed behavior are committed and tested. Supabase `submit-report` v11 is ACTIVE. `turnstileEnabled=false` and server `TURNSTILE_REQUIRED` defaults false, so current anonymous reporting is unchanged.
+- **Owner action when ready:** Create a Cloudflare Turnstile widget with hostnames `medhooks.app` and `www.medhooks.app`; configure the returned site key in `backend/supabase-config.js` (public) and secret in Supabase Edge Function secrets as `TURNSTILE_SECRET_KEY`, then set the browser enable flag and `TURNSTILE_REQUIRED=true` together. Never put the secret in Git/chat.
+- **Checks:** [CI 53004853728](https://github.com/liorab001/MedHooks/actions/runs/53004853728) 111/111 passed; [Pages build 53004851999](https://github.com/liorab001/MedHooks/actions/runs/53004851999) succeeded. Deployed v11 source read-back confirmed code and disabled gate.
+- **Do not:** Do not enable server enforcement before the matching client site key is configured; do not enable client without secret/server enforcement. Keep both disabled together until key setup is complete.

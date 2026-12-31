@@ -259,3 +259,12 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Deployment:** Supabase `submit-report` v10 ACTIVE, `verify_jwt=false` preserved. Deployed source read-back confirmed plain INSERT, receipt-only response and request-size guard.
 - **Checks:** GitHub Actions [53003621372](https://github.com/liorab001/MedHooks/actions/runs/53003621372) passed 111/111. Live database privileges were queried read-only before deployment.
 - **Still unverified:** A new browser report submission after v10 has not been independently observed. Do not grant SELECT on `public.reports` to service_role as a workaround; the current INSERT-only permission boundary is intentional.
+## 2026-12-31 — Prepare and deploy dormant Cloudflare Turnstile report challenge
+- **Agent:** ChatGPT engineering session
+- **Tasks:** MOD-TURNSTILE-001
+- **Work:** Added an explicit-mode Turnstile widget loaded only when enabled; added public site-key configuration (empty/disabled default); passed the token through the Supabase client; extended CSP for Cloudflare; added server Siteverify validation with hostname allowlist, required-token checks and fail-closed behavior when enforcement is enabled without its secret.
+- **Deployment:** Supabase `submit-report` v11 ACTIVE, `verify_jwt=false` preserved. Read-back confirmed Siteverify endpoint, environment-flag gate, fail-closed missing-secret path and existing plain INSERT behavior.
+- **Checks:** GitHub Actions [53004853728](https://github.com/liorab001/MedHooks/actions/runs/53004853728) passed 111/111; GitHub Pages build/deployment [53004851999](https://github.com/liorab001/MedHooks/actions/runs/53004851999) succeeded.
+- **Changed files:** `backend/supabase-config.js`, `backend/supabase-client.js`, `MedHooks - Community Mnemonics Hub Prototype.html`, `supabase/functions/submit-report/index.ts`, `tests/cloud-integration.test.js`, setup/security/task/project/journal/handoff docs.
+- **Owner dependency:** Create a Cloudflare Turnstile widget for `medhooks.app` and `www.medhooks.app`, then supply the public site key and server-only secret through their appropriate configuration panels. Do not send the secret in chat or commit it. Until both are configured, leave both enable flags off; report intake currently keeps its original behavior.
+- **Code commits:** `ca3a9aa975b9c9f021faac8faeadd0795b6a5058` (implementation), `ae9384bff45f41c93af9c1b7e4334f2733c0c761` / `c07bd5877c94ee87cce6bfea68981e8a224e743e` / `a64a8ae280bf8c86a9d9a97926ee87236e091fbf` (regression assertion corrections).

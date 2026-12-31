@@ -75,3 +75,14 @@ When Report a Post is opened from a specific post, its Post URL/ID field is read
 - Full test workflow run `53047969385` completed with 120/127 passing and 7 failing assertions in existing repository protocol/docs, report-intake, privacy-policy and account-deletion checks; none of the seven failures references the new report-card behavior. The new targeted test passed.
 - Production health-check workflow run `53047969452` passed 4/4 checks (GitHub Pages canonical site, Supabase public browse API, report-function CORS preflight, backup freshness).
 - A successful browser interaction against the deployed moderator UI has not yet been performed; do not mark the end-to-end UI acceptance as live-verified.
+
+
+### Permanent architecture guardrails (2026-12-31)
+- Anonymous recovery is identity-detached. Its records may contain only an opaque token ID, one-way recovery-code hash, and exact retained post IDs. No email, name, Auth user ID, profile ID, or other stable account identifier may be added or joined back to a deleted account.
+- Per-report contact details are explicitly supplied and case-scoped, not an account identity system. They remain only while pending for follow-up, are erased on resolution after notification queuing, and follow the documented outbox/pending-case expiry limits.
+- Account deletion must erase the sign-in identity/profile and redact account-associated report data while leaving eligible anonymous recovery independent.
+- Moderation UI must keep post actions (open/inspect, hide, remove) separate from report disposition (dismiss, record action/resolve, duplicate). Report actions must never implicitly alter post visibility, and post actions must never implicitly resolve a report.
+- Any future change to these rules requires an explicit decision record and owner approval; agents must add regression tests before altering this boundary.
+
+### Moderator workflow status
+The `Solo` branch contains linked-post context, exact-post lookup, and separate hide/remove controls. Targeted regression passed; full test workflow had 120/127 passing with seven pre-existing unrelated assertions failing. Production health checks passed 4/4. Live browser acceptance and confirmation that Pages serves the latest UI remain outstanding.

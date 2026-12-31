@@ -3840,6 +3840,11 @@
       switchTab('profile');
     }
 
+    function isOwnMnemonic(post) {
+      if (!post) return false;
+      return cloudMode ? Boolean(cloudUser && post.authorId === cloudUser.id) : post.author === getCurrentDemoAuthor();
+    }
+
     function renderProfile() {
       const author = state.profileAuthor || getCurrentDemoAuthor();
       const summary = getAuthorSummary(state.mnemonics, author);
@@ -3913,7 +3918,7 @@
                   ${bookmarkButtonHtml(post.id, true)}
                   <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-500 transition">Share</button>
                   <button type="button" onclick="exportPostToAnki(${htmlJsArg(post.id)})" title="Download as Anki card (.apkg) with tags" class="px-2 py-1 rounded-lg border border-sky-200 dark:border-sky-500/40 bg-sky-50 dark:bg-sky-900/30 hover:border-sky-400 text-[11px] font-semibold text-sky-700 dark:text-sky-200 transition">Anki</button>
-                  ${post.author === getCurrentDemoAuthor() && (!cloudMode || post.status === 'pending') ? `<button type="button" onclick="openEditPost(${htmlJsArg(post.id)}, 'profile')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-600 transition">Edit</button>` : ''}
+                  ${isOwnMnemonic(post) ? `<button type="button" onclick="openEditPost(${htmlJsArg(post.id)}, 'profile')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-teal-400 hover:text-teal-700 text-[11px] font-semibold text-slate-600 transition">Edit</button>` : ''}
                   <span class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 whitespace-nowrap"><span>▲</span>${Number(post.upvotes) || 0}</span>
                 </div>
               </div>
@@ -4767,16 +4772,12 @@
 
     function openEditPost(postId, returnTab = 'browse') {
       const post = state.mnemonics.find(m => m.id === postId);
-      if (cloudMode && post && post.status !== 'pending') {
-        showToast('Only submissions awaiting moderator review can be edited.');
-        return;
-      }
       if (!post || post.status === 'removed') {
         showToast('That mnemonic is no longer available.');
         return;
       }
       const author = getCurrentDemoAuthor();
-      if (post.author !== author) {
+      if (!isOwnMnemonic(post)) {
         showToast('You can only edit your own mnemonics.');
         return;
       }
@@ -4847,7 +4848,7 @@
       const author = getCurrentDemoAuthor();
       if (state.editingPostId) {
         const existing = state.mnemonics.find(m => m.id === state.editingPostId);
-        if (!existing || existing.author !== author) {
+        if (!existing || !isOwnMnemonic(existing)) {
           showToast('You can only edit your own mnemonics.');
           resetMnemonicFormMode();
           switchTab('browse');

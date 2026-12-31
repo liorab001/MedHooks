@@ -1,0 +1,158 @@
+-- Complete account erasure for this project's actual schema.
+-- profiles and user_roles are not linked to auth.users with cascading foreign keys,
+-- so remove them explicitly after personal records and contribution ownership are handled.
+
+CREATE OR REPLACE FUNCTION public.prepare_medhooks_account_deletion(
+  p_user_id uuid,
+  p_confirm_legacy_rights boolean DEFAULT false
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  current_role public.medhooks_role;
+  account_email text;
+  retained_count integer := 0;
+  removed_count integer := 0;
+  redacted_report_count integer := 0;
+  legacy_unconfirmed_count integer := 0;
+  deleted_role_count integer := 0;
+  deleted_profile_count integer := 0;
+  now_utc timestamptz := now();
+BEGIN
+  IF auth.role() IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'This operation is available only to the account deletion service';
+  END IF;
+  IF p_user_id IS NULL THEN
+    RAISE EXCEPTION 'A user identifier is required';
+  END IF;
+
+  SELECT u.email INTO account_email
+  FROM auth.users AS u
+  WHERE u.id = p_user_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'The account no longer exists';
+  END IF;
+
+  SELECT r.role INTO current_role
+  FROM public.user_roles AS r
+  WHERE r.user_id = p_user_id
+  FOR UPDATE;
+  IF current_role = 'admin'::public.medhooks_role THEN
+    RAISE EXCEPTION 'Administrator accounts cannot be deleted by the self-service workflow';
+  END IF;
+
+  SELECT count(*)::integer INTO legacy_unconfirmed_count
+  FROM public.mnemonics AS m
+  WHERE m.author_id = p_user_id
+    AND m.status = 'published'
+    AND m.content_license = 'CC-BY-SA-4.0'
+    AND m.license_accepted_at IS NULL
+    AND m.legacy_rights_reconfirmed_at IS NULL;
+
+  IF to_regclass('public.moderation_notification_outbox') IS NOT NULL THEN
+    EXECUTE $sql$
+      UPDATE public.moderation_notification_outbox AS o
+      SET recipient_email = 'redacted@invalid.example',
+          payload = '{}'::jsonb,
+          status = 'failed',
+          locked_until = NULL,
+          last_error_code = 'recipient_erased'
+      WHERE o.mnemonic_id IN (
+        SELECT m.id FROM public.mnemonics AS m WHERE m.author_id = $1
+      )
+      OR o.report_id IN (
+        SELECT r.id FROM public.reports AS r
+        WHERE r.reporter_user_id = $1
+           OR ($2 IS NOT NULL AND lower(r.reporter_email) = lower($2))
+      )
+    $sql$ USING p_user_id, account_email;
+  END IF;
+
+  UPDATE public.reports
+  SET reporter_user_id = NULL,
+      reporter_name = 'Former account holder',
+      reporter_email = 'redacted@invalid.example',
+      explanation = 'Reporter-provided personal details were erased following account deletion.'
+  WHERE reporter_user_id = p_user_id
+     OR (account_email IS NOT NULL AND lower(reporter_email) = lower(account_email));
+  GET DIAGNOSTICS redacted_report_count = ROW_COUNT;
+
+  UPDATE public.mnemonics AS m
+  SET author_id = NULL,
+      is_anonymous = true,
+      image_path = NULL,
+      legacy_rights_reconfirmed_at = CASE
+        WHEN m.license_accepted_at IS NULL
+          AND m.legacy_rights_reconfirmed_at IS NULL
+          AND p_confirm_legacy_rights
+        THEN now_utc
+        ELSE m.legacy_rights_reconfirmed_at
+      END
+  WHERE m.author_id = p_user_id
+    AND m.status = 'published'
+    AND m.content_license = 'CC-BY-SA-4.0'
+    AND NOT m.ai_moderation_flagged
+    AND NOT m.copyright_risk_flagged
+    AND (
+      m.license_accepted_at IS NOT NULL
+      OR m.legacy_rights_reconfirmed_at IS NOT NULL
+      OR p_confirm_legacy_rights
+    );
+  GET DIAGNOSTICS retained_count = ROW_COUNT;
+
+  DELETE FROM public.mnemonics AS m
+  WHERE m.author_id = p_user_id;
+  GET DIAGNOSTICS removed_count = ROW_COUNT;
+
+  -- These tables intentionally have no auth.users cascade in this project.
+  -- Delete them explicitly, after detaching retained contributions and allowing
+  -- the existing SET NULL / CASCADE foreign keys to preserve their intended behavior.
+  DELETE FROM public.user_roles WHERE user_id = p_user_id;
+  GET DIAGNOSTICS deleted_role_count = ROW_COUNT;
+
+  DELETE FROM public.profiles WHERE id = p_user_id;
+  GET DIAGNOSTICS deleted_profile_count = ROW_COUNT;
+
+  INSERT INTO public.moderation_actions (
+    action_type, reason, before_state, after_state
+  )
+  VALUES (
+    'account_deletion_prepared',
+    'Contributor identity and profile erased; only eligible published CC BY-SA contributions were retained without attribution.',
+    jsonb_build_object(
+      'retained_published_posts', retained_count,
+      'removed_posts', removed_count,
+      'redacted_reports', redacted_report_count,
+      'legacy_rights_reconfirmed', (p_confirm_legacy_rights AND legacy_unconfirmed_count > 0),
+      'deleted_role_rows', deleted_role_count,
+      'deleted_profile_rows', deleted_profile_count
+    ),
+    jsonb_build_object(
+      'author_identity_removed', true,
+      'profile_removed', true,
+      'public_attribution', 'Anonymous',
+      'content_license', 'CC-BY-SA-4.0'
+    )
+  );
+
+  RETURN jsonb_build_object(
+    'retained_published_posts', retained_count,
+    'removed_posts', removed_count,
+    'redacted_reports', redacted_report_count,
+    'deleted_profile_rows', deleted_profile_count,
+    'legacy_unconfirmed_removed', CASE
+      WHEN p_confirm_legacy_rights THEN 0
+      ELSE legacy_unconfirmed_count
+    END
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.prepare_medhooks_account_deletion(uuid, boolean)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.prepare_medhooks_account_deletion(uuid, boolean)
+  TO service_role;

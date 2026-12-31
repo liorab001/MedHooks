@@ -91,12 +91,12 @@ The current site is a standalone HTML/CSS/JavaScript application with shared hel
 | Function | Status | JWT verification | Role |
 |---|---|---:|---|
 | `submit-mnemonic` | Active, version 10 | Required | Validates submissions, performs safety screening, assigns publication state server-side |
-| `submit-report` | Active, version 11 | Not required at gateway | Public report intake; validates any supplied user session, rate-limits, and inserts reports using its INSERT-only private-table grant |
+| `submit-report` | Active, version 13 | Not required at gateway | Public report intake; validates any supplied user session, rate-limits, and inserts reports using its INSERT-only private-table grant |
 | `mnemonic-patrol` | Active, version 10 | Required | Scheduled moderation/similarity patrol |
 | `delete-mnemonic` | Active, version 5 | Required | Server-authorized mnemonic deletion |
 | `ai-moderate` | Active legacy endpoint, version 8 | Required | Retired; returns HTTP 410; not the active submission flow |
 
-All five functions allow `https://medhooks.app` and `https://www.medhooks.app` plus the legacy Netlify and GitHub Pages origins in `allowedOrigins`; deployed custom-domain versions are submit-mnemonic v10, submit-report v11, mnemonic-patrol v10, delete-mnemonic v5 and ai-moderate v8.
+All five functions allow `https://medhooks.app` and `https://www.medhooks.app` plus the legacy Netlify and GitHub Pages origins in `allowedOrigins`; deployed custom-domain versions are submit-mnemonic v10, submit-report v13, mnemonic-patrol v10, delete-mnemonic v5 and ai-moderate v8.
 
 ## GitHub Actions
 
@@ -158,7 +158,7 @@ The second migration explicitly preserves pending reports until moderator resolu
 - The active v9 bundle read back from Supabase still contained `.select("id").single()` after the INSERT, despite the old v8 resolution note. A read-only live grants query confirmed `service_role` can INSERT but cannot SELECT on `public.reports` (and browser roles cannot INSERT).
 - **Fixed and deployed as `submit-report` v10:** the handler now performs a plain INSERT and returns only `{ received: true }`, matching the browser client's needs. No grant, RLS policy, or schema change was made.
 - Added a 16 KiB streaming JSON-body cap (including for requests without `Content-Length`), rejects non-object JSON, enforces string types for all report text fields, and caps copyright-work descriptions at 3,000 characters.
-- Cloudflare Turnstile client and server-side Siteverify are prepared and regression-tested; server version 11 is deployed with enforcement off by default. It remains optional until `TURNSTILE_REQUIRED=true`, `TURNSTILE_SECRET_KEY` and the matching browser site key/enable flag are configured together.
+- Cloudflare Turnstile client and server-side Siteverify are prepared and regression-tested; server version 13 is deployed with Siteverify success, allowed-hostname and `action=anonymous_report` checks; enforcement remains off until the owner confirms the matching `TURNSTILE_SECRET_KEY` is saved in Supabase Edge Function Secrets and both client/server flags are enabled together.
 - GitHub Actions run [53003621372](https://github.com/liorab001/MedHooks/actions/runs/53003621372) passed 111/111. Supabase read-back confirms v10 is ACTIVE with the plain INSERT and request-size guard. A fresh browser report attempt after v10 is not yet independently verified.
 
 - **Curated demo library:** 23 published demo cards are live (16 existing + 7 new). The new seven are source-linked in the explanation and flagged `is_demo=true` / `curated_demo_sample`; migration file `20261231190500_add_curated_medical_demo_samples.sql` is recorded in Supabase as `20261231180035`. The public `published_mnemonics` projection contains all seven new cards.

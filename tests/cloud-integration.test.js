@@ -11,6 +11,7 @@ const unsafePrivileges = readFileSync(new URL('../supabase/migrations/2026123100
 const votePrivacy = readFileSync(new URL('../supabase/migrations/20261231002000_hide_individual_votes_behind_aggregates.sql', import.meta.url), 'utf8');
 const voteOwnerPrivacy = readFileSync(new URL('../supabase/migrations/20261231003000_limit_vote_reads_to_aggregates_and_owner.sql', import.meta.url), 'utf8');
 const anonymousPrivacy = readFileSync(new URL('../supabase/migrations/20261231004000_mask_anonymous_author_ids_from_public_reads.sql', import.meta.url), 'utf8');
+const projectionPrivacy = readFileSync(new URL('../supabase/migrations/20261231007000_sanitized_public_content_projection.sql', import.meta.url), 'utf8');
 const submitFunction = readFileSync(new URL('../supabase/functions/submit-mnemonic/index.ts', import.meta.url), 'utf8');
 const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
 const submissionGuard = readFileSync(new URL('../supabase/migrations/20261231006000_force_unverified_writes_to_human_review.sql', import.meta.url), 'utf8');
@@ -39,7 +40,7 @@ test('cloud adapter enforces authenticated submissions and votes', () => {
   assert.ok(html.includes('AI safety screen flagged:'));
   assert.ok(html.includes('AI safety screen unavailable or incomplete.'));
   assert.ok(html.includes('the image was not fully screened. Manual review required.'));
-  assert.ok(cloud.includes("client.from('public_mnemonics')"));
+  assert.ok(cloud.includes("client.from('published_mnemonics')"));
   assert.ok(cloud.includes(".eq('author_id', identity.user.id)"));
   assert.ok(cloud.includes(".eq('status', 'pending_review')"));
   assert.ok(cloud.includes("client.rpc('get_public_vote_counts')"));
@@ -82,8 +83,12 @@ test('public browse masks anonymous author IDs and restricts base-table reads', 
   assert.ok(anonymousPrivacy.includes('REVOKE SELECT ON public.mnemonics FROM anon;'));
   assert.ok(anonymousPrivacy.includes('REVOKE SELECT ON public.profiles FROM anon;'));
   assert.ok(anonymousPrivacy.includes('Owners and moderators read non-public mnemonics'));
-  assert.ok(imagePrivacy.includes('public.public_mnemonics'));
-  assert.ok(imagePrivacy.includes('m.image_path = objects.name'));
+  assert.ok(projectionPrivacy.includes('CREATE TABLE IF NOT EXISTS public.published_mnemonics'));
+  assert.ok(projectionPrivacy.includes('REVOKE ALL ON public.published_mnemonics FROM PUBLIC, anon, authenticated;'));
+  assert.ok(projectionPrivacy.includes('GRANT SELECT ON public.published_mnemonics TO anon, authenticated;'));
+  assert.ok(projectionPrivacy.includes('CASE\\n        WHEN NEW.is_anonymous THEN \'Anonymous\''));
+  assert.ok(projectionPrivacy.includes('public.published_mnemonics m'));
+  assert.ok(projectionPrivacy.includes('m.image_path = objects.name'));
 });
 
 test('API roles do not receive table-wide TRUNCATE or structural privileges', () => {

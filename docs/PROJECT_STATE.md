@@ -60,3 +60,11 @@ When Report a Post is opened from a specific post, its Post URL/ID field is read
 - `process-moderation-notifications` v2 deployed with JWT verification. It uses the existing verified root sender fallback `MedHooks <notices@medhooks.app>`; no new sender secret was introduced. The five-minute GitHub workflow now runs automatically if `SUPABASE_SERVICE_ROLE_KEY` exists; otherwise it safely skips.
 - Updated the public privacy notice to explain the data collected, erasure timing and Resend processing. No reporter contact data was modified in existing pending reports.
 - Verification still required: a real controlled report-resolution email to confirm Resend accepts the existing key/sender and the Actions secret is available.
+
+
+### Moderator report workflow usability fix — 2026-12-31
+- Root cause: report cards exposed only report disposition buttons and the raw post reference. The moderator queue did not load the linked mnemonic, provide a route into its full detail view, or expose post moderation actions from the report itself.
+- Fixed on the active `Solo` branch: report queue now embeds the linked mnemonic through the existing report FK; a moderator-only adapter lookup retrieves the exact post by ID; the card offers Open full post, Hide reported post and Remove reported post. Report disposition remains a separate operation.
+- Missing/deleted posts receive an explicit unavailable state; removed posts are not offered as openable.
+- The production report shown in the owner screenshot was independently matched to an existing published post titled “Rotator cuff muscles — SITS”. No report or post data was changed during diagnosis.
+- Commits: backend `19c2ebf40e972e447b4aa19d46404184b53ce9a0`; UI `1d914649c6ca5248cc1b557079b8aace9ab297e9`; regression/docs follow-up pending.

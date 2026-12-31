@@ -131,3 +131,13 @@ The restore workflow was rerun after subsequent changes and initially failed for
 The repair pins both `.github/workflows/backup.yml` and `.github/workflows/restore-drill.yml` to Supabase CLI `3.8.0`, matching the known-good current local service set, and excludes the unused `mailpit` service using the current CLI service name. The latest full repeat [run 53011622850](https://github.com/liorab001/MedHooks/actions/runs/53011622850) passed: HMAC/decryption; strict roles, schema and data imports; all 9 RLS flags; anonymous private-table denial; 19 sanitized published rows; and private Storage fixture upload to the disposable bucket. It then removed the local containers and temporary files. No production database credentials were supplied to the restore job and no production schema or data was changed.
 
 Regression tests also passed 121/121 in [run 53011622527](https://github.com/liorab001/MedHooks/actions/runs/53011622527). Keep backup and restore workflows on the same pinned CLI release so the backup dump is restored against a compatible local Supabase service set.
+
+
+## Migration-history manifest update — 2027-01-01
+The backup workflow now exports the exact ordered version list from `supabase_migrations.schema_migrations` to `private-backup/migration-history.txt` before encryption. The archive verifier validates the manifest when present. The restore runner reconstructs that baseline before applying newer checked-in migrations and verifies that all local migrations are recorded as applied.
+
+The one existing, specifically verified 2026-12-31 legacy artifact predates this manifest. The verifier allows it to be inspected, and the restore runner has a narrow fallback restricted to that exact artifact and source run. This fallback is not a general way to restore arbitrary manifest-less backups.
+
+The latest isolated restore drill [run 53055072050](https://github.com/liorab001/MedHooks/actions/runs/53055072050) passed using that legacy artifact: it reconstructed 17 baseline migration records, caught up all checked-in Solo migrations, verified 9/9 public RLS flags, anonymous base-table denial, 26 sanitized published rows, private Storage with a synthetic fixture, and the transactional PostgreSQL privacy integration. All synthetic database writes were rolled back.
+
+**Outstanding:** run the corrected backup workflow to create a fresh encrypted artifact containing `migration-history.txt`, then repeat the isolated restore drill from that new artifact. The existing successful drill proves the legacy fallback and restore process; it does not yet prove the newly added manifest export path end-to-end.

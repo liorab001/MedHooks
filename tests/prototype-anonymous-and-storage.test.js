@@ -12,6 +12,24 @@ const end = html.lastIndexOf("</script>");
 assert.ok(start >= 0 && end > start);
 const script = html.slice(start + "<script>".length, end);
 
+
+test("account deletion is explicit, contributor-aware, and requires rights confirmation for legacy posts", () => {
+  assert.match(html, /id="profileAccountSection"/);
+  assert.match(html, /id="deleteAccountModal"/);
+  assert.match(html, /id="confirmLegacyRights"/);
+  assert.match(html, /id="confirmAccountDeletionAck"/);
+  assert.match(html, /id="confirmAccountDeletionWord"/);
+  assert.match(html, /value="Contributor request to remove a post"/);
+  assert.match(html, /value="Personal data, privacy, or identity concern"/);
+  assert.match(script, /function openAccountDeletionModal\(\)/);
+  assert.match(script, /function confirmAccountDeletion\(\)/);
+  assert.match(script, /post\.licenseAcceptedAt/);
+  assert.match(script, /confirmLegacyRights/);
+  assert.match(script, /typed DELETE/);
+  assert.match(html, /the licence is generally irrevocable/i);
+  assert.match(html, /copies already redistributed by others/i);
+});
+
 test("prototype inline JavaScript parses after anonymous posting and storage updates", () => {
   assert.doesNotThrow(() => new Function(script));
 });

@@ -24,3 +24,7 @@ In cloud mode, no signed-out visitor is assigned the local demo identity `@lior`
 
 ### Report contact-data minimization
 Reporters explicitly provide their name and email for each report. The backend validates a signed-in session if present but does not store the reporter's Supabase user ID. When a moderator resolves a report, the database queues a minimal outcome email and immediately erases the report's reporter name, email, legacy account ID and free-text explanation. The delivery queue erases the recipient address as soon as Resend accepts the message (or permanently rejects it); a stuck queue item loses the address after seven days. Unresolved report contact details have a 12-month safety cap. The privacy notice and applied migrations document this lifecycle.
+
+
+### Moderator report review
+Community report cards display the linked post, provide an exact-post detail action, and expose hide/remove controls. Post moderation is deliberately separate from dismissing, resolving, or marking a report as a duplicate.

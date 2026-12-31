@@ -174,3 +174,20 @@ Record durable product and engineering decisions here. Each entry should include
 - While pending, the report holds the contact details for moderator follow-up. On resolution, a database trigger queues a minimal outcome email and immediately erases reporter name, email, legacy user ID and free-text explanation from the report row.
 - The private outbox holds the email only while delivery is attempted. It is erased on provider acceptance/permanent failure, or after seven days if stuck. Pending case contact details are erased after 12 months. Non-identifying resolved reports and moderation audit records retain their 24-month retention.
 - No account identifier or email is included in the anonymous-post recovery mapping. The recovery-code hash maps only to retained post IDs.
+
+
+## DEC-022 — Anonymous recovery must never regain account identity linkage
+- Date: 2026-12-31
+- Status: Permanent architectural requirement
+- Anonymous-post recovery proves authority over specific retained post IDs using a high-entropy recovery code. Persist only a one-way code hash, opaque token ID, and the exact post-ID mapping required for authorization.
+- Never store or derive a reporter/contributor email, display name, Supabase Auth user ID, profile ID, or other stable account identifier in the recovery-token tables, recovery items, or code-verification lookup path. Do not join recovery records back to deleted accounts.
+- Reporter contact information is a separate, explicitly provided, per-report contact channel. It may be held while the case is pending for moderator follow-up, then must be erased on resolution after queuing the minimal outcome notification. Outbox recipient data is transient and follows the documented send/retry expiry. Pending-report contact data has a finite safety cap. Do not silently add account IDs to this flow.
+- Account deletion must erase the Auth identity/profile and redact account-associated report/contact data without invalidating the independent anonymous recovery code for eligible retained posts.
+- Any proposed change that reconnects anonymous recovery to account identity requires a new explicit architecture decision, documented purpose, privacy review, and owner approval. Future agents must preserve this invariant and add regression coverage before changing adjacent code.
+
+## DEC-023 — Report disposition and post moderation are independent actions
+- Date: 2026-12-31
+- Status: Implemented in Solo; live browser acceptance pending
+- Report cards must provide context and navigation to the exact linked post, including an exact-ID moderator lookup when the post is outside the normal browse result set.
+- Moderators need distinct post-level actions (inspect/open, hide, remove) and case-level actions (dismiss, resolve/action recorded, duplicate). Neither class of action may silently perform the other.
+- Missing/removed posts must be represented explicitly; never substitute a different post or allow a stale report reference to target another item.

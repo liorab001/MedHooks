@@ -9,3 +9,12 @@
 - **Change:** Applied migration `20261231211023_allow_authors_to_read_own_published_mnemonics.sql`; authenticated authors can read only their own pending/published rows, while moderator policy remains intact.
 - **Test:** Owner JWT subject returned both newly published test posts (anonymous and attributed); unrelated UUID returned zero rows. No content changed.
 - **Follow-up:** Ask the owner to refresh MedHooks and verify the profile. If the deployed browser bundle is cached, do a hard refresh once.
+
+
+## MSG-20261231-036 — Explicit account-deletion post choice restored
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Status:** UI and Edge Function updated; Edge Function v13 ACTIVE.
+- **Behavior:** `Delete all my published posts` is checked by default. Unchecking opts into anonymous retention of eligible published posts. The UI sends an explicit boolean; the Edge Function rejects missing/non-boolean choices. Recovery codes are generated only for eligible posts explicitly selected for retention.
+- **No destructive testing:** No user account was deleted. Continue acceptance testing only with a disposable non-admin account.

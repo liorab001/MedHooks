@@ -1,3 +1,6 @@
 
 
 | PROFILE-RLS-001 | M-02 | P1 | Done | Fix contributor profile not showing own published posts. Root cause was the mnemonics SELECT RLS policy allowing own pending rows but not own published rows. Migration `20261231211023_allow_authors_to_read_own_published_mnemonics.sql` applied; verified the owner can read both anonymous and attributed published posts while an unrelated authenticated UUID sees zero rows. |
+
+
+| AUTH-RETENTION-CHOICE-001 | M-04 | P1 | Done | Restore explicit contributor choice in account deletion. Checkbox defaults to deleting all published posts; unchecking retains eligible posts anonymously. Adapter passes an explicit boolean; delete-account v13 requires it and only selects/creates recovery codes for retained posts. UI/email outcomes distinguish the choice. No destructive test was run. |

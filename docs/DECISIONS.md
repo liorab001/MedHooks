@@ -200,3 +200,13 @@ Record durable product and engineering decisions here. Each entry should include
 - The post state change and moderation audit insert occur in one SECURITY INVOKER database RPC transaction. The audit entry records actor, post, action, reason, before/after state, timestamp, and an optional report link only when the action originated from that exact report.
 - The RPC is executable only by authenticated users and performs its own active moderator/admin check. Existing RLS governs post updates and audit inserts. Moderator UI provides a searchable content library and an audit log.
 - The audit log is separate from community report intake/resolution. Existing 24-month retention applies.
+
+## DEC-025 — Low-friction, layered copyright governance
+- Date: 2027-01-01
+- Status: Approved product direction; implementation backlog created
+- Keep the existing single plain-English, server-enforced confirmation that a contributor created the submission or has rights to share it under CC BY-SA 4.0. Do not add a multi-checkbox copyright questionnaire, mandatory source URL, or proof-of-rights attachment for ordinary mnemonic uploads.
+- Adapt Wikimedia's operational principles at MedHooks scale: clear content rules, proactive community/moderator review, a rights-holder complaint route, human evaluation of claims, auditable actions, contributor notice/reconsideration where appropriate, and proportionate handling of repeat substantiated infringement.
+- AI and automated checks are triage signals only. They must not make final legal determinations, automatically issue strikes/bans, or permanently delete content. Mention of a commercial resource is not itself proof of infringement.
+- Preserve the existing DEC-024 direct moderator action workflow; moderators do not need a student report to flag, hide, restore, or soft-remove content, and every action must retain a reason/audit trail. Keep report disposition separate from post visibility.
+- Formal legal notices must be distinguished from informal community concerns and evaluated under applicable law. No assumption is made that DMCA safe harbor or a DSA hosting exemption automatically applies to MedHooks. Obtain qualified Czech/EU counsel review before representing the process as legally sufficient or implementing a formal counter-notice workflow.
+- Canonical implementation plan: `docs/copyright-governance-plan.md`. No schema, production, or legal-process change is authorized by this design decision alone.

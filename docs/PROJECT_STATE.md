@@ -19,3 +19,8 @@
 - Fixed by renaming local variable to `account_role`; production migration `20261231212200_fix_account_deletion_role_variable_shadowing` applied successfully.
 - Verified account UUID from request still exists, is not deleted, role=member, and still owns 2 published posts. The recovery token created by the failed attempt (code was never returned) was deleted to avoid an orphan record. No account data was deleted or anonymized.
 - Retry may proceed only after the user refreshes/reopens the dialog. No destructive retry performed by agent.
+
+### Farewell email 403 — 2026-12-31
+- Production function log confirmed Resend returned HTTP 403 for the post-deletion farewell email. The request was attempted; this was not a missing-key skip.
+- Function fallback sender was `notices@notifications.medhooks.app`, while the verified DNS domain / intended API-key domain restriction was `medhooks.app`. This is a likely mismatch if `MODERATION_FROM_EMAIL` was unset; secret values are not readable through current tooling, so whether the fallback was used is unconfirmed.
+- Corrected fallback to `MedHooks <notices@medhooks.app>`; deployed delete-account v14. Non-2xx responses now log a bounded (500-char) Resend response body so future failures expose the provider's specific reason. No additional email was sent during this fix.

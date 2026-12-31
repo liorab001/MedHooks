@@ -172,3 +172,13 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Status:** Run #681 completed with 135/136 tests passing; one repository-protocol assertion failed because this required append-only marker was absent.
 - **Fix:** Restored the marker at the top of this file. No application behavior changed.
 - **Next:** Re-run the full test workflow and record the final result. Production delete-account v16 still lacks the explicit keep/delete choice fix; do not use account deletion on real accounts until reviewed deployment and disposable-account acceptance.
+
+
+## MSG-20261231-052 — Moderator report card missing-post fallback
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Finding:** Report cards hid Open/Hide/Remove controls whenever the embedded `mnemonics` relationship was null, even if `mnemonic_id` was populated. This matches the reported “only dismiss / record action taken” lockout.
+- **Change:** The Solo UI now attempts the moderator-only direct post lookup by `mnemonic_id` and hydrates the report card before rendering controls. A source regression assertion was added.
+- **Commits:** `c9bb96f657653b4b7d8f0942b9f7792dfd424e5a` (UI); `64c35b453a7c82f83598650d1129eb5eee607cb8` (test).
+- **Acceptance still required:** wait for Pages deployment, then verify Open full post, Hide, Remove, and independent report disposition using a disposable report/post. Do not touch the owner's existing pending report.

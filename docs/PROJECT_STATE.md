@@ -208,3 +208,7 @@ The second migration explicitly preserves pending reports until moderator resolu
 - `delete-mnemonic` v7 also retries private image deletion after the post is hidden, keeping its image path until Storage confirms removal. `submit-report` v17 accepts contributor-specific post-removal and privacy/identity review reasons; those reports do not auto-hide content.
 - Live counts after the migrations: 26 published base rows and 26 projection rows; zero author_id-null posts; zero historical licence timestamps were invented. A rollback-only transaction verified that changing an eligible published row to author_id NULL updates the public projection author to Anonymous; the transaction was rolled back and no content data was changed.
 - The complete destructive account-deletion journey has not yet been executed against a disposable non-admin Google user; do not test it against the project-owner admin account. No existing account or contribution has been deleted.
+
+
+### Account deletion dialog scroll polish — 2026-12-31
+- Added a modal-scoped scrollbar style with improved contrast and a wider thumb, stable gutter, contained smooth scrolling, and dark-mode support. No deletion behavior or data handling changed. Commit: `460f8a9606fb0b24370084f9aaa43d09ab05b9e8`.

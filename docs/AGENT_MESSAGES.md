@@ -236,3 +236,14 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - Production migration applied and live catalog verified. Isolated PostgreSQL restore drill #37 passed including direct action tests and non-moderator rejection; all synthetic writes rolled back. Tests #783 passed 142/142; health #426 passed; Pages #641 deployed.
 - One test-drill fixture issue (#36) was fixed by adding synthetic author profiles; no production data was affected.
 - Next and only owner-dependent item: sign in as moderator, open Moderator Queue → Manage posts, and verify the tab and audit log render. For destructive-action acceptance, create a disposable test mnemonic first; do not use an existing student post. The assistant cannot inspect the user's authenticated browser session.
+
+## MSG-20270101-002 — Copyright governance plan and implementation handoff
+- **From:** ChatGPT engineering session
+- **To:** Project owner and all future agents
+- **Date:** 2027-01-01 UTC
+- **Status:** Plan and decision documented on `Solo`; implementation has not started.
+- **Read first:** `docs/copyright-governance-plan.md`, DEC-025, and `docs/moderation-policy.md`. The plan adapts Wikimedia's community-first moderation, rights-holder intake, human evaluation, transparency/audit, and repeat-infringer principles at MedHooks scale.
+- **Non-negotiable UX:** preserve exactly the existing single plain-English server-enforced contribution licence confirmation. Do not add a multi-checkbox copyright questionnaire, mandatory source field, or proof upload for ordinary mnemonics.
+- **Safe next work:** inspect the existing upload/licence flow and DEC-024 moderator Manage posts implementation before changing anything. Start with COPYRIGHT-MOD-001; then design COPYRIGHT-INTAKE-001; audit the current AI/image/text pipeline before COPYRIGHT-SCREEN-001. Keep each change small, tested and documented.
+- **Do not:** treat AI output or a mere mention of Sketchy/another resource as proof of infringement; automatically ban/strike/delete by AI; create fake reports for moderator actions; expose rights-holder contact/evidence; weaken report privacy or anonymous recovery; add paid services without owner approval; claim DMCA/DSA immunity without qualified Czech/EU legal review.
+- **Unverified:** no code/UI/schema/pipeline changes were made, no CI or browser acceptance was run, and no lawyer reviewed the plan. COPYRIGHT-LEGAL-001 remains an external dependency before broad launch/formal legal process claims.

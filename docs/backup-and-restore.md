@@ -1,0 +1,95 @@
+# MedHooks encrypted backup and restore runbook
+
+## Scope and limitations
+
+The workflow in .github/workflows/backup.yml exports:
+
+- PostgreSQL custom roles, schema, and application data with the Supabase CLI.
+- All objects in the medhooks-images Storage bucket, with an object manifest.
+- The resulting archive is encrypted with AES-256-CBC/PBKDF2 before upload and accompanied by an HMAC-SHA256 integrity file.
+
+The Supabase CLI dump intentionally excludes Supabase-managed schemas, including auth and storage. Storage object bytes are exported separately by scripts/backup-storage.mjs, but Auth users, OAuth identities, sessions, refresh tokens, and MFA secrets are not part of this archive. In a disaster restore, users may need to sign in again with Google and profile/ownership references will require a deliberate identity-reconciliation plan. Do not treat this as a complete point-in-time recovery solution.
+
+Supabase Free does not provide automatic database backups. This workflow is an encrypted logical backup/export, not a physical Supabase restore point. A restore should be tested against a separate, disposable Supabase project before an incident.
+
+The repository is public. The workflow never commits plaintext backup files. Its uploaded artifact contains only ciphertext and the HMAC digest. Anyone with access to the repository's Actions artifacts may be able to download that ciphertext, so use a strong unique passphrase and keep it outside GitHub. For stronger isolation, move the artifact destination to a private off-site storage account before treating this as a long-term disaster-recovery arrangement.
+
+## GitHub Actions secrets
+
+Add these four repository secrets under GitHub → MedHooks → Settings → Secrets and variables → Actions → New repository secret:
+
+| Secret | Value |
+|---|---|
+| SUPABASE_DB_URL | Supabase Session pooler connection string from the project's Connect panel. GitHub-hosted runners use IPv4; don't use the direct IPv6-only database host unless IPv4 access is enabled. |
+| SUPABASE_URL | https://nyfmtjewncporixcowcf.supabase.co |
+| SUPABASE_SERVICE_ROLE_KEY | The server-side service-role/secret key from Supabase Project Settings → API Keys. Never put this in browser code or Git. |
+| BACKUP_ENCRYPTION_PASSPHRASE | A unique random passphrase of at least 32 characters. Store it in a password manager. Losing it means the backup cannot be decrypted. |
+
+Do not paste any of these values into chat or commit them to the repository.
+
+## Running and scheduling
+
+The workflow is committed on the live Solo branch. It supports manual dispatch and has a Monday 03:30 UTC schedule. GitHub only schedules workflows from the repository's default branch, however. The default branch is currently main, and this project keeps the live website on Solo; the workflow must be copied to the default branch (without changing the site files) before the weekly schedule or manual workflow-dispatch UI is available from the repository. That branch change has intentionally not been made here.
+
+After the secrets are configured and the workflow file is placed on the default branch, open Actions → Encrypted MedHooks backup → Run workflow once to verify it. Check the job log for a successful Storage export and encrypted archive. The artifact is retained for 30 days by the workflow; download it to a separate private location on a regular basis for longer retention.
+
+## Verify and decrypt
+
+Download both files from the same workflow artifact: the .tar.gz.enc encrypted archive and its adjacent .hmac file.
+
+Set BACKUP_ENCRYPTION_PASSPHRASE locally in a secure shell environment. Do not put it in command history or paste it into a support chat.
+
+Verify the HMAC before decrypting:
+
+~~~bash
+node --input-type=module -e '
+import {createHmac} from "node:crypto";
+import {readFile} from "node:fs/promises";
+const [file, digestFile] = process.argv.slice(1);
+const key = process.env.BACKUP_ENCRYPTION_PASSPHRASE;
+if (!key) throw new Error("Set BACKUP_ENCRYPTION_PASSPHRASE first");
+const expected = createHmac("sha256", key + ":medhooks-backup-integrity:v1")
+  .update(await readFile(file)).digest("hex");
+const actual = (await readFile(digestFile, "utf8")).trim();
+if (expected !== actual) throw new Error("Backup integrity verification failed");
+console.log("Backup integrity verified.");
+' medhooks-backup-YYYYMMDDTHHMMSSZ.tar.gz.enc medhooks-backup-YYYYMMDDTHHMMSSZ.tar.gz.enc.hmac
+~~~
+
+Only after the HMAC matches, decrypt and extract:
+
+~~~bash
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+  -pass env:BACKUP_ENCRYPTION_PASSPHRASE \
+  -in medhooks-backup-YYYYMMDDTHHMMSSZ.tar.gz.enc \
+  -out medhooks-backup.tar.gz
+mkdir -p restore-work
+tar -xzf medhooks-backup.tar.gz -C restore-work
+~~~
+
+## Restore procedure
+
+1. Create or select a separate, empty Supabase project in a suitable region. Do not experiment on the live MedHooks project.
+2. Install the current Supabase CLI and psql; use the destination project's Session pooler connection string.
+3. Review the SQL files first. The archive has roles.sql, schema.sql, data.sql, and storage/storage-manifest.json plus the storage object files.
+4. Restore the roles, then schema, then data. Stop and resolve any role/extension incompatibilities rather than skipping errors:
+
+~~~bash
+psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 -f restore-work/private-backup/roles.sql
+psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 -f restore-work/private-backup/schema.sql
+psql "$RESTORE_DB_URL" -v ON_ERROR_STOP=1 -f restore-work/private-backup/data.sql
+~~~
+
+5. Enable/configure the required Supabase-managed extensions and Edge Functions on the destination project, add all server secrets, and configure Google OAuth redirect URLs for the destination.
+6. Restore Storage objects using the service-role key for the destination project:
+
+~~~bash
+RESTORE_SUPABASE_URL="https://<destination-ref>.supabase.co" \
+RESTORE_SUPABASE_SERVICE_ROLE_KEY="<destination-service-role-key>" \
+node scripts/restore-storage.mjs
+~~~
+
+7. Reconcile Auth identities and profile ownership. Auth users and OAuth identities are not in the archive; do not assume user UUIDs or ownership links can be recreated automatically.
+8. Verify RLS, Storage access, public/anonymous projections, votes, reports, moderation, and the server-side submission function before redirecting users to the restored service.
+
+A successful backup job is not proof of a successful restore. Schedule a documented restore drill and record its result before relying on this process for disaster recovery.

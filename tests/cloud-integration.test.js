@@ -13,6 +13,7 @@ const voteOwnerPrivacy = readFileSync(new URL('../supabase/migrations/2026123100
 const anonymousPrivacy = readFileSync(new URL('../supabase/migrations/20261231004000_mask_anonymous_author_ids_from_public_reads.sql', import.meta.url), 'utf8');
 const submitFunction = readFileSync(new URL('../supabase/functions/submit-mnemonic/index.ts', import.meta.url), 'utf8');
 const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
+const submissionGuard = readFileSync(new URL('../supabase/migrations/20261231006000_force_unverified_writes_to_human_review.sql', import.meta.url), 'utf8');
 const imagePrivacy = readFileSync(new URL('../supabase/migrations/20261231005000_use_safe_public_view_for_image_access.sql', import.meta.url), 'utf8');
 
 test('prototype loads cloud config and adapter before the application script', () => {
@@ -56,6 +57,10 @@ test('server submission endpoint validates identity, roles, content, and AI befo
   assert.ok(submitFunction.includes('AUTO_PUBLISH_SAFE_SUBMISSIONS'));
   assert.ok(submitFunction.includes('moderationStatus === "complete" && !flagged && imageSafeToPublish'));
   assert.ok(submitFunction.includes('admin.from("mnemonics").insert(values)'));
+  assert.ok(submissionGuard.includes("NEW.ai_moderation_categories := jsonb_build_object("));
+  assert.ok(submissionGuard.includes("'direct_database_write_requires_human_review'"));
+  assert.ok(submissionGuard.includes("'pending_review'"));
+  assert.ok(submissionGuard.includes('pg_advisory_xact_lock'));
   assert.ok(supabaseConfig.includes('[functions.submit-mnemonic]'));
   assert.ok(supabaseConfig.includes('verify_jwt = true'));
 });

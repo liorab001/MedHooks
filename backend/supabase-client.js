@@ -102,7 +102,17 @@ async function fetchMnemonics() {
     .limit(250)) || [];
 
   let pendingRows = [];
+  let ownPublishedRows = [];
   if (identity.user) {
+    // Fetch the signed-in member's own published rows from the protected base table.
+    // This restores owner-only controls without exposing author IDs through the public view.
+    ownPublishedRows = unwrap(await client.from('mnemonics')
+      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,is_demo,profiles!mnemonics_author_id_fkey(display_name,handle)')
+      .eq('author_id', identity.user.id)
+      .eq('status', 'published')
+      .order('created_at', { ascending: false })
+      .limit(250)) || [];
+
     // Authors can read only their own pending submissions through base-table RLS.
     pendingRows = unwrap(await client.from('mnemonics')
       .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,is_demo,profiles!mnemonics_author_id_fkey(display_name,handle)')
@@ -123,7 +133,9 @@ async function fetchMnemonics() {
       .limit(250)) || [];
   }
   const visiblePublishedRows = moderatorPublishedRows.length ? moderatorPublishedRows : publishedRows;
-  const rows = [...pendingRows, ...visiblePublishedRows]
+  const ownerRowIds = new Set([...pendingRows, ...ownPublishedRows].map(row => row.id));
+  const dedupedPublishedRows = visiblePublishedRows.filter(row => !ownerRowIds.has(row.id));
+  const rows = [...pendingRows, ...ownPublishedRows, ...dedupedPublishedRows]
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, 250);
   const countRows = unwrap(await client.from('published_vote_counts').select('mnemonic_id,vote_count')) || [];
@@ -205,8 +217,8 @@ async function saveMnemonic(payload, user) {
       .eq('id', editingId)
       .eq('author_id', user.id)
       .maybeSingle());
-    if (!existing || existing.status !== 'pending_review') {
-      throw new Error('Only your submissions awaiting review can be edited.');
+    if (!existing || !['pending_review', 'published'].includes(existing.status)) {
+      throw new Error('Only your own active submissions can be edited.');
     }
     oldImagePath = existing.image_path || null;
   }

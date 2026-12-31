@@ -16,3 +16,11 @@
 - **Backend:** Browser adapter now sends `keepPublishedPosts`; delete-account v13 requires a boolean and only queries eligible posts / creates recovery codes when retention is explicitly true. False passes an empty keep list to the existing database deletion RPC. Success and email copy now accurately describe the selected outcome.
 - **Commits:** UI `03cce2c`, adapter `d37e287`, follow-up UI copy `60748cf`. Edge Function v13 ACTIVE.
 - **Safety:** No account deletion was performed. Full acceptance test remains pending and must use a disposable non-admin account.
+
+
+## 2026-12-31 — Account deletion RPC role-check hotfix
+- **Root cause from production logs:** `operator does not exist: name = public.medhooks_role` in the admin-role guard. The PL/pgSQL variable name `current_role` collided with PostgreSQL's special `CURRENT_ROLE` expression, so the comparison resolved as `name = medhooks_role`.
+- **Fix:** Renamed local variable to `account_role`; kept the enum-typed comparison. Applied production migration `20261231212200_fix_account_deletion_role_variable_shadowing`.
+- **Recovery cleanup:** The failed retention attempt had created a recovery token before reaching the RPC. Since the error response did not expose its code, that single orphan token was removed. Its mapped post rows cascade-deleted.
+- **Safety verification:** Test account remains active (`deleted_at IS NULL`), role `member`, and owns 2 published posts. No Auth deletion or post anonymization occurred.
+- **Next:** User refreshes the app and retries the intended choice; inspect logs immediately afterward.

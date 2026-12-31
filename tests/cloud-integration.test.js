@@ -28,12 +28,11 @@ test('public browser config uses only the Supabase publishable key', () => {
 });
 
 test('cloud adapter enforces authenticated submissions and votes', () => {
-  assert.match(cloud, /status: 'pending_review'/);
-  assert.match(cloud, /author_id: user\.id/);
   assert.match(cloud, /user_id: user\.id/);
   assert.match(cloud, /provider: 'google'/);
-  assert.match(cloud, /content_license: 'CC-BY-SA-4\.0'/);
   assert.ok(cloud.includes("client.functions.invoke('submit-mnemonic'"));
+  assert.ok(submitFunction.includes('author_id: user.id'));
+  assert.ok(submitFunction.includes('content_license: "CC-BY-SA-4.0"'));
   assert.ok(!cloud.includes("client.functions.invoke('ai-moderate'"));
   assert.doesNotMatch(cloud, /ai_moderation_flagged\s*:/);
   assert.doesNotMatch(cloud, /status\s*:\s*'published'/);

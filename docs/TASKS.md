@@ -4,3 +4,6 @@
 
 
 | AUTH-RETENTION-CHOICE-001 | M-04 | P1 | Done | Restore explicit contributor choice in account deletion. Checkbox defaults to deleting all published posts; unchecking retains eligible posts anonymously. Adapter passes an explicit boolean; delete-account v13 requires it and only selects/creates recovery codes for retained posts. UI/email outcomes distinguish the choice. No destructive test was run. |
+
+
+| AUTH-DELETE-HOTFIX-002 | M-04 | P1 | Done | Fix PL/pgSQL special CURRENT_ROLE keyword shadowing local role variable in prepare_medhooks_account_deletion. Production migration applied; test account verified active with both published posts intact. User must retry manually after refresh; no destructive retry performed. |

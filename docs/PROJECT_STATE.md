@@ -1,13 +1,14 @@
 # Project state
 
-_Last verified: 2026-12-31 (UTC). Update this file when deployment, architecture, secrets setup, or operational status changes._
+_Last verified: 2026-12-31 (UTC). Current-state summary updated after the owner-reported custom-domain smoke tests and Netlify credit investigation._
 
 ## Source of truth
 
 - GitHub repository: `liorab001/MedHooks`
 - Default/development/publishing branch: `Solo`
-- Public Netlify URL: https://medhooks.netlify.app/ (published from `Solo`; verified returning `HTTP 200` publicly on 2026-12-31).
-- Legacy GitHub Pages mirror: https://liorab001.github.io/MedHooks/ (retained from `Solo` during cutover).
+- **Canonical public URL:** https://medhooks.app/ (GitHub Pages custom domain from `Solo`; owner confirmed homepage load and five successful core-flow checks).
+- **Netlify status:** https://medhooks.netlify.app/ is currently credit-exhausted; its latest production deploys were skipped. Do not rely on it as a fallback until credits reset and a fresh deploy succeeds.
+- Legacy GitHub Pages route: https://liorab001.github.io/MedHooks/ (kept in auth/CORS allowlists for compatibility).
 - Legacy branch: `main` is retained; it is not the active development/publishing source.
 - Latest verified restore-drill implementation baseline: commit `3a4e137b` (2026-12-31).
 
@@ -18,17 +19,19 @@ MedHooks is a public early beta, an English-first community library for focused 
 The current site is a standalone HTML/CSS/JavaScript application with shared helper modules. It uses Supabase for authentication, PostgreSQL, private Storage, and Edge Functions.
 
 
-## Registered custom domain and planned $0 GitHub Pages migration
+## Registered custom domain and current $0 GitHub Pages hosting
 
 - Owner completed a Name.com order for `medhooks.app` on 2026-12-31. The order confirmation shows one-year registration, **$0.00 total**, and free Domain Safe. The pre-checkout renewal price was **$26.99/year**. The optional paid Domain Safe Pro and additional SSL upsell were not selected.
-- Intended static host is the repository's existing public GitHub Pages site. GitHub Pages custom domains are supported for public repositories on GitHub Free; no GitHub Student paid-hosting feature is needed. The old GitHub Pages URL remains a mirror until cutover. Current canonical production remains `https://medhooks.netlify.app/`.
+- GitHub Pages is now the active static host with `medhooks.app` as its custom domain; the repository root `CNAME` and GitHub Pages DNS/HTTPS checks are complete. Netlify remains a separate deployment but its Free team's credit allowance is exhausted; recent production pushes were skipped. No paid plan upgrade or automatic recharge was enabled.
 - GitHub custom-domain ownership must be verified first at the owner's profile-level Settings → Pages → Add a domain. GitHub generates a TXT record named like `_github-pages-challenge-liorab001.medhooks.app`. Add that exact value at Name.com and retain the TXT record permanently. Do not configure A/CNAME records before this verification/repository association step.
 - Then set `medhooks.app` in repository Settings → Pages. For a branch-published Pages site, GitHub will create/update the root `CNAME` file in the publishing branch automatically. Confirm the configured publishing source before assuming a CNAME file is required.
 - Name.com DNS values for the apex GitHub Pages A records (set Host blank/root, one A record per IP): `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`. Optional IPv6 AAAA values are `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`. Set `www` CNAME to `liorab001.github.io` (do not append `/MedHooks`). Review/remove conflicting default apex records if present; never delete MX or unrelated TXT records.
 - GitHub's HTTPS certificate is provided by GitHub Pages after DNS is correct and verified; do not buy a separate Name.com SSL certificate for this static site. Wait until the GitHub Pages HTTPS option is available and enable Enforce HTTPS.
-- After HTTPS works, add `https://medhooks.app` to the Google OAuth Web Client's Authorized JavaScript origins, set Supabase Auth Site URL to `https://medhooks.app/` and add `https://medhooks.app/**` to redirect URLs, and add exact origin `https://medhooks.app` to the CORS allowlists in `submit-mnemonic`, `submit-report`, `delete-mnemonic`, `ai-moderate`, and `mnemonic-patrol`. Also update CSP, canonical URL, OG/Twitter metadata, and public documentation. Preserve the Netlify origin and old GitHub Pages origin during the transition.
-- Only switch the public canonical URL / retire the Netlify public endpoint after a Google GIS popup login, OAuth fallback, browsing, submit, image upload, published/pending edit, vote, report, and moderator/delete flow all work on `https://medhooks.app/`. No application origin, auth URL, DNS, or hosting setting has been changed yet.
+- The owner reports Google OAuth Authorized JavaScript origins and Supabase Auth Site URL/redirect settings updated for `medhooks.app` and `www.medhooks.app`. All five Edge Functions were deployed with apex + www CORS origins, while retaining Netlify and legacy GitHub Pages origins. The application canonical/OG/Twitter tags, privacy hosting disclosure, README, backend setup, and local `supabase/config.toml` now point to `medhooks.app`.
+- The owner reports all five tested core user flows succeeded on `https://medhooks.app/`; the custom domain is now canonical. The old Netlify endpoint is not considered a fallback while its account is at the Free credit hard limit. OAuth redirect fallback was not separately documented as a distinct test.
 
+
+### Historical migration timeline (older next-step notes below are superseded by the current source-of-truth section above)
 
 ### 2026-12-31 GitHub domain ownership verified
 
@@ -87,13 +90,13 @@ The current site is a standalone HTML/CSS/JavaScript application with shared hel
 
 | Function | Status | JWT verification | Role |
 |---|---|---:|---|
-| `submit-mnemonic` | Active, version 8 | Required | Validates submissions, performs safety screening, assigns publication state server-side |
-| `submit-report` | Active, version 8 | Not required at gateway | Public report intake; validates any supplied user session, rate-limits, and inserts reports using its INSERT-only private-table grant |
-| `mnemonic-patrol` | Active, version 9 | Required | Scheduled moderation/similarity patrol |
-| `delete-mnemonic` | Active, version 4 | Required | Server-authorized mnemonic deletion |
-| `ai-moderate` | Active legacy endpoint, version 7 | Required | Retired; returns HTTP 410; not the active submission flow |
+| `submit-mnemonic` | Active, version 10 | Required | Validates submissions, performs safety screening, assigns publication state server-side |
+| `submit-report` | Active, version 9 | Not required at gateway | Public report intake; validates any supplied user session, rate-limits, and inserts reports using its INSERT-only private-table grant |
+| `mnemonic-patrol` | Active, version 10 | Required | Scheduled moderation/similarity patrol |
+| `delete-mnemonic` | Active, version 5 | Required | Server-authorized mnemonic deletion |
+| `ai-moderate` | Active legacy endpoint, version 8 | Required | Retired; returns HTTP 410; not the active submission flow |
 
-All five functions allow both `https://medhooks.netlify.app` and `https://liorab001.github.io` in `allowedOrigins` and were deployed and CORS-verified on 2026-12-31.
+All five functions allow `https://medhooks.app` and `https://www.medhooks.app` plus the legacy Netlify and GitHub Pages origins in `allowedOrigins`; deployed custom-domain versions are submit-mnemonic v10, submit-report v9, mnemonic-patrol v10, delete-mnemonic v5 and ai-moderate v8.
 
 ## GitHub Actions
 
@@ -135,7 +138,7 @@ The second migration explicitly preserves pending reports until moderator resolu
 - Private image access is enforced by Storage policies and ownership/published-content checks.
 
 
-### 2026-12-31 live QA findings
+### Historical 2026-12-31 live QA findings (the observed bugs were fixed; see current status below)
 
 - Owner's Netlify-hosted mobile smoke test confirmed Google-authenticated requests reached live Supabase Edge Functions.
 - Published mnemonic edit failed because `submit-mnemonic` version 8 accepted `published` in its lookup but only updated rows whose status was `pending_review`. Live function logs showed the update matched no row. The edit update is being corrected to permit the two already-authorized statuses while retaining the author-ID predicate.
@@ -144,14 +147,14 @@ The second migration explicitly preserves pending reports until moderator resolu
 - Netlify's injected badge is not part of the application bundle. The Netlify team is Free and was created on 2026-12-31. Netlify's published plan rules lock global badge removal for such Free teams. No plan upgrade or hosting cutover has been performed; owner decision is required.
 
 
-### 2026-12-31 report persistence follow-up
+### Historical 2026-12-31 report persistence follow-up (subsequent fix and owner retest completed)
 
 - Owner's follow-up report passed the 10-character validation and reached the database, but the live function returned HTTP 500. Supabase function logs recorded `Report insert failed permission denied for table reports`.
 - Live table grants confirmed `service_role` has INSERT but not SELECT on private `public.reports`. The handler chained `.select("id").single()` to an insert, requiring unnecessary SELECT to return a row ID that the frontend never uses.
 - **Fixed and deployed as `submit-report` version 8**: removed the read-back and return only `{ received: true }`. Did not add any privilege, change RLS, or create a migration. Re-read the deployed source to confirm the plain insert and receipt response.
 - The live report has not yet been re-submitted after v8, so report persistence is not yet live-verified.
 
-## Known limitations and open work
+
 
 - [QA-EDIT-001] Corrected owner edits for pending and published mnemonics; repeat a live edit after deployment.
 - [QA-REPORT-001] Clarified report explanation validation and Edge Function errors; repeat a live report with a sufficiently detailed explanation after deployment.

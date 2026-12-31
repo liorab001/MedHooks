@@ -1567,7 +1567,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Moderator Queue</h1>
-          <p class="text-sm text-slate-500 mt-1">Review reported posts, track repeat-infringer strikes, and keep a simple audit log.</p>
+          <p class="text-sm text-slate-500 mt-1">Review reported posts, track repeat-infringer strikes, and keep a simple audit log.</p><button type="button" onclick="runAiPatrol()" class="mt-3 inline-flex items-center gap-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 text-xs font-bold shadow-sm">Run AI safety &amp; similarity patrol</button>
         </div>
         <div class="inline-flex p-1 rounded-xl bg-slate-200/70 self-start">
           <button type="button" onclick="switchModTab('reports')" id="modTabReports" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">
@@ -5741,7 +5741,7 @@
       `).join('');
     }
 
-    function resolveReport(caseId, action) {
+    async function runAiPatrol() {\n      try {\n        showToast('AI patrol running over published posts…');\n        const result = await cloudApi.runPatrol(cloudUser);\n        await refreshCloudContent();\n        showToast(`Patrol checked ${result.checked} posts · ${result.safetyFlags} safety flags · ${result.similarityFlags} similarity flags`);\n      } catch (error) { console.error('AI patrol failed:', error); showToast(error.message || 'AI patrol failed.'); }\n    }\n\n    function resolveReport(caseId, action) {
       const idx = state.reports.findIndex(r => r.caseId === caseId);
       if (idx === -1) return;
       const r = state.reports.splice(idx, 1)[0];

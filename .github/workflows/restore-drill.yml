@@ -108,6 +108,7 @@ jobs:
           supabase start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit
           # Restore the current migration set; the database itself stays empty
           # until the encrypted historical backup is restored by the runner.
+          rm -rf supabase/migrations
           mv /tmp/migrations-aside supabase/migrations
           STATUS_ENV="$(supabase status -o env)"
           DB_URL="$(printf '%s\n' "$STATUS_ENV" | sed -n 's/^DB_URL="\?\([^"]*\)"\?$/\1/p' | head -n 1)"

@@ -50,3 +50,13 @@ When Report a Post is opened from a specific post, its Post URL/ID field is read
 - The end-to-end report test exposed a production bug: `submit-report` verified the recovery code and derived `recoveryTokenId`, but omitted `recovery_token_id` from the `reports` insert. The report was accepted, but no durable token-to-report link was saved.
 - Repaired the test report after independently verifying that its recovery code hash matched an active token mapped to the exact reported mnemonic. The pending report now links to the correct token. No post was removed.
 - Deployed `submit-report` v21 with `recovery_token_id: recoveryTokenId` in the insert and synced the Edge Function source to GitHub `Solo`.
+
+
+### Report contact-data lifecycle — 2026-12-31
+- Applied migrations `20261231220055_add_moderation_notification_outbox` and `20261231220120_erase_reporter_contact_after_resolution`.
+- When a report is resolved, a database trigger copies only the reporter email plus minimal outcome metadata to the private outbox, then immediately nulls reporter name/email/user ID and replaces the free-text explanation on the report row.
+- `submit-report` v23 validates an attached session but deliberately never persists the Supabase user ID. Name/email remain explicitly supplied by the reporter for reply purposes while the case is pending.
+- The worker clears the outbox recipient immediately after provider acceptance or permanent failure. Retryable failures retain it only while retrying; the daily cleanup erases unresolved queue recipients after seven days. Pending reports have a 12-month contact-data safety cap. Resolved reports and moderation audit records retain their existing 24-month retention.
+- `process-moderation-notifications` v2 deployed with JWT verification. It uses the existing verified root sender fallback `MedHooks <notices@medhooks.app>`; no new sender secret was introduced. The five-minute GitHub workflow now runs automatically if `SUPABASE_SERVICE_ROLE_KEY` exists; otherwise it safely skips.
+- Updated the public privacy notice to explain the data collected, erasure timing and Resend processing. No reporter contact data was modified in existing pending reports.
+- Verification still required: a real controlled report-resolution email to confirm Resend accepts the existing key/sender and the Actions secret is available.

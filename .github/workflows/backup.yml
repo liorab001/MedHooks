@@ -9,6 +9,9 @@ on:
         required: true
       BACKUP_ENCRYPTION_PASSPHRASE:
         required: true
+  workflow_dispatch:
+  schedule:
+    - cron: "30 3 * * 1"
 
 permissions:
   contents: read

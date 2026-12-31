@@ -93,6 +93,8 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - The current operational state and outstanding notification-delivery acceptance checks remain as recorded above; this documentation change does not itself re-verify production behavior or send a test email.
 
 
+- Supabase project reference: `nyfmtjewncporixcowcf`.
+
 ### Privacy regression audit and account-deletion choice fix — 2026-12-31
 - Corrected the stale report-intake assertion: authenticated sessions may be validated, but `reporter_user_id` must be inserted as `null`.
 - Added `tests/privacy-architecture.test.js` with negative source-level checks for recovery table columns/grants, transient creation-time ownership validation, code-plus-exact-post verification, report intake identity separation, resolution-time erasure, retention bounds, and service-only notification access.

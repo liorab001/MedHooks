@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/restore-drill.yml"
       - "scripts/run-restore-drill.mjs"
+      - "scripts/run-privacy-postgres-integration.mjs"
       - "scripts/privacy-postgres-integration.sql"
       - "scripts/restore-storage.mjs"
       - "scripts/verify-backup.mjs"
@@ -127,3 +128,56 @@ jobs:
         run: |
           rm -rf downloaded-artifact
           supabase stop --no-backup || true
+
+  privacy-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # This job starts from the CURRENT checked-in migrations, not the historical
+    # backup snapshot used by restore-drill. It has no production credentials.
+    steps:
+      - name: Check out Solo
+        uses: actions/checkout@v4
+        with:
+          ref: Solo
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.8.0
+
+      - name: Start disposable local Supabase stack with current migrations
+        shell: bash
+        env:
+          GOOGLE_CLIENT_ID: local-privacy-test-placeholder
+          GOOGLE_CLIENT_SECRET: local-privacy-test-placeholder
+        run: |
+          set -euo pipefail
+          supabase start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit
+          STATUS_ENV="$(supabase status -o env)"
+          DB_URL="$(printf '%s\n' "$STATUS_ENV" | sed -n 's/^DB_URL="\?\([^"]*\)"\?$/\1/p' | head -n 1)"
+          API_URL="$(printf '%s\n' "$STATUS_ENV" | sed -n 's/^API_URL="\?\([^"]*\)"\?$/\1/p' | head -n 1)"
+          if [[ -z "$DB_URL" || -z "$API_URL" ]]; then
+            echo "::error::Could not parse local disposable Supabase endpoints."
+            exit 1
+          fi
+          case "$DB_URL" in *127.0.0.1*|*localhost*) ;; *) echo "::error::Refusing non-local database URL."; exit 1 ;; esac
+          case "$API_URL" in *127.0.0.1*|*localhost*) ;; *) echo "::error::Refusing non-local API URL."; exit 1 ;; esac
+          echo "PRIVACY_TEST_DB_URL=$DB_URL" >> "$GITHUB_ENV"
+          echo "PRIVACY_TEST_API_URL=$API_URL" >> "$GITHUB_ENV"
+
+      - name: Run transactional PostgreSQL privacy integration
+        run: node scripts/run-privacy-postgres-integration.mjs
+
+      - name: Tear down disposable local Supabase stack
+        if: always()
+        run: supabase stop --no-backup || true

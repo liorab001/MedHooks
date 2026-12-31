@@ -37,12 +37,12 @@ Make the application genuinely usable across countries and languages without cre
 - M-02.5: test mixed-language search, sorting, typography, and right-to-left layouts.
 
 ### M-03 — Organizations, affiliation, and optional sharing
-**Status:** Planned
+**Status:** Design documented; awaiting owner review; implementation not started
 
 Allow student organizations (and, only if needed later, broader institutions) to integrate with the same platform while preserving global sharing. Currently we are **not** targeting a specific university; the primary practical scenario is optionally adapting a student organization website that already has its own user accounts.
 
 **Milestones**
-- M-03.1: write a tenancy and sharing model (global, organization-only, and optionally shared collections).
+- M-03.1: write a tenancy and sharing model (global, organization-only, and optionally shared collections). **Design note complete:** `docs/org-architecture-design.md`; awaiting owner review.
 - M-03.2: define membership, verified affiliation, organization roles, and moderator delegation.
 - M-03.3: compare institutional SSO/OIDC approaches and account-linking behavior.
 - M-03.4: design RLS policies and API authorization for organization boundaries.

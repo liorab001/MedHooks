@@ -11,3 +11,11 @@
 - Dialog now has a checked-by-default `Delete all my published posts` checkbox. Unchecking it explicitly requests retention of eligible published posts anonymously. The general acknowledgement and typed DELETE confirmation remain separate requirements.
 - Browser adapter sends `keepPublishedPosts` as a boolean. Edge Function v13 rejects requests without an explicit boolean and only queries eligible published posts / creates recovery codes when it is true. When false, it passes an empty retained-post list to the existing deletion RPC, causing all authored posts to be deleted.
 - UI success text and farewell email distinguish the two choices. No account was deleted during this implementation. Live end-to-end testing must still use a disposable non-admin account.
+
+
+### 2026-12-31 account deletion failure investigation
+- User attempted the retention path after UI update; account deletion failed before Auth deletion.
+- Supabase logs identified exact cause: `operator does not exist: name = public.medhooks_role` at the admin-role guard. PL/pgSQL's special `CURRENT_ROLE` keyword shadowed the local variable named `current_role`.
+- Fixed by renaming local variable to `account_role`; production migration `20261231212200_fix_account_deletion_role_variable_shadowing` applied successfully.
+- Verified account UUID from request still exists, is not deleted, role=member, and still owns 2 published posts. The recovery token created by the failed attempt (code was never returned) was deleted to avoid an orphan record. No account data was deleted or anonymized.
+- Retry may proceed only after the user refreshes/reopens the dialog. No destructive retry performed by agent.

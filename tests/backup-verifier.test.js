@@ -25,7 +25,7 @@ test('encrypted backup verifier accepts valid archive and rejects a tampered HMA
     writeFileSync(join(backupRoot, 'roles.sql'), '-- roles fixture\n');
     writeFileSync(join(backupRoot, 'schema.sql'), '-- schema fixture\n');
     writeFileSync(join(backupRoot, 'data.sql'), '-- data fixture\n');
-    writeFileSync(join(backupRoot, 'migration-history.txt'), '20261230225445\\n20261230225856\\n');
+    writeFileSync(join(backupRoot, 'migration-history.txt'), '20261230225445\n20261230225856\n');
     writeFileSync(objectPath, payload);
     writeFileSync(join(backupRoot, 'storage-manifest.json'), JSON.stringify({
       bucket: 'medhooks-images',

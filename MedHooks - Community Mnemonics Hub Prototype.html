@@ -2201,13 +2201,17 @@
             .filter(([, isFlagged]) => Boolean(isFlagged))
             .map(([category]) => escapeHtml(category));
           const aiImageStatus = aiScreen.image_status || 'not_screened';
+          const imageNeedsManualCheck = !['no_image', 'screened'].includes(aiImageStatus);
           let aiScreenMarkup;
           if (aiScreen.status === 'complete' && post.aiModerationFlagged) {
             aiScreenMarkup = '<div class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"><strong>AI safety screen flagged:</strong> ' +
               (flaggedAiCategories.join(', ') || 'potentially unsafe content') +
               '. Advisory only — review the submission manually. Image check: ' + escapeHtml(aiImageStatus) + '.</div>';
-          } else if (aiScreen.status === 'complete') {
+          } else if (aiScreen.status === 'complete' && !imageNeedsManualCheck) {
             aiScreenMarkup = '<div class="rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800">AI safety screen did not flag supported categories. This does not verify medical accuracy or copyright. Image check: ' +
+              escapeHtml(aiImageStatus) + '.</div>';
+          } else if (aiScreen.status === 'complete' && imageNeedsManualCheck) {
+            aiScreenMarkup = '<div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Text safety screen did not flag supported categories, but the image was not fully screened. Manual review required. Image check: ' +
               escapeHtml(aiImageStatus) + '.</div>';
           } else {
             aiScreenMarkup = '<div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">AI safety screen unavailable or incomplete. Manual review required. Image check: ' +

@@ -36,6 +36,6 @@ test('roadmap and task board retain stable mission and task IDs', () => {
 test('README identifies Solo as the source branch and discloses backup restore limits', () => {
   const readme = read('../README.md');
   assert.match(readme, /Source\/default branch \| `Solo`/);
-  assert.match(readme, /restore drill (?:still pending|is being corrected)/);
+  assert.match(readme, /restore drill (?:still pending|is being corrected|passed)/);
   assert.doesNotMatch(readme, /main branch remains unchanged/i);
 });

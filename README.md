@@ -2,14 +2,14 @@
 
 **An open, student-led library of focused medical mnemonics.** MedHooks helps medical students share, find, and improve memorable explanations without advertisements or commercial tracking.
 
-> **Project status:** Public early beta. The live site is served from the repository's default `Solo` branch through GitHub Pages: [liorab001.github.io/MedHooks](https://liorab001.github.io/MedHooks/). The cloud-backed community features use Supabase. This is an educational study aid, not a clinical reference or a replacement for textbooks, guidelines, or professional judgement.
+> **Project status:** Public early beta. The live site is served from the repository's default `Solo` branch on Netlify: [medhooks.netlify.app](https://medhooks.netlify.app/) (legacy GitHub Pages mirror: [liorab001.github.io/MedHooks](https://liorab001.github.io/MedHooks/)). The cloud-backed community features use Supabase. This is an educational study aid, not a clinical reference or a replacement for textbooks, guidelines, or professional judgement.
 
 ## Current operating status
 
 | Area | Current state |
 |---|---|
 | Source/default branch | `Solo` |
-| GitHub Pages | Published from `Solo` |
+| Public hosting | Netlify (`https://medhooks.netlify.app/`) from `Solo` (GitHub Pages mirror also retained) |
 | Supabase | Connected project is active and healthy |
 | Authentication | Google OAuth; Email/password provider disabled |
 | Public community data | Published mnemonics and aggregate vote counts use sanitized projections |

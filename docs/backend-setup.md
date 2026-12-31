@@ -32,7 +32,7 @@ The browser uses only the Supabase publishable key. The OpenAI key is stored as 
    - Choose External audience if anyone with a Google account should be able to sign in.
    - Add test users while in Testing; for public launch, complete Google's consent-screen publishing/verification requirements that apply to your scopes and branding.
    - Configure OAuth client as Web application.
-   - Authorized JavaScript origins: your local test origin and `https://liorab001.github.io`.
+   - Authorized JavaScript origins: your local test origin, `https://medhooks.netlify.app`, and (optional mirror) `https://liorab001.github.io`.
    - Authorized redirect URI: `https://nyfmtjewncporixcowcf.supabase.co/auth/v1/callback` (confirm the exact value shown in Supabase's Google provider panel).
    - Copy the Google client ID and secret into Supabase's Google provider configuration. Keep the client secret server-side in Supabase; never put it in website code or Git.
 5. In Supabase Authentication → URL Configuration, set Site URL and allow-list the local and eventual production callback/redirect URLs. Only allow origins you control.

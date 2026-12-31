@@ -82,3 +82,11 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Files changed:** `MedHooks - Community Mnemonics Hub Prototype.html`, `tests/cloud-integration.test.js`, `netlify.toml`, `docs/netlify-migration.md`, `docs/DECISIONS.md`, `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/AGENT_LOG.md`.
 - **Checks:** `npm test` run before commit (result recorded below).
 - **Handoff / blockers:** Owner creates free Netlify site from `Solo` and shares URL to complete cutover (OAuth, Supabase redirect URLs, Edge Function CORS, canonical/OG tags). Free Cloudflare Turnstile keys and Resend API key needed when ready for `MOD-TURNSTILE-001` and `MOD-NOTICES-001`.
+
+## 2026-12-31 — Wire and deploy `medhooks.netlify.app` across repo and live Edge Functions (`OPS-DOMAIN-001`)
+- **Agent:** Antigravity engineering session
+- **Tasks:** OPS-DOMAIN-001
+- **Work:** Updated `allowedOrigins` in all 5 Edge Functions to include `https://medhooks.netlify.app` alongside `https://liorab001.github.io`, and deployed all 5 live to Supabase (`submit-mnemonic` v8, `submit-report` v7, `mnemonic-patrol` v9, `delete-mnemonic` v4, `ai-moderate` v7). Updated `supabase/config.toml`, canonical/OG/Twitter URLs in `index.html` and `MedHooks - Community Mnemonics Hub Prototype.html`, privacy notice hosting disclosures, `README.md`, `docs/PROJECT_STATE.md`, `docs/backend-setup.md`, `docs/netlify-migration.md`, and `tests/cloud-integration.test.js`.
+- **Important live finding:** `curl -sIL https://medhooks.netlify.app/` returned `HTTP/2 401` (`app.netlify.com/edge-access`), indicating Netlify Visitor Access / team login protection is enabled by default on the new site and must be switched to **Public** in the Netlify UI.
+- **Checks:** Live `OPTIONS` CORS preflight with `Origin: https://medhooks.netlify.app` verified against deployed Edge Functions; `npm test` passed 109/109.
+- **Remaining manual steps:** Owner sets Netlify Visitor Access to Public, adds `https://medhooks.netlify.app` to Google Cloud OAuth Authorized JS Origins, and adds `https://medhooks.netlify.app/` + `https://medhooks.netlify.app/**` in Supabase Auth URL Configuration.

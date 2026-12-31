@@ -6,10 +6,10 @@ _Last verified: 2026-12-31 (UTC). Update this file when deployment, architecture
 
 - GitHub repository: `liorab001/MedHooks`
 - Default/development/publishing branch: `Solo`
-- GitHub Pages URL: https://liorab001.github.io/MedHooks/
-- Pages source: `Solo` (confirmed by project owner).
+- Public Netlify URL: https://medhooks.netlify.app/ (published from `Solo`; note: verify Netlify Project Access is set to **Public**, not team-login protected).
+- Legacy GitHub Pages mirror: https://liorab001.github.io/MedHooks/ (retained from `Solo` during cutover).
 - Legacy branch: `main` is retained; it is not the active development/publishing source.
-- Latest verified coordination baseline: commit `7c9e31d` (superseded PR `#2` closed on 2026-12-31).
+- Latest verified coordination baseline: commit `c7a1cd9` (superseded PR `#2` closed on 2026-12-31).
 
 ## Product status
 
@@ -32,13 +32,13 @@ The current site is a standalone HTML/CSS/JavaScript application with shared hel
 
 | Function | Status | JWT verification | Role |
 |---|---|---:|---|
-| `submit-mnemonic` | Active, version 7 | Required | Validates submissions, performs safety screening, assigns publication state server-side |
-| `submit-report` | Active, version 6 | Not required at gateway | Public report intake; validates any supplied user session and rate-limits |
-| `mnemonic-patrol` | Active, version 8 | Required | Scheduled moderation/similarity patrol |
-| `delete-mnemonic` | Active, version 3 | Required | Server-authorized mnemonic deletion |
-| `ai-moderate` | Active legacy endpoint, version 6 | Required | Retired; returns HTTP 410; not the active submission flow |
+| `submit-mnemonic` | Active, version 8 | Required | Validates submissions, performs safety screening, assigns publication state server-side |
+| `submit-report` | Active, version 7 | Not required at gateway | Public report intake; validates any supplied user session and rate-limits |
+| `mnemonic-patrol` | Active, version 9 | Required | Scheduled moderation/similarity patrol |
+| `delete-mnemonic` | Active, version 4 | Required | Server-authorized mnemonic deletion |
+| `ai-moderate` | Active legacy endpoint, version 7 | Required | Retired; returns HTTP 410; not the active submission flow |
 
-The deployed source for all five functions and the patrol helper was compared with `Solo` on 2026-12-31 and matched exactly at that time. A repository/deployment source match does not replace an authenticated end-to-end user test.
+All five functions allow both `https://medhooks.netlify.app` and `https://liorab001.github.io` in `allowedOrigins` and were deployed and CORS-verified on 2026-12-31.
 
 ## GitHub Actions
 

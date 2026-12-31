@@ -2,6 +2,7 @@
 // AI screening now runs only inside the server-authoritative submit-mnemonic
 // Edge Function so that the result and publication decision cannot be spoofed.
 const allowedOrigins = new Set([
+  "https://medhooks.netlify.app",
   "https://liorab001.github.io",
   "http://127.0.0.1:8000",
   "http://localhost:8000",

@@ -61,3 +61,10 @@ Record durable product and engineering decisions here. Each entry should include
   4. Review/approval of translated medical tag labels (`tag_labels`) is deferred until that table is built, defaulting to project maintainers/moderators.
 - **Rationale:** Matches owner preferences and keeps early UX simple while preserving a clean upgrade path.
 - **Consequences:** `ORG-ARCH-001` and `I18N-001` design notes are complete for the current planning phase; no production schema changes have been applied.
+
+## DEC-009 — Canonical tags remain English-only
+- **Date:** 2026-12-31
+- **Status:** Active (supersedes item 4 of `DEC-008`)
+- **Decision:** Tags stay **English-only**. Do not translate tags or introduce `tag_labels` translation overlays.
+- **Rationale:** MedHooks serves international students who mostly study medicine in English; keeping one shared English tag vocabulary avoids terminology drift and unnecessary complexity.
+- **Consequences:** UI localization and optional non-English mnemonic content remain supported in `docs/i18n-design.md`, while tags, tag normalization, and tag search stay English-only.

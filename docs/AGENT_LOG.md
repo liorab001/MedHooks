@@ -67,3 +67,10 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Work:** Recorded `DEC-008` in `docs/DECISIONS.md` (30-day export grace period, Hebrew `he` as first non-English UI locale, simple EN/HE toggle now with collapsed toggleable list once more languages are added, tag-label approval deferred to maintainers/moderators). Updated `docs/org-architecture-design.md`, `docs/i18n-design.md`, and marked both design tasks **Done** in `docs/TASKS.md`. Confirmed the earlier `M-03` heading test failure was fixed in `594658d`.
 - **Files changed:** `docs/org-architecture-design.md`, `docs/i18n-design.md`, `docs/DECISIONS.md`, `docs/TASKS.md`, `docs/AGENT_LOG.md`.
 - **Checks:** `npm test` passed 109/109 (run before commit).
+
+## 2026-12-31 — Tags stay English-only (`DEC-009`)
+- **Agent:** Antigravity engineering session
+- **Tasks:** I18N-001
+- **Work:** Recorded `DEC-009` in `docs/DECISIONS.md` (superseding item 4 of `DEC-008`) and updated `docs/i18n-design.md` to confirm that tags remain English-only with no `tag_labels` translation overlays.
+- **Files changed:** `docs/i18n-design.md`, `docs/DECISIONS.md`, `docs/AGENT_LOG.md`.
+- **Checks:** `npm test` passed 109/109.

@@ -54,8 +54,11 @@ function safeSqlErrorMessage(error) {
     .filter(Boolean)
     .join("\n");
 
-  const missingRelation = combined.match(/relation\s+"([A-Za-z0-9_.$]+)"\s+does not exist/i);
-  if (missingRelation) return "missing_relation_" + missingRelation[1];
+  const missingRelation = combined.match(/relation\s+(.{1,160}?)\s+does not exist/i);
+  if (missingRelation) {
+    const safeIdentifier = missingRelation[1].replace(/[^A-Za-z0-9_.$]/g, "").slice(0, 100);
+    return safeIdentifier ? "missing_relation:" + safeIdentifier : "missing_relation";
+  }
 
   const patterns = [
     [/duplicate key value violates unique constraint/i, "duplicate_key_violation"],
@@ -64,15 +67,6 @@ function safeSqlErrorMessage(error) {
     [/violates check constraint/i, "check_constraint_violation"],
     [/invalid input syntax for type ([a-z ]+)/i, (_, type) => "invalid_input_syntax_" + type.trim().replace(/\s+/g, "_")],
     [/permission denied/i, "permission_denied"],
-    [
-      /relation\s+"([^"]{1,160})"\s+does not exist/i,
-      (_, identifier) => {
-        // Relation names are schema metadata, not report/user content. Emit only a
-        // conservative identifier so operators can locate an incomplete schema dump.
-        const safeIdentifier = String(identifier).replace(/[^A-Za-z0-9_$.]/g, "_");
-        return safeIdentifier ? "missing_relation:" + safeIdentifier : "missing_relation";
-      },
-    ],
     [/relation .* does not exist/i, "missing_relation"],
     [/column .* does not exist/i, "missing_column"],
     [/syntax error/i, "sql_syntax_error"],

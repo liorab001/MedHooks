@@ -183,8 +183,26 @@ try {
   // migration set before testing current privacy tables and RPCs. Supabase CLI
   // v3 targets the local stack by default; this runner has already enforced
   // that dbUrl and apiUrl are localhost-only.
-  await execFileAsync("supabase", ["migration", "up"], { maxBuffer: 8 * 1024 * 1024 });
-  console.log("[6/9] Pending Solo migrations applied to the disposable restored database.");
+  const migrationHistory = await runPsqlQuery(
+    "SELECT CASE WHEN to_regclass('supabase_migrations.schema_migrations') IS NULL THEN 'missing' " +
+    "ELSE (SELECT count(*)::text || ':' || COALESCE(max(version)::text, 'none') FROM supabase_migrations.schema_migrations) END;"
+  );
+  console.log(`[6/9] Restored migration history before catch-up: ${migrationHistory || "unavailable"}.`);
+  const migrationUp = await execFileAsync("supabase", ["migration", "up", "--local"], {
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  const migrationOutput = (migrationUp.stdout || "").trim().split("\\n").filter(Boolean).slice(-12).join(" | ");
+  console.log(`[6/9] Pending local Solo migrations processed: ${migrationOutput || "CLI reported no pending migrations"}.`);
+
+  const privacyTableCount = Number(await runPsqlQuery(
+    "SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace " +
+    "WHERE n.nspname='public' AND c.relname = ANY(ARRAY[" +
+    "'anonymous_post_recovery_tokens','anonymous_post_recovery_items'," +
+    "'moderation_notification_outbox','welcome_email_deliveries']);"
+  ));
+  if (privacyTableCount !== 4) {
+    throw new Error(`Expected 4 current privacy tables after local migration catch-up, found ${privacyTableCount}.`);
+  }
 
 
   // 6. Restore all backed-up objects plus a valid synthetic PNG fixture. The fixture

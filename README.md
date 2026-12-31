@@ -27,6 +27,7 @@ The legacy `main` branch is retained as historical/legacy branch material. **New
 ## Product features in the public beta
 
 - Browse and search published mnemonics by text and tags.
+- Explore 23 published curated demo mnemonics across anatomy, physiology, pathology, pharmacology, microbiology, and clinical reasoning. Newer samples include source links for follow-up reading.
 - Submit focused mnemonics with an explanation, tags, and optional image.
 - Sign in with Google, vote once per post, and edit your own pending submissions.
 - Create contributor profiles and show published contributions and aggregate votes.

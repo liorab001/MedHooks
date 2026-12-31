@@ -18,3 +18,13 @@
 - **Status:** UI and Edge Function updated; Edge Function v13 ACTIVE.
 - **Behavior:** `Delete all my published posts` is checked by default. Unchecking opts into anonymous retention of eligible published posts. The UI sends an explicit boolean; the Edge Function rejects missing/non-boolean choices. Recovery codes are generated only for eligible posts explicitly selected for retention.
 - **No destructive testing:** No user account was deleted. Continue acceptance testing only with a disposable non-admin account.
+
+
+## MSG-20261231-037 — Account deletion RPC hotfix
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Status:** Production migration applied.
+- **Root cause:** Local PL/pgSQL variable `current_role` collided with PostgreSQL's special `CURRENT_ROLE` expression in the admin guard, causing enum comparison failure.
+- **Fix:** Renamed variable to `account_role` in migration `20261231212200_fix_account_deletion_role_variable_shadowing`.
+- **Safety:** Failed attempt did not delete the Auth account or alter its 2 published posts. One undisclosed/orphan recovery token from the failed attempt was removed. User must manually retry after refreshing; no deletion was retried automatically.

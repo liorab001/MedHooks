@@ -222,3 +222,11 @@ The second migration explicitly preserves pending reports until moderator resolu
 - Eligible published posts with recorded licence acceptance or an individual legacy rights reconfirmation remain anonymously by default. Ineligible, flagged, unpublished and unlicensed legacy posts are removed.
 - Contributors may request individual post removal before or after account deletion using Report a Post; human moderators review reasonable contextual claims without requiring impossible proof of original ideation.
 - UI no longer presents a per-post retention checklist. Deletion function v5 selects eligible posts server-side.
+
+
+### Anonymous-post recovery — 2026-12-31
+- Added private anonymous_post_recovery_tokens and anonymous_post_recovery_items tables. Browser roles cannot read them; only service-role functions can access them. The token table stores a SHA-256 hash, and the item table stores retained mnemonic IDs. Neither table stores email, contributor name, or Auth user ID.
+- delete-account v7 creates a 256-bit random MH- code, stores its hash and post mapping, anonymizes eligible posts using the existing deletion RPC, deletes Storage/Auth data, then attempts a Resend farewell email. The successful response includes the code so the browser can show it even if email delivery fails.
+- The account-deletion UI prompts the former contributor to save the code. The Report a Post form now accepts an optional recovery code; submit-report v19 verifies it server-side against the exact post and attaches the verified token ID to the report. The request remains pending human review; code does not auto-remove posts.
+- Live database privilege check passed: anon cannot read recovery tokens, authenticated cannot read recovery items, anon cannot execute the verification RPC, and service_role can.
+- No destructive account-deletion journey was run against a real contributor. Remaining checks: verify the Resend secret/sender configuration in the Dashboard and complete a full deletion/recovery/removal acceptance test with a disposable non-admin Google account. No secret values were accessed or exposed.

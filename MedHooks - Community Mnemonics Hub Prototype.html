@@ -2109,7 +2109,7 @@
       </div>
       <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5 text-xs leading-relaxed text-slate-700">
         <p><strong>What will be deleted:</strong> your Google/Supabase sign-in identity, profile, votes, private account data, your private uploaded images, and unpublished, hidden, removed or otherwise ineligible posts. Personal details in reports you submitted will be redacted; minimum case information may remain for moderation history.</p>
-        <p><strong>What may remain:</strong> published posts with a recorded CC BY-SA 4.0 grant may remain without your account identifier and display as <strong>Anonymous</strong>. The licence generally cannot be revoked for copies already granted. Copies previously downloaded, shared or adapted by others may still exist outside MedHooks.</p>
+        <p><strong>Published posts:</strong> by default, your posts are deleted too. If you choose to retain them below, only eligible posts with a recorded CC BY-SA 4.0 grant may remain without your account identifier and display as <strong>Anonymous</strong>. The licence generally cannot be revoked for copies already granted. Copies previously downloaded, shared or adapted by others may still exist outside MedHooks.</p>
         <p>To ask MedHooks to remove a particular published post, submit a separate <em>Contributor request to remove a post</em> using Report a Post. That request is reviewed separately by a human moderator.</p>
       </div>
       <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
@@ -4083,7 +4083,9 @@
         cloudRole = null;
         state.profileAuthor = null;
         switchTab('browse');
-        showToast('Account deleted. Eligible published posts remain anonymously; private account data and ineligible posts were removed.');
+        showToast(deleteAllPublishedPosts
+          ? 'Account deleted. Your published posts and private account data were removed.'
+          : 'Account deleted. Eligible published posts were retained anonymously; private account data and ineligible posts were removed.');
         try {
           await refreshCloudIdentityAndContent();
         } catch (refreshError) {

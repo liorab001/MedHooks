@@ -228,3 +228,13 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Status:** Mark page-load acceptance criterion as passed from owner browser evidence. Do not claim auth or full app end-to-end checks; Google GIS, OAuth redirect fallback, Supabase URL config, and all authenticated user journeys remain unverified.
 - **Next owner action:** Google Cloud Console OAuth Web Client → Authorized JavaScript origins: add `https://medhooks.app`. Supabase Dashboard → Authentication → URL Configuration: set Site URL to `https://medhooks.app/` and add redirect `https://medhooks.app/**`. Preserve Netlify and legacy GitHub Pages URLs for rollback until all flows pass.
 - **Production impact:** no additional production settings or metadata changed in this step. Netlify remains live. The five Edge Functions already deployed with the apex + www CORS origins in commit [`006aa13`](https://github.com/liorab001/MedHooks/commit/006aa13a1f86d4ae9b3644a8bea4edf3854524ce).
+
+
+## 2026-12-31 16:15 UTC — Owner reports Google OAuth and Supabase Auth origins updated
+- **Agent:** ChatGPT engineering session
+- **Tasks:** AUTH-ORIGIN-CUTOVER-001, HOST-GHPAGES-CUSTOM-001, NETLIFY-BADGE-001
+- **Owner confirmation:** User reports they separately added `https://medhooks.app` and `https://www.medhooks.app` to Google OAuth Authorized JavaScript origins and updated Supabase Auth Site URL / redirect allowlist for the new domain.
+- **Existing evidence:** GitHub DNS check is successful and Enforce HTTPS is enabled; owner confirmed homepage loads. All five Supabase Edge Functions are deployed with apex + www CORS origins, preserving Netlify and legacy GitHub Pages origins. CI [52996079374](https://github.com/liorab001/MedHooks/actions/runs/52996079374) passed 111/111.
+- **Verification caveat:** Live Google Cloud OAuth origin list and hosted Supabase Auth URL Configuration could not be independently read via available connectors; record this as owner-reported, not independently verified.
+- **Next owner test:** Open `https://medhooks.app` in a private/incognito window, sign in with Google, confirm the app returns to `medhooks.app` and remains signed in after refresh. Test OAuth redirect fallback if popup is blocked. Then continue submit/upload/edit/vote/report/moderator checks.
+- **Production impact:** no further provider/app configuration changed in this doc-only update. Netlify remains live. Do not change canonical/OG/Twitter metadata or retire Netlify until authenticated journeys pass.

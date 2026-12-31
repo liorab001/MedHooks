@@ -63,6 +63,15 @@ The current site is a standalone HTML/CSS/JavaScript application with shared hel
 - Next owner step: update Google OAuth Authorized JavaScript origins with `https://medhooks.app`; then set Supabase Auth Site URL to `https://medhooks.app/` and add `https://medhooks.app/**` to Redirect URLs. Preserve `https://medhooks.netlify.app/`, `https://medhooks.netlify.app/**`, and prior GitHub Pages redirects until cutover validation completes.
 - Keep Netlify online and keep Netlify/old Pages entries in the Edge Function CORS allowlists. Do not update canonical/OG/Twitter metadata or retire the fallback until Google login and authenticated flows pass.
 
+
+### 2026-12-31 owner reports Google and Supabase origins updated
+
+- Owner confirmed they separately added `https://medhooks.app` and `https://www.medhooks.app` to Google OAuth Authorized JavaScript origins and updated Supabase Auth Site URL / Redirect URLs for the new host.
+- This is owner-reported configuration; available Supabase/GitHub connectors do not expose the live Google OAuth client origin list or hosted Supabase Auth URL Configuration for independent read-back in this session.
+- DNS check and HTTPS enforcement are already green; owner confirmed the homepage loads; all five Edge Functions have deployed apex and www CORS origins, while retaining Netlify and legacy GitHub Pages origins.
+- Next acceptance step is a live Google sign-in on `https://medhooks.app`. Verify login completes, session persists, and any redirect fallback returns to the new domain. Then test submit, image upload, edit, vote, report, and moderation.
+- Keep Netlify live and do not yet update canonical/OG/Twitter references or remove old origin allowlist entries. Do not retire the fallback until full authenticated smoke tests pass.
+
 ## Live Supabase environment
 
 - Project ref: `nyfmtjewncporixcowcf`

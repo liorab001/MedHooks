@@ -212,3 +212,14 @@ Each message should include:
 - **Owner action 2:** Supabase Dashboard → Authentication → URL Configuration: Site URL `https://medhooks.app/`; add `https://medhooks.app/**` to Redirect URLs. Keep Netlify and old GitHub Pages redirect entries for rollback.
 - **Do not:** Do not remove old origins or retire Netlify; do not claim login/full QA until real login and application operations succeed on new domain.
 - **Still unverified:** Google Cloud origin saved; Supabase Auth settings saved; GIS popup and OAuth fallback; submit/upload/edit/vote/report/moderator flows on medhooks.app.
+
+
+## MSG-20261231-021 — Owner reports Google and Supabase settings saved; test sign-in
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** AUTH-ORIGIN-CUTOVER-001, HOST-GHPAGES-CUSTOM-001, NETLIFY-BADGE-001
+- **Owner confirmation:** Google OAuth Authorized JavaScript origins and Supabase Auth Site URL/Redirect URL settings have been updated for both apex and www custom hostnames (reported saved separately).
+- **Status:** Provider setup is owner-reported, not independently inspected. Existing DNS/HTTPS and page load confirmed. All five Edge Function versions are deployed with CORS allowed for both hosts and old origins retained.
+- **Next test:** Open `https://medhooks.app` in a private browser, use Google sign-in, ensure the callback/session stays on the custom domain and survives refresh. Then test OAuth redirect fallback, submit, upload, edit, vote, report, and moderator/delete.
+- **Do not:** Do not canonicalize/remove old origins/retire Netlify until real-user sign-in and core journeys pass.

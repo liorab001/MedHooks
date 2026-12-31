@@ -55,7 +55,7 @@ test('server submission endpoint validates identity, roles, content, and AI befo
   assert.ok(submitFunction.includes('SUPABASE_SERVICE_ROLE_KEY'));
   assert.ok(submitFunction.includes('OPENAI_API_KEY'));
   assert.ok(submitFunction.includes('mnemonic_submission_attempt'));
-  assert.ok(submitFunction.includes('AUTO_PUBLISH_SAFE_SUBMISSIONS'));
+  assert.ok(submitFunction.includes('const autoPublishEnabled = true;'));
   assert.ok(submitFunction.includes('moderationStatus === "complete" && !flagged && imageSafeToPublish'));
   assert.ok(submitFunction.includes('admin.from("mnemonics").insert(values)'));
   assert.ok(submissionGuard.includes("NEW.ai_moderation_categories := jsonb_build_object("));

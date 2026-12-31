@@ -9,7 +9,8 @@ This repository is a persistent workspace shared by the project owner, human con
 3. Read `docs/PROJECT_STATE.md` for current facts and current caveats.
 4. Read `docs/ROADMAP.md` and `docs/TASKS.md` to understand missions and existing work.
 5. Read `docs/DECISIONS.md` before revisiting an established decision.
-6. Read the latest entries in `docs/AGENT_LOG.md` and any open messages in `docs/AGENT_MESSAGES.md`.
+6. Read `docs/privacy-architecture.md` before changing account deletion, anonymous recovery, report intake/resolution, notification delivery, or retention. Its identity-separation rules are mandatory.
+7. Read the latest entries in `docs/AGENT_LOG.md` and any open messages in `docs/AGENT_MESSAGES.md`.
 
 Do not ask the user to repeat information already present in these files. If the repository contradicts a note, inspect the live system, establish which source is authoritative, and update the documentation.
 
@@ -47,6 +48,7 @@ Do not ask the user to repeat information already present in these files. If the
 - Test migrations and restore procedures against a disposable environment before relying on them in production.
 - Do not create paid projects/branches, upgrade plans, enable billing, or incur new recurring costs without quoting the cost and obtaining the project owner's explicit approval.
 - Never expose private user data, reporter details, auth identifiers, or storage object paths in public logs or messages.
+- Preserve `docs/privacy-architecture.md` as a hard constraint. Never add account identifiers or account-derived joins to anonymous recovery. Any proposed exception requires a new decision, explicit project-owner approval, privacy review, and regression coverage before implementation.
 
 ## Engineering and release quality
 

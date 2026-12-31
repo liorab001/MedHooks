@@ -11,6 +11,7 @@ CREATE TABLE public.moderation_notification_outbox (
   status text NOT NULL DEFAULT 'pending'
     CHECK (status IN ('pending', 'processing', 'sent', 'failed')),
   attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0 AND attempts <= 20),
+  first_attempt_at timestamptz,
   next_attempt_at timestamptz NOT NULL DEFAULT now(),
   locked_until timestamptz,
   provider_message_id text,
@@ -58,9 +59,16 @@ BEGIN
 
   RETURN QUERY
   WITH candidate_ids AS (
+    UPDATE public.moderation_notification_outbox AS outbox
+    SET status = 'failed', locked_until = NULL,
+        last_error_code = coalesce(outbox.last_error_code, 'retry_attempt_limit')
+    WHERE outbox.attempts >= 20
+      AND ((outbox.status = 'pending' AND outbox.next_attempt_at <= now())
+        OR (outbox.status = 'processing' AND outbox.locked_until < now()));
+
     SELECT outbox.id
     FROM public.moderation_notification_outbox AS outbox
-    WHERE (
+    WHERE outbox.attempts < 20 AND (
       outbox.status = 'pending'
       AND outbox.next_attempt_at <= now()
     ) OR (
@@ -75,6 +83,7 @@ BEGIN
   SET
     status = 'processing',
     attempts = outbox.attempts + 1,
+    first_attempt_at = coalesce(outbox.first_attempt_at, now()),
     locked_until = now() + interval '5 minutes'
   FROM candidate_ids
   WHERE outbox.id = candidate_ids.id

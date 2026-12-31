@@ -200,3 +200,15 @@ Each message should include:
 - **Owner action:** In Google Cloud Console → OAuth Web Client → Authorized JavaScript origins add `https://medhooks.app` (and optionally `https://www.medhooks.app`). In Supabase Dashboard → Authentication → URL Configuration set Site URL `https://medhooks.app/` and add redirect `https://medhooks.app/**`; preserve Netlify and legacy GitHub Pages URLs during migration.
 - **Do not:** Do not switch canonical metadata or retire Netlify until user confirms page content loads, Google sign-in works, and real-user submit/upload/edit/vote/report/moderate flows pass.
 - **Still unverified:** Agent environment couldn't resolve the public domain; normal-browser page load, Google/Supabase owner settings, redirect fallback, and full QA are outstanding.
+
+
+## MSG-20261231-020 — Owner confirms medhooks.app loads; auth origin updates next
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** HOST-GHPAGES-CUSTOM-001, AUTH-ORIGIN-CUTOVER-001, NETLIFY-BADGE-001
+- **Evidence:** Owner explicitly reports `https://medhooks.app` loads. GitHub Pages DNS/HTTPS configuration is green. Five Edge Functions are deployed with apex + www custom-domain origins and old origins retained.
+- **Owner action 1:** Google Cloud Console → APIs & Services → Credentials → Google OAuth 2.0 Web Client → Authorized JavaScript origins: add exact origin `https://medhooks.app` (also add `https://www.medhooks.app` only if using www publicly). Save.
+- **Owner action 2:** Supabase Dashboard → Authentication → URL Configuration: Site URL `https://medhooks.app/`; add `https://medhooks.app/**` to Redirect URLs. Keep Netlify and old GitHub Pages redirect entries for rollback.
+- **Do not:** Do not remove old origins or retire Netlify; do not claim login/full QA until real login and application operations succeed on new domain.
+- **Still unverified:** Google Cloud origin saved; Supabase Auth settings saved; GIS popup and OAuth fallback; submit/upload/edit/vote/report/moderator flows on medhooks.app.

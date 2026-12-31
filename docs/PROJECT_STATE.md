@@ -55,6 +55,14 @@ The current site is a standalone HTML/CSS/JavaScript application with shared hel
 - Owner-side remaining configuration: add `https://medhooks.app` to the Google OAuth Web Client's Authorized JavaScript origins; set hosted Supabase Auth Site URL to `https://medhooks.app/` and add `https://medhooks.app/**` to redirect URLs. Keep Netlify and prior GitHub Pages redirect/origin entries during the transition.
 - Do not update canonical/OG/Twitter metadata or retire Netlify until the user confirms the new domain loads and Google sign-in plus core authenticated flows pass.
 
+
+### 2026-12-31 owner confirms custom-domain page load
+
+- Owner explicitly confirmed `https://medhooks.app` loads in a normal browser after GitHub Pages DNS check succeeded and Enforce HTTPS was enabled.
+- This verifies the homepage is reachable from the owner's browser; it does not yet verify Google sign-in, Supabase Auth redirect fallback, API/CORS on real requests, or user journeys.
+- Next owner step: update Google OAuth Authorized JavaScript origins with `https://medhooks.app`; then set Supabase Auth Site URL to `https://medhooks.app/` and add `https://medhooks.app/**` to Redirect URLs. Preserve `https://medhooks.netlify.app/`, `https://medhooks.netlify.app/**`, and prior GitHub Pages redirects until cutover validation completes.
+- Keep Netlify online and keep Netlify/old Pages entries in the Edge Function CORS allowlists. Do not update canonical/OG/Twitter metadata or retire the fallback until Google login and authenticated flows pass.
+
 ## Live Supabase environment
 
 - Project ref: `nyfmtjewncporixcowcf`

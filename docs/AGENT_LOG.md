@@ -219,3 +219,12 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Commit:** [`006aa13`](https://github.com/liorab001/MedHooks/commit/006aa13a1f86d4ae9b3644a8bea4edf3854524ce).
 - **Files changed:** five Edge Function entrypoints, `tests/domain-origin.test.js`, and project coordination files.
 - **Still unverified:** Tool-side DNS/browser fetch could not resolve the public domain in this session. Owner must check `https://medhooks.app` in a normal browser, add the new hostname in Google OAuth Authorized JavaScript origins and hosted Supabase Auth URL Configuration, then test sign-in and core journeys. Do not change canonical metadata or retire Netlify until then.
+
+
+## 2026-12-31 16:12 UTC — Owner confirms medhooks.app homepage loads
+- **Agent:** ChatGPT engineering session
+- **Tasks:** HOST-GHPAGES-CUSTOM-001, AUTH-ORIGIN-CUTOVER-001, NETLIFY-BADGE-001
+- **Owner confirmation:** Owner reports `https://medhooks.app` loads successfully in their normal browser. GitHub Pages DNS check is green and Enforce HTTPS is enabled.
+- **Status:** Mark page-load acceptance criterion as passed from owner browser evidence. Do not claim auth or full app end-to-end checks; Google GIS, OAuth redirect fallback, Supabase URL config, and all authenticated user journeys remain unverified.
+- **Next owner action:** Google Cloud Console OAuth Web Client → Authorized JavaScript origins: add `https://medhooks.app`. Supabase Dashboard → Authentication → URL Configuration: set Site URL to `https://medhooks.app/` and add redirect `https://medhooks.app/**`. Preserve Netlify and legacy GitHub Pages URLs for rollback until all flows pass.
+- **Production impact:** no additional production settings or metadata changed in this step. Netlify remains live. The five Edge Functions already deployed with the apex + www CORS origins in commit [`006aa13`](https://github.com/liorab001/MedHooks/commit/006aa13a1f86d4ae9b3644a8bea4edf3854524ce).

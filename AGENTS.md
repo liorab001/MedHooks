@@ -49,6 +49,7 @@ Do not ask the user to repeat information already present in these files. If the
 - Do not create paid projects/branches, upgrade plans, enable billing, or incur new recurring costs without quoting the cost and obtaining the project owner's explicit approval.
 - Never expose private user data, reporter details, auth identifiers, or storage object paths in public logs or messages.
 - Preserve `docs/privacy-architecture.md` as a hard constraint. Never add account identifiers or account-derived joins to anonymous recovery. Any proposed exception requires a new decision, explicit project-owner approval, privacy review, and regression coverage before implementation.
+- Moderation actions: never require a fake community report for staff-initiated action. Use the moderator-only atomic `moderate_mnemonic_with_audit` RPC, require a reason, preserve before/after state and actor attribution, and keep direct actions separate from report disposition. Flag/unflag is an internal marker and must not silently change visibility.
 
 ## Engineering and release quality
 

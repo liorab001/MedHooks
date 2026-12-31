@@ -124,3 +124,11 @@
 - **Source reconciliation:** discovered that live `delete-account` v16 had a newer 60-bit Crockford Base32 recovery code and HTML farewell email than the branch copy. Synced the complete deployed v16 source into `Solo`, then applied only the explicit `keepPublishedPosts` validation/conditional-selection fix. A line comparison now shows the branch source differs from live v16 only by that intended choice fix.
 - **Production remains unchanged:** live `delete-account` v16 is still deployed and still ignores `keepPublishedPosts`. The branch fix is not deployed. Do not use account deletion on a real account until deployment and disposable non-admin acceptance testing are complete.
 - **Verification:** latest health check run #314 passed; Pages build #531 passed. Test workflow #672 was still pending with no job records when last checked, so no claim of a green full suite is made. Local network access was unavailable; CI is the test execution path.
+
+
+### Moderator report card fallback — 2026-12-31
+- Investigated the moderator UI lockout reported by the project owner. The card rendered post inspection and hide/remove controls only when the embedded `report.mnemonics` relation was present, even when `report.mnemonic_id` existed.
+- Updated `MedHooks - Community Mnemonics Hub Prototype.html` to hydrate reports with a missing embedded relation using the moderator-only `getModeratorMnemonic(report.mnemonic_id)` lookup. Failed lookups are logged and leave the report available for review; report disposition remains separate from post moderation.
+- Added source regression assertions in `tests/cloud-integration.test.js` for the direct-lookup fallback.
+- Commits: UI fix `c9bb96f657653b4b7d8f0942b9f7792dfd424e5a`; regression test `64c35b453a7c82f83598650d1129eb5eee607cb8`.
+- This is a source-level fix only until the Pages workflow deploys and a moderator verifies the live screen. No report was modified and no production data was changed.

@@ -98,7 +98,7 @@ test('report intake runs through a server endpoint with HMAC rate limits', () =>
   assert.ok(reportFunction.includes('p_limit: REPORT_RATE_LIMITS.email.limit'));
   assert.ok(reportFunction.includes('copyrightWorkDescription'));
   assert.ok(reportFunction.includes('reporter_user_id: null'));
-  assert.doesNotMatch(reportFunction, /reporterUserId\\s*=\\s*data\\.user\\.id/);
+  assert.doesNotMatch(reportFunction, /reporterUserId\s*=\s*data\.user\.id/);
   assert.ok(reportFunction.includes('Contributor request to remove a post'));
   assert.ok(reportFunction.includes('Personal data, privacy, or identity concern'));
   assert.ok(reportFunction.includes('parseJsonBody(req, 16 * 1024)'));
@@ -180,7 +180,7 @@ test('encrypted backup covers database and Storage without uploading plaintext',
 test('public policy page lists the actual contact and privacy disclosures', () => {
   assert.ok(html.includes('mailto:abk6.yt@gmail.com'));
   assert.ok(html.includes('International processing'));
-  assert.ok(html.includes('Moderation decision emails (not yet enabled)'));
+  assert.ok(html.includes('<strong>Moderation decision emails:</strong> When enabled'));
   assert.ok(html.includes('Full report explanations, patient information and authentication tokens are not sent to Resend.'));
   assert.ok(html.includes('HMAC-based report-abuse rate-limit identifiers'));
   assert.ok(html.includes('resolved reports'));
@@ -264,10 +264,12 @@ test('CC BY-SA acceptance is recorded server-side and account deletion removes i
   assert.match(accountDeletionFunction, /admin\.rpc\("prepare_medhooks_account_deletion"/);
   assert.match(accountDeletionFunction, /admin\.storage\.from\(BUCKET\)\.remove/);
   assert.match(accountDeletionFunction, /admin\.auth\.admin\.deleteUser/);
-  assert.match(accountDeletionFunction, /confirmLegacyPostIds/);
-  assert.match(accountDeletionFunction, /confirmLegacyPostIds\.length > 1000/);
-  assert.match(accountDeletionFunction, /p_confirm_legacy_post_ids: confirmedLegacyPostIds/);
-  assert.match(accountDeletionFunction, /p_confirm_legacy_post_ids/);
+  assert.match(accountDeletionFunction, /keepPublishedPosts\?: unknown/);
+  assert.match(accountDeletionFunction, /typeof body\.keepPublishedPosts !== "boolean"/);
+  assert.match(accountDeletionFunction, /if \(body\.keepPublishedPosts === true\)/);
+  assert.match(accountDeletionFunction, /p_keep_post_ids: keepPublishedPostIds/);
+  assert.match(accountDeletionFunction, /p_confirm_legacy_post_ids: \[\]/);
+  assert.match(accountDeletionFunction, /if \(keepPublishedPostIds\.length > 0\)/);
   assert.doesNotMatch(accountDeletionFunction, /p_confirm_legacy_rights/);
   assert.match(accountErasureCleanupMigration, /delete from public\.user_roles where user_id = p_user_id/i);
   assert.match(accountErasureCleanupMigration, /delete from public\.profiles where id = p_user_id/i);
@@ -278,9 +280,9 @@ test('CC BY-SA acceptance is recorded server-side and account deletion removes i
   assert.match(perPostLegacyConfirmationMigration, /drop function public\.prepare_medhooks_account_deletion\(uuid, boolean\)/i);
   assert.match(cloud, /async function getAccountDeletionPreview\(\)/);
   assert.match(cloud, /\.range\(offset, offset \+ pageSize - 1\)/);
-  assert.match(cloud, /confirmLegacyPostIds/);
+  assert.match(cloud, /keepPublishedPosts: options\.keepPublishedPosts === true/);
   assert.match(licenseDeletionMigration, /legacy_rights_reconfirmed_at/);
-  assert.match(html, /data-legacy-rights-confirm/);
+  assert.match(html, /id="deleteAllPublishedPosts" type="checkbox" checked/);
   assert.doesNotMatch(accountDeletionFunction, /body\.userId|body\.user_id/);
   assert.match(supabaseConfig, /\[functions\.delete-account\][\s\S]*?verify_jwt = true/);
   assert.match(cloud, /client\.functions\.invoke\('delete-account'/);

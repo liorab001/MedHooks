@@ -203,5 +203,5 @@ Deno.serve(async (req) => {
     }
   }
 
-  return json({ ...summary, provider: "resend", note: "sent means accepted by the provider, not confirmed in the recipient inbox" });
+  return json({ ...summary, provider: "resend", note: "sent means accepted by the provider, not confirmed in the recipient inbox" }, summary.failed > 0 ? 500 : 200);
 });

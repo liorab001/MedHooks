@@ -1,6 +1,6 @@
 # MedHooks Community Moderation Policy
 
-_Last updated: 2026-12-31._
+_Last updated: 2027-01-01._
 
 MedHooks is a community library for medical learning and memory aids. Contributions may simplify material, but they must remain useful, honest and safe as study aids.
 
@@ -26,6 +26,20 @@ The form distinguishes ordinary community reports from:
 - **Personal data, privacy, or identity concern:** for a concern about personal information, public attribution, anonymity or another privacy right.
 
 These requests enter the human moderation queue. They do not automatically hide a post merely because a form was submitted. A moderator or the project operator verifies the requester and the exact material, assesses rights and context, and records the outcome. Where applicable law requires restriction or removal, the request is escalated and handled accordingly.
+
+## Direct moderator actions (no report required)
+
+A moderator may independently identify a problematic post while browsing and act on it without first submitting a community report. This is a separate staff-initiated workflow, not a shortcut that creates a report on the moderator's behalf.
+
+Available post-level actions are:
+- **Flag for moderator follow-up:** adds an internal flag and reason for later review. It does not hide the post or change its public visibility.
+- **Hide:** removes the post from public browsing while it is reviewed.
+- **Remove:** soft-removes the post from public browsing while preserving its record and moderation history. It is not a hard database deletion.
+- **Publish / restore:** makes an eligible post visible again.
+
+Every direct action requires a reason (8–1000 characters) and is written atomically with the post change to the moderator audit trail. The record includes the moderator, post, action, reason, timestamp, and before/after moderation state. Direct actions have no report ID and do not create a community report. When an action is taken from a report, the audit entry may link to that exact report, but the post action and report disposition remain separate.
+
+Moderator audit records are accessible only to moderators and are retained for 24 months under the existing retention schedule. Flagging is an internal workflow marker, not a finding of misconduct and not an automatic visibility restriction.
 
 ## Human review and proportionate enforcement
 

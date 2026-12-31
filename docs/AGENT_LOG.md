@@ -58,3 +58,12 @@
 - Root cause: recovery token verification succeeded and populated `recoveryTokenId`, but the `reports` insert omitted `recovery_token_id`.
 - Independently matched the submitted recovery-code SHA-256 to an active token that explicitly mapped to the exact mnemonic; repaired only that pending report by setting its token FK. No content was deleted.
 - Deployed `submit-report` v21 and synced `supabase/functions/submit-report/index.ts` to `Solo`. Verify future submissions persist the FK.
+
+
+## 2026-12-31 — Report contact-data lifecycle implemented
+- Applied database migrations `20261231220055` and `20261231220120`.
+- Resolution trigger queues minimal outcome notice, then erases reporter name/email/user ID and free-text explanation from the report row in the same transaction.
+- `submit-report` v23 validates optional session but never persists the authenticated user ID.
+- Notification worker v2 deployed; recipient address is cleared on provider acceptance or permanent failure; 7-day outbox expiry and 12-month unresolved-report contact cap are enforced by daily retention job.
+- Public privacy notice and email runbook updated. Worker uses verified root sender fallback; no new Supabase secret required.
+- Provider send test remains pending; no existing pending report data was altered.

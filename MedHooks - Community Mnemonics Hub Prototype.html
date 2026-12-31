@@ -1927,6 +1927,11 @@
           <input id="reportPostId" type="text" required placeholder="Paste the post link or enter MH-102" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 font-mono" />
         </div>
 
+        <div id="recoveryCodeField">
+          <label for="reportRecoveryCode" class="block text-xs font-semibold text-slate-700 mb-1">Anonymous-post recovery code <span class="font-normal text-slate-400">(optional)</span></label>
+          <input id="reportRecoveryCode" type="text" maxlength="67" autocomplete="off" placeholder="MH-…" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+          <p class="mt-1 text-[11px] leading-relaxed text-slate-500">If you deleted your account and received a recovery code, enter it here to verify that this retained post is yours.</p>
+        </div>
         <div>
           <label for="reportReason" class="block text-xs font-semibold text-slate-700 mb-1">Reason <span class="text-rose-500">*</span></label>
           <select id="reportReason" required onchange="updateReportReasonNotices()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 bg-white">
@@ -5556,7 +5561,7 @@
             explanation: document.getElementById('reportExplanation').value.trim(),
             reporterName: document.getElementById('reporterName').value.trim(),
             reporterEmail: document.getElementById('reportEmail').value.trim(),
-            goodFaithConfirmed: document.getElementById('reportGoodFaith').checked,
+            goodFaithConfirmed: document.getElementById('reportGoodFaith').checked,\n            recoveryCode: document.getElementById('reportRecoveryCode').value.trim(),
             copyrightWorkDescription: document.getElementById('reportCopyrightWork').value.trim(),
             copyrightAuthorityConfirmed: document.getElementById('reportCopyrightAuthority').checked,
             website: document.getElementById('reportWebsite').value,

@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
   }
 
   const resendApiKey = Deno.env.get("RESEND_API_KEY") || "";
-  const from = Deno.env.get("MODERATION_FROM_EMAIL") || "";
+  const from = Deno.env.get("MODERATION_FROM_EMAIL") || "MedHooks <notices@medhooks.app>";
   const replyTo = Deno.env.get("MODERATION_REPLY_TO_EMAIL") || "abk6.yt@gmail.com";
   if (!supabaseUrl || !resendApiKey || !from || !isEmail(replyTo)) {
     return json({ error: "Moderation email provider is not configured" }, 503);
@@ -72,8 +72,8 @@ Deno.serve(async (req) => {
 
   const senderMatch = from.match(/<([^<>]+)>/) || [null, from];
   const senderAddress = senderMatch[1]?.trim() || "";
-  if (!isEmail(senderAddress) || !senderAddress.toLowerCase().endsWith("@notifications.medhooks.app")) {
-    return json({ error: "Moderation sender must use the verified notifications.medhooks.app domain" }, 503);
+  if (!isEmail(senderAddress) || !senderAddress.toLowerCase().endsWith("@medhooks.app")) {
+    return json({ error: "Moderation sender must use the verified medhooks.app domain" }, 503);
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
   for (const event of Array.isArray(batch) ? batch : []) {
     if (!isEmail(event.recipient_email)) {
       await updateOutbox(admin, event.id, {
-        status: "failed", locked_until: null, last_error_code: "invalid_recipient",
+        status: "failed", recipient_email: null, locked_until: null, last_error_code: "invalid_recipient",
       });
       summary.failed++;
       continue;
@@ -113,6 +113,7 @@ Deno.serve(async (req) => {
         status: "failed",
         locked_until: null,
         last_error_code: "idempotency_window_expired",
+        recipient_email: null,
       });
       summary.failed++;
       continue;
@@ -123,7 +124,7 @@ Deno.serve(async (req) => {
       message = buildModerationEmail(event);
     } catch {
       await updateOutbox(admin, event.id, {
-        status: "failed", locked_until: null, last_error_code: "invalid_event",
+        status: "failed", recipient_email: null, locked_until: null, last_error_code: "invalid_event",
       });
       summary.failed++;
       continue;
@@ -153,6 +154,7 @@ Deno.serve(async (req) => {
           status: "sent",
           sent_at: new Date().toISOString(),
           provider_message_id: responseBody.id,
+          recipient_email: null,
           locked_until: null,
           last_error_code: null,
         });
@@ -176,6 +178,7 @@ Deno.serve(async (req) => {
       } else {
         await updateOutbox(admin, event.id, {
           status: "failed",
+          recipient_email: null,
           locked_until: null,
           last_error_code: errorCode,
         });
@@ -195,6 +198,7 @@ Deno.serve(async (req) => {
       } else {
         await updateOutbox(admin, event.id, {
           status: "failed",
+          recipient_email: null,
           locked_until: null,
           last_error_code: "network_error",
         });

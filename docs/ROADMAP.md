@@ -16,8 +16,8 @@ The intended architecture is a global core plus optional, permission-gated organ
 Keep browsing, search, contribution, profiles, voting, reporting, moderation, and content licensing reliable across regions. Maintain a clear canonical content model, stable tags, safe public projections, and accessible UX.
 
 **Milestones**
-- M-01.1: complete operational backup restore drill.
-- M-01.2: authenticated end-to-end smoke tests for the critical member journeys.
+- M-01.1: complete operational backup restore drill. **Done:** isolated restore drill passed in run `52980109525`.
+- M-01.2: authenticated end-to-end smoke tests for the critical member journeys. **Owner-reported done:** five core flows succeeded on `medhooks.app`; detailed traces were not exported.
 - M-01.3: improve accessibility, reliability, and observable error handling.
 - M-01.4: define versioning/edit/re-screening for published content.
 
@@ -52,9 +52,9 @@ Allow student organizations (and, only if needed later, broader institutions) to
 Keep the platform safe, transparent, and accountable without pretending automated screening can judge medical accuracy or replace humans.
 
 **Milestones**
-- M-04.1: implement a full report review and warning/strike/appeal lifecycle.
-- M-04.2: reliable notices with delivery status and retry tracking.
-- M-04.3: decide on anonymous-report CAPTCHA/Turnstile.
+- M-04.1: publish community moderation rules and an appeal route. **Policy published**; persistent warning/strike/appeal workflow remains open.
+- M-04.2: reliable notices with delivery status and retry tracking. **Blocked on provider account/API credential** after implementation design.
+- M-04.3: add anonymous-report CAPTCHA/Turnstile. **Decision: proceed; blocked on owner-created site key and secret.**
 - M-04.4: published-post revision history and re-screening.
 - M-04.5: self-service account export/deletion and retention controls.
 
@@ -65,10 +65,10 @@ Make development reproducible and resilient as additional agents and contributor
 
 **Milestones**
 - M-05.1: keep GitHub Actions, Supabase migrations, and deployed Edge Function source aligned.
-- M-05.2: verify encrypted backup restoration in an isolated environment.
+- M-05.2: verify encrypted backup restoration in an isolated environment. **Done:** run `52980109525` passed.
 - M-05.3: keep operational docs accurate and secrets out of Git.
 - M-05.4: persistent task, decision, work-log, and inter-agent handoff discipline.
-- M-05.5: define monitoring, incident response, and service-status communication.
+- M-05.5: implement monitoring, incident response, and service-status communication. **In progress:** add no-cost scheduled probes and actionable failure signals.
 
 ## Roadmap rules
 

@@ -5,6 +5,8 @@ that the prototype complies with any law.
 
 ## Current deployed security posture (2026-12-31)
 
+The canonical public origin is `https://medhooks.app/`, hosted by GitHub Pages from `Solo`. The owner reports five core flow tests succeeded on the custom domain. Netlify's Free credit allowance is exhausted and it is not a dependable fallback until its balance resets and a successful production deployment is verified. See `docs/netlify-migration.md`.
+
 The public deployment is an early beta. The following controls have been checked
 or implemented in the connected Supabase project:
 
@@ -38,9 +40,9 @@ or implemented in the connected Supabase project:
 
 Controls still outstanding before a broader public launch:
 
-- The privacy notice now identifies the processing and gives abk6.yt@gmail.com as the privacy/copyright contact. The controller's full legal name and postal address are still not supplied; these must be published before broad EU public launch. The operator must verify the legal bases, processor contracts, international-transfer safeguards, and retention policy with qualified advice.
+- The privacy and terms notice publishes operator label `liorab001` and contact `abk6.yt@gmail.com`; the owner considers this disclosure complete for the present non-commercial beta. This checklist is not a legal opinion or compliance certification. Reassess legal bases, processor terms, transfer safeguards and retention as the service model changes.
 - Report intake is now server-side with validation, honeypot/minimum-time checks, HMAC-based limits (8/network/hour where the gateway supplies the network header; 3/email/day), and a daily cleanup job. A full CAPTCHA/Turnstile challenge is not configured.
-- `Solo` is now the repository default branch. Its encrypted backup workflow supports manual dispatch and a weekly Monday 03:30 UTC schedule, in addition to reusable-workflow calls. A full backup run completed successfully on 2026-12-31 and uploaded an encrypted artifact retained until 2027-01-28. The current workflow also verifies HMAC integrity, decrypts the archive, and checks database exports and Storage objects against the manifest before upload. A separate restore drill remains outstanding. The workflow requires three repository Actions secrets: `SUPABASE_DB_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `BACKUP_ENCRYPTION_PASSPHRASE`.
+- `Solo` is now the repository default branch. Its encrypted backup workflow supports manual dispatch and a weekly Monday 03:30 UTC schedule, in addition to reusable-workflow calls. A full backup run completed successfully on 2026-12-31 and uploaded an encrypted artifact retained until 2027-01-28. The current workflow also verifies HMAC integrity, decrypts the archive, and checks database exports and Storage objects against the manifest before upload. An isolated restore drill passed in run [52980109525](https://github.com/liorab001/MedHooks/actions/runs/52980109525); repeat only if the backup format, schema, RLS or Storage restore behavior changes. The workflow requires three repository Actions secrets: `SUPABASE_DB_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `BACKUP_ENCRYPTION_PASSPHRASE`.
 - The CSP is a baseline meta policy. GitHub Pages does not let this repo set arbitrary HTTP response headers. The current policy allows inline/eval scripts to support the classic single-file page and Tailwind CDN; a stricter policy requires a build-based migration and removal of inline/eval dependencies.
 - The browser re-encodes normal image uploads as WebP and strips metadata, while the submission endpoint verifies signatures and dimensions (maximum 12 MP). There is no malware scanner, and a direct API upload can bypass the browser re-encoding path while still being subject to server signature/dimension checks.
 - Ordinary contributors cannot edit published posts. A published-post version-history/re-screening workflow is required before live edits are enabled. Continuous post-publication patrol/audit agents are not deployed.

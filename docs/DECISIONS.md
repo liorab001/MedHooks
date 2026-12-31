@@ -113,3 +113,23 @@ Record durable product and engineering decisions here. Each entry should include
 - **Consequences:** First verify the domain at GitHub profile Settings → Pages using GitHub's generated TXT record. Only then add `medhooks.app` in repository Settings → Pages and configure Name.com A/CNAME records. After DNS and HTTPS, update Google OAuth JS origin, Supabase Auth Site URL/redirects, all Edge Function CORS lists, CSP and canonical/social metadata. Retain all old origins during migration.
 - **Supersedes:** DEC-012 and DEC-013's EU.org / third-party DNS route; the $0 branded-domain and no-Netlify-badge goals remain active.
 - **Handoff:** Follow `GITHUB-DOMAIN-VERIFY-001`, `NAME-DNS-001`, `AUTH-ORIGIN-CUTOVER-001`, and `HOST-GHPAGES-CUSTOM-001` in `TASKS.md`.
+
+## DEC-015 — Canonical production URL is medhooks.app; Netlify is not a current fallback
+- **Date:** 2026-12-31
+- **Status:** Active
+- **Decision:** Use `https://medhooks.app/` as the canonical public URL, served by GitHub Pages from `Solo`. Do not rely on `https://medhooks.netlify.app/` while the team's Free credit hard limit is exhausted; keep old auth/CORS allowlist entries until the owner explicitly approves removing them.
+- **Evidence:** Owner confirmed the custom domain loads and five core flows succeeded; the owner reports Google/Supabase Auth URL settings updated. Netlify account inspection found one Free team and one MedHooks site; five recent production deploys were skipped with `account credit usage exceeded`.
+- **Rationale:** Keep the branded domain and avoid a paid upgrade. Current Netlify docs state 15 credits per successful production deploy and that sites pause when the team's Free quota reaches zero. Repeated pushes likely consumed most/all credits; exact metered breakdown must be checked in the Netlify dashboard.
+- **Consequences:** No Netlify plan upgrade or auto-recharge. Any future rollback to Netlify requires the credit balance to reset and a successful production deployment first.
+
+## DEC-016 — Moderation policy: contextual human review and proportionate enforcement
+- **Date:** 2026-12-31
+- **Status:** Active
+- **Decision:** Publish clear community rules covering educational relevance, material medical inaccuracies, copyright, spam, harassment, tag misuse, patient/private data, human review, proportionate actions, and a review/appeal contact route. Automated screening is triage, never a verdict. Do not promise an automatic three-strike system or automated notice delivery until those systems exist.
+- **Consequence:** Policy is published in the app and `docs/moderation-policy.md`. Full durable warning/strike/appeal state and email delivery are separate tasks.
+
+## DEC-017 — Keep MedHooks operating costs at zero unless approved
+- **Date:** 2026-12-31
+- **Status:** Active
+- **Decision:** No paid Netlify upgrade, auto-recharge, email service tier, CAPTCHA add-on, monitoring service or storage spend without the owner's explicit approval. Prefer included/free tiers and GitHub/Supabase features already available. If a Free hard limit is reached, preserve the current canonical GitHub Pages service rather than automatically upgrading.
+- **Consequences:** Netlify is not a dependable rollback host while exhausted; email and Turnstile remain blocked only on owner setup credentials once code is ready.

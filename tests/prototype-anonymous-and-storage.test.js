@@ -13,10 +13,10 @@ assert.ok(start >= 0 && end > start);
 const script = html.slice(start + "<script>".length, end);
 
 
-test("account deletion is explicit, contributor-aware, and requires rights confirmation for legacy posts", () => {
+test("account deletion requires an explicit choice and defaults to deleting published posts", () => {
   assert.match(html, /id="profileAccountSection"/);
   assert.match(html, /id="deleteAccountModal"/);
-  assert.match(html, /data-legacy-rights-confirm/);
+  assert.match(html, /id="deleteAllPublishedPosts" type="checkbox" checked/);
   assert.match(html, /id="confirmAccountDeletionAck"/);
   assert.match(html, /id="confirmAccountDeletionWord"/);
   assert.match(html, /value="Contributor request to remove a post"/);
@@ -24,12 +24,12 @@ test("account deletion is explicit, contributor-aware, and requires rights confi
   assert.match(script, /function openAccountDeletionModal\(\)/);
   assert.match(script, /function confirmAccountDeletion\(\)/);
   assert.match(script, /cloudApi\.getAccountDeletionPreview/);
-  assert.match(script, /selectedLegacyPostIds/);
-  assert.match(script, /confirmLegacyPostIds/);
-  assert.match(script, /selectedLegacyPostIds/);
+  assert.match(script, /const deleteAllPublishedPosts = document\.getElementById\('deleteAllPublishedPosts'\)\.checked/);
+  assert.match(script, /cloudApi\.deleteAccount\(\{ keepPublishedPosts: !deleteAllPublishedPosts \}\)/);
   assert.match(script, /bookmarkedIds\.clear\(\)/);
   assert.match(script, /type DELETE/);
-  assert.doesNotMatch(html, /id="confirmLegacyRights"/);
+  assert.doesNotMatch(html, /data-legacy-rights-confirm|id="confirmLegacyRights"/);
+  assert.doesNotMatch(script, /selectedLegacyPostIds|confirmLegacyPostIds/);
   assert.match(html, /the licence is generally irrevocable/i);
   assert.match(html, /copies already redistributed by others/i);
 });

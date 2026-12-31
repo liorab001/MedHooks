@@ -88,6 +88,14 @@ test('report intake runs through a server endpoint with HMAC rate limits', () =>
   assert.ok(reportFunction.includes('p_limit: 3'));
   assert.ok(reportFunction.includes('copyrightWorkDescription'));
   assert.ok(reportFunction.includes('reporter_user_id: reporterUserId'));
+  assert.ok(reportFunction.includes('parseJsonBody(req, 16 * 1024)'));
+  assert.ok(reportFunction.includes('reader.read()'));
+  assert.ok(reportFunction.includes('body-too-large'));
+  const reportInsert = reportFunction.slice(reportFunction.indexOf('const inserted = await admin.from("reports").insert({'));
+  assert.ok(reportInsert.length > 0);
+  assert.doesNotMatch(reportInsert, /\\.select\\(/, 'report insertion must not request SELECT on the INSERT-only reports table');
+  assert.ok(reportInsert.includes('return json({ received: true }, 200, corsHeaders);'));
+  assert.doesNotMatch(reportInsert, /reportId/);
   assert.ok(reportMigration.includes('REVOKE INSERT ON public.reports FROM anon, authenticated, PUBLIC;'));
   assert.ok(reportMigration.includes('GRANT INSERT ON public.reports TO service_role;'));
   assert.ok(reportMigration.includes('medhooks-data-retention-cleanup'));

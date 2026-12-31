@@ -49,6 +49,37 @@ async function privateHash(secret: string, value: string): Promise<string> {
   return Array.from(signature, byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+
+async function parseJsonBody(req: Request, maxBytes: number): Promise<Record<string, unknown>> {
+  const declaredLength = Number(req.headers.get("content-length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) throw new Error("body-too-large");
+
+  const reader = req.body?.getReader();
+  if (!reader) throw new Error("invalid-json");
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    totalBytes += value.byteLength;
+    if (totalBytes > maxBytes) {
+      await reader.cancel();
+      throw new Error("body-too-large");
+    }
+    chunks.push(value);
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  const parsed: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid-json-object");
+  return parsed as Record<string, unknown>;
+}
+
 Deno.serve(async (req) => {
   const corsHeaders = corsHeadersFor(req);
   const origin = req.headers.get("Origin") || "";
@@ -67,7 +98,14 @@ Deno.serve(async (req) => {
   }
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400, corsHeaders); }
+  try {
+    body = await parseJsonBody(req, 16 * 1024);
+  } catch (error) {
+    if (error instanceof Error && error.message === "body-too-large") {
+      return json({ error: "Report request is too large." }, 413, corsHeaders);
+    }
+    return json({ error: "Invalid JSON report request." }, 400, corsHeaders);
+  }
 
   // Honeypot and minimum dwell time are low-cost bot friction; database rate
   // limits are authoritative and do not rely on values supplied by the browser.
@@ -79,11 +117,11 @@ Deno.serve(async (req) => {
     return json({ error: "Please review the form and try again." }, 400, corsHeaders);
   }
 
-  const postReference = String(body.postReference || "").trim();
-  const reason = String(body.reason || "");
-  const explanation = String(body.explanation || "").trim();
-  const reporterName = String(body.reporterName || "").trim();
-  const reporterEmail = String(body.reporterEmail || "").trim().toLowerCase();
+  const postReference = typeof body.postReference === "string" ? body.postReference.trim() : "";
+  const reason = typeof body.reason === "string" ? body.reason : "";
+  const explanation = typeof body.explanation === "string" ? body.explanation.trim() : "";
+  const reporterName = typeof body.reporterName === "string" ? body.reporterName.trim() : "";
+  const reporterEmail = typeof body.reporterEmail === "string" ? body.reporterEmail.trim().toLowerCase() : "";
   if (!postReference || postReference.length > 2048) return json({ error: "Enter the post URL or ID (maximum 2,048 characters)." }, 400, corsHeaders);
   if (!allowedReasons.has(reason)) return json({ error: "Choose a valid report reason." }, 400, corsHeaders);
   if (explanation.length < 10 || explanation.length > 3000) return json({ error: "Explanation must be 10–3,000 characters." }, 400, corsHeaders);
@@ -92,9 +130,9 @@ Deno.serve(async (req) => {
   if (body.goodFaithConfirmed !== true) return json({ error: "Confirm that your report is accurate and submitted in good faith." }, 400, corsHeaders);
 
   const isCopyrightNotice = reason === "Copyrighted text or commercial art" || reason === "Scanned textbook page";
-  const copyrightWorkDescription = String(body.copyrightWorkDescription || "").trim();
-  if (isCopyrightNotice && copyrightWorkDescription.length < 10) {
-    return json({ error: "For copyright reports, identify the original work you believe is infringed." }, 400, corsHeaders);
+  const copyrightWorkDescription = typeof body.copyrightWorkDescription === "string" ? body.copyrightWorkDescription.trim() : "";
+  if (isCopyrightNotice && (copyrightWorkDescription.length < 10 || copyrightWorkDescription.length > 3000)) {
+    return json({ error: "For copyright reports, identify the original work (10–3,000 characters)." }, 400, corsHeaders);
   }
   if (isCopyrightNotice && body.copyrightAuthorityConfirmed !== true) {
     return json({ error: "For copyright reports, confirm that you are the rights holder or authorized to report on their behalf." }, 400, corsHeaders);
@@ -176,12 +214,12 @@ Deno.serve(async (req) => {
     reporter_email: reporterEmail,
     reporter_user_id: reporterUserId,
     good_faith_confirmed: true,
-  }).select("id").single();
+  });
 
   if (inserted.error) {
     console.error("Report insert failed", inserted.error.message);
     return json({ error: "Could not save your report. Please try again." }, 500, corsHeaders);
   }
 
-  return json({ received: true, reportId: inserted.data.id }, 200, corsHeaders);
+  return json({ received: true }, 200, corsHeaders);
 });

@@ -100,7 +100,7 @@ export async function runHealthChecks({
     const token = env.GITHUB_TOKEN;
     if (!repository || !token) throw new Error("GitHub repository/token context is unavailable");
     const apiUrl = "https://api.github.com/repos/" + repository
-      + "/actions/workflows/backup.yml/runs?branch=Solo&per_page=10";
+      + "/actions/workflows/backup.yml/runs?branch=Solo&per_page=100";
     const response = await expectStatus(
       fetchImpl,
       "Backup workflow history",

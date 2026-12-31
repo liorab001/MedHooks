@@ -182,3 +182,13 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Change:** The Solo UI now attempts the moderator-only direct post lookup by `mnemonic_id` and hydrates the report card before rendering controls. A source regression assertion was added.
 - **Commits:** `c9bb96f657653b4b7d8f0942b9f7792dfd424e5a` (UI); `64c35b453a7c82f83598650d1129eb5eee607cb8` (test).
 - **Acceptance still required:** wait for Pages deployment, then verify Open full post, Hide, Remove, and independent report disposition using a disposable report/post. Do not touch the owner's existing pending report.
+
+
+## MSG-20261231-053 — Disposable PostgreSQL privacy integration
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Change:** Added a transactional SQL integration suite to the local-only restore drill. It exercises real grants/RLS, service-only recovery RPCs, recovery ownership and exact post scope/revocation, contributor-removal report-to-token linkage, resolution-time contact erasure and minimal notification payload, retention cleanup, and non-moderator report RLS.
+- **Safety:** Synthetic fixture inserts and cleanup are enclosed in BEGIN/ROLLBACK. The runner asserts localhost DB/API endpoints and the workflow does not receive production DB credentials. No production data was changed.
+- **Verification:** Tests #698 passed 137/137; health checks #341 passed. Restore drill #21 was pending behind run #20 at handoff; do not claim PostgreSQL behavioral tests passed until that run completes successfully.
+- **Next:** inspect run [#21](https://github.com/liorab001/MedHooks/actions/runs/53053143678), fix any SQL/restore issues, and only then mark the behavioral integration acceptance complete.

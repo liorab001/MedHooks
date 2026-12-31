@@ -1,0 +1,78 @@
+name: Encrypted MedHooks backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+    steps:
+      - name: Check out the selected branch
+        uses: actions/checkout@v4
+
+      - name: Validate backup secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in SUPABASE_DB_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY BACKUP_ENCRYPTION_PASSPHRASE; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing repository secret: $name"
+              exit 1
+            fi
+          done
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Export database roles, schema, and data
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p private-backup
+          supabase db dump --remote="$SUPABASE_DB_URL" -f private-backup/roles.sql --role-only
+          supabase db dump --remote="$SUPABASE_DB_URL" -f private-backup/schema.sql
+          supabase db dump --remote="$SUPABASE_DB_URL" -f private-backup/data.sql --data-only --use-copy -x "storage.buckets_vectors" -x "storage.vector_indexes"
+
+      - name: Export Storage objects
+        run: node scripts/backup-storage.mjs
+
+      - name: Encrypt the complete backup archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="medhooks-backup-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+          encrypted="${archive}.enc"
+          tar -czf "$archive" private-backup
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
+            -pass env:BACKUP_ENCRYPTION_PASSPHRASE \
+            -in "$archive" -out "$encrypted"
+          rm -f "$archive"
+          rm -rf private-backup
+          echo "ENCRYPTED_BACKUP=$encrypted" >> "$GITHUB_ENV"
+          echo "Encrypted backup ready."
+
+      - name: Store encrypted backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: medhooks-encrypted-backup-${{ github.run_id }}
+          path: ${{ env.ENCRYPTED_BACKUP }}
+          if-no-files-found: error
+          retention-days: 30

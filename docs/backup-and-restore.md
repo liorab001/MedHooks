@@ -2,7 +2,7 @@
 
 ## Scope and limitations
 
-The workflow in .github/workflows/backup.yml exports:
+The reusable workflow in `.github/workflows/backup.yml` on `Solo` exports:
 
 - PostgreSQL custom roles, schema, and application data with the Supabase CLI.
 - All objects in the medhooks-images Storage bucket, with an object manifest.
@@ -16,22 +16,21 @@ The repository is public. The workflow never commits plaintext backup files. Its
 
 ## GitHub Actions secrets
 
-Add these four repository secrets under GitHub → MedHooks → Settings → Secrets and variables → Actions → New repository secret:
+Add these three repository secrets under GitHub → MedHooks → Settings → Secrets and variables → Actions → New repository secret. `SUPABASE_URL` is fixed in the workflow and is not a secret:
 
 | Secret | Value |
 |---|---|
 | SUPABASE_DB_URL | Supabase Session pooler connection string from the project's Connect panel. GitHub-hosted runners use IPv4; don't use the direct IPv6-only database host unless IPv4 access is enabled. |
-| SUPABASE_URL | https://nyfmtjewncporixcowcf.supabase.co |
-| SUPABASE_SERVICE_ROLE_KEY | The server-side service-role/secret key from Supabase Project Settings → API Keys. Never put this in browser code or Git. |
-| BACKUP_ENCRYPTION_PASSPHRASE | A unique random passphrase of at least 32 characters. Store it in a password manager. Losing it means the backup cannot be decrypted. |
+| SUPABASE_SERVICE_ROLE_KEY | The existing server-side service-role key already used by the working AI patrol. Never put this in browser code or Git. |
+| BACKUP_ENCRYPTION_PASSPHRASE | A unique random passphrase of at least 32 characters (preferably 48–64 random characters). Store it in a password manager outside GitHub. Losing it means the backup cannot be decrypted. |
 
 Do not paste any of these values into chat or commit them to the repository.
 
 ## Running and scheduling
 
-The workflow is committed on the live Solo branch. It supports manual dispatch and has a Monday 03:30 UTC schedule. GitHub only schedules workflows from the repository's default branch, however. The default branch is currently main, and this project keeps the live website on Solo; the workflow must be copied to the default branch (without changing the site files) before the weekly schedule or manual workflow-dispatch UI is available from the repository. That branch change has intentionally not been made here.
+The reusable backup implementation lives on `Solo`. A small workflow file on the default branch (`main`) invokes it every Monday at 03:30 UTC and exposes the manual **Run workflow** button. That default-branch file is infrastructure-only; it does not merge or deploy application files from `Solo`. The reusable workflow explicitly checks out `Solo` for the backup scripts.
 
-After the secrets are configured and the workflow file is placed on the default branch, open Actions → Encrypted MedHooks backup → Run workflow once to verify it. Check the job log for a successful Storage export and encrypted archive. The artifact is retained for 30 days by the workflow; download it to a separate private location on a regular basis for longer retention.
+After adding the required secrets, open Actions → Encrypted MedHooks backup → Run workflow once to verify it. A successful run must show a database export, a Storage export, encryption, and an uploaded artifact. Each encrypted archive is capped at 50 MiB, and artifacts are retained for 28 days. This limits four weekly backups to at most 200 MiB of artifact storage (before ZIP overhead), leaving headroom within the GitHub Free 500 MB Actions artifact-storage allowance. Other repositories or GitHub Packages may consume part of the same allowance, so check account usage before relying on the cap. Download a copy to a separate private location periodically for retention beyond 28 days.
 
 ## Verify and decrypt
 
@@ -71,7 +70,7 @@ tar -xzf medhooks-backup.tar.gz -C restore-work
 
 1. Create or select a separate, empty Supabase project in a suitable region. Do not experiment on the live MedHooks project.
 2. Install the current Supabase CLI and psql; use the destination project's Session pooler connection string.
-3. Review the SQL files first. The archive has roles.sql, schema.sql, data.sql, and storage/storage-manifest.json plus the storage object files.
+3. Review the SQL files first. The archive has roles.sql, schema.sql, data.sql, storage-manifest.json, and the image object files under storage/.
 4. Restore the roles, then schema, then data. Stop and resolve any role/extension incompatibilities rather than skipping errors:
 
 ~~~bash

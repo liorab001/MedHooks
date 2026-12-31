@@ -191,3 +191,12 @@ Record durable product and engineering decisions here. Each entry should include
 - Report cards must provide context and navigation to the exact linked post, including an exact-ID moderator lookup when the post is outside the normal browse result set.
 - Moderators need distinct post-level actions (inspect/open, hide, remove) and case-level actions (dismiss, resolve/action recorded, duplicate). Neither class of action may silently perform the other.
 - Missing/removed posts must be represented explicitly; never substitute a different post or allow a stale report reference to target another item.
+
+## DEC-024 — Direct moderator actions do not require a community report
+- Date: 2027-01-01
+- Status: Implemented in Solo; production schema applied; disposable PostgreSQL and browser acceptance pending
+- Moderators may initiate post-level actions independently of student-submitted reports. Do not create a synthetic report or reporter identity for a staff-initiated action.
+- Supported actions: flag/unflag for internal follow-up (no visibility change), hide, soft-remove, and publish/restore. Every action requires an 8–1000 character reason.
+- The post state change and moderation audit insert occur in one SECURITY INVOKER database RPC transaction. The audit entry records actor, post, action, reason, before/after state, timestamp, and an optional report link only when the action originated from that exact report.
+- The RPC is executable only by authenticated users and performs its own active moderator/admin check. Existing RLS governs post updates and audit inserts. Moderator UI provides a searchable content library and an audit log.
+- The audit log is separate from community report intake/resolution. Existing 24-month retention applies.

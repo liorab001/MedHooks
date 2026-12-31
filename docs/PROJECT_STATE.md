@@ -90,11 +90,11 @@ The current site is a standalone HTML/CSS/JavaScript application with shared hel
 
 | Function | Status | JWT verification | Role |
 |---|---|---:|---|
-| `submit-mnemonic` | Active, version 10 | Required | Validates submissions, performs safety screening, assigns publication state server-side |
-| `submit-report` | Active, version 15 | Not required at gateway | Public report intake; validates any supplied user session, rate-limits, and inserts reports using its INSERT-only private-table grant |
-| `mnemonic-patrol` | Active, version 10 | Required | Scheduled moderation/similarity patrol |
-| `delete-mnemonic` | Active, version 5 | Required | Server-authorized mnemonic deletion |
-| `ai-moderate` | Active legacy endpoint, version 8 | Required | Retired; returns HTTP 410; not the active submission flow |
+| `submit-mnemonic` | Active, version 11 | Required | Validates submissions, performs safety screening, assigns publication state server-side |
+| `submit-report` | Active, version 16 | Not required at gateway | Public report intake; validates any supplied user session, requires Turnstile, applies HMAC limits (8/network/hour; 10/email/24h during launch), and inserts reports using its INSERT-only private-table grant |
+| `mnemonic-patrol` | Active, version 11 | Required | Scheduled moderation/similarity patrol |
+| `delete-mnemonic` | Active, version 6 | Required | Server-authorized mnemonic deletion |
+| `ai-moderate` | Active legacy endpoint, version 9 | Required | Retired; returns HTTP 410; not the active submission flow |
 
 All five functions allow `https://medhooks.app` and `https://www.medhooks.app` plus the legacy Netlify and GitHub Pages origins in `allowedOrigins`; deployed custom-domain versions are submit-mnemonic v10, submit-report v16, mnemonic-patrol v10, delete-mnemonic v5 and ai-moderate v8.
 
@@ -170,7 +170,10 @@ The second migration explicitly preserves pending reports until moderator resolu
 - [CONTENT-SEED-001] Done: 7 original, reference-linked curated samples added; live demo library now contains 23 published cards.
 - [OPS-MONITORING-001] No-cost production monitoring is running on pushes and every 30 minutes. Production probes passed 4/4 in [run 53012314307](https://github.com/liorab001/MedHooks/actions/runs/53012314307). GitHub Actions failure-email notification preferences remain an owner-account setting.
 - [OPS-OFFSITE-001] Current encrypted GitHub artifact is a short-term off-site copy only; public repo readers can download ciphertext and it expires after 28 days. R2 Free is the recommended candidate (10 GB-month, private bucket, project hard cap 3 GiB, 400-day lifecycle), but activation requires owner confirmation of account-wide remaining free quota and acceptance of pay-as-you-go overage risk. No R2 bucket or keys exist yet.
-- [AUTH-EXPORT-001] Design user data export/deletion, identity/session revocation, Storage cleanup, retention and legal-hold behavior.
+- [AUTH-GUEST-MODE-001] Finish the guest/member access boundary. Public browse via the sanitized projection already works, but bookmarks remain localStorage-only and the share dialog/single-card Anki export are not currently account-gated.
+- [AUTH-ACCOUNT-ACTIONS-001] Add per-account cloud bookmarks and minimal account-linked share/export event records; private event details, aggregate public counts only, and no view/scroll tracking.
+- [AUTH-EXPORT-001] Build a self-service export of the requesting member's own data.
+- [AUTH-DELETE-001] Build self-service account deletion after deciding how to retain/anonymize or remove published CC BY-SA contributions, how to handle user-owned Storage objects, reports/audit rows, roles and backups. Current mnemonics.author_id -> profiles.id is ON DELETE RESTRICT; votes cascade and selected report/audit identity references are set null. Supabase Auth deletion does not immediately invalidate already-issued access-token JWTs.
 - [CONTENT-REVISION-001] Design published-post version history, re-screening and rollback before enabling published edits for ordinary contributors.
 - [PRIV-LEGAL-001] Operator label `liorab001` and contact `abk6.yt@gmail.com` are published; the owner considers the notice complete for the current non-commercial beta. Reassess if the operating model or processing changes.
 - The restore regression introduced by pinning the local stack to the older CLI v2 line is resolved and verified by [run 53011622850](https://github.com/liorab001/MedHooks/actions/runs/53011622850). Keep backup and restore workflows on the same pinned Supabase CLI release; repeat the drill after future changes to dump format, Supabase CLI/local service versions, schema/RLS, or Storage handling—not simply to re-prove an unchanged backup.
@@ -186,3 +189,9 @@ The second migration explicitly preserves pending reports until moderator resolu
 - `submit-report` v16 remains ACTIVE with mandatory Turnstile, network limit 8/hour and temporary email limit 10/24h.
 - Recheck the email quota after at least 30 days of live report data (not before 2027-01-30); reduce toward 3/day once volume stabilizes. See MOD-RATE-LIMIT-REVIEW-001.
 - Quota-adjustment commit `3e0723d072bf239653bd13d4dc53237e65956d51` is verified: tests [53016872127](https://github.com/liorab001/MedHooks/actions/runs/53016872127) passed 122/122, health [53016872171](https://github.com/liorab001/MedHooks/actions/runs/53016872171) passed 4/4, and Pages deployment [53016870589](https://github.com/liorab001/MedHooks/actions/runs/53016870589) succeeded.
+
+
+### Approved product access model — 2026-12-31
+- Direction approved in DEC-019: guests can browse/search/read public cards and profiles and submit reports without an account. Google sign-in is required for account-scoped actions, including saving, the official share tool, Anki export, voting, contribution and editing. Shared post links remain guest-readable.
+- Implementation audit: anonymous browse already uses published_mnemonics; bookmarks are currently stored in browser localStorage; the share dialog and individual Anki export are not account-gated; the cloud adapter returns zero save/share/Anki counts and has no bookmark or interaction-event table. Existing votes and mnemonic submission already require a user.
+- Account deletion is not currently supported. Live FK review found mnemonics.author_id -> profiles.id uses ON DELETE RESTRICT; vote rows cascade and report/selected audit actor references are set null. Storage objects owned by a user must be deleted or reassigned before Supabase Auth user deletion. A published-content retention/anonymization decision is required first.

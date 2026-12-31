@@ -348,3 +348,14 @@ Each message should include:
 - **Queue evidence:** `getModeratorQueue()` loads report rows where status is `pending`, so the saved row is queue-eligible. Moderator UI rendering was not separately inspected.
 - **Current production controls:** `submit-report` v16 ACTIVE; mandatory Turnstile; 8/network/hour; temporary 10/email/24h. Review email quota on/after 2027-01-30 using observed report/abuse volume.
 - **CI on commit 3e0723d:** tests 122/122, health checks 4/4 and GitHub Pages build/deploy all passed.
+
+
+## MSG-20261231-031 — Guest/member access model and account lifecycle handoff
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Decision:** DEC-019 approves guest browsing/reading and anonymous reporting; account required for official bookmarks, share tool, Anki export, votes, contribution and editing. Shared post URLs remain guest-readable.
+- **Current gaps:** Public projection already supports anonymous browse. Bookmarks are localStorage-only, share and single-card Anki export are not account-gated, and cloud activity counters are not persisted as per-account events. No bookmark/interaction table currently exists.
+- **Implementation order:** First finish UI gates and backend/RLS enforcement; add per-account bookmark persistence and minimal share/export event logging (no views, scrolls, recipients or IP tracking); then complete self-service personal-data export and account deletion.
+- **Deletion blockers:** mnemonics.author_id -> profiles.id is ON DELETE RESTRICT; user-owned Storage objects must be removed or reassigned before Auth deletion; already-issued JWT access tokens remain usable until expiry unless sensitive operations validate sessions. Decide published CC BY-SA content/image retention and moderation/report/audit retention before implementing deletion.
+- **Other open missions:** Resend moderation notifications, durable warnings/appeals, published-post version/re-screening, and private off-site backups remain open/blocked. Keep the $0 operating constraint.

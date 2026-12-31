@@ -264,8 +264,9 @@ test('CC BY-SA acceptance is recorded server-side and account deletion removes i
   assert.match(accountDeletionFunction, /admin\.storage\.from\(BUCKET\)\.remove/);
   assert.match(accountDeletionFunction, /admin\.auth\.admin\.deleteUser/);
   assert.match(accountDeletionFunction, /confirmLegacyPostIds/);
+  assert.match(accountDeletionFunction, /confirmLegacyPostIds\.length > 1000/);
+  assert.match(accountDeletionFunction, /p_confirm_legacy_post_ids: confirmedLegacyPostIds/);
   assert.match(accountDeletionFunction, /p_confirm_legacy_post_ids/);
-  assert.match(accountDeletionFunction, /admin\.auth\.admin\.deleteUser/);
   assert.doesNotMatch(accountDeletionFunction, /p_confirm_legacy_rights/);
   assert.match(accountErasureCleanupMigration, /delete from public\.user_roles where user_id = p_user_id/i);
   assert.match(accountErasureCleanupMigration, /delete from public\.profiles where id = p_user_id/i);
@@ -275,7 +276,9 @@ test('CC BY-SA acceptance is recorded server-side and account deletion removes i
   assert.match(perPostLegacyConfirmationMigration, /cardinality\(coalesce\(p_confirm_legacy_post_ids/i);
   assert.match(perPostLegacyConfirmationMigration, /drop function public\.prepare_medhooks_account_deletion\(uuid, boolean\)/i);
   assert.match(cloud, /async function getAccountDeletionPreview\(\)/);
+  assert.match(cloud, /\.range\(offset, offset \+ pageSize - 1\)/);
   assert.match(cloud, /confirmLegacyPostIds/);
+  assert.match(licenseDeletionMigration, /legacy_rights_reconfirmed_at/);
   assert.match(html, /data-legacy-rights-confirm/);
   assert.doesNotMatch(accountDeletionFunction, /body\.userId|body\.user_id/);
   assert.match(supabaseConfig, /\[functions\.delete-account\][\s\S]*?verify_jwt = true/);

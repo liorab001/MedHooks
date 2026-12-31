@@ -14,6 +14,8 @@ const anonymousPrivacy = readFileSync(new URL('../supabase/migrations/2026123100
 const projectionPrivacy = readFileSync(new URL('../supabase/migrations/20261231007000_sanitized_public_content_projection.sql', import.meta.url), 'utf8');
 const voteProjection = readFileSync(new URL('../supabase/migrations/20261231008000_sanitized_public_vote_count_table.sql', import.meta.url), 'utf8');
 const submitFunction = readFileSync(new URL('../supabase/functions/submit-mnemonic/index.ts', import.meta.url), 'utf8');
+const reportFunction = readFileSync(new URL('../supabase/functions/submit-report/index.ts', import.meta.url), 'utf8');
+const reportMigration = readFileSync(new URL('../supabase/migrations/20261231009000_secure_report_intake_and_schedule_retention_cleanup.sql', import.meta.url), 'utf8');
 const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
 const submissionGuard = readFileSync(new URL('../supabase/migrations/20261231006000_force_unverified_writes_to_human_review.sql', import.meta.url), 'utf8');
 const imagePrivacy = readFileSync(new URL('../supabase/migrations/20261231005000_use_safe_public_view_for_image_access.sql', import.meta.url), 'utf8');
@@ -48,6 +50,25 @@ test('cloud adapter enforces authenticated submissions and votes', () => {
   assert.ok(cloud.includes(".from('votes').select('mnemonic_id').eq('user_id', identity.user.id)"));
   assert.ok(!cloud.includes('get_my_vote_ids'));
   assert.ok(!cloud.includes('votes(count)'));
+});
+
+test('report intake runs through a server endpoint with HMAC rate limits', () => {
+  assert.ok(cloud.includes("client.functions.invoke('submit-report'"));
+  assert.ok(!cloud.includes("client.from('reports').insert"));
+  assert.ok(reportFunction.includes('goodFaithConfirmed !== true'));
+  assert.ok(reportFunction.includes('HMAC'));
+  assert.ok(reportFunction.includes('cf-connecting-ip'));
+  assert.ok(reportFunction.includes('p_limit: 8'));
+  assert.ok(reportFunction.includes('p_limit: 3'));
+  assert.ok(reportFunction.includes('copyrightWorkDescription'));
+  assert.ok(reportFunction.includes('reporter_user_id: reporterUserId'));
+  assert.ok(reportMigration.includes('REVOKE INSERT ON public.reports FROM anon, authenticated, PUBLIC;'));
+  assert.ok(reportMigration.includes('GRANT INSERT ON public.reports TO service_role;'));
+  assert.ok(reportMigration.includes('medhooks-data-retention-cleanup'));
+  assert.ok(html.includes('id="reportWebsite"'));
+  assert.ok(html.includes('id="reportCopyrightWork"'));
+  assert.ok(html.includes('reportCopyrightAuthority'));
+  assert.ok(html.includes('formElapsedMs'));
 });
 
 test('server submission endpoint validates identity, roles, content, and AI before choosing status', () => {

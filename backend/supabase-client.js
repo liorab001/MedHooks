@@ -40,7 +40,7 @@ async function mapMnemonic(row, votedIds, voteCounts) {
     hook: row.hook,
     explanation: row.explanation,
     tags: Array.isArray(row.tags) ? row.tags : [],
-    author: authorName(row.profiles),
+    author: row.author || (row.is_anonymous ? 'Anonymous' : authorName(row.profiles)),
     isAnonymous: Boolean(row.is_anonymous),
     status: mapStatus(row.status),
     createdAt: row.created_at,
@@ -76,21 +76,27 @@ async function getIdentity() {
 async function fetchMnemonics() {
   assertConfigured();
   const identity = await getIdentity();
-  let mnemonicQuery = client.from('mnemonics')
-    .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)');
-  if (identity.user) {
-    // Admins and moderators can read every status under RLS for queue review.
-    // Keep the normal Browse/profile feed limited to published posts and the
-    // signed-in author's own submissions awaiting review.
-    mnemonicQuery = mnemonicQuery.or(
-      'status.eq.published,and(author_id.eq.' + identity.user.id + ',status.eq.pending_review)'
-    );
-  } else {
-    mnemonicQuery = mnemonicQuery.eq('status', 'published');
-  }
-  const rows = unwrap(await mnemonicQuery
+  // Public browsing uses a view that exposes only published content and
+  // intentionally omits internal author IDs, including for anonymous posts.
+  const publishedRows = unwrap(await client.from('public_mnemonics')
+    .select('id,is_anonymous,author,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at')
     .order('created_at', { ascending: false })
     .limit(250)) || [];
+
+  let pendingRows = [];
+  if (identity.user) {
+    // Authors can read only their own pending submissions through base-table RLS.
+    pendingRows = unwrap(await client.from('mnemonics')
+      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
+      .eq('author_id', identity.user.id)
+      .eq('status', 'pending_review')
+      .order('created_at', { ascending: false })
+      .limit(100)) || [];
+  }
+
+  const rows = [...pendingRows, ...publishedRows]
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, 250);
   const countRows = unwrap(await client.rpc('get_public_vote_counts')) || [];
   const voteCounts = new Map(countRows.map(row => [row.mnemonic_id, Number(row.vote_count) || 0]));
   let votedIds = new Set();

@@ -35,3 +35,6 @@ Anonymous-post recovery is intentionally detached from account identity: store o
 
 ### Moderator report handling rule
 A report is a case record, not a substitute for post moderation. Moderators must be able to inspect/open the exact linked post and separately hide or remove it. Dismissing, resolving, or marking a report duplicate must never implicitly hide/remove the post; hiding/removing a post must not silently resolve the report.
+
+### Privacy architecture (permanent requirement)
+The detailed engineering contract is in [`docs/privacy-architecture.md`](docs/privacy-architecture.md). Anonymous-post recovery must remain identity-detached: only a one-way recovery-code hash, opaque token ID, and exact authorized post IDs are permitted. Report contact is a separate, temporary, case-scoped channel. Future agents must read and preserve this contract; any proposed change requires an explicit decision and project-owner approval.

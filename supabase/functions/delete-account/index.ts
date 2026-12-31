@@ -84,11 +84,15 @@ Deno.serve(async (req) => {
   const { data: userData, error: userError } = await userClient.auth.getUser();
   if (userError || !userData.user) return json({ error: "Your sign-in session is invalid or expired." }, 401, headers);
 
-  let body: { confirmDelete?: unknown; confirmLegacyRights?: unknown };
+  let body: { confirmDelete?: unknown; confirmLegacyPostIds?: unknown };
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400, headers); }
-  if (!body || body.confirmDelete !== true || typeof body.confirmLegacyRights !== "boolean") {
-    return json({ error: "Confirm account deletion and answer the legacy contribution rights question." }, 400, headers);
+  if (!body || body.confirmDelete !== true || !Array.isArray(body.confirmLegacyPostIds) ||
+      body.confirmLegacyPostIds.length > 1000 ||
+      body.confirmLegacyPostIds.some(id => typeof id !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))) {
+    return json({ error: "Confirm account deletion and select only the older posts for which you can confirm licensing rights." }, 400, headers);
   }
+  const confirmedLegacyPostIds = [...new Set(body.confirmLegacyPostIds as string[])];
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -109,7 +113,7 @@ Deno.serve(async (req) => {
   // without a recorded grant requires an explicit creator/rights-holder reconfirmation.
   const { data: prepared, error: prepareError } = await admin.rpc("prepare_medhooks_account_deletion", {
     p_user_id: userData.user.id,
-    p_confirm_legacy_rights: body.confirmLegacyRights,
+    p_confirm_legacy_post_ids: confirmedLegacyPostIds,
   });
   if (prepareError) {
     const message = String(prepareError.message || "");

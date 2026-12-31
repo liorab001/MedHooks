@@ -74,3 +74,5 @@ Status vocabulary: **Open**, **In progress**, **Blocked**, **Done**, **Deferred*
 - Completed tasks remain here as history; do not erase them. Add a superseding task if new work is required.
 
 | AUTH-RECOVERY-001 | M-04 | P1 | In progress | Add anonymous-post recovery codes to account deletion and contributor removal. Live schema and Edge Functions deployed; hashed token/post mapping, UI display, optional report field and server-side exact-post verification implemented. Remaining: confirm Resend delivery configuration and run end-to-end acceptance using a disposable non-admin account; never test against a real contributor. |
+
+| AUTH-RECOVERY-001 | M-04 | P1 | In progress | Add anonymous-post recovery codes to account deletion and contributor removal. Schema and functions deployed; hashed token/post mapping, UI display, optional report field and exact-post verification implemented. Deletion function v10 also attempts a farewell email for all deleted accounts and returns the code on Auth-cleanup retry errors. Remaining: verify Resend secrets/sender configuration and run disposable-account end-to-end acceptance; no live destructive test yet. |

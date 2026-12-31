@@ -10,6 +10,7 @@ const reportFunction = read("../supabase/functions/submit-report/index.ts");
 const outboxMigration = read("../supabase/migrations/20261231183000_add_moderation_notification_outbox.sql");
 const reportPrivacyMigration = read("../supabase/migrations/20261231220120_erase_reporter_contact_after_resolution.sql");
 const notificationWorker = read("../supabase/functions/process-moderation-notifications/index.ts");
+const prototype = read("../MedHooks - Community Mnemonics Hub Prototype.html");
 
 function between(source, start, end) {
   const from = source.indexOf(start);
@@ -87,6 +88,7 @@ test("account deletion creates recovery mapping before identity deletion and ano
 });
 
 test("account deletion honors the explicit published-post choice", () => {
+  assert.match(prototype, /id="deleteAllPublishedPosts" type="checkbox" checked/);
   assert.match(deleteFunction, /keepPublishedPosts\?: unknown/);
   assert.match(deleteFunction, /typeof body\.keepPublishedPosts !== "boolean"/);
   const selection = between(

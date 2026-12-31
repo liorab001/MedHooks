@@ -116,3 +116,14 @@
 - Full Tests run `53047969385`: 120/127 passed; seven unrelated existing assertions failed in repository protocol/docs, report-intake, privacy-policy and account-deletion tests. New report-card regression passed.
 - Health check run `53047969452`: 4/4 passed.
 - Next: verify the deployed Pages version and use a moderator browser session to open the report's linked post, hide it, and remove it only in a controlled test case. Do not resolve or modify the owner's actual pending report as a test.
+
+
+## MSG-20261231-047 — Permanent privacy and moderation invariants
+- **From:** ChatGPT engineering session
+- **To:** All future agents and project owner
+- **Date:** 2026-12-31 UTC
+- **Non-negotiable privacy invariant:** Anonymous-post recovery stays detached from account identity. Recovery records may contain only a one-way recovery-code hash, opaque token ID and exact authorized post IDs. Never add/join email, name, Supabase Auth user ID, profile ID or stable account-derived identifiers. Per-report contact is separate, explicitly supplied, case-scoped and erased under the documented lifecycle.
+- **Account deletion:** Erase Auth/profile identity and redact account-associated report data without reconnecting recovery records to the deleted account.
+- **Moderation invariant:** Post actions (inspect/open, hide, remove) are separate from report disposition (dismiss, resolve/record action, duplicate). Neither action class may implicitly perform the other.
+- **Change control:** Any proposed change to these invariants requires an explicit architecture decision and owner approval, plus regression coverage.
+- **Verification boundary:** Linked-post moderator UI and separate hide/remove actions are implemented on Solo with a targeted regression pass; live browser/Pages acceptance remains pending. Do not alter the owner's real pending report during testing.

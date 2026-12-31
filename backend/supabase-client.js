@@ -107,17 +107,53 @@ async function fetchMnemonics() {
   }
   return Promise.all(rows.map(row => mapMnemonic(row, votedIds, voteCounts)));
 }
-async function uploadImage(file, userId) {
-  if (!file) return null;
+async function sanitizeImageForUpload(file) {
   const allowed = new Set(['image/png', 'image/jpeg', 'image/webp']);
   if (!allowed.has(file.type)) throw new Error('Please use a PNG, JPEG, or WebP image.');
   if (file.size > 5 * 1024 * 1024) throw new Error('Images must be 5 MB or smaller.');
-  const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
-  const path = userId + '/' + crypto.randomUUID() + '.' + extension;
-  const result = await client.storage.from('medhooks-images').upload(path, file, {
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = objectUrl;
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error('The selected image could not be decoded.'));
+    });
+
+    const width = Number(image.naturalWidth) || 0;
+    const height = Number(image.naturalHeight) || 0;
+    if (!width || !height || width * height > 40_000_000) {
+      throw new Error('This image is too large to process safely. Please resize it and try again.');
+    }
+
+    const scale = Math.min(1, 2400 / Math.max(width, height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const context = canvas.getContext('2d', { alpha: true });
+    if (!context) throw new Error('Image processing is unavailable in this browser.');
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(result => result ? resolve(result) : reject(new Error('Could not sanitize the selected image.')), 'image/webp', 0.88);
+    });
+    if (blob.size > 5 * 1024 * 1024) throw new Error('The processed image is still larger than 5 MB.');
+    return new File([blob], 'medhooks-image.webp', { type: 'image/webp', lastModified: Date.now() });
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+async function uploadImage(file, userId) {
+  if (!file) return null;
+  const sanitizedFile = await sanitizeImageForUpload(file);
+  const path = userId + '/' + crypto.randomUUID() + '.webp';
+  const result = await client.storage.from('medhooks-images').upload(path, sanitizedFile, {
     cacheControl: '3600',
     upsert: false,
-    contentType: file.type
+    contentType: 'image/webp'
   });
   if (result.error) throw result.error;
   return path;

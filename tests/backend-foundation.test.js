@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 
 const migration = readFileSync(new URL('../supabase/migrations/20261230225445_initial_medhooks_backend.sql', import.meta.url), 'utf8');
 const authClient = readFileSync(new URL('../backend/supabase-client.js', import.meta.url), 'utf8');
-const moderation = readFileSync(new URL('../supabase/functions/ai-moderate/index.ts', import.meta.url), 'utf8');
+const legacyModeration = readFileSync(new URL('../supabase/functions/ai-moderate/index.ts', import.meta.url), 'utf8');
+const submission = readFileSync(new URL('../supabase/functions/submit-mnemonic/index.ts', import.meta.url), 'utf8');
 const setup = readFileSync(new URL('../docs/backend-setup.md', import.meta.url), 'utf8');
 
 test('authorization roles are separated from public profile data', () => {
@@ -28,11 +29,18 @@ test('Google OAuth helper never asks for or embeds a server secret', () => {
   assert.doesNotMatch(authClient, /service_role|OPENAI_API_KEY/);
 });
 
-test('AI moderation uses the moderation endpoint and is not ban authority', () => {
-  assert.match(moderation, /api\.openai\.com\/v1\/moderations/);
-  assert.match(moderation, /omni-moderation-latest/);
-  assert.match(moderation, /does NOT determine copyright ownership, medical accuracy, or user bans/);
-  assert.doesNotMatch(moderation, /\/v1\/responses|\/v1\/chat\/completions/);
+test('server submission endpoint performs safety screening without trusting browser state', () => {
+  assert.match(submission, /api\.openai\.com\/v1\/moderations/);
+  assert.match(submission, /omni-moderation-latest/);
+  assert.match(submission, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(submission, /AUTO_PUBLISH_SAFE_SUBMISSIONS/);
+  assert.match(submission, /moderationStatus === "complete" && !flagged && imageSafeToPublish/);
+  assert.doesNotMatch(submission, /body\.status|body\.ai_moderation_flagged/);
+});
+
+test('legacy standalone moderation endpoint is retired', () => {
+  assert.match(legacyModeration, /retired/);
+  assert.match(legacyModeration, /status: 410/);
 });
 
 test('setup guide keeps server secrets out of browser configuration', () => {

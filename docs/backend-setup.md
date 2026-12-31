@@ -2,6 +2,8 @@
 
 This is the independent backend path, so MedHooks can launch while an AIMS/ScienceAbroad integration is still being discussed. The app can later exchange Supabase Auth for the organization's SSO provider without changing the core database model.
 
+This setup currently targets the **current single-file prototype** served from GitHub Pages; the browser application remains a classic HTML/JavaScript page with a small ES-module Supabase adapter.
+
 ## What's in this repository
 
 - PostgreSQL migration for member profiles, mnemonics, tags, votes, reports, and moderation audit records.

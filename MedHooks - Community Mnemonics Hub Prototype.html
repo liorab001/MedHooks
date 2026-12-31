@@ -4844,7 +4844,19 @@
       switchTab('submit', { preserveEdit: true });
     }
 
-    async function deleteEditingMnemonic() {\n      const postId = state.editingPostId;\n      const post = state.mnemonics.find(item => item.id === postId);\n      if (!postId || !post || !isOwnMnemonic(post) || !cloudMode) { showToast('You can only delete your own cloud mnemonics.'); return; }\n      if (!confirm('Delete this mnemonic? It will be removed from the public library and cannot be restored by you.')) return;\n      try {\n        await cloudApi.deleteMnemonic(postId, cloudUser);\n        await refreshCloudContent(); resetMnemonicFormMode(); updateBadges(); showToast('Mnemonic deleted.');\n        if (state.activeTab === 'profile') openProfile(getCurrentDemoAuthor()); else switchTab('browse');\n      } catch (error) { console.error('Cloud mnemonic deletion failed:', error); showToast(error.message || 'Could not delete this mnemonic.'); }\n    }\n\n    function handleMnemonicSubmit(e) {
+    async function deleteEditingMnemonic() {
+      const postId = state.editingPostId;
+      const post = state.mnemonics.find(item => item.id === postId);
+      if (!postId || !post || !isOwnMnemonic(post) || !cloudMode) { showToast('You can only delete your own cloud mnemonics.'); return; }
+      if (!confirm('Delete this mnemonic? It will be removed from the public library and cannot be restored by you.')) return;
+      try {
+        await cloudApi.deleteMnemonic(postId, cloudUser);
+        await refreshCloudContent(); resetMnemonicFormMode(); updateBadges(); showToast('Mnemonic deleted.');
+        if (state.activeTab === 'profile') openProfile(getCurrentDemoAuthor()); else switchTab('browse');
+      } catch (error) { console.error('Cloud mnemonic deletion failed:', error); showToast(error.message || 'Could not delete this mnemonic.'); }
+    }
+
+    function handleMnemonicSubmit(e) {
       e.preventDefault();
       if (state.submitSelectedTags.length === 0) {
         document.getElementById('tagError').classList.remove('hidden');
@@ -5741,7 +5753,16 @@
       `).join('');
     }
 
-    async function runAiPatrol() {\n      try {\n        showToast('AI patrol running over published posts…');\n        const result = await cloudApi.runPatrol(cloudUser);\n        await refreshCloudContent();\n        showToast(`Patrol checked ${result.checked} posts · ${result.safetyFlags} safety flags · ${result.similarityFlags} similarity flags`);\n      } catch (error) { console.error('AI patrol failed:', error); showToast(error.message || 'AI patrol failed.'); }\n    }\n\n    function resolveReport(caseId, action) {
+    async function runAiPatrol() {
+      try {
+        showToast('AI patrol running over published posts…');
+        const result = await cloudApi.runPatrol(cloudUser);
+        await refreshCloudContent();
+        showToast(`Patrol checked ${result.checked} posts · ${result.safetyFlags} safety flags · ${result.similarityFlags} similarity flags`);
+      } catch (error) { console.error('AI patrol failed:', error); showToast(error.message || 'AI patrol failed.'); }
+    }
+
+    function resolveReport(caseId, action) {
       const idx = state.reports.findIndex(r => r.caseId === caseId);
       if (idx === -1) return;
       const r = state.reports.splice(idx, 1)[0];

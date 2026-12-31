@@ -7,3 +7,12 @@
 - **Fix:** Added and applied `20261231211023_allow_authors_to_read_own_published_mnemonics.sql`. New policy permits an authenticated user to read their own pending and published rows and preserves moderator access. It does not grant access to other users' rows.
 - **Verification:** Simulated the authenticated DB role with the contributor's JWT subject; both new posts were returned. Simulated a separate unrelated UUID; zero rows were returned. No post data was modified.
 - **Commit:** migration file committed to `Solo`; see GitHub commit `fb734ccec3237260cb21021efc99e4522fb0a5a8`.
+
+
+## 2026-12-31 — Explicit published-post choice during account deletion
+- **Agent:** ChatGPT engineering session
+- **Issue:** User screenshot showed no explicit retain/delete choice. Repository inspection confirmed the dialog only had an acknowledgement checkbox and typed DELETE; delete-account v11 retained all eligible published posts automatically.
+- **Fix:** Added a separate `Delete all my published posts` checkbox, checked by default. Unchecking it opts into retaining eligible posts anonymously and receiving a recovery code. Updated introductory and detailed copy to match the actual choice. Kept the acknowledgement checkbox and typed confirmation.
+- **Backend:** Browser adapter now sends `keepPublishedPosts`; delete-account v13 requires a boolean and only queries eligible posts / creates recovery codes when retention is explicitly true. False passes an empty keep list to the existing database deletion RPC. Success and email copy now accurately describe the selected outcome.
+- **Commits:** UI `03cce2c`, adapter `d37e287`, follow-up UI copy `60748cf`. Edge Function v13 ACTIVE.
+- **Safety:** No account deletion was performed. Full acceptance test remains pending and must use a disposable non-admin account.

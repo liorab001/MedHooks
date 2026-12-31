@@ -324,3 +324,11 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Server:** Set the server gate to enabled in `supabase/functions/submit-report/index.ts` and deployed the repository source to Supabase as `submit-report` v15. Live read-back confirms ACTIVE v15, server gate enabled, action check `anonymous_report`, and hostname allowlist enforcement. This is fail-closed: if the secret is missing, reports receive a 503 rather than bypassing verification.
 - **Regression coverage:** Updated `tests/cloud-integration.test.js` to assert both activation switches. First CI attempts exposed obsolete assertions that expected Turnstile disabled / env-var gated; those assertions were corrected. Final CI run is pending at time of this log; record result after completion.
 - **Remaining verification:** Automated repository tests and production health checks are not a substitute for an actual browser challenge. Verify widget rendering and one legitimate report submission through the live site; do not use a fabricated report or spam. Do not mark the task Done until this live path is confirmed.
+
+## 2026-12-31 — Owner enabled Turnstile for anonymous reports; submit-report v15 verified
+- **Agent:** ChatGPT engineering session / shared implementation handoff
+- **Tasks:** MOD-TURNSTILE-001, QA-REPORT-001
+- **Owner setup:** Public Cloudflare Site Key is in browser config; owner saved TURNSTILE_SECRET_KEY directly in Supabase Edge Function Secrets. Browser turnstileEnabled=true; server enforcement active.
+- **Production read-back:** Supabase submit-report v15 ACTIVE, verify_jwt=false. Deployed source requires Siteverify success, checks hostname against medhooks.app / www.medhooks.app / local dev, and requires exact action anonymous_report. It preserves plain INSERT into private INSERT-only reports and the 16 KiB streamed request cap. Missing/invalid verification fails closed.
+- **CI:** Latest Solo run 53015606626 passed; Pages build 53015604848 succeeded; health checks 53015606698 passed 4/4.
+- **Remaining:** Real browser challenge + one legitimate report submission and moderator-queue confirmation have not yet been independently witnessed. Do not mark QA-REPORT-001 / MOD-TURNSTILE-001 Done until that smoke test succeeds.

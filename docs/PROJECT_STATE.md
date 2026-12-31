@@ -170,7 +170,7 @@ The second migration explicitly preserves pending reports until moderator resolu
 - [MOD-STRIKES-001] Implement a persistent warning/restriction/appeal state machine; the published policy does not imply these workflows are fully automated.
 - [CONTENT-SEED-001] Done: 7 original, reference-linked curated samples added; live demo library now contains 23 published cards.
 - [OPS-MONITORING-001] No-cost production monitoring is running on pushes and every 30 minutes. Production probes passed 4/4 in [run 53012314307](https://github.com/liorab001/MedHooks/actions/runs/53012314307). GitHub Actions failure-email notification preferences remain an owner-account setting.
-- [OPS-OFFSITE-001] Choose a private encrypted backup retention destination beyond 28-day GitHub Actions artifacts.
+- [OPS-OFFSITE-001] Current encrypted GitHub artifact is a short-term off-site copy only; public repo readers can download ciphertext and it expires after 28 days. R2 Free is the recommended candidate (10 GB-month, private bucket, project hard cap 3 GiB, 400-day lifecycle), but activation requires owner confirmation of account-wide remaining free quota and acceptance of pay-as-you-go overage risk. No R2 bucket or keys exist yet.
 - [AUTH-EXPORT-001] Design user data export/deletion, identity/session revocation, Storage cleanup, retention and legal-hold behavior.
 - [CONTENT-REVISION-001] Design published-post version history, re-screening and rollback before enabling published edits for ordinary contributors.
 - [PRIV-LEGAL-001] Operator label `liorab001` and contact `abk6.yt@gmail.com` are published; the owner considers the notice complete for the current non-commercial beta. Reassess if the operating model or processing changes.

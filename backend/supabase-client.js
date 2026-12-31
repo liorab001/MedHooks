@@ -57,7 +57,7 @@ async function mapMnemonic(row, votedIds, voteCounts, moderatorView = false) {
     hook: row.hook,
     explanation: row.explanation,
     tags: Array.isArray(row.tags) ? row.tags : [],
-    author: moderatorView ? authorName(row.profiles) : (row.author || (row.is_anonymous ? 'Anonymous' : authorName(row.profiles))),
+    author: moderatorView ? (row.author_id ? authorName(row.profiles) : 'Anonymous') : (row.author || (row.is_anonymous ? 'Anonymous' : authorName(row.profiles))),
     isAnonymous: Boolean(row.is_anonymous),
     isDemo: Boolean(row.is_demo),
     // Published view intentionally omits the internal moderation status column.

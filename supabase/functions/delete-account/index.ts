@@ -84,10 +84,10 @@ Deno.serve(async (req) => {
   const { data: userData, error: userError } = await userClient.auth.getUser();
   if (userError || !userData.user) return json({ error: "Your sign-in session is invalid or expired." }, 401, headers);
 
-  let body: { confirmDelete?: unknown };
+  let body: { confirmDelete?: unknown; keepPublishedPosts?: unknown };
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400, headers); }
-  if (!body || body.confirmDelete !== true) {
-    return json({ error: "Confirm account deletion before continuing." }, 400, headers);
+  if (!body || body.confirmDelete !== true || typeof body.keepPublishedPosts !== "boolean") {
+    return json({ error: "Confirm account deletion and choose whether eligible published posts should be retained." }, 400, headers);
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
@@ -104,32 +104,34 @@ Deno.serve(async (req) => {
     return json({ error: "Could not safely inspect your stored images. No account data was changed; please retry." }, 503, headers);
   }
 
-  // Retain every eligible published contribution with a server-recorded grant
-  // (or a prior individual legacy rights reconfirmation). The user does not need
-  // to enumerate posts during deletion; they can request individual removals later.
+  // The UI's explicit choice is authoritative: the default is to delete all
+  // published posts. Only inspect and retain eligible licensed posts when the
+  // contributor actively opted into anonymous retention.
   const keepPublishedPostIds: string[] = [];
-  let postOffset = 0;
-  while (true) {
-    const { data: rows, error: postsError } = await admin.from("mnemonics")
-      .select("id,license_accepted_at,legacy_rights_reconfirmed_at")
-      .eq("author_id", userData.user.id)
-      .eq("status", "published")
-      .eq("content_license", "CC-BY-SA-4.0")
-      .eq("ai_moderation_flagged", false)
-      .eq("copyright_risk_flagged", false)
-      .order("id", { ascending: true })
-      .range(postOffset, postOffset + PAGE_SIZE - 1);
-    if (postsError) {
-      console.error("Account post inspection failed", postsError.message);
-      return json({ error: "Could not safely inspect your published posts. No account data was changed; please retry." }, 503, headers);
+  if (body.keepPublishedPosts === true) {
+    let postOffset = 0;
+    while (true) {
+      const { data: rows, error: postsError } = await admin.from("mnemonics")
+        .select("id,license_accepted_at,legacy_rights_reconfirmed_at")
+        .eq("author_id", userData.user.id)
+        .eq("status", "published")
+        .eq("content_license", "CC-BY-SA-4.0")
+        .eq("ai_moderation_flagged", false)
+        .eq("copyright_risk_flagged", false)
+        .order("id", { ascending: true })
+        .range(postOffset, postOffset + PAGE_SIZE - 1);
+      if (postsError) {
+        console.error("Account post inspection failed", postsError.message);
+        return json({ error: "Could not safely inspect your published posts. No account data was changed; please retry." }, 503, headers);
+      }
+      const page = Array.isArray(rows) ? rows : [];
+      for (const post of page) {
+        if (post.license_accepted_at || post.legacy_rights_reconfirmed_at) keepPublishedPostIds.push(post.id);
+      }
+      if (page.length < PAGE_SIZE) break;
+      postOffset += PAGE_SIZE;
+      if (postOffset >= 1000) return json({ error: "This account has more than 1,000 published posts. Please contact the project operator so every contribution can be reviewed safely." }, 400, headers);
     }
-    const page = Array.isArray(rows) ? rows : [];
-    for (const post of page) {
-      if (post.license_accepted_at || post.legacy_rights_reconfirmed_at) keepPublishedPostIds.push(post.id);
-    }
-    if (page.length < PAGE_SIZE) break;
-    postOffset += PAGE_SIZE;
-    if (postOffset >= 1000) return json({ error: "This account has more than 1,000 published posts. Please contact the project operator so every contribution can be reviewed safely." }, 400, headers);
   }
 
   // Remove every object under the account's private folder. If a batch fails,

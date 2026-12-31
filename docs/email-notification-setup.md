@@ -4,7 +4,7 @@ _Status: implementation prepared; production migration/function intentionally no
 
 ## Provider and cost choice
 
-The proposed provider is [Resend](https://resend.com/), using its Free transactional-email plan only. Its current published Free quota is **3,000 emails/month, 100 emails/day, and up to three verified domains**. Free-plan limits return API errors when reached; Resend's automatic paid overage feature is for paid subscriptions. Keep this project on Free and do not enable paid billing or pay-as-you-go. See [current pricing](https://resend.com/pricing) and [account quota documentation](https://resend.com/docs/knowledge-base/account-quotas-and-limits).
+The chosen provider is [Resend](https://resend.com/), using its Free transactional-email plan only. Current published quotas are **3,000 emails/month and 100 emails/day**; inbound emails also count. The database claim RPC caps MedHooks at **80 sends per rolling 24 hours**, leaving headroom below the provider's daily limit and naturally below the monthly free quota in a normal 30-day month. Free-plan limits return 429 errors; Resend does not queue or retry quota failures for us. Keep the provider account on Free and do not enable paid billing or pay-as-you-go. See [current pricing](https://resend.com/pricing) and [account quota documentation](https://resend.com/docs/knowledge-base/account-quotas-and-limits).
 
 Create one sender subdomain, **`notifications.medhooks.app`**, rather than using the root domain. This isolates sender reputation and avoids changing root MX records. Resend will generate the exact SPF/DKIM/return-path DNS records; add only those records at Name.com under the specified `notifications` / `send.notifications` hosts. Do not copy generic/example records and do not overwrite existing apex MX, SPF, TXT, GitHub Pages A/AAAA or challenge records. Resend recommends a separate sending subdomain for reputation segmentation. See [Resend domain guidance](https://resend.com/docs/dashboard/domains/introduction).
 
@@ -17,7 +17,9 @@ Create one sender subdomain, **`notifications.medhooks.app`**, rather than using
    - `RESEND_API_KEY`: the restricted sending key (keep it in the dashboard; never paste it into Git or chat).
    - `MODERATION_FROM_EMAIL`: `MedHooks <notices@notifications.medhooks.app>`.
    - `MODERATION_REPLY_TO_EMAIL`: `abk6.yt@gmail.com`.
-5. Tell the engineering agent that the domain is verified and the three secrets are configured. The agent can then apply the additive migration, deploy the worker, enable its five-minute scheduler, and run a test email.
+5. Tell the engineering agent that the domain is verified and the three secrets are configured. The agent can then apply the additive migration and deploy the worker with JWT verification enabled.
+6. In GitHub repository → Settings → Secrets and variables → Actions → Variables, add `MODERATION_EMAILS_ENABLED` = `true`. This opt-in gate is required before the five-minute workflow invokes the worker. The existing GitHub Actions `SUPABASE_SERVICE_ROLE_KEY` secret authenticates the call; no Resend API key is stored in GitHub.
+7. Before turning the variable on, update the app privacy notice to disclose Resend as a transactional email processor, then send a test decision email and verify the provider accepts it.
 
 No Resend API key is needed in browser code or GitHub Actions. The worker reads it only from Supabase Edge Function Secrets. The scheduler will use the existing GitHub Actions `SUPABASE_SERVICE_ROLE_KEY` secret to invoke the protected worker; it will not include the Resend key.
 
@@ -26,7 +28,7 @@ No Resend API key is needed in browser code or GitHub Actions. The worker reads 
 - **Report submitter:** when their report leaves `pending` for `dismissed`, `action_taken`, or `duplicate`.
 - **Contributor:** when a human moderator changes a mnemonic's status to `published`, `hidden`, or `removed`. Author-initiated deletion and automatic submission publication do not trigger this notice.
 - Emails contain only the outcome, post reference/title as relevant, MedHooks link, and appeal/contact address. They do not include the full report explanation, patient information, moderator-only records, or another user's email.
-- A database trigger inserts an idempotent outbox event. A protected worker claims batches using row locks, sends via Resend with an idempotency key, and records provider acceptance or failure. Transient errors are retried with backoff; repeated failures are marked failed for manual review.
+- A database trigger inserts an idempotent outbox event. A protected worker claims batches using row locks, sends via Resend with an idempotency key, and records provider acceptance or failure. Transient errors are retried with backoff; daily/monthly quota errors are deferred until the next UTC reset. Other permanent failures are marked failed for manual review. Concurrent workers cannot claim the same active row.
 - The queue is inaccessible to browser roles and retains only sent/failed delivery metadata for 90 days. Pending/processing items are not silently purged.
 
 **Delivery semantics:** status `sent` means Resend accepted the API request and returned a message ID. It does not prove that the recipient's inbox accepted or displayed the email. Bounces/complaints and inbox placement are not yet tracked through Resend webhooks.
@@ -35,6 +37,8 @@ No Resend API key is needed in browser code or GitHub Actions. The worker reads 
 
 - `supabase/migrations/20261231183000_add_moderation_notification_outbox.sql` — private-to-browser queue, decision triggers, atomic claim RPC, 90-day delivery-metadata cleanup.
 - `supabase/functions/process-moderation-notifications/` — service-role-only queue worker and safe templates.
+- `.github/workflows/moderation-email-delivery.yml` — 5-minute batch runner, skipped unless the repository variable `MODERATION_EMAILS_ENABLED=true` is set.
+- `supabase/config.toml` — keeps JWT verification enabled for the worker.
 - `tests/moderation-notifications.test.js` — regression tests for queue security, idempotency, retries and HTML escaping.
 
-The migration and worker are **not yet applied/deployed**. This prevents queued emails from accumulating before the provider is ready.
+The migration and worker are **not yet applied/deployed**. This prevents queued emails from accumulating before the provider is ready. The workflow is committed but its repository-variable gate defaults to off.

@@ -165,6 +165,7 @@ SET search_path = ''
 AS $$
 DECLARE
   current_role public.medhooks_role;
+  account_email text;
   retained_count integer := 0;
   removed_count integer := 0;
   redacted_report_count integer := 0;
@@ -178,7 +179,7 @@ BEGIN
     RAISE EXCEPTION 'A user identifier is required';
   END IF;
 
-  PERFORM 1 FROM auth.users AS u WHERE u.id = p_user_id FOR UPDATE;
+  SELECT u.email INTO account_email FROM auth.users AS u WHERE u.id = p_user_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'The account no longer exists';
   END IF;
@@ -213,9 +214,11 @@ BEGIN
         SELECT m.id FROM public.mnemonics AS m WHERE m.author_id = $1
       )
       OR o.report_id IN (
-        SELECT r.id FROM public.reports AS r WHERE r.reporter_user_id = $1
+        SELECT r.id FROM public.reports AS r
+        WHERE r.reporter_user_id = $1
+           OR ($2 IS NOT NULL AND lower(r.reporter_email) = lower($2))
       )
-    $sql$ USING p_user_id;
+    $sql$ USING p_user_id, account_email;
   END IF;
 
   -- The reporter's explanatory text may contain personal data. Preserve only
@@ -225,7 +228,8 @@ BEGIN
       reporter_name = 'Former account holder',
       reporter_email = 'redacted@invalid.example',
       explanation = 'Reporter-provided personal details were erased following account deletion.'
-  WHERE reporter_user_id = p_user_id;
+  WHERE reporter_user_id = p_user_id
+     OR (account_email IS NOT NULL AND lower(reporter_email) = lower(account_email));
   GET DIAGNOSTICS redacted_report_count = ROW_COUNT;
 
   -- Keep only published, non-flagged CC BY-SA text with a server-recorded grant,

@@ -9,6 +9,7 @@ const hardening = readFileSync(new URL('../supabase/migrations/20261230225856_ha
 const grants = readFileSync(new URL('../supabase/migrations/20261230230427_grant_api_table_access.sql', import.meta.url), 'utf8');
 const unsafePrivileges = readFileSync(new URL('../supabase/migrations/20261231001000_revoke_unsafe_table_privileges.sql', import.meta.url), 'utf8');
 const votePrivacy = readFileSync(new URL('../supabase/migrations/20261231002000_hide_individual_votes_behind_aggregates.sql', import.meta.url), 'utf8');
+const voteOwnerPrivacy = readFileSync(new URL('../supabase/migrations/20261231003000_limit_vote_reads_to_aggregates_and_owner.sql', import.meta.url), 'utf8');
 
 test('prototype loads cloud config and adapter before the application script', () => {
   assert.match(html, /backend\/supabase-config\.js/);
@@ -35,15 +36,19 @@ test('cloud adapter enforces authenticated submissions and votes', () => {
   assert.ok(cloud.includes("status.eq.published,and(author_id.eq."));
   assert.ok(cloud.includes("mnemonicQuery = mnemonicQuery.eq('status', 'published')"));
   assert.ok(cloud.includes("client.rpc('get_public_vote_counts')"));
-  assert.ok(cloud.includes("client.rpc('get_my_vote_ids')"));
+  assert.ok(cloud.includes(".from('votes').select('mnemonic_id').eq('user_id', identity.user.id)"));
+  assert.doesNotMatch(cloud, /get_my_vote_ids/);
   assert.doesNotMatch(cloud, /votes\\(count\\)/);
 });
 
 test('public vote data exposes aggregates but not individual voter rows', () => {
   assert.match(votePrivacy, /revoke select on public\\.votes from anon, authenticated/i);
   assert.match(votePrivacy, /get_public_vote_counts/);
-  assert.match(votePrivacy, /get_my_vote_ids/);
+  assert.match(votePrivacy, /get_public_vote_counts/);
   assert.match(votePrivacy, /security definer[\\s\\S]*set search_path = ''/i);
+  assert.match(voteOwnerPrivacy, /drop function if exists public\\.get_my_vote_ids/);
+  assert.match(voteOwnerPrivacy, /members read own votes/i);
+  assert.match(voteOwnerPrivacy, /user_id = \\(select auth\\.uid\\(\\)\\)/i);
 });
 
 test('API roles do not receive table-wide TRUNCATE or structural privileges', () => {

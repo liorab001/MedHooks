@@ -13,6 +13,8 @@ const notificationWorker = read("../supabase/functions/process-moderation-notifi
 const prototype = read("../MedHooks - Community Mnemonics Hub Prototype.html");
 const postgresIntegration = read("../scripts/privacy-postgres-integration.sql");
 const restoreRunner = read("../scripts/run-restore-drill.mjs");
+const privacyRunner = read("../scripts/run-privacy-postgres-integration.mjs");
+const restoreWorkflow = read("../.github/workflows/restore-drill.yml");
 
 function between(source, start, end) {
   const from = source.indexOf(start);

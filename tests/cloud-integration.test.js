@@ -25,6 +25,11 @@ test('cloud adapter enforces authenticated submissions and votes', () => {
   assert.match(cloud, /user_id: user\.id/);
   assert.match(cloud, /provider: 'google'/);
   assert.match(cloud, /content_license: 'CC-BY-SA-4\.0'/);
+  assert.ok(cloud.includes("client.functions.invoke('ai-moderate'"));
+  assert.match(cloud, /ai_moderation_flagged: screening\\.flagged/);
+  assert.match(cloud, /status: 'unavailable'/);
+  assert.ok(html.includes('AI safety screen flagged:'));
+  assert.ok(html.includes('AI safety screen unavailable or incomplete.'));
   assert.ok(cloud.includes("status.eq.published,and(author_id.eq."));
   assert.ok(cloud.includes("mnemonicQuery = mnemonicQuery.eq('status', 'published')"));
 });

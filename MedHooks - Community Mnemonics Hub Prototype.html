@@ -2325,6 +2325,10 @@
       updateCloudAuthUI();
       if (cloudAuthUnsubscribe) cloudAuthUnsubscribe();
       cloudAuthUnsubscribe = cloudApi.onAuthStateChange((event, user) => {
+        if (event === 'SIGNED_OUT') {
+          state.profileAuthor = null;
+          if (state.activeTab === 'profile') switchTab('browse');
+        }
         if (event === 'SIGNED_IN') {
           closeGoogleSignInModal();
           if (user?.created_at && cloudApi.sendWelcomeEmailIfNew) {
@@ -4042,7 +4046,8 @@
 
     // Contributor Profiles
     function getCurrentDemoAuthor() {
-      if (cloudMode && cloudUser) {
+      if (cloudMode) {
+        if (!cloudUser) return null;
         if (cloudProfile?.handle) return String(cloudProfile.handle).startsWith('@') ? cloudProfile.handle : '@' + cloudProfile.handle;
         return cloudProfile?.display_name || cloudUser.user_metadata?.full_name || 'MedHooks member';
       }
@@ -4050,7 +4055,13 @@
     }
 
     function openProfile(author) {
-      state.profileAuthor = author || getCurrentDemoAuthor();
+      const targetAuthor = author || getCurrentDemoAuthor();
+      if (cloudMode && !targetAuthor) {
+        showToast('Sign in to view your contributor profile.');
+        cloudSignIn();
+        return;
+      }
+      state.profileAuthor = targetAuthor;
       switchTab('profile');
     }
 
@@ -4178,6 +4189,20 @@
 
     function renderProfile() {
       const author = state.profileAuthor || getCurrentDemoAuthor();
+      if (!author) {
+        document.getElementById('profileHeader').innerHTML = `
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 text-center space-y-3">
+            <p class="text-sm font-semibold text-slate-800">Sign in to view your contributor profile</p>
+            <p class="text-xs text-slate-500">Your personal posts, saved mnemonics, and account statistics are available after signing in.</p>
+            <button type="button" onclick="cloudSignIn()" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700">Sign in with Google</button>
+          </div>`;
+        document.getElementById('profileStats').innerHTML = '';
+        document.getElementById('profilePostsCaption').textContent = '';
+        document.getElementById('profilePosts').innerHTML = '';
+        document.getElementById('profileSavedSection')?.classList.add('hidden');
+        document.getElementById('profileAccountSection')?.classList.add('hidden');
+        return;
+      }
       const summary = getAuthorSummary(state.mnemonics, author, cloudMode && cloudUser ? cloudUser.id : null);
       const isOwnProfile = author === getCurrentDemoAuthor();
       const initials = author.replace(/^@/, '').split(/[._-]/).filter(Boolean).map(part => part[0].toUpperCase()).slice(0, 2).join('') || 'MH';

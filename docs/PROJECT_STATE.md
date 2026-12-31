@@ -123,3 +123,10 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Added a transactionally rolled-back behavioral SQL suite to the isolated restore drill, covering actual grants/RLS, recovery ownership/exact-post scope/revocation, contributor-removal report linkage, resolution-time contact erasure, minimal notification payload, retention cleanup, and non-moderator report visibility.
 - The runner checks both database and API endpoints are localhost; the workflow deliberately receives no production DB URL or service-role key. All synthetic rows and cleanup effects are rolled back.
 - Tests #698: **137/137 passed**. Health checks #341: **passed**. Restore drill #21 was queued behind run #20 at last check; PostgreSQL behavioral acceptance remains pending until #21 completes.
+
+
+### Organization architecture design refinement — 2026-12-31
+- Reviewed the existing docs/org-architecture-design.md against the approved DEC-002/007/008/010 direction and the permanent privacy contract.
+- Added explicit security requirements for trusted membership claims, private-schema helper functions, zero-cost pilot constraints, org-scoped reports/Storage, export data exclusions, and the 30-day read-only export grace period.
+- Flagged org-only content behavior during account deletion as an unresolved owner decision; no code or schema changes were made.
+- Updated ORG-ARCH-001 from Planned to design complete / awaiting owner review. No implementation is authorized by this design note.

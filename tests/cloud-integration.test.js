@@ -94,7 +94,11 @@ test('report intake runs through a server endpoint with HMAC rate limits', () =>
   assert.ok(reportFunction.includes('TURNSTILE_REQUIRED'));
   assert.ok(reportFunction.includes('TURNSTILE_SECRET_KEY'));
   assert.ok(reportFunction.includes('https://challenges.cloudflare.com/turnstile/v0/siteverify'));
-  assert.ok(cloud.includes('turnstileToken: String(payload.turnstileToken || \'\')'));
+  assert.ok(html.includes('id="reportTurnstileSection"'));
+  assert.ok(html.includes('challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'));
+  assert.ok(html.includes('turnstile.getResponse(reportTurnstileWidgetId)'));
+  assert.ok(html.includes("https://challenges.cloudflare.com; frame-src"));
+  assert.ok(cloud.includes("turnstileToken: String(payload.turnstileToken || '')"));
   assert.ok(config.includes('turnstileEnabled: false'), 'Turnstile must remain disabled until owner keys are configured');
   const reportInsert = reportFunction.slice(reportFunction.indexOf('const inserted = await admin.from("reports").insert({'));
   assert.ok(reportInsert.length > 0);

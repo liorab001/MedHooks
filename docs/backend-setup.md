@@ -52,12 +52,13 @@ This setup currently targets the **current single-file prototype** served from G
 
 Supabase free projects may pause when inactive, have quota caps, and do not provide all production backup/recovery guarantees. Keep an export/backup plan and monitor usage. OpenAI's Moderation API is free; OCR, copyright matching, medical fact checking, or a more capable general AI review agent are not included in that free moderation endpoint.
 
-## Before public launch
+## Operational hardening for the live public beta
 
-- Finish Google OAuth provider setup and confirm sign-in on the GitHub Pages origin.
-- Validate cloud browse, submission, image upload, voting, reporting, and moderator actions with real member/moderator accounts.
+- Google OAuth setup and sign-in on the GitHub Pages origin have been completed and verified on the live `Solo` deployment. The project owner's account has the `admin` role.
+- Disable the Supabase Email provider in Authentication → Sign In / Providers if the service is intended to remain Google-only; the current website UI exposes Google sign-in only.
+- Continue validating cloud browse, submission, image upload, voting, reporting, and moderator actions with real member/moderator accounts.
 - Connect the remaining prototype-only profile counters, saved/bookmark data, and moderation strike/warning workflows to their production equivalents.
-- The demo role selector is removed from cloud mode; assign the first trusted moderator/admin role through the Supabase SQL Editor after that account has signed in.
+- The demo role selector is removed from cloud mode. The project owner's first admin role has already been assigned and audited; assign any additional trusted moderators/admins through a controlled owner-only process.
 - Make public reads return published rows only; pending/hidden/removed items must never leak.
 - Enforce rate limits and image size/dimension checks.
 - Add a copyright report intake, appeal/review path, and a human moderator queue.

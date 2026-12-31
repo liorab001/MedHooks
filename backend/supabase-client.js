@@ -42,7 +42,7 @@ function authorName(profile) {
   if (profile.handle) return String(profile.handle).startsWith('@') ? profile.handle : '@' + profile.handle;
   return profile.display_name || 'MedHooks member';
 }
-async function mapMnemonic(row, votedIds, voteCounts) {
+async function mapMnemonic(row, votedIds, voteCounts, moderatorView = false) {
   let imageData = null;
   if (row.image_path) {
     const signed = await client.storage.from('medhooks-images').createSignedUrl(row.image_path, 3600);
@@ -56,7 +56,7 @@ async function mapMnemonic(row, votedIds, voteCounts) {
     hook: row.hook,
     explanation: row.explanation,
     tags: Array.isArray(row.tags) ? row.tags : [],
-    author: row.author || (row.is_anonymous ? 'Anonymous' : authorName(row.profiles)),
+    author: moderatorView ? authorName(row.profiles) : (row.author || (row.is_anonymous ? 'Anonymous' : authorName(row.profiles))),
     isAnonymous: Boolean(row.is_anonymous),
     isDemo: Boolean(row.is_demo),
     // Published view intentionally omits the internal moderation status column.
@@ -112,7 +112,18 @@ async function fetchMnemonics() {
       .limit(100)) || [];
   }
 
-  const rows = [...pendingRows, ...publishedRows]
+  let moderatorPublishedRows = [];
+  if (identity.user && ['moderator', 'admin'].includes(identity.role?.role) && !identity.role?.is_suspended) {
+    // The safe public projection deliberately masks anonymous identities.
+    // Moderators may use the protected base-table query to see the real uploader.
+    moderatorPublishedRows = unwrap(await client.from('mnemonics')
+      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,is_demo,profiles!mnemonics_author_id_fkey(display_name,handle)')
+      .eq('status', 'published')
+      .order('created_at', { ascending: false })
+      .limit(250)) || [];
+  }
+  const visiblePublishedRows = moderatorPublishedRows.length ? moderatorPublishedRows : publishedRows;
+  const rows = [...pendingRows, ...visiblePublishedRows]
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, 250);
   const countRows = unwrap(await client.from('published_vote_counts').select('mnemonic_id,vote_count')) || [];
@@ -123,7 +134,8 @@ async function fetchMnemonics() {
     const voteRows = unwrap(await client.from('votes').select('mnemonic_id').eq('user_id', identity.user.id)) || [];
     votedIds = new Set(voteRows.map(row => row.mnemonic_id));
   }
-  return Promise.all(rows.map(row => mapMnemonic(row, votedIds, voteCounts)));
+  const moderatorView = identity.user && ['moderator', 'admin'].includes(identity.role?.role) && !identity.role?.is_suspended;
+  return Promise.all(rows.map(row => mapMnemonic(row, votedIds, voteCounts, moderatorView)));
 }
 async function sanitizeImageForUpload(file) {
   const allowed = new Set(['image/png', 'image/jpeg', 'image/webp']);
@@ -267,7 +279,7 @@ async function getModeratorQueue() {
   ]);
   const pendingRows = unwrap(results[0]) || [];
   return {
-    pending: await Promise.all(pendingRows.map(row => mapMnemonic(row, new Set()))),
+    pending: await Promise.all(pendingRows.map(row => mapMnemonic(row, new Set(), new Map(), true))),
     reports: unwrap(results[1]) || []
   };
 }

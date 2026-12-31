@@ -176,18 +176,25 @@ async function toggleVote(mnemonicId, currentlyVoted, user) {
 }
 async function createReport(payload, user) {
   assertConfigured();
-  const inputRef = String(payload.postReference || '').trim();
-  const uuidMatch = inputRef.match(/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i);
-  unwrap(await client.from('reports').insert({
-    mnemonic_id: uuidMatch ? uuidMatch[0] : null,
-    post_reference: inputRef,
-    reason_code: String(payload.reason || 'other').slice(0, 80),
-    explanation: String(payload.explanation || '').trim(),
-    reporter_name: String(payload.reporterName || '').trim(),
-    reporter_email: String(payload.reporterEmail || '').trim(),
-    reporter_user_id: user?.id || null,
-    good_faith_confirmed: true
-  }));
+  const reportModal = document.getElementById('reportModal');
+  const openedAt = Number(reportModal?.dataset.openedAt || 0);
+  const formElapsedMs = openedAt ? Math.max(0, Date.now() - openedAt) : 0;
+  const { data, error } = await client.functions.invoke('submit-report', {
+    body: {
+      postReference: String(payload.postReference || '').trim(),
+      reason: String(payload.reason || ''),
+      explanation: String(payload.explanation || '').trim(),
+      reporterName: String(payload.reporterName || '').trim(),
+      reporterEmail: String(payload.reporterEmail || '').trim(),
+      goodFaithConfirmed: Boolean(payload.goodFaithConfirmed),
+      copyrightWorkDescription: String(payload.copyrightWorkDescription || '').trim(),
+      copyrightAuthorityConfirmed: Boolean(payload.copyrightAuthorityConfirmed),
+      website: String(payload.website || ''),
+      formElapsedMs
+    }
+  });
+  if (error || !data || data.error) throw error || new Error(data?.error || 'Could not submit report.');
+  return data;
 }
 async function getModeratorQueue() {
   assertConfigured();

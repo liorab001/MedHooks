@@ -355,3 +355,15 @@ test('hardening migration removes exposed privileged RPC helpers', () => {
   assert.match(hardening, /Authors or moderators update mnemonics/);
   assert.match(hardening, /Published mnemonic images and owners may read/);
 });
+
+
+test('moderator report cards expose the linked post and separate post moderation from report resolution', () => {
+  assert.match(cloud, /mnemonics\(id,title,hook,explanation,tags,status,image_path,is_anonymous,author_id\)/);
+  assert.match(cloud, /async function getModeratorMnemonic\(id\)/);
+  assert.match(cloud, /getModeratorMnemonic, moderateMnemonic/);
+  assert.match(html, /cloudOpenReportedPost\(/);
+  assert.match(html, /Open full post/);
+  assert.match(html, /Hide reported post/);
+  assert.match(html, /Remove reported post/);
+  assert.match(html, /Post moderation and report resolution are separate/);
+});

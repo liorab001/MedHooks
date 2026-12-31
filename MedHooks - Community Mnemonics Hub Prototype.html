@@ -2158,14 +2158,23 @@
       updateCloudAuthUI();
       if (cloudAuthUnsubscribe) cloudAuthUnsubscribe();
       cloudAuthUnsubscribe = cloudApi.onAuthStateChange((event) => {
-        if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)) {
+        // INITIAL_SESSION is handled by the explicit initial refresh below.
+        // Refreshing from both paths at startup caused duplicate concurrent
+        // identity/content requests and could leave the UI in a stale state.
+        if (['SIGNED_IN', 'SIGNED_OUT', 'TOKEN_REFRESHED', 'USER_UPDATED'].includes(event)) {
           Promise.resolve().then(() => refreshCloudIdentityAndContent()).catch(error => {
-            console.error('MedHooks auth refresh failed:', error);
-            showToast('Could not refresh your MedHooks session.');
+            console.error('MedHooks auth state refresh failed:', error);
+            showToast('Your login is still active, but MedHooks could not reload your data. Try again in a moment.');
           });
         }
       });
-      await refreshCloudIdentityAndContent();
+      try {
+        await refreshCloudIdentityAndContent();
+      } catch (error) {
+        console.error('MedHooks initial session/data refresh failed:', error);
+        showToast('Could not load your MedHooks session or community posts. Check your connection and try again.');
+        throw error;
+      }
       updateStorageStatusLabel('Connected to shared MedHooks cloud');
       const storageHint = document.querySelector('#storageModal .p-6 > p');
       if (storageHint) storageHint.textContent = 'Mnemonics, votes, and reports are stored in the shared MedHooks cloud. Bookmarks and study preferences remain in this browser.';

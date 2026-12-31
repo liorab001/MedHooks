@@ -1,3 +1,11 @@
+# MedHooks — Community Mnemonics Hub
+
+**Source/default branch | `Solo`**
+
+This repository is the **persistent coordination layer** for implementation agents and project maintainers. Keep `AGENTS.md`, `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/AGENT_LOG.md`, and `docs/AGENT_MESSAGES.md` current so work, decisions, risks, and handoffs survive across sessions.
+
+**Backup/restore status:** the isolated restore drill passed on 2026-12-31 (latest repeat: [GitHub Actions run 53011622850](https://github.com/liorab001/MedHooks/actions/runs/53011622850)). The encrypted logical backup does not contain Supabase Auth users or OAuth identities; see [the restore runbook](docs/backup-and-restore.md) before treating it as complete disaster recovery.
+
 
 
 ### Contributor profile visibility fix

@@ -100,3 +100,11 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Found and fixed a serious mismatch in `supabase/functions/delete-account/index.ts`: the UI sent `keepPublishedPosts`, but the Edge Function ignored it and retained all eligible published posts. The function now requires an explicit boolean and only queries/retains eligible posts when the user opted in. Default UI choice remains deletion.
 - **Production boundary:** live Supabase currently reports `delete-account` v16 ACTIVE, whose deployed source still ignores `keepPublishedPosts`. The corrected source is committed to `Solo` only and has **not** been deployed. Do not claim the live account-deletion choice is fixed until a reviewed deployment and disposable-account acceptance test.
 - Static tests are not a substitute for PostgreSQL integration tests. Production DB/data/secrets and real user accounts were not modified by this audit.
+
+
+### Live privacy metadata review and source reconciliation — 2026-12-31
+- Read-only production metadata review confirms recovery-token/recovery-item tables contain no account identity columns, both are RLS-enabled, and neither anon nor authenticated has table grants. The notification outbox is RLS-enabled and service-role-only (SELECT/UPDATE). SECURITY DEFINER functions inspected use an empty search_path and service-role execution grants.
+- Reports have service-role INSERT and moderator-gated authenticated SELECT/UPDATE; current intake writes reporter_user_id NULL. The daily retention cron is active at 03:00 UTC and latest recorded run succeeded.
+- Reconciled `supabase/functions/delete-account/index.ts` with the full currently deployed v16 source, preserving the deployed Crockford Base32 recovery code and HTML farewell email, then retained the branch-only fix requiring and honoring `keepPublishedPosts`. The diff against deployed v16 is limited to this explicit choice.
+- **Do not use live account deletion yet:** production v16 still ignores the choice. The corrected source remains on `Solo` only; no deployment or destructive test occurred.
+- Latest verification at handoff: health check #314 success; Pages #531 success; Tests #672 pending/no job records. Full test suite is not yet verified green. Behavioral PostgreSQL integration tests remain a follow-up beyond the source-level regression tests.

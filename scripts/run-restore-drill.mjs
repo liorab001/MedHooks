@@ -179,30 +179,51 @@ try {
   }
   console.log(`[5/9] data.sql ${dataNote} (direct=${directDataSucceeded}).`);
 
-  // Bring the restored historical snapshot forward to the current checked-in
-  // migration set before testing current privacy tables and RPCs. Supabase CLI
-  // v3 targets the local stack by default; this runner has already enforced
-  // that dbUrl and apiUrl are localhost-only.
-  // Supabase's logical DB dump omits its internal migration-history schema.
-  // Reconstruct the baseline represented by the backup timestamp, then apply
-  // only migrations created after that snapshot. This targets the local stack
-  // exclusively; the database/API hosts were checked above.
+  // Reconstruct the migration history omitted by Supabase's logical DB dump.
+  // New backups carry the exact applied version list. The one legacy backup used
+  // by this drill predates that manifest, so its baseline is recovered from the
+  // verified backup creation timestamp and the known applied versions at that time.
   const backupName = basename(encryptedPath);
-  const backupTimestamp = backupName.match(/medhooks-backup-(\d{8})T(\d{6})Z/);
+  const backupTimestamp = backupName.match(/medhooks-backup-(\\d{8})T(\\d{6})Z/);
   if (!backupTimestamp) {
     throw new Error("Encrypted backup filename does not contain a trusted UTC snapshot timestamp.");
   }
-  const backupMigrationCutoff = backupTimestamp[1] + backupTimestamp[2];
   const migrationFiles = await readdir(resolve("supabase/migrations"));
-  const baselineVersions = migrationFiles
-    .map((name) => name.match(/^(\d{14})_/))
-    .filter(Boolean)
-    .map((match) => match[1])
-    .filter((version) => version <= backupMigrationCutoff)
-    .sort();
+  const localMigrationVersions = new Set(
+    migrationFiles
+      .map((name) => name.match(/^(\\d{14})_/))
+      .filter(Boolean)
+      .map((match) => match[1]),
+  );
 
-  if (baselineVersions.length === 0) {
-    throw new Error("No baseline migrations match the encrypted backup timestamp.");
+  let baselineVersions = [];
+  const historyManifest = join(backupDir, "migration-history.txt");
+  try {
+    const rawHistory = await readFile(historyManifest, "utf8");
+    baselineVersions = rawHistory.split(/\\r?\\n/).map((value) => value.trim()).filter(Boolean);
+    if (
+      baselineVersions.length === 0 ||
+      baselineVersions.some((version) => !/^\\d{14}$/.test(version)) ||
+      new Set(baselineVersions).size !== baselineVersions.length ||
+      baselineVersions.some((version, index) => index > 0 && version <= baselineVersions[index - 1])
+    ) {
+      throw new Error("Backup migration-history manifest is malformed or not strictly ordered.");
+    }
+  } catch (error) {
+    if (error?.code !== "ENOENT") throw error;
+    if (
+      process.env.BACKUP_SOURCE_RUN_ID !== "52966637788" ||
+      backupName !== "medhooks-backup-20261231T124349Z.tar.gz.enc"
+    ) {
+      throw new Error("Backup lacks migration-history.txt and is not the specifically verified legacy backup.");
+    }
+    const cutoff = backupTimestamp[1] + backupTimestamp[2];
+    baselineVersions = [...localMigrationVersions].filter((version) => version <= cutoff).sort();
+  }
+
+  const unknownBaselineVersions = baselineVersions.filter((version) => !localMigrationVersions.has(version));
+  if (unknownBaselineVersions.length > 0) {
+    throw new Error("Backup migration history contains versions missing from the checked-in Solo migration set.");
   }
 
   const historyTableExists = Number(await runPsqlQuery(
@@ -212,9 +233,9 @@ try {
   const alreadyApplied = new Set(
     historyTableExists
       ? (await runPsqlQuery("SELECT version FROM supabase_migrations.schema_migrations ORDER BY version;"))
-          .split(/\r?\n/)
+          .split(/\\r?\\n/)
           .map((version) => version.trim())
-          .filter((version) => /^\d{14}$/.test(version))
+          .filter((version) => /^\\d{14}$/.test(version))
       : [],
   );
   const missingBaselineVersions = baselineVersions.filter((version) => !alreadyApplied.has(version));
@@ -222,7 +243,7 @@ try {
   if (missingBaselineVersions.length > 0) {
     await execFileAsync(
       "supabase",
-      ["migration", "repair", ...missingBaselineVersions, "--status", "applied", "--local"],
+      ["migration", "repair", ...missingBaselineVersions, "--status", "applied", "--local", "--yes"],
       { maxBuffer: 8 * 1024 * 1024 },
     );
   }
@@ -230,10 +251,17 @@ try {
   const migrationUp = await execFileAsync("supabase", ["migration", "up", "--local"], {
     maxBuffer: 8 * 1024 * 1024,
   });
-  const migrationOutput = (migrationUp.stdout || "").trim().split(/\r?\n/).filter(Boolean).slice(-12).join(" | ");
+  const migrationOutput = (migrationUp.stdout || "").trim().split(/\\r?\\n/).filter(Boolean).slice(-12).join(" | ");
+  const appliedVersions = (await runPsqlQuery(
+    "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version;"
+  )).split(/\\r?\\n/).map((version) => version.trim()).filter(Boolean);
+  const missingLocalMigrations = [...localMigrationVersions].filter((version) => !appliedVersions.includes(version));
+  if (missingLocalMigrations.length > 0) {
+    throw new Error("Local migration catch-up left checked-in migration versions unapplied.");
+  }
   console.log(
-    `[6/9] Reconstructed ${missingBaselineVersions.length} baseline migration records through ${backupMigrationCutoff}; ` +
-    `processed pending Solo migrations: ${migrationOutput || "CLI reported no pending migrations"}.`,
+    `[6/9] Reconstructed ${missingBaselineVersions.length} baseline migration records from the backup; ` +
+    `processed all checked-in Solo migrations: ${migrationOutput || "CLI reported no pending migrations"}.`,
   );
 
   const privacyTableCount = Number(await runPsqlQuery(

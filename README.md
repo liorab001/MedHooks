@@ -15,3 +15,6 @@ Farewell-email sender fallback is aligned to the verified/restricted root domain
 
 ### Account email lifecycle
 New Google registrations receive a one-time welcome email; returning sign-ins do not. Farewell emails are branded HTML and include the recovery code when retained anonymous posts exist. Both use the required `RESEND_API_KEY` and the verified fallback sender `MedHooks <notices@medhooks.app>`; `MODERATION_FROM_EMAIL` and `MODERATION_REPLY_TO_EMAIL` remain optional overrides and do not need to be created. Welcome delivery is tracked server-side to prevent duplicates.
+
+### Contributor-removal recovery field
+In Report a Post, the anonymous-post recovery-code field is hidden by default and appears only after selecting `Contributor request to remove a post`. The report modal now uses a clipped flex layout with a dedicated inner scroll region and subtle rounded scrollbar styling to prevent scrollbar bleed beyond rounded corners.

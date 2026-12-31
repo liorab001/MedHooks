@@ -379,3 +379,12 @@ Each message should include:
 - **Design:** One 256-bit MH- code covers eligible published posts retained anonymously during deletion. Database stores only SHA-256 code hash and post-ID mapping; no account ID, email or contributor name is stored in recovery tables. Code is returned to the browser and included in a farewell email when Resend is configured. The former contributor submits it with a Report a Post removal request; backend verifies exact post membership; human moderator decides.
 - **Security check:** browser roles cannot read recovery tables or execute the verification RPC; service role can. No destructive acceptance test has been run.
 - **Next:** verify provider secret and sender settings; confirm no code is logged; run complete deletion and post-removal workflow only with a disposable non-admin Google account. If provider configuration is absent, request the owner to set only the missing Supabase Edge Function secret(s).
+
+
+## MSG-20261231-034 — Recovery flow hardening / outstanding provider verification
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Status:** delete-account v10 ACTIVE; submit-report v19 ACTIVE. Farewell email is attempted after successful account deletion for all accounts; recovery code is included only when eligible posts were retained. If Auth deletion fails after DB preparation, the UI receives and prompts to save the code before retrying.
+- **Retry safety:** storage removal now occurs before DB anonymization, so a storage failure cannot leave anonymized posts with a recovery hash whose plaintext was never returned.
+- **Open verification:** check Supabase Edge Function Secrets for `RESEND_API_KEY`, `MODERATION_FROM_EMAIL`, and `MODERATION_REPLY_TO_EMAIL` without revealing values; verify provider acceptance using a disposable account. Current tools cannot list/set secrets. No destructive end-to-end test was run.

@@ -4039,13 +4039,13 @@
         accountDeletionLegacyPostIds = accountDeletionPublishedPosts.filter(post => post.requiresRightsConfirmation).map(post => post.id);
         document.getElementById('deleteAccountLegacyPosts').innerHTML = accountDeletionPublishedPosts.length
           ? accountDeletionPublishedPosts.map((post, index) =>
-            '<label class="flex items-start gap-2.5 rounded-lg border border-slate-200 p-2.5 cursor-pointer">' +
+            '<div class="flex items-start gap-2.5 rounded-lg border border-slate-200 p-2.5">' +
             '<input type="checkbox" data-keep-published-post value="' + escapeHtml(post.id) + '" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600" />' +
-            '<span class="leading-relaxed"><span class="font-semibold text-slate-800">' + (index + 1) + '. ' + escapeHtml(post.title || 'Untitled mnemonic') + '</span>' +
+            '<div class="min-w-0 flex-1"><span class="font-semibold text-slate-800">' + (index + 1) + '. ' + escapeHtml(post.title || 'Untitled mnemonic') + '</span>' +
             (post.requiresRightsConfirmation
               ? '<span class="block text-[11px] text-amber-700">Older post: if you choose to keep it, confirm below that you created it or have authority to license it.</span><label class="mt-1 flex items-center gap-1.5 text-[11px] text-slate-600"><input type="checkbox" data-legacy-rights-confirm value="' + escapeHtml(post.id) + '" class="h-3.5 w-3.5" /> I confirm these rights</label>'
               : '<span class="block text-[11px] text-slate-500">May be retained anonymously under its recorded contribution licence.</span>') +
-            '</span></label>'
+            '</div></div>'
           ).join('')
           : '<p class="text-xs text-slate-500">You have no published posts to choose from.</p>';
         status.textContent = accountDeletionPublishedPosts.length
@@ -4087,9 +4087,9 @@
         .map(input => input.value)
         .filter(id => accountDeletionPublishedPosts.some(post => post.id === id));
       const selectedLegacyPostIds = selectedKeepPostIds.filter(id => accountDeletionLegacyPostIds.includes(id));
-      const missingLegacyConfirm = selectedLegacyPostIds.some(id => !document.querySelector('[data-legacy-rights-confirm][value="' + id + '"]:checked'));
-      if (missingLegacyConfirm) { showToast('Confirm rights for each older post you selected to keep.'); button.disabled = false; return; }
       const button = document.getElementById('confirmDeleteAccountBtn');
+      const missingLegacyConfirm = selectedLegacyPostIds.some(id => !document.querySelector('[data-legacy-rights-confirm][value="' + id + '"]:checked'));
+      if (missingLegacyConfirm) { showToast('Confirm rights for each older post you selected to keep.'); return; }
       const status = document.getElementById('deleteAccountStatus');
       button.disabled = true;
       status.textContent = 'Preparing account and content deletion…';

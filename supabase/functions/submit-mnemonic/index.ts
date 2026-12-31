@@ -310,6 +310,7 @@ Deno.serve(async (req) => {
   const values = {
     author_id: user.id,
     is_anonymous: isAnonymous,
+    is_demo: false,
     title,
     hook,
     explanation,

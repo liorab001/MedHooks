@@ -371,7 +371,7 @@ async function deleteAccount(options = {}) {
   const { data, error } = await client.functions.invoke('delete-account', {
     body: {
       confirmDelete: true,
-      confirmDelete: true
+      keepPublishedPosts: options.keepPublishedPosts === true
     }
   });
   if (error || !data || data.error) {

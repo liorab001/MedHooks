@@ -129,6 +129,16 @@ test('encrypted backup covers database and Storage without uploading plaintext',
   assert.ok(restoreDrillScript.includes('assertLocalOnly'));
   assert.ok(restoreDrillScript.includes('127.0.0.1'));
   assert.ok(restoreDrillScript.includes('scripts/restore-storage.mjs'));
+  assert.ok(restoreDrillScript.includes('normalizeTargetDefaultPrivileges'));
+  assert.match(restoreDrillScript, /REVOKE ALL ON TABLES FROM anon, authenticated, service_role/i);
+  assert.match(restoreDrillScript, /REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role/i);
+  assert.match(restoreDrillScript, /REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role/i);
+  assert.ok(
+    restoreDrillScript.indexOf('await normalizeTargetDefaultPrivileges();') <
+    restoreDrillScript.indexOf('await runPsqlFile(join(backupDir, "roles.sql")'),
+    'destination default privileges must be normalized before restoring roles and schema',
+  );
+  assert.ok(restoreDrillScript.includes('__medhooks_restore_drill__'));
 });
 
 test('public policy page lists the actual contact and privacy disclosures', () => {

@@ -1,6 +1,15 @@
 name: Isolated MedHooks restore drill
 
 on:
+  push:
+    branches:
+      - Solo
+    paths:
+      - ".github/workflows/restore-drill.yml"
+      - "scripts/run-restore-drill.mjs"
+      - "scripts/restore-storage.mjs"
+      - "scripts/verify-backup.mjs"
+      - "supabase/migrations/**"
   workflow_dispatch:
     inputs:
       backup_run_id:

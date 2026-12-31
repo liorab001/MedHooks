@@ -192,3 +192,13 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Safety:** Synthetic fixture inserts and cleanup are enclosed in BEGIN/ROLLBACK. The runner asserts localhost DB/API endpoints and the workflow does not receive production DB credentials. No production data was changed.
 - **Verification:** Tests #698 passed 137/137; health checks #341 passed. Restore drill #21 was pending behind run #20 at handoff; do not claim PostgreSQL behavioral tests passed until that run completes successfully.
 - **Next:** inspect run [#21](https://github.com/liorab001/MedHooks/actions/runs/53053143678), fix any SQL/restore issues, and only then mark the behavioral integration acceptance complete.
+
+
+## MSG-20261231-054 — Organization architecture design review
+- **From:** ChatGPT engineering session
+- **To:** Project owner and @next-agent
+- **Date:** 2026-12-31 UTC
+- **Status:** Design refinement complete; no implementation started.
+- **Updated:** docs/org-architecture-design.md now explicitly covers trusted membership authorization, private-schema helper constraints, zero-cost pilot path, org-scoped report/Storage boundaries, export exclusions, 30-day read-only exit grace, and the unresolved account-deletion treatment of future org-only content.
+- **Task state:** ORG-ARCH-001 is design-complete and awaiting owner review. No organization schema or UI implementation has been applied.
+- **Do not:** introduce tables, RLS policies, SSO integration, or production changes until the owner approves the design and account-deletion treatment.

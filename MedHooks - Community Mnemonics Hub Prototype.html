@@ -2794,7 +2794,7 @@
           <div class="study-face mh-card mh-card-${colorFamily} rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-lg flex flex-col">
             <div class="mh-band mh-band-${colorFamily} px-6 py-4 flex items-center justify-between gap-2">
               <span class="relative z-10 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider text-white">${escapeHtml(t('studyFront'))}</span>
-              <span dir="ltr" class="relative z-10 px-2 py-0.5 rounded-full bg-black/15 text-[11px] font-mono font-semibold text-white">${escapeHtml(post.id)}</span>
+              ${post.isDemo ? '<span class="relative z-10 px-2 py-0.5 rounded-full bg-black/15 text-[9px] font-bold tracking-wider text-white">DEMO</span>' : ''}
             </div>
             <div class="flex-1 p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-4">
               <h3 dir="${titleDir}" class="bidi-auto text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(post.title)}</h3>
@@ -2814,6 +2814,7 @@
             <div class="mh-band mh-band-${colorFamily} shrink-0 px-6 py-3.5 flex items-center justify-between gap-2">
               <span class="relative z-10 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider text-white">${escapeHtml(t('studyBack'))}</span>
               <span dir="${titleDir}" class="bidi-auto relative z-10 text-xs font-bold text-white/95 truncate">${escapeHtml(post.title)}</span>
+              ${post.isDemo ? '<span class="relative z-10 px-2 py-0.5 rounded-full bg-black/15 text-[9px] font-bold tracking-wider text-white shrink-0">DEMO</span>' : ''}
             </div>
             <div class="flex-1 p-5 sm:p-6 space-y-4">
               <div class="p-4 rounded-xl mh-hook-${colorFamily} border">
@@ -2889,7 +2890,7 @@
         <div class="mh-band mh-band-${colorFamily} shrink-0 px-6 sm:px-8 py-5 flex items-start justify-between gap-4">
           <div class="relative z-10 space-y-1.5 min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm font-mono text-[11px] font-semibold text-white">${escapeHtml(post.id)}</span>
+              ${post.isDemo ? '<span class="px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[9px] font-bold tracking-wider text-white">DEMO</span>' : ''}
               ${aiBadgeHtml(post)}
               ${primaryTag ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/15 text-white text-[11px] font-semibold">#${escapeHtml(primaryTag)}</span>` : ''}
               ${post.status === 'pending' ? `<span class="px-2 py-0.5 rounded-full bg-amber-300 text-amber-950 text-[10px] font-bold">Pending review</span>` : ''}
@@ -2940,7 +2941,10 @@
           </div>
 
           <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <span class="text-slate-400 font-medium">${authorMarkup} · ${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
+            <div class="min-w-0 flex flex-col gap-1">
+              <span class="text-slate-400 font-medium">${authorMarkup} · ${escapeHtml(formatPostTimestamp(post.createdAt))}${post.updatedAt ? ` · Edited` : ''}</span>
+              <span class="text-[10px] leading-tight text-slate-300 font-mono break-all">Reference ID · ${escapeHtml(post.id)}</span>
+            </div>
             <div class="flex flex-wrap items-center gap-2">
               ${bookmarkButtonHtml(post.id, false)}
               <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-teal-200 dark:border-teal-500/40 bg-teal-50/80 dark:bg-teal-900/30 text-teal-800 dark:text-teal-200 hover:bg-teal-100 font-semibold transition active:scale-[0.96]">
@@ -3879,7 +3883,7 @@
               <h3 class="text-sm font-bold text-white leading-snug drop-shadow-sm">${renderHighlightedText(post.title, flaggedTerms)}</h3>
               ${badgeMarkup}
             </div>
-            <span class="relative z-10 px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-mono font-semibold text-white shrink-0">${escapeHtml(post.id)}</span>
+            ${post.isDemo ? '<span class="relative z-10 px-2 py-0.5 rounded-full bg-white/20 text-[9px] font-bold tracking-wider text-white shrink-0">DEMO</span>' : ''}
           </div>
           <div class="p-4 space-y-3 flex-1 flex flex-col justify-between">
             <div class="space-y-3">
@@ -4363,8 +4367,8 @@
           <div class="mh-band mh-band-${colorFamily} px-5 py-3.5 flex items-start justify-between gap-3">
             <h2 dir="${titleDir}" class="bidi-auto relative z-10 text-base font-extrabold text-white leading-snug drop-shadow-sm">${renderHighlightedText(m.title, flaggedTerms)}</h2>
             <div class="relative z-10 flex items-center gap-1.5 shrink-0">
+              ${m.isDemo ? '<span class="px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[9px] font-bold tracking-wider text-white">DEMO</span>' : ''}
               ${aiBadgeHtml(m)}
-              <span class="px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[11px] font-mono font-semibold text-white">${escapeHtml(m.id)}</span>
             </div>
           </div>
 

@@ -33,7 +33,7 @@ test('server submission endpoint performs safety screening without trusting brow
   assert.match(submission, /api\.openai\.com\/v1\/moderations/);
   assert.match(submission, /omni-moderation-latest/);
   assert.match(submission, /SUPABASE_SERVICE_ROLE_KEY/);
-  assert.match(submission, /AUTO_PUBLISH_SAFE_SUBMISSIONS/);
+  assert.match(submission, /const autoPublishEnabled = true/);
   assert.match(submission, /moderationStatus === "complete" && !flagged && imageSafeToPublish/);
   assert.doesNotMatch(submission, /body\.status|body\.ai_moderation_flagged/);
 });

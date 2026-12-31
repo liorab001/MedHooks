@@ -97,7 +97,7 @@ async function fetchMnemonics() {
   const rows = [...pendingRows, ...publishedRows]
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, 250);
-  const countRows = unwrap(await client.rpc('get_public_vote_counts')) || [];
+  const countRows = unwrap(await client.from('published_vote_counts').select('mnemonic_id,vote_count')) || [];
   const voteCounts = new Map(countRows.map(row => [row.mnemonic_id, Number(row.vote_count) || 0]));
   let votedIds = new Set();
   if (identity.user) {

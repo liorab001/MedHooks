@@ -24,3 +24,9 @@
 - **Recovery cleanup:** The failed retention attempt had created a recovery token before reaching the RPC. Since the error response did not expose its code, that single orphan token was removed. Its mapped post rows cascade-deleted.
 - **Safety verification:** Test account remains active (`deleted_at IS NULL`), role `member`, and owns 2 published posts. No Auth deletion or post anonymization occurred.
 - **Next:** User refreshes the app and retries the intended choice; inspect logs immediately afterward.
+
+## 2026-12-31 — Farewell email 403 investigation
+- Resend returned HTTP 403 on the deletion email request (confirmed from function_logs). The request reached provider; missing API key was not the cause.
+- Likely issue: code fallback sender was `notices@notifications.medhooks.app`, while verified DNS / intended API-key restriction was root `medhooks.app`. Whether the sender override secret was set cannot be inspected through current Supabase tooling.
+- Corrected fallback to `MedHooks <notices@medhooks.app>`; deployed delete-account v14. Added bounded provider error-body logging for future 4xx/5xx responses.
+- No resend attempt was made; deleted account's original email address is no longer available from Auth.

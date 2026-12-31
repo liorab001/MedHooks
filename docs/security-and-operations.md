@@ -3,6 +3,73 @@
 This document is an implementation checklist, not a legal opinion or a claim
 that the prototype complies with any law.
 
+## Current deployed security posture (2026-12-31)
+
+The public deployment is an early beta. The following controls have been checked
+or implemented in the connected Supabase project:
+
+- All six exposed application tables have Row Level Security enabled.
+- Google OAuth is the only sign-in method shown by the website. The Supabase
+  dashboard's Email provider toggle has not been independently verified; confirm
+  it is disabled if password sign-in is not intended.
+- The browser contains only the Supabase publishable key. The OpenAI API key and
+  Supabase service-role key remain server-side in Edge Function secrets/runtime.
+- The `submit-mnemonic` Edge Function verifies the session, checks posting
+  restrictions, validates text and owned image paths, screens text and eligible
+  images, and assigns publication status on the server.
+- Automatic publication is deliberately disabled during calibration. Screening
+  failures, flagged content, and incomplete image screening remain in
+  `pending_review`. A database trigger forces unverified direct member writes
+  to pending review and resets any client-supplied AI result.
+- Public content is served from `published_mnemonics`, a sanitized projection
+  with no author UUID, email, role, or moderation fields. Anonymous posts display
+  as "Anonymous". Public vote totals use `published_vote_counts`; individual
+  vote rows are visible only to the voter.
+- Anonymous users cannot select base mnemonics, profile rows, individual votes,
+  reports, or moderation records. The private image bucket exposes only images
+  belonging to the owner, moderators, or published posts.
+- API roles no longer have table-wide `TRUNCATE`, `REFERENCES`, or `TRIGGER`
+  privileges on application tables.
+
+Controls still outstanding before a broader public launch:
+
+- The public report endpoint still lacks CAPTCHA and server-side rate limiting.
+  It can be abused to submit spam reports. Reporter contact fields remain
+  moderator-only, but should be minimized and protected with a documented
+  retention period.
+- The legal/privacy page still needs the operator/controller identity, a
+  working privacy/copyright contact, a retention schedule, lawful-basis
+  disclosure, processor disclosures, and a documented access/deletion process.
+  Do not invent these details; the operator must decide them and obtain legal
+  advice where appropriate.
+- Supabase Free has no automatic database backups. Arrange regular manual
+  database exports and a separate Storage-object backup; test a restore.
+- The browser app still uses the classic single-file GitHub Pages architecture.
+  A strict CSP and response security headers have not been completed, and
+  session persistence is managed by the browser Supabase client rather than
+  custom HttpOnly cookies. Keep user-generated content sanitized and avoid
+  introducing unsafe HTML or third-party scripts.
+- Uploads have a 5 MiB storage cap and the submission function checks PNG/JPEG/
+  WebP signatures before sending eligible images to moderation. Pixel-dimension
+  limits, decompression-bomb protection, image re-encoding/metadata removal, and
+  malware scanning are not implemented.
+- Published-post edits are not currently available to ordinary members.
+  Contributors can edit pending submissions, which are screened again. A
+  version-history workflow is required before allowing live-post edits.
+- Continuous post-publication patrol/audit jobs are not yet deployed. Human
+  reports and moderator review remain the mechanism for existing-content
+  incidents.
+- Supabase's security advisor still warns that leaked-password protection is
+  disabled. This warning is relevant if Email/password auth is enabled; it is
+  not a substitute for confirming the Email provider is disabled.
+- Do not ask contributors to upload patient records or identifiable clinical
+  information. MedHooks is a study-mnemonic community, not a clinical system.
+
+Supabase supplies TLS 1.2/1.3 for project APIs and AES-256 encryption at rest.
+These platform protections do not replace RLS, data minimization, backups,
+retention controls, or a complete privacy notice.
+
+
 ## Report and notice intake
 
 The public report route must remain available without sign-in. The form should

@@ -91,3 +91,12 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Added the canonical engineering contract at `docs/privacy-architecture.md`, covering identity-detached anonymous recovery, account deletion, temporary report contact, data minimization/access controls, change control, and mandatory negative regression coverage.
 - DEC-022 remains the governing permanent decision; this document expands its implementation requirements and does not relax or supersede it. `AGENTS.md` now requires agents working in these areas to read and preserve the contract.
 - The current operational state and outstanding notification-delivery acceptance checks remain as recorded above; this documentation change does not itself re-verify production behavior or send a test email.
+
+
+### Privacy regression audit and account-deletion choice fix — 2026-12-31
+- Corrected the stale report-intake assertion: authenticated sessions may be validated, but `reporter_user_id` must be inserted as `null`.
+- Added `tests/privacy-architecture.test.js` with negative source-level checks for recovery table columns/grants, transient creation-time ownership validation, code-plus-exact-post verification, report intake identity separation, resolution-time erasure, retention bounds, and service-only notification access.
+- Clarified in `docs/privacy-architecture.md` that `p_user_id` is permitted only as a transient input to the trusted recovery-creation RPC to verify ownership/eligibility; it must never be persisted or used during verification.
+- Found and fixed a serious mismatch in `supabase/functions/delete-account/index.ts`: the UI sent `keepPublishedPosts`, but the Edge Function ignored it and retained all eligible published posts. The function now requires an explicit boolean and only queries/retains eligible posts when the user opted in. Default UI choice remains deletion.
+- **Production boundary:** live Supabase currently reports `delete-account` v16 ACTIVE, whose deployed source still ignores `keepPublishedPosts`. The corrected source is committed to `Solo` only and has **not** been deployed. Do not claim the live account-deletion choice is fixed until a reviewed deployment and disposable-account acceptance test.
+- Static tests are not a substitute for PostgreSQL integration tests. Production DB/data/secrets and real user accounts were not modified by this audit.

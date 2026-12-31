@@ -49,3 +49,13 @@
 - New Google registrations trigger authenticated welcome email function, with server-side idempotency table/RPC. Returning users are skipped.
 - Production versions: delete-account v16; submit-report v20; send-welcome-email v1. Migration `20261231230000_add_welcome_email_delivery_tracking` applied.
 - Previous farewell email was rejected by Resend with HTTP 403; next controlled send must confirm provider acceptance. Do not represent email delivery as verified yet.
+
+
+## MSG-20261231-040 — Report recovery field and modal polish
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Status:** UI fix committed to Solo.
+- Recovery code is hidden until reason `Contributor request to remove a post` is selected; changing away clears it. Active contributors can still submit without a code; former account holders use their code to prove ownership.
+- Report modal uses clipped rounded shell, fixed header, inner scroll form and subtle rounded scrollbar to avoid overflow past corners.
+- Commit: `940e6fbaaad9ae1963d72e637381850cc9576210`.

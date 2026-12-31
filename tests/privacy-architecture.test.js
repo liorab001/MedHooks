@@ -1,0 +1,128 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const recovery = read("../supabase/migrations/20261231205306_add_anonymous_post_recovery_codes.sql");
+const accountDeletion = read("../supabase/migrations/20261231191303_account_deletion_and_license_acceptance.sql");
+const deleteFunction = read("../supabase/functions/delete-account/index.ts");
+const reportFunction = read("../supabase/functions/submit-report/index.ts");
+const outboxMigration = read("../supabase/migrations/20261231183000_add_moderation_notification_outbox.sql");
+const reportPrivacyMigration = read("../supabase/migrations/20261231220120_erase_reporter_contact_after_resolution.sql");
+const notificationWorker = read("../supabase/functions/process-moderation-notifications/index.ts");
+
+function between(source, start, end) {
+  const from = source.indexOf(start);
+  assert.notEqual(from, -1, `missing source marker: ${start}`);
+  const to = source.indexOf(end, from + start.length);
+  assert.notEqual(to, -1, `missing end marker: ${end}`);
+  return source.slice(from, to);
+}
+
+test("recovery tables persist only opaque token/hash and exact post mapping, with no identity columns", () => {
+  const tokenTable = between(recovery, "create table if not exists public.anonymous_post_recovery_tokens", ");");
+  const itemTable = between(recovery, "create table if not exists public.anonymous_post_recovery_items", ");");
+
+  assert.match(tokenTable, /id uuid primary key/);
+  assert.match(tokenTable, /code_hash text not null unique/);
+  assert.match(tokenTable, /revoked_at timestamptz/);
+  assert.doesNotMatch(tokenTable, /user_id|profile_id|email|name|phone|ip_address|device|username/i);
+  assert.match(itemTable, /token_id uuid not null/);
+  assert.match(itemTable, /mnemonic_id uuid not null/);
+  assert.match(itemTable, /primary key \(token_id, mnemonic_id\)/);
+  assert.doesNotMatch(itemTable, /user_id|profile_id|email|name|phone|ip_address|device|username/i);
+
+  assert.match(recovery, /ALTER TABLE public\.anonymous_post_recovery_tokens ENABLE ROW LEVEL SECURITY/i);
+  assert.match(recovery, /ALTER TABLE public\.anonymous_post_recovery_items ENABLE ROW LEVEL SECURITY/i);
+  assert.match(recovery, /REVOKE ALL ON public\.anonymous_post_recovery_tokens, public\.anonymous_post_recovery_items FROM public, anon, authenticated/i);
+  assert.match(recovery, /GRANT ALL ON public\.anonymous_post_recovery_tokens, public\.anonymous_post_recovery_items TO service_role/i);
+});
+
+test("recovery creation uses account ID only for transient ownership/eligibility validation", () => {
+  const storeFunction = between(
+    recovery,
+    "create or replace function public.store_anonymous_post_recovery",
+    "revoke all on function public.store_anonymous_post_recovery",
+  );
+  assert.match(storeFunction, /auth\.role\(\) is distinct from 'service_role'/i);
+  assert.match(storeFunction, /m\.author_id = p_user_id/i);
+  assert.match(storeFunction, /m\.id = any\(p_post_ids\)/i);
+  assert.match(storeFunction, /m\.status = 'published'/i);
+  assert.match(storeFunction, /m\.content_license = 'CC-BY-SA-4\.0'/i);
+  assert.match(storeFunction, /not m\.ai_moderation_flagged/i);
+  assert.match(storeFunction, /not m\.copyright_risk_flagged/i);
+  assert.match(storeFunction, /valid_count <> cardinality\(p_post_ids\)/i);
+  assert.match(storeFunction, /insert into public\.anonymous_post_recovery_tokens\(code_hash\) values \(p_code_hash\)/i);
+  assert.match(storeFunction, /insert into public\.anonymous_post_recovery_items\(token_id, mnemonic_id\)/i);
+  assert.doesNotMatch(storeFunction, /insert into public\.anonymous_post_recovery_tokens\([^)]*user_id/i);
+  assert.doesNotMatch(storeFunction, /insert into public\.anonymous_post_recovery_items\([^)]*user_id/i);
+  assert.match(recovery, /REVOKE ALL ON FUNCTION public\.store_anonymous_post_recovery\(uuid,text,uuid\[\]\) FROM public, anon, authenticated/i);
+  assert.match(recovery, /GRANT EXECUTE ON FUNCTION public\.store_anonymous_post_recovery\(uuid,text,uuid\[\]\) TO service_role/i);
+});
+
+test("recovery verification accepts only code hash plus exact mnemonic ID and does not consult account identity", () => {
+  const verifyFunction = between(
+    recovery,
+    "create or replace function public.verify_anonymous_post_recovery",
+    "revoke all on function public.verify_anonymous_post_recovery",
+  );
+  assert.match(verifyFunction, /p_code_hash text, p_mnemonic_id uuid/i);
+  assert.match(verifyFunction, /t\.code_hash = p_code_hash/i);
+  assert.match(verifyFunction, /t\.revoked_at is null/i);
+  assert.match(verifyFunction, /i\.mnemonic_id = p_mnemonic_id/i);
+  assert.match(verifyFunction, /i\.token_id = t\.id/i);
+  assert.doesNotMatch(verifyFunction, /user_id|profile_id|email|auth\.uid\(\)|auth\.users/i);
+  assert.match(recovery, /REVOKE ALL ON FUNCTION public\.verify_anonymous_post_recovery\(text,uuid\) FROM public, anon, authenticated/i);
+  assert.match(recovery, /GRANT EXECUTE ON FUNCTION public\.verify_anonymous_post_recovery\(text,uuid\) TO service_role/i);
+});
+
+test("account deletion creates recovery mapping before identity deletion and anonymizes retained content", () => {
+  assert.match(deleteFunction, /admin\.rpc\("store_anonymous_post_recovery",\s*\{\s*p_user_id:\s*userData\.user\.id/);
+  assert.match(deleteFunction, /p_code_hash:\s*codeHash/);
+  assert.match(deleteFunction, /p_post_ids:\s*keepPublishedPostIds/);
+  assert.ok(deleteFunction.indexOf('admin.rpc("store_anonymous_post_recovery"') < deleteFunction.indexOf("admin.auth.admin.deleteUser"));
+  assert.match(accountDeletion, /SET author_id = NULL,\s*is_anonymous = true,\s*image_path = NULL/i);
+  assert.match(accountDeletion, /m\.author_id = p_user_id[\s\S]*?m\.status = 'published'[\s\S]*?m\.content_license = 'CC-BY-SA-4\.0'/i);
+  assert.match(accountDeletion, /REVOKE ALL ON FUNCTION public\.prepare_medhooks_account_deletion\(uuid, boolean\)[\s\S]*?TO service_role/i);
+});
+
+test("report intake validates a session if present but never stores the reporter Auth user ID", () => {
+  assert.match(reportFunction, /reporter_user_id:\s*null/);
+  assert.doesNotMatch(reportFunction, /reporter_user_id:\s*(?:user|data\.user|userData)\.id/);
+  assert.doesNotMatch(reportFunction, /reporterUserId\s*=\s*data\.user\.id/);
+  assert.match(reportFunction, /recovery_token_id:\s*recoveryTokenId/);
+});
+
+test("report resolution queues only minimal outcome metadata then erases case contact and explanation", () => {
+  const trigger = between(
+    reportPrivacyMigration,
+    "CREATE OR REPLACE FUNCTION private.enqueue_report_resolution_notification()",
+    "REVOKE ALL ON FUNCTION private.enqueue_report_resolution_notification()",
+  );
+  assert.match(trigger, /NEW\.status::text NOT IN \('dismissed', 'action_taken', 'duplicate'\)/i);
+  assert.match(trigger, /recipient := lower\(btrim\(coalesce\(NEW\.reporter_email/i);
+  assert.match(trigger, /INSERT INTO public\.moderation_notification_outbox[\s\S]*?recipient[\s\S]*?NEW\.id[\s\S]*?NEW\.mnemonic_id/i);
+  assert.match(trigger, /'status', NEW\.status::text/i);
+  assert.match(trigger, /'post_reference', NEW\.post_reference/i);
+  assert.match(trigger, /'reason_code', NEW\.reason_code/i);
+  assert.doesNotMatch(trigger, /'explanation'|'reporter_name'|'reporter_email'/i);
+  assert.match(trigger, /SET reporter_name = NULL,\s*reporter_email = NULL,\s*reporter_user_id = NULL,\s*explanation =/i);
+});
+
+test("report contact and outbox recipient retention limits remain bounded", () => {
+  assert.match(reportPrivacyMigration, /recipient_email = NULL[\s\S]*?created_at < now\(\) - interval '7 days'/i);
+  assert.match(reportPrivacyMigration, /reporter_name = NULL,[\s\S]*?reporter_email = NULL,[\s\S]*?reporter_user_id = NULL[\s\S]*?status = 'pending'[\s\S]*?interval '12 months'/i);
+  assert.match(reportPrivacyMigration, /status <> 'pending'[\s\S]*?interval '24 months'/i);
+  assert.match(reportPrivacyMigration, /moderation_actions[\s\S]*?interval '24 months'/i);
+  assert.match(reportPrivacyMigration, /report_rate_limits[\s\S]*?interval '24 hours'/i);
+  assert.match(reportPrivacyMigration, /status IN \('sent', 'failed'\)[\s\S]*?interval '90 days'/i);
+});
+
+test("notification outbox and worker remain server-only and clear recipient after terminal delivery", () => {
+  assert.match(outboxMigration, /ALTER TABLE public\.moderation_notification_outbox ENABLE ROW LEVEL SECURITY/i);
+  assert.match(outboxMigration, /REVOKE ALL ON public\.moderation_notification_outbox FROM PUBLIC, anon, authenticated/i);
+  assert.match(outboxMigration, /GRANT SELECT, UPDATE ON public\.moderation_notification_outbox TO service_role/i);
+  assert.match(notificationWorker, /recipient_email:\s*null/);
+  assert.match(notificationWorker, /status:\s*"sent"[\s\S]*?recipient_email:\s*null/);
+  assert.doesNotMatch(notificationWorker, /console\.(?:log|error)\([^)]*recipient_email/);
+});

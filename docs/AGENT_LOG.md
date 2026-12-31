@@ -30,3 +30,11 @@
 - Likely issue: code fallback sender was `notices@notifications.medhooks.app`, while verified DNS / intended API-key restriction was root `medhooks.app`. Whether the sender override secret was set cannot be inspected through current Supabase tooling.
 - Corrected fallback to `MedHooks <notices@medhooks.app>`; deployed delete-account v14. Added bounded provider error-body logging for future 4xx/5xx responses.
 - No resend attempt was made; deleted account's original email address is no longer available from Auth.
+
+## 2026-12-31 — Recovery-code UX and email lifecycle
+- Recovery code generator now emits 12 random Crockford-style Base32 characters as `MH-XXXX-XXXX-XXXX` (60 bits). Report verification accepts both this format and previously issued 64-hex codes.
+- Replaced Chrome-native prompt with a dedicated MedHooks modal, copy-to-clipboard action, fallback text selection, and explicit acknowledgement.
+- Farewell email now includes branded HTML and plain text; text newlines corrected. Sender fallback is `notices@medhooks.app`; no `MODERATION_FROM_EMAIL` secret is required. Earlier 403 remains unverified until next controlled provider send.
+- Added `send-welcome-email` v1, authenticated and limited to accounts created in the last 30 minutes; delivery is idempotent via `welcome_email_deliveries` and service-only claim RPC. Hooked into SIGNED_IN for new Google registrations. Added and applied migration `20261231230000_add_welcome_email_delivery_tracking`.
+- Deployed delete-account v16 and submit-report v20; committed UI, adapter, migration and docs to Solo.
+- Testing still needed: fresh Google signup receives exactly one welcome email; a controlled farewell send is accepted by Resend. No email has been sent to an address chosen by the user in this implementation session.

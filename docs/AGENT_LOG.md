@@ -86,3 +86,9 @@
 - GitHub Actions Tests run `53047969385`: 120/127 tests passed; seven failures concern existing repository protocol/task/README assertions, report-intake contract, public policy disclosure and account-deletion contract. The new report-card regression is explicitly green.
 - Health-check run `53047969452` passed all 4 production checks.
 - Browser acceptance and verification that the Pages deployment serves the new UI remain outstanding. No production report/post status was changed.
+
+
+## 2026-12-31 — Permanent privacy and moderation architecture guardrails documented
+- Added DEC-022: anonymous-post recovery must remain detached from account identity. Only the one-way recovery-code hash, opaque token ID and exact authorized post IDs may be stored in the recovery mapping. Explicitly prohibits email, name, Auth user ID, profile ID, or stable account-derived identifiers and requires a new decision plus owner approval for any change.
+- Added DEC-023: report disposition and post moderation are independent. Report cards must expose exact-post inspection/navigation and separate hide/remove controls; dismiss/resolve/duplicate cannot silently change post visibility.
+- Updated README, project state, task register and agent handoff. Existing implementation and tests were documented separately from remaining live browser acceptance; no production report or post was changed.

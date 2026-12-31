@@ -16,6 +16,8 @@ const allowedReasons = new Set([
   "Irrelevant, excessive, or misleading tags",
   "Inappropriate or offensive language/content",
   "Spam or off-topic",
+  "Contributor request to remove a post",
+  "Personal data, privacy, or identity concern",
 ]);
 
 // Launch-phase reporting allowance: support concentrated moderation without removing abuse controls.

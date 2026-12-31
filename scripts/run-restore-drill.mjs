@@ -65,7 +65,7 @@ await execFileAsync("node", ["scripts/verify-backup.mjs", encryptedPath, integri
   env: { ...process.env, BACKUP_ENCRYPTION_PASSPHRASE: passphrase },
   maxBuffer: 4 * 1024 * 1024,
 });
-console.log("[1/6] HMAC, decryption, and Storage manifest pre-check passed.");
+console.log("[1/7] HMAC, decryption, and Storage manifest pre-check passed.");
 
 const workRoot = await mkdtemp(join(tmpdir(), "medhooks-restore-drill-"));
 const clearTar = join(workRoot, "backup.tar.gz");
@@ -96,7 +96,7 @@ try {
   }
   console.log(`[3/7] roles.sql applied (strict ON_ERROR_STOP=${rolesStrictSucceeded}).`);
 
-  // 3. Restore schema.sql strictly.
+  // 4. Restore schema.sql strictly.
   await runPsqlFile(join(backupDir, "schema.sql"), { onErrorStop: true });
   console.log("[4/7] schema.sql applied cleanly with ON_ERROR_STOP=1.");
 

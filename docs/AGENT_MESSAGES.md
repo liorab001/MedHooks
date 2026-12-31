@@ -61,3 +61,17 @@ Each message should include:
 - **Communication preference:** Always paste owner-review questions directly in chat so the owner can respond immediately without opening repository files.
 - **Safe next steps:** Wait for owner answers on remaining open questions (export grace period, first non-English locale/Hebrew, Browse language default, tag/pack terminology ownership) before starting any org/i18n schema changes.
 - **Evidence:** `DEC-007` in `docs/DECISIONS.md`, updated `README.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP.md`, and `docs/org-architecture-design.md`.
+
+
+## MSG-20261231-006 — Correct disposable restore ACL baseline and confirm Netlify Auth allowlist
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** OPS-RESTORE-001, OPS-RESTORE-ACL-001, OPS-RESTORE-STORAGE-001, AUTH-NETLIFY-001
+- **Priority:** High
+- **Context:** Restore run [52975980135](https://github.com/liorab001/MedHooks/actions/runs/52975980135) passed HMAC/decryption and roles/schema/data restore, then failed because `anon` could query `public.mnemonics` in the disposable local Supabase stack. A read-only query against production Supabase confirms `anon` has no SELECT privilege on `mnemonics`, `profiles`, `reports`, or `user_roles`. [Supabase's current restore guide](https://supabase.com/docs/guides/self-hosting/restore-from-platform) explicitly warns that local/self-hosted target default privileges may be broader than hosted-source grants and prescribes revoking default table, sequence, and function privileges before applying the dump.
+- **Changed:** Commit [`2c120c6`](https://github.com/liorab001/MedHooks/commit/2c120c6245cc0a4fb8e867fd69698df580f6cc25) resets those destination defaults before replay, keeps the security assertions intact, adds one synthetic 1×1 PNG to the temporary extracted Storage manifest, and makes the restore test run on pushes that change restore code/helpers/verifier or migrations. Commit [`5c101f6`](https://github.com/liorab001/MedHooks/commit/5c101f65d67a31ef983722e78a723946deabe8f2) updates the restore runbook, project state, task board, and Netlify/backend setup docs.
+- **Safe next steps:** Inspect [Tests run 52979581864](https://github.com/liorab001/MedHooks/actions/runs/52979581864) and [restore drill run 52979581769](https://github.com/liorab001/MedHooks/actions/runs/52979581769). If the restore drill passes, update `OPS-RESTORE-001` and its child tasks with exact CI evidence. Continue to treat Auth identity recovery as outside the current archive's scope.
+- **Owner action:** In the live Supabase Dashboard for project `nyfmtjewncporixcowcf`, open Authentication → URL Configuration; set Site URL to `https://medhooks.netlify.app/` and ensure Redirect URLs include `https://medhooks.netlify.app/**`. Keep `https://liorab001.github.io/MedHooks/**` if retaining the legacy mirror. The successful Google GIS popup login does not verify this redirect allowlist.
+- **Do not:** Do not weaken or remove the anonymous-read assertions; do not infer a production vulnerability from the disposable-target failure; do not run the restore against production; do not add user secrets to Git or chat; do not treat zero source Storage objects as proof that the non-empty upload path was tested without the synthetic fixture.
+- **Still unverified:** Corrected restore-drill run, hosted Supabase Auth URL Configuration, and the complete authenticated user smoke test for submit/edit/upload/vote/report/moderate/delete.

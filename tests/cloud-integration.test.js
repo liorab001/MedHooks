@@ -83,7 +83,6 @@ test('public vote data exposes aggregates but not individual voter rows', () => 
 test('public browse masks anonymous author IDs and restricts base-table reads', () => {
   assert.ok(!anonymousPrivacy.includes('  m.author_id'));
   assert.ok(anonymousPrivacy.includes("WHEN m.is_anonymous THEN 'Anonymous'"));
-  assert.ok(anonymousPrivacy.includes("WHEN m.is_anonymous THEN 'Anonymous'"));
   assert.ok(anonymousPrivacy.includes("WHERE m.status = 'published'"));
   assert.ok(anonymousPrivacy.includes('REVOKE SELECT ON public.mnemonics FROM anon;'));
   assert.ok(anonymousPrivacy.includes('REVOKE SELECT ON public.profiles FROM anon;'));
@@ -91,7 +90,7 @@ test('public browse masks anonymous author IDs and restricts base-table reads', 
   assert.ok(projectionPrivacy.includes('CREATE TABLE IF NOT EXISTS public.published_mnemonics'));
   assert.ok(projectionPrivacy.includes('REVOKE ALL ON public.published_mnemonics FROM PUBLIC, anon, authenticated;'));
   assert.ok(projectionPrivacy.includes('GRANT SELECT ON public.published_mnemonics TO anon, authenticated;'));
-  assert.ok(projectionPrivacy.includes('CASE\\n        WHEN NEW.is_anonymous THEN \'Anonymous\''));
+  assert.ok(projectionPrivacy.includes("WHEN NEW.is_anonymous THEN 'Anonymous'"));
   assert.ok(projectionPrivacy.includes('public.published_mnemonics m'));
   assert.ok(projectionPrivacy.includes('m.image_path = objects.name'));
   assert.ok(voteProjection.includes('AFTER INSERT OR DELETE ON public.votes'));

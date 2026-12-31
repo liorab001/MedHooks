@@ -373,10 +373,11 @@ async function getAccountDeletionPreview() {
     }
   }
   return {
-    publishedPosts: posts.length,
-    legacyPosts: posts
-      .filter(post => !post.license_accepted_at && !post.legacy_rights_reconfirmed_at)
-      .map(post => ({ id: post.id, title: post.title || 'Untitled mnemonic' }))
+    publishedPosts: posts.map(post => ({
+      id: post.id,
+      title: post.title || 'Untitled mnemonic',
+      requiresRightsConfirmation: !post.license_accepted_at && !post.legacy_rights_reconfirmed_at
+    }))
   };
 }
 async function deleteAccount(options = {}) {
@@ -386,6 +387,7 @@ async function deleteAccount(options = {}) {
   const { data, error } = await client.functions.invoke('delete-account', {
     body: {
       confirmDelete: true,
+      keepPublishedPostIds: Array.isArray(options.keepPublishedPostIds) ? options.keepPublishedPostIds : [],
       confirmLegacyPostIds: Array.isArray(options.confirmLegacyPostIds) ? options.confirmLegacyPostIds : []
     }
   });

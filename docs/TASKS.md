@@ -21,3 +21,5 @@
 | RECOVERY-LINKAGE-001 | M-04 | P1 | Fixed; regression test pending | Persist verified `recoveryTokenId` into `reports.recovery_token_id` on contributor removal requests. Repair the initial test report only after independently validating the code hash and exact post mapping. |
 
 | REPORT-PRIVACY-RETENTION-001 | M-04 | P1 | Implemented; provider send test pending | On resolution, queue minimal outcome email then erase reporter name/email/user ID/free-text explanation from report. Erase outbox recipient immediately after provider acceptance/permanent failure, max 7 days for stuck queue; 12-month cap on unresolved reporter contact; 24-month case/audit retention. No implicit reporter user ID stored by intake. |
+
+| REPORT-MODERATION-UX-001 | M-04 | P1 | Implemented; CI verification pending | Make every report actionable: show linked post context, open the exact post for moderator review, expose hide/remove actions separately from report disposition, and retain independent dismiss/action-taken/duplicate resolution. Verify moderator RLS, deleted-post fallback, regression tests and deployed UI. |

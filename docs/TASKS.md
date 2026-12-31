@@ -15,3 +15,5 @@
 | REPORT-UX-RECOVERY-001 | M-04 | P2 | Done | Hide anonymous-post recovery code until reason is Contributor request to remove a post; clear it when switching away. Rework report modal scrolling to keep scrollbar within rounded panel. |
 
 | REPORT-UX-TARGET-001 | M-04 | P2 | Done | Lock Post URL/ID when report modal is launched from a selected post; retain manual entry only for the general report entry point. |
+
+| PROFILE-AUTH-001 | M-04 | P1 | Done | Stop cloud-mode signed-out visitors falling back to demo author @lior; require sign-in for My Profile, preserve public contributor profiles, clear stale own-profile state on sign-out. |

@@ -2107,17 +2107,10 @@
         <p><strong>What may remain:</strong> published posts with a recorded CC BY-SA 4.0 grant may remain without your account identifier and display as <strong>Anonymous</strong>. The licence generally cannot be revoked for copies already granted. Copies previously downloaded, shared or adapted by others may still exist outside MedHooks.</p>
         <p>To ask MedHooks to remove a particular published post, submit a separate <em>Contributor request to remove a post</em> using Report a Post. That request is reviewed separately by a human moderator.</p>
       </div>
-      <div class="space-y-3">
-        <label class="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 cursor-pointer">
-          <input id="deleteAllMyPosts" type="checkbox" checked class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600" onchange="toggleDeletionPostChoices()" />
-          <span class="text-sm font-semibold text-slate-800">Delete all my posts
-            <span class="mt-1 block text-xs font-normal leading-relaxed text-slate-600">You can choose to keep some published posts anonymously instead. The MedHooks community would be grateful if you chose to leave useful knowledge behind — shared learning is what keeps this community alive. You can decide exactly which posts to keep.</span>
-          </span>
-        </label>
-        <div id="deleteAccountPostChoices" class="hidden space-y-2">
-          <p class="text-xs leading-relaxed text-slate-600">Select only posts you want MedHooks to keep anonymously. Anything you leave unchecked will be removed. Older posts without a recorded licence acceptance also require a separate rights confirmation.</p>
-          <div id="deleteAccountLegacyPosts" class="max-h-48 overflow-y-auto rounded-xl border border-slate-200 p-3 text-xs text-slate-600 space-y-2"></div>
-        </div>
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+        <p class="text-xs leading-relaxed text-slate-700"><strong>Your published posts:</strong> eligible published posts may remain on MedHooks without your account identifier and will display as <strong>Anonymous</strong>. Knowledge shared by contributors helps keep this community alive, and the community appreciates every useful contribution left behind.</p>
+        <p class="text-xs leading-relaxed text-slate-700"><strong>Want a post removed?</strong> You can request removal of any individual post before or after deleting your account. Use <em>Report a Post</em> and choose <em>Contributor request to remove a post</em>. Include the post link or ID and explain your connection to it. A human moderator will review the request; reasonable context is helpful, and formal proof of who first came up with an idea is not expected.</p>
+        <p class="text-[11px] leading-relaxed text-slate-500">Account deletion cannot recall copies already downloaded or redistributed by others. Posts without a recorded licence grant, or posts that are flagged or otherwise ineligible, may be removed instead of retained.</p>
       </div>
       <label class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3 cursor-pointer">
         <input id="confirmAccountDeletionAck" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-rose-300 text-rose-700" />
@@ -4019,51 +4012,25 @@
     async function openAccountDeletionModal() {
       if (!cloudUser) { showToast('Sign in before deleting your account.'); return; }
       if (cloudRole?.role === 'admin') { showToast('Administrator accounts must be transferred and handled by the project operator.'); return; }
-      accountDeletionLegacyPostIds = [];
-      accountDeletionPublishedPosts = [];
-      document.getElementById('deleteAllMyPosts').checked = true;
-      document.getElementById('deleteAccountPostChoices').classList.add('hidden');
-      document.getElementById('deleteAccountLegacyPosts').textContent = '';
       document.getElementById('confirmAccountDeletionAck').checked = false;
       document.getElementById('confirmAccountDeletionWord').value = '';
       const status = document.getElementById('deleteAccountStatus');
       const button = document.getElementById('confirmDeleteAccountBtn');
-      status.textContent = 'Checking all of your published contributions…';
+      status.textContent = 'Checking account deletion requirements…';
       status.className = 'text-xs leading-relaxed text-slate-600';
       status.classList.remove('hidden');
       button.disabled = true;
       document.getElementById('deleteAccountModal').classList.remove('hidden');
       try {
-        const preview = await cloudApi.getAccountDeletionPreview();
-        accountDeletionPublishedPosts = Array.isArray(preview.publishedPosts) ? preview.publishedPosts : [];
-        accountDeletionLegacyPostIds = accountDeletionPublishedPosts.filter(post => post.requiresRightsConfirmation).map(post => post.id);
-        document.getElementById('deleteAccountLegacyPosts').innerHTML = accountDeletionPublishedPosts.length
-          ? accountDeletionPublishedPosts.map((post, index) =>
-            '<div class="flex items-start gap-2.5 rounded-lg border border-slate-200 p-2.5">' +
-            '<input type="checkbox" data-keep-published-post value="' + escapeHtml(post.id) + '" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600" />' +
-            '<div class="min-w-0 flex-1"><span class="font-semibold text-slate-800">' + (index + 1) + '. ' + escapeHtml(post.title || 'Untitled mnemonic') + '</span>' +
-            (post.requiresRightsConfirmation
-              ? '<span class="block text-[11px] text-amber-700">Older post: if you choose to keep it, confirm below that you created it or have authority to license it.</span><label class="mt-1 flex items-center gap-1.5 text-[11px] text-slate-600"><input type="checkbox" data-legacy-rights-confirm value="' + escapeHtml(post.id) + '" class="h-3.5 w-3.5" /> I confirm these rights</label>'
-              : '<span class="block text-[11px] text-slate-500">May be retained anonymously under its recorded contribution licence.</span>') +
-            '</div></div>'
-          ).join('')
-          : '<p class="text-xs text-slate-500">You have no published posts to choose from.</p>';
-        status.textContent = accountDeletionPublishedPosts.length
-          ? 'Your posts will all be deleted unless you turn off the default option and select specific posts to keep.'
-          : 'No published posts were found for this account.';
+        await cloudApi.getAccountDeletionPreview();
+        status.textContent = 'Review the account and published-content treatment above before confirming.';
         status.className = 'text-xs leading-relaxed text-slate-600';
         button.disabled = false;
       } catch (error) {
-        accountDeletionPublishedPosts = [];
-        accountDeletionLegacyPostIds = [];
-        status.textContent = error.message || 'Could not load your published posts. Account deletion is disabled until this review can be completed.';
+        status.textContent = error.message || 'Could not verify account deletion requirements. Deletion is disabled until this check succeeds.';
         status.className = 'text-xs leading-relaxed text-rose-700';
         button.disabled = true;
       }
-    }
-
-    function toggleDeletionPostChoices() {
-      document.getElementById('deleteAccountPostChoices').classList.toggle('hidden', document.getElementById('deleteAllMyPosts').checked);
     }
 
     function closeAccountDeletionModal() {
@@ -4082,21 +4049,14 @@
         showToast('Confirm the notice and type DELETE to continue.');
         return;
       }
-      const deleteAllPosts = document.getElementById('deleteAllMyPosts').checked;
-      const selectedKeepPostIds = deleteAllPosts ? [] : Array.from(document.querySelectorAll('[data-keep-published-post]:checked'))
-        .map(input => input.value)
-        .filter(id => accountDeletionPublishedPosts.some(post => post.id === id));
-      const selectedLegacyPostIds = selectedKeepPostIds.filter(id => accountDeletionLegacyPostIds.includes(id));
       const button = document.getElementById('confirmDeleteAccountBtn');
-      const missingLegacyConfirm = selectedLegacyPostIds.some(id => !document.querySelector('[data-legacy-rights-confirm][value="' + id + '"]:checked'));
-      if (missingLegacyConfirm) { showToast('Confirm rights for each older post you selected to keep.'); return; }
       const status = document.getElementById('deleteAccountStatus');
       button.disabled = true;
       status.textContent = 'Preparing account and content deletion…';
       status.classList.remove('hidden');
       status.className = 'text-xs leading-relaxed text-slate-600';
       try {
-        await cloudApi.deleteAccount({ keepPublishedPostIds: selectedKeepPostIds, confirmLegacyPostIds: selectedLegacyPostIds });
+        await cloudApi.deleteAccount();
         closeAccountDeletionModal();
         bookmarkedIds.clear();
         persistBookmarks();
@@ -4107,7 +4067,7 @@
         cloudRole = null;
         state.profileAuthor = null;
         switchTab('browse');
-        showToast('Account deleted. Your selected posts, if any, remain anonymously; all other posts and private account data were removed.');
+        showToast('Account deleted. Eligible published posts remain anonymously; private account data and ineligible posts were removed.');
         try {
           await refreshCloudIdentityAndContent();
         } catch (refreshError) {

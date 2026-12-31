@@ -63,3 +63,7 @@ To request reconsideration, email **abk6.yt@gmail.com** with the post or case re
 ## Educational disclaimer
 
 MedHooks is a peer-learning aid, not a clinical reference or medical advice. Check important facts against current textbooks, guidelines and qualified teaching. Report a mnemonic that materially misleads rather than relying on it for patient care.
+
+
+## Copyright review
+MedHooks welcomes original mnemonics and independently written study aids. Do not upload scans, screenshots, copied question-bank material, or commercial educational illustrations unless you have permission or a licence that permits the intended sharing. Learning from a textbook or mentioning a commercial resource does not, by itself, make an independently written mnemonic infringing. Moderators may proactively flag, hide, restore or remove content with a recorded reason; a student report is not required. Automated screening is only a signal, not a legal finding. Rights-holder concerns are reviewed by a human, and contributors may be asked for focused clarification or offered reconsideration where appropriate. See the internal implementation contract in `docs/copyright-governance-plan.md` (the public policy remains this page).

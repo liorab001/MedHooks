@@ -77,6 +77,9 @@ async function mapMnemonic(row, votedIds, voteCounts, moderatorView = false) {
     aiModerationCategories: row.ai_moderation_categories && typeof row.ai_moderation_categories === 'object'
       ? row.ai_moderation_categories
       : {},
+    moderatorFlagged: Boolean(row.moderator_flagged),
+    moderatorFlagReason: row.moderator_flag_reason || null,
+    moderatorFlaggedAt: row.moderator_flagged_at || null,
     savesCount: 0,
     sharesCount: 0,
     ankiExportsCount: 0
@@ -316,25 +319,44 @@ async function getModeratorMnemonic(id) {
   if (!row) throw new Error('The reported post no longer exists.');
   return mapMnemonic(row, new Set(), new Map(), true);
 }
-async function moderateMnemonic(id, status, user) {
+async function getModeratorLibrary() {
   assertConfigured();
-  if (!user?.id || !['published', 'hidden', 'removed'].includes(status)) throw new Error('Invalid moderation action.');
-  const current = unwrap(await client.from('mnemonics').select('id,status,title').eq('id', id).maybeSingle());
-  if (!current) throw new Error('Mnemonic not found or access denied.');
-  const updated = unwrap(await client.from('mnemonics').update({
-    status,
-    published_at: status === 'published' ? new Date().toISOString() : null,
-    removed_at: status === 'removed' ? new Date().toISOString() : null,
-    moderation_reviewed_at: new Date().toISOString(),
-    moderation_reviewed_by: user.id
-  }).eq('id', id).select('id,status').single());
-  unwrap(await client.from('moderation_actions').insert({
-    mnemonic_id: id,
-    actor_id: user.id,
-    action_type: 'mnemonic_' + status,
-    reason: 'Moderator review'
+  const identity = await getIdentity();
+  if (!identity.user || !['moderator', 'admin'].includes(identity.role?.role) || identity.role?.is_suspended) {
+    throw new Error('Moderator access is required.');
+  }
+  const rows = unwrap(await client.from('mnemonics')
+    .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,moderator_flagged,moderator_flag_reason,moderator_flagged_at,moderator_flagged_by,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
+    .order('updated_at', { ascending: false })
+    .limit(250)) || [];
+  return Promise.all(rows.map(row => mapMnemonic(row, new Set(), new Map(), true)));
+}
+async function getModeratorAuditLog() {
+  assertConfigured();
+  const identity = await getIdentity();
+  if (!identity.user || !['moderator', 'admin'].includes(identity.role?.role) || identity.role?.is_suspended) {
+    throw new Error('Moderator access is required.');
+  }
+  return unwrap(await client.from('moderation_actions')
+    .select('id,mnemonic_id,report_id,actor_id,action_type,reason,before_state,after_state,created_at,profiles!moderation_actions_actor_id_fkey(display_name,handle),mnemonics!moderation_actions_mnemonic_id_fkey(title)')
+    .order('created_at', { ascending: false })
+    .limit(100)) || [];
+}
+async function moderateMnemonic(id, action, reason, user, reportId = null) {
+  assertConfigured();
+  if (!user?.id || !['publish', 'hide', 'remove', 'flag', 'unflag'].includes(action)) {
+    throw new Error('Invalid moderation action.');
+  }
+  const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+  if (cleanReason.length < 8 || cleanReason.length > 1000) {
+    throw new Error('Enter a moderation reason between 8 and 1000 characters.');
+  }
+  return unwrap(await client.rpc('moderate_mnemonic_with_audit', {
+    p_mnemonic_id: id,
+    p_action: action,
+    p_reason: cleanReason,
+    p_report_id: reportId
   }));
-  return updated;
 }
 async function resolveReport(id, status, user) {
   assertConfigured();
@@ -510,7 +532,7 @@ function onAuthStateChange(callback) {
 const api = Object.freeze({
   isConfigured: configured, hasGoogleClientId: Boolean(googleClientId),
   getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, getAccountDeletionPreview, deleteAccount, sendWelcomeEmailIfNew, runPatrol, toggleVote,
-  createReport, getModeratorQueue, getModeratorMnemonic, moderateMnemonic, resolveReport,
+  createReport, getModeratorQueue, getModeratorMnemonic, getModeratorLibrary, getModeratorAuditLog, moderateMnemonic, resolveReport,
   renderGoogleSignInButton, signInWithGoogleRedirect, signInWithGoogle, signOut, onAuthStateChange
 });
 window.MedHooksCloud = api;

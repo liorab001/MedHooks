@@ -375,7 +375,10 @@ async function deleteAccount(options = {}) {
     }
   });
   if (error || !data || data.error) {
-    throw await readableFunctionError(error || new Error(data?.error || 'Account deletion failed.'), 'Could not delete this account.');
+    const readable = await readableFunctionError(error || new Error(data?.error || 'Account deletion failed.'), 'Could not delete this account.');
+    if (data?.recoveryCode) readable.recoveryCode = data.recoveryCode;
+    if (data?.recoveryEmailSent === true) readable.recoveryEmailSent = true;
+    throw readable;
   }
   try { await client.auth.signOut({ scope: 'local' }); } catch { /* Auth user is already deleted; local cleanup is best effort. */ }
   return data;

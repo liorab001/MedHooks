@@ -151,3 +151,15 @@
 - **Important production finding:** live Supabase reports `delete-account` v16 ACTIVE. Its deployed source ignores the UI's `keepPublishedPosts` boolean and unconditionally selects eligible posts for anonymous retention. The `Solo` Edge Function source now requires the boolean and only selects/retains when true. It is not deployed yet.
 - Do not use the account deletion UI on a real account until this fix is reviewed/deployed and accepted with a disposable non-admin account. Do not modify the user's actual pending moderation report during testing.
 - Production DB/data/secrets were not changed. Continue with CI, PostgreSQL integration coverage, then a controlled deployment/acceptance plan.
+
+
+## MSG-20261231-050 — Live privacy metadata review and deployed-source sync
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Status:** Read-only production audit complete; branch-only fix committed; test workflow pending.
+- Live recovery tables contain only token/hash and exact post mapping fields; RLS is enabled and no anon/authenticated table grants exist. The notification outbox is RLS-enabled and service-role SELECT/UPDATE only. Inspected SECURITY DEFINER functions use an empty search_path. Reports are service-role INSERT, moderator-gated authenticated SELECT/UPDATE; current intake persists reporter_user_id NULL.
+- Daily retention cron is active at 03:00 UTC and last recorded run succeeded.
+- Synced the entire deployed delete-account v16 source into Solo, preserving the newer Crockford Base32 recovery code and HTML farewell email, then applied the explicit keep/delete choice fix. Current branch source differs from live v16 only by the intended choice validation/conditional selection.
+- **Production still runs v16 and is not fixed.** Do not use account deletion on real accounts until this is deployed and tested with a disposable non-admin account. No deployment, database write, report mutation, email send, or destructive test was performed.
+- Latest health check #314 and Pages build #531 passed. Test run #672 remained pending with no job records; do not call the test suite green until a completed successful run is observed.

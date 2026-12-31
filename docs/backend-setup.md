@@ -13,7 +13,7 @@ This setup currently targets the **current single-file prototype** served from G
 - Supabase Edge Function `ai-moderate`, which calls OpenAI's free Moderation API for text and optional image safety screening.
 - The moderation function returns flags/categories; it does not ban users, issue strikes, approve publication, or make copyright/medical-accuracy judgments.
 
-**Current implementation status:** the Supabase project is already created, and the schema, hardened RLS policies, private image bucket, and explicit Data API grants have been applied. The `Solo` branch now connects the prototype to Supabase for public browsing, authenticated pending submissions, private image uploads, votes, report intake, and moderator review. The publishable key is stored in `backend/supabase-config.js`; it is designed for browser use and is not a service-role secret. Google OAuth credentials and an initial moderator/admin account still need to be configured. The AI moderation Edge Function is not deployed until a server-side OpenAI key is configured.
+**Current implementation status:** the Supabase project is already created, and the schema, hardened RLS policies, private image bucket, and explicit Data API grants have been applied. The `Solo` branch now connects the prototype to Supabase for public browsing, authenticated pending submissions, private image uploads, votes, report intake, and moderator review. The publishable key is stored in `backend/supabase-config.js`; it is designed for browser use and is not a service-role secret. Google OAuth sign-in has been verified on the live Solo deployment, and the project owner's admin role is assigned. The AI moderation Edge Function is deployed; automated screening remains unavailable until OPENAI_API_KEY is added as a server-side Supabase secret.
 
 ## Accounts/services to create
 
@@ -35,11 +35,13 @@ This setup currently targets the **current single-file prototype** served from G
    - Run `supabase link --project-ref nyfmtjewncporixcowcf`
    - Run `supabase db push`
    - The initial schema, RLS hardening, and Data API grants have already been applied to the connected Supabase project; this is the repeatable CLI path for a fresh environment.
-7. Deploy the moderation function and add its server secret:
-   - `supabase functions deploy ai-moderate`
-   - `supabase secrets set OPENAI_API_KEY=YOUR_OPENAI_API_KEY`
-   - The function also uses the Supabase-provided `SUPABASE_URL` and `SUPABASE_ANON_KEY` environment values.
-   - OpenAI's Moderation API is free to use, but still requires an API account/key and is subject to provider terms and availability. Do not call paid general-purpose models unless you explicitly choose to add them.
+7. Enable the no-cost AI safety screen (optional; human review remains the fallback):
+   - The `ai-moderate` Edge Function is deployed with JWT verification enabled.
+   - Create an OpenAI API key at https://platform.openai.com/api-keys. This is separate from ChatGPT subscriptions.
+   - In Supabase Dashboard → Edge Functions → Secrets, add `OPENAI_API_KEY` with that key as its value. Never put this key in browser code or Git.
+   - OpenAI states that the Moderation endpoint is free to use and its calls do not count toward API usage limits. Do not add prepaid API credit or enable paid text-generation models for this workflow.
+   - The function also uses Supabase-provided `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+   - If the key is absent or the endpoint is unavailable, the app still saves the submission as `pending_review` and marks automated screening as unavailable. AI never publishes, removes, or bans content.
 8. Add browser config using the example in `backend/supabase-config.example.js`:
    - Set `window.MEDHOOKS_SUPABASE_CONFIG` before importing `backend/supabase-client.js`.
    - Only URL + publishable/anon key go in browser config.
@@ -49,6 +51,8 @@ This setup currently targets the **current single-file prototype** served from G
    Never expose moderator promotion in public UI. Human review remains mandatory for account bans/suspensions.
 
 ## Free-tier cautions
+
+The connected Supabase organization is currently on the Free plan. Supabase Free includes 500,000 Edge Function invocations per month and does not bill Edge Function overages on the Free plan; keep usage within the included quota. Do not upgrade the organization or project for this setup. OpenAI states its Moderation endpoint is free to use and calls do not count toward API usage limits. The only required provider credential is an OpenAI API key stored as a Supabase server secret.
 
 Supabase free projects may pause when inactive, have quota caps, and do not provide all production backup/recovery guarantees. Keep an export/backup plan and monitor usage. OpenAI's Moderation API is free; OCR, copyright matching, medical fact checking, or a more capable general AI review agent are not included in that free moderation endpoint.
 

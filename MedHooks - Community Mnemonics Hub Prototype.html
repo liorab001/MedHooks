@@ -1703,7 +1703,7 @@
           <label for="moderationActionReason" class="block text-xs font-semibold text-slate-700">Reason (required)</label>
           <textarea id="moderationActionReason" rows="4" maxlength="1000" placeholder="Explain what you observed and why this action is appropriate (8–1000 characters)." class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
           <div class="flex items-center justify-between gap-3">
-            <span class="text-[11px] text-slate-500">8–1000 characters. Visible to moderators.</span>
+            <span class="text-[11px] text-slate-500">8–1000 characters. Visible to moderators; do not include patient or private personal data.</span>
             <div class="flex gap-2">
               <button type="button" onclick="closeCloudModerationModal()" class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700">Cancel</button>
               <button id="moderationActionConfirm" type="button" onclick="cloudConfirmModerationAction()" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Record action</button>
@@ -2354,6 +2354,8 @@
           await renderCloudModeratorQueue();
         } else {
           cloudReports = [];
+          cloudModeratorPosts = [];
+          pendingCloudModeration = null;
           switchTab('browse');
         }
       }
@@ -2374,7 +2376,10 @@
       cloudAuthUnsubscribe = cloudApi.onAuthStateChange((event, user) => {
         if (event === 'SIGNED_OUT') {
           state.profileAuthor = null;
-          if (state.activeTab === 'profile') switchTab('browse');
+          cloudReports = [];
+          cloudModeratorPosts = [];
+          pendingCloudModeration = null;
+          if (state.activeTab === 'profile' || state.activeTab === 'moderator') switchTab('browse');
         }
         if (event === 'SIGNED_IN') {
           closeGoogleSignInModal();
@@ -2620,10 +2625,19 @@
             : row.profiles?.display_name || 'Former moderator';
           const title = row.mnemonics?.title || (row.mnemonic_id ? 'Post unavailable' : '—');
           const action = String(row.action_type || '').replace(/^mnemonic_/, 'Post: ').replace(/^report_/, 'Report: ').replaceAll('_', ' ');
+          const beforeStatus = row.before_state?.status || '';
+          const afterStatus = row.after_state?.status || '';
+          const statusChange = beforeStatus && afterStatus && beforeStatus !== afterStatus
+            ? beforeStatus.replaceAll('_', ' ') + ' → ' + afterStatus.replaceAll('_', ' ')
+            : '';
+          const beforeFlag = Boolean(row.before_state?.moderator_flagged);
+          const afterFlag = Boolean(row.after_state?.moderator_flagged);
+          const flagChange = beforeFlag !== afterFlag ? (afterFlag ? 'Flag added' : 'Flag cleared') : '';
+          const changeSummary = [statusChange, flagChange].filter(Boolean).join(' · ');
           return '<tr class="border-t border-slate-100">' +
             '<td class="px-5 py-3 text-xs whitespace-nowrap">' + escapeHtml(formatPostTimestamp(row.created_at)) + '</td>' +
             '<td class="px-5 py-3 text-xs"><span class="font-semibold">' + escapeHtml(title) + '</span><span class="block text-[10px] text-slate-400 break-all">' + escapeHtml(row.mnemonic_id || '') + '</span></td>' +
-            '<td class="px-5 py-3 text-xs capitalize">' + escapeHtml(action) + (row.report_id ? '<span class="block text-[10px] text-slate-400">Linked report</span>' : '<span class="block text-[10px] text-slate-400">Direct action · no report</span>') + '</td>' +
+            '<td class="px-5 py-3 text-xs capitalize">' + escapeHtml(action) + (changeSummary ? '<span class="block text-[10px] text-slate-500 normal-case">' + escapeHtml(changeSummary) + '</span>' : '') + (row.report_id ? '<span class="block text-[10px] text-slate-400">Linked report</span>' : '<span class="block text-[10px] text-slate-400">Direct action · no report</span>') + '</td>' +
             '<td class="px-5 py-3 text-xs">' + escapeHtml(actor) + '</td>' +
             '<td class="px-5 py-3 text-xs text-slate-600 max-w-sm">' + escapeHtml(row.reason || 'No reason recorded') + '</td>' +
             '</tr>';

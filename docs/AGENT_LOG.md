@@ -146,3 +146,10 @@
 - Reviewed the existing ORG-ARCH-001 design note and reconciled it with DEC-002, DEC-007, DEC-008, DEC-010, and docs/privacy-architecture.md.
 - Added security/privacy constraints: trusted membership only (never email-domain or editable user metadata), private-schema helper guidance, zero-additional-fee pilot path, org-only report and Storage boundaries, strict export exclusions, 30-day read-only exit grace, and explicit unresolved account-deletion handling for future org-only content.
 - Updated docs/TASKS.md and docs/ROADMAP.md to reflect that design documentation is complete but awaiting owner review. No schema, UI, or production changes.
+
+
+### Transactional email provider verification — 2027-01-01
+- Read-only Resend inspection confirms `medhooks.app` is verified and sending-enabled in `eu-west-1`.
+- Resend lists the branded farewell and welcome transactional emails as **delivered**, both sent from `notices@medhooks.app`. Full message inspection confirmed the expected welcome content and farewell/recovery instructions; the recovery code was not repeated into repository logs or this handoff.
+- Read-only Supabase query confirms the welcome-email idempotency table has exactly one row in `sent` state, a provider message ID, and no last error. No additional email was sent.
+- Updated `EMAIL-DELIVERY-001` to Verified and `EMAIL-LIFECYCLE-002` to Provider delivery verified; actual inbox placement is not independently confirmed. Report-resolution notification delivery remains a separate test.

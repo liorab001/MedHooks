@@ -230,3 +230,9 @@ The second migration explicitly preserves pending reports until moderator resolu
 - The account-deletion UI prompts the former contributor to save the code. The Report a Post form now accepts an optional recovery code; submit-report v19 verifies it server-side against the exact post and attaches the verified token ID to the report. The request remains pending human review; code does not auto-remove posts.
 - Live database privilege check passed: anon cannot read recovery tokens, authenticated cannot read recovery items, anon cannot execute the verification RPC, and service_role can.
 - No destructive account-deletion journey was run against a real contributor. Remaining checks: verify the Resend secret/sender configuration in the Dashboard and complete a full deletion/recovery/removal acceptance test with a disposable non-admin Google account. No secret values were accessed or exposed.
+
+
+### Follow-up hardening — 2026-12-31
+- `delete-account` is now v10. Private account images are removed before database anonymization so a partial storage failure cannot strand an undisclosed recovery code after posts have been anonymized. If Auth deletion itself fails after preparation, the code is returned in the error response and the UI prompts the user to save it before retrying.
+- The farewell email is attempted for every successfully deleted account, whether or not a recovery code was needed. It includes the code only when eligible posts were retained.
+- Provider delivery has not been live-tested. Edge Function secrets cannot be listed or modified through the currently connected Supabase actions, so the presence/value of `RESEND_API_KEY` and sender/reply-to configuration remains unverified. Function uses configured values if present and falls back to the MedHooks sender/reply-to addresses described in the implementation.

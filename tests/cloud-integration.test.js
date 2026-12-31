@@ -16,6 +16,10 @@ const voteProjection = readFileSync(new URL('../supabase/migrations/202612310080
 const submitFunction = readFileSync(new URL('../supabase/functions/submit-mnemonic/index.ts', import.meta.url), 'utf8');
 const reportFunction = readFileSync(new URL('../supabase/functions/submit-report/index.ts', import.meta.url), 'utf8');
 const reportMigration = readFileSync(new URL('../supabase/migrations/20261231009000_secure_report_intake_and_schedule_retention_cleanup.sql', import.meta.url), 'utf8');
+const backupWorkflow = readFileSync(new URL('../.github/workflows/backup.yml', import.meta.url), 'utf8');
+const backupStorage = readFileSync(new URL('../scripts/backup-storage.mjs', import.meta.url), 'utf8');
+const restoreStorage = readFileSync(new URL('../scripts/restore-storage.mjs', import.meta.url), 'utf8');
+const backupRunbook = readFileSync(new URL('../docs/backup-and-restore.md', import.meta.url), 'utf8');
 const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
 const submissionGuard = readFileSync(new URL('../supabase/migrations/20261231006000_force_unverified_writes_to_human_review.sql', import.meta.url), 'utf8');
 const imagePrivacy = readFileSync(new URL('../supabase/migrations/20261231005000_use_safe_public_view_for_image_access.sql', import.meta.url), 'utf8');
@@ -69,6 +73,32 @@ test('report intake runs through a server endpoint with HMAC rate limits', () =>
   assert.ok(html.includes('id="reportCopyrightWork"'));
   assert.ok(html.includes('reportCopyrightAuthority'));
   assert.ok(html.includes('formElapsedMs'));
+});
+
+test('encrypted backup covers database and Storage without uploading plaintext', () => {
+  assert.ok(backupWorkflow.includes('SUPABASE_DB_URL'));
+  assert.ok(backupWorkflow.includes('SUPABASE_SERVICE_ROLE_KEY'));
+  assert.ok(backupWorkflow.includes('BACKUP_ENCRYPTION_PASSPHRASE'));
+  assert.ok(backupWorkflow.includes('supabase db dump --remote='));
+  assert.ok(backupWorkflow.includes('node scripts/backup-storage.mjs'));
+  assert.ok(backupWorkflow.includes('openssl enc -aes-256-cbc -salt -pbkdf2'));
+  assert.ok(backupWorkflow.includes('createHmac("sha256"'));
+  assert.ok(backupWorkflow.includes('BACKUP_INTEGRITY_FILE'));
+  assert.ok(backupWorkflow.includes('retention-days: 30'));
+  assert.ok(backupStorage.includes('/storage/v1/object/list/'));
+  assert.ok(backupStorage.includes('/storage/v1/object/authenticated/'));
+  assert.ok(restoreStorage.includes('/storage/v1/object/'));
+  assert.ok(backupRunbook.includes('Auth users, OAuth identities'));
+  assert.ok(backupRunbook.includes('default branch'));
+  assert.doesNotMatch(backupWorkflow, /upload-artifact[\\s\\S]*private-backup\\//);
+});
+
+test('public policy page lists the actual contact and privacy disclosures', () => {
+  assert.ok(html.includes('mailto:abk6.yt@gmail.com'));
+  assert.ok(html.includes('International processing'));
+  assert.ok(html.includes('HMAC-based report-abuse rate-limit identifiers'));
+  assert.ok(html.includes('resolved reports'));
+  assert.ok(html.includes('The controller\'s full legal name and postal address still need to be published'));
 });
 
 test('server submission endpoint validates identity, roles, content, and AI before choosing status', () => {

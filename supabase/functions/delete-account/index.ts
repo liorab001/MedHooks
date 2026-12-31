@@ -184,7 +184,7 @@ Deno.serve(async (req) => {
     return json({ error: "Account data was prepared, but the sign-in identity could not be removed yet. Your account is still active; save the recovery code below, then retry deletion.", recoveryCode: recoveryCode || null }, 503, headers);
   }
 
-  if (recoveryCode && userData.user.email) {
+  if (userData.user.email) {
     const resendKey = Deno.env.get("RESEND_API_KEY");
     const from = Deno.env.get("MODERATION_FROM_EMAIL") || "MedHooks <notices@medhooks.app>";
     const replyTo = Deno.env.get("MODERATION_REPLY_TO_EMAIL") || "abk6.yt@gmail.com";
@@ -198,7 +198,7 @@ Deno.serve(async (req) => {
             to: [userData.user.email],
             reply_to: replyTo,
             subject: "Your MedHooks account has been deleted",
-            text: "Your MedHooks account has been deleted. Thank you for contributing to the community. You can continue browsing and learning as a guest at https://medhooks.app.\n\nYour anonymous-post recovery code is: " + recoveryCode + "\n\nKeep this code private. It lets you request removal of the anonymous posts retained from your account. Requests are reviewed by a human moderator; this code does not automatically remove content. Keep it somewhere safe.",
+            text: "Your MedHooks account has been deleted. Thank you for contributing to the community. You can continue browsing and learning as a guest at https://medhooks.app." + (recoveryCode ? "\\n\\nYour anonymous-post recovery code is: " + recoveryCode + "\\n\\nKeep this code private. It lets you request removal of the anonymous posts retained from your account. Requests are reviewed by a human moderator; this code does not automatically remove content. Keep it somewhere safe." : "\\n\\nNo eligible published posts were retained, so no recovery code was needed."),
           }),
         });
         recoveryEmailSent = response.ok;

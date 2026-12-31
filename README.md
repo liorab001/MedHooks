@@ -28,3 +28,10 @@ Reporters explicitly provide their name and email for each report. The backend v
 
 ### Moderator report review
 Community report cards display the linked post, provide an exact-post detail action, and expose hide/remove controls. Post moderation is deliberately separate from dismissing, resolving, or marking a report as a duplicate.
+
+
+### Permanent privacy architecture rule
+Anonymous-post recovery is intentionally detached from account identity: store only a one-way recovery-code hash and the exact retained post IDs it authorizes. Never add email, name, Supabase Auth user ID, profile ID, or any stable account-derived identifier to recovery-token records or recovery lookup paths. Reporter contact details are a separate, explicitly supplied, case-scoped channel; keep them only while a report is pending and erase them after resolution/notification delivery under the documented retention rules. Any change to this model requires an explicit new architecture decision and privacy review; do not silently reintroduce account linkage.
+
+### Moderator report handling rule
+A report is a case record, not a substitute for post moderation. Moderators must be able to inspect/open the exact linked post and separately hide or remove it. Dismissing, resolving, or marking a report duplicate must never implicitly hide/remove the post; hiding/removing a post must not silently resolve the report.

@@ -50,6 +50,8 @@ test("health checks verify the canonical site, Supabase browse, CORS and encrypt
   assert.equal(result.results.length, 4);
   assert.equal(calls.length, 4);
   assert.ok(calls.some((call) => call.options.method === "OPTIONS"));
+  const backupHistoryCall = calls.find((call) => call.url.includes("/actions/workflows/backup.yml/runs"));
+  assert.ok(backupHistoryCall?.url.includes("per_page=100"), "inspect enough recent runs to see a successful backup behind failed retries");
   assert.ok(logs.some((line) => line.includes("4/4 passed")));
 });
 

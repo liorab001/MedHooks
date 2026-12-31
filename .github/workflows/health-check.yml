@@ -1,6 +1,8 @@
 name: MedHooks health checks
 
 on:
+  push:
+    branches: ["Solo"]
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:

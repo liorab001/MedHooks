@@ -161,15 +161,15 @@ The second migration explicitly preserves pending reports until moderator resolu
 ## Current known limitations and open work
 
 - [MOD-TURNSTILE-001] Add Turnstile to anonymous report intake after the owner supplies the site key and server-only secret.
-- [MOD-NOTICES-001] Implement automated moderation decision emails with provider-confirmed delivery, durable statuses, idempotency and retries; sender/provider credentials are an owner dependency.
+- [MOD-NOTICES-001] Resend Free moderation email pipeline is prepared in `docs/email-notification-setup.md` (private outbox migration, triggers, JWT-protected worker, capped 80 sends/rolling day, retries and gated five-minute scheduler). It is not active until sender subdomain DNS is verified, three Supabase secrets and GitHub variable are configured, and the privacy notice is updated.
 - [MOD-ABUSE-001] Review rate-limit fallback paths, request size/field bounds and abuse controls.
 - [MOD-STRIKES-001] Implement a persistent warning/restriction/appeal state machine; the published policy does not imply these workflows are fully automated.
 - [CONTENT-SEED-001] Seed carefully curated demos/mnemonics and distinguish them from genuine member submissions.
-- [OPS-MONITORING-001] No-cost monitoring workflow is implemented. Its first production pass confirmed homepage, Supabase browse and report CORS (3/4); the backup-history probe initially failed due to a malformed workflow variable, corrected in commit `6b73bea`. Next `Solo` push will re-run the checks; GitHub Actions email notification preferences remain an owner-account setting.
+- [OPS-MONITORING-001] No-cost production monitoring is running on pushes and every 30 minutes. Run [53007468470](https://github.com/liorab001/MedHooks/actions/runs/53007468470) passed all 4 probes. GitHub Actions failure-email notification preferences remain an owner-account setting.
 - [OPS-OFFSITE-001] Choose a private encrypted backup retention destination beyond 28-day GitHub Actions artifacts.
 - [AUTH-EXPORT-001] Design user data export/deletion, identity/session revocation, Storage cleanup, retention and legal-hold behavior.
 - [CONTENT-REVISION-001] Design published-post version history, re-screening and rollback before enabling published edits for ordinary contributors.
 - [PRIV-LEGAL-001] Operator label `liorab001` and contact `abk6.yt@gmail.com` are published; the owner considers the notice complete for the current non-commercial beta. Reassess if the operating model or processing changes.
-- The isolated restore drill passed in run [52980109525](https://github.com/liorab001/MedHooks/actions/runs/52980109525); do not repeat unless restore, schema, RLS or Storage backup behavior changes.
+- The isolated restore drill passed in run [52980109525](https://github.com/liorab001/MedHooks/actions/runs/52980109525); do not repeat just to re-prove the existing backup. The migration-file push for prepared email outbox triggered another automatic run [53008052879](https://github.com/liorab001/MedHooks/actions/runs/53008052879), but it failed at `supabase/setup-cli@v1` because the GitHub API rate limit prevented resolving `latest`. No backup was downloaded and no local Supabase stack/restore was started; this is a tooling setup failure, not a restore result.
 - Email/password remains disabled, so the Supabase leaked-password-protection advisor warning is not an active password-login exposure. Reassess if password-based auth is enabled.
 - The Supabase advisor reported seven unused indexes; do not remove them without workload evidence.

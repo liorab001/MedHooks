@@ -402,3 +402,8 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Production:** migration applied; delete-account v7 and submit-report v19 deployed with JWT settings preserved. Privilege checks confirm no browser read/verification access and service-role verification access.
 - **Commits:** migration 64c278e; deletion function 72c44ff; report endpoint d749217; report form 02f9553; adapter aa50898; deletion code display e97e4fe.
 - **Outstanding:** no destructive end-to-end test was run. Verify Resend key/sender configuration without exposing values, then test with a disposable non-admin account. Do not use any existing contributor account.
+
+
+## 2026-12-31 — Recovery flow hardening
+- Updated `delete-account` to v10: storage cleanup now precedes anonymization to avoid losing an undisclosed code on partial storage failure; an Auth deletion failure returns the recovery code for safe user capture/retry; farewell email is attempted even when no posts are retained.
+- Email delivery remains unverified because the connected Supabase integration exposes no secret-list/set operation. No test deletion or email send was performed.

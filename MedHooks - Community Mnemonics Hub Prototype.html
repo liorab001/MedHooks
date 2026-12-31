@@ -2309,8 +2309,13 @@
       state.authorNotices = [];
       updateCloudAuthUI();
       if (cloudAuthUnsubscribe) cloudAuthUnsubscribe();
-      cloudAuthUnsubscribe = cloudApi.onAuthStateChange((event) => {
-        if (event === 'SIGNED_IN') closeGoogleSignInModal();
+      cloudAuthUnsubscribe = cloudApi.onAuthStateChange((event, user) => {
+        if (event === 'SIGNED_IN') {
+          closeGoogleSignInModal();
+          if (user?.created_at && cloudApi.sendWelcomeEmailIfNew) {
+            cloudApi.sendWelcomeEmailIfNew(user).catch(error => console.error('Welcome email delivery failed:', error));
+          }
+        }
         // INITIAL_SESSION is handled by the explicit initial refresh below.
         // Refreshing from both paths at startup caused duplicate concurrent
         // identity/content requests and could leave the UI in a stale state.

@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: medhooks-encrypted-backup
+  cancel-in-progress: false
+
 jobs:
   backup:
     runs-on: ubuntu-latest
@@ -31,6 +35,13 @@ jobs:
               exit 1
             fi
           done
+          if [[ ${#BACKUP_ENCRYPTION_PASSPHRASE} -lt 32 ]]; then
+            echo "::error::BACKUP_ENCRYPTION_PASSPHRASE must be at least 32 characters."
+            exit 1
+          fi
+          echo "::add-mask::$SUPABASE_DB_URL"
+          echo "::add-mask::$SUPABASE_SERVICE_ROLE_KEY"
+          echo "::add-mask::$BACKUP_ENCRYPTION_PASSPHRASE"
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -66,13 +77,26 @@ jobs:
             -in "$archive" -out "$encrypted"
           rm -f "$archive"
           rm -rf private-backup
+          ENCRYPTED_BACKUP="$encrypted" node --input-type=module <<'NODE'
+          import { createHmac } from "node:crypto";
+          import { readFile, writeFile } from "node:fs/promises";
+          const file = process.env.ENCRYPTED_BACKUP;
+          const passphrase = process.env.BACKUP_ENCRYPTION_PASSPHRASE;
+          const ciphertext = await readFile(file);
+          const digest = createHmac("sha256", passphrase + ":medhooks-backup-integrity:v1")
+            .update(ciphertext).digest("hex") + "\n";
+          await writeFile(file + ".hmac", digest, { mode: 0o600 });
+          NODE
           echo "ENCRYPTED_BACKUP=$encrypted" >> "$GITHUB_ENV"
-          echo "Encrypted backup ready."
+          echo "BACKUP_INTEGRITY_FILE=$encrypted.hmac" >> "$GITHUB_ENV"
+          echo "Encrypted backup and integrity digest created."
 
       - name: Store encrypted backup artifact
         uses: actions/upload-artifact@v4
         with:
           name: medhooks-encrypted-backup-${{ github.run_id }}
-          path: ${{ env.ENCRYPTED_BACKUP }}
+          path: |
+            ${{ env.ENCRYPTED_BACKUP }}
+            ${{ env.BACKUP_INTEGRITY_FILE }}
           if-no-files-found: error
           retention-days: 30

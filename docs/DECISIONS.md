@@ -210,3 +210,14 @@ Record durable product and engineering decisions here. Each entry should include
 - Preserve the existing DEC-024 direct moderator action workflow; moderators do not need a student report to flag, hide, restore, or soft-remove content, and every action must retain a reason/audit trail. Keep report disposition separate from post visibility.
 - Formal legal notices must be distinguished from informal community concerns and evaluated under applicable law. No assumption is made that DMCA safe harbor or a DSA hosting exemption automatically applies to MedHooks. Obtain qualified Czech/EU counsel review before representing the process as legally sufficient or implementing a formal counter-notice workflow.
 - Canonical implementation plan: `docs/copyright-governance-plan.md`. No schema, production, or legal-process change is authorized by this design decision alone.
+
+
+## DEC-026 — AI provides broad moderation coverage; humans retain decision authority
+- Date: 2027-01-01
+- Status: Approved architectural direction; implementation not started
+- MedHooks should use AI to compensate for its limited human moderation capacity, not to replace human judgment. AI screening should cover every new submission and periodically re-screen existing published content, rather than relying primarily on community reports.
+- AI returns explainable, structured risk signals (category, evidence, uncertainty/confidence and review priority) and helps prioritize a human moderation queue. It may flag and recommend inspection; it does not make final copyright findings, decide formal legal notices, issue strikes, ban/suspend users, or permanently delete content.
+- Moderator decisions remain human-owned and use the existing DEC-024 atomic audit path. An AI flag is not proof of infringement and is not itself a moderation action.
+- Build feedback/evaluation for false positives and missed detections, including sampled unflagged content; do not blindly train or change production policy from individual moderator actions. Version screening logic and deduplicate repeat alerts.
+- Screening should include image and text signals where feasible, remain cost-conscious, retry visibly on service failure, and preserve the privacy requirements in docs/privacy-architecture.md. No paid service or recurring cost without explicit owner approval.
+- Canonical details: docs/copyright-governance-plan.md, section 5A. This decision authorizes design/implementation planning, not production behavior changes or paid service adoption.

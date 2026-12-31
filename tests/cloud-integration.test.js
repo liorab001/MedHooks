@@ -363,7 +363,7 @@ test('hardening migration removes exposed privileged RPC helpers', () => {
 test('moderator report cards expose the linked post and separate post moderation from report resolution', () => {
   assert.match(cloud, /mnemonics\(id,title,hook,explanation,tags,status,image_path,is_anonymous,author_id\)/);
   assert.match(cloud, /async function getModeratorMnemonic\(id\)/);
-  assert.match(cloud, /getModeratorMnemonic, moderateMnemonic/);
+  assert.match(cloud, /getModeratorMnemonic, getModeratorLibrary, getModeratorAuditLog, moderateMnemonic/);
   assert.match(html, /cloudOpenReportedPost\(/);
   assert.match(html, /cloudApi\.getModeratorMnemonic\(report\.mnemonic_id\)/);
   assert.match(html, /A PostgREST nested relation can be absent/);

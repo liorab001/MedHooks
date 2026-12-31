@@ -359,3 +359,13 @@ Each message should include:
 - **Implementation order:** First finish UI gates and backend/RLS enforcement; add per-account bookmark persistence and minimal share/export event logging (no views, scrolls, recipients or IP tracking); then complete self-service personal-data export and account deletion.
 - **Deletion blockers:** mnemonics.author_id -> profiles.id is ON DELETE RESTRICT; user-owned Storage objects must be removed or reassigned before Auth deletion; already-issued JWT access tokens remain usable until expiry unless sensitive operations validate sessions. Decide published CC BY-SA content/image retention and moderation/report/audit retention before implementing deletion.
 - **Other open missions:** Resend moderation notifications, durable warnings/appeals, published-post version/re-screening, and private off-site backups remain open/blocked. Keep the $0 operating constraint.
+
+
+## MSG-20261231-032 — Account erasure / CC BY-SA attribution implementation
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Status:** Production migrations applied; `delete-account` v3 ACTIVE (JWT required); new submission consent and separate removal/privacy request routes deployed.
+- **Policy:** DEC-020. New submissions record an explicit CC BY-SA 4.0 grant timestamp. Existing consent is never backfilled. During account deletion, list all published posts; creator individually confirms rights on each older post with no timestamp. Keep only published/non-flagged CC BY-SA text with recorded or per-post reconfirmed rights; detach author ID and publish as Anonymous. Remove images, unpublished/hidden/removed/flagged and unconfirmed posts, redact report PII/free text (including same-email anonymous reports), delete role/profile/Storage/Auth identity. Admin account deletion blocked.
+- **Separate requests:** report form and submit-report v17 accept contributor post-removal and privacy/identity categories. They go into human review and do not auto-hide content. Handle legal takedown/privacy cases separately as required.
+- **Acceptance still needed:** run the complete destructive flow using a disposable non-admin Google account. Do not use the project owner's admin account. No existing user or content has been deleted. Self-service data export remains open.

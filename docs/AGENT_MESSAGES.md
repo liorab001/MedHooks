@@ -202,3 +202,12 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Updated:** docs/org-architecture-design.md now explicitly covers trusted membership authorization, private-schema helper constraints, zero-cost pilot path, org-scoped report/Storage boundaries, export exclusions, 30-day read-only exit grace, and the unresolved account-deletion treatment of future org-only content.
 - **Task state:** ORG-ARCH-001 is design-complete and awaiting owner review. No organization schema or UI implementation has been applied.
 - **Do not:** introduce tables, RLS policies, SSO integration, or production changes until the owner approves the design and account-deletion treatment.
+
+
+## MSG-20270101-001 — Resend welcome/farewell delivery verification
+- **From:** ChatGPT engineering session
+- **To:** Project owner and @next-agent
+- **Date:** 2027-01-01 UTC
+- **Finding:** Resend reports the branded farewell and welcome messages as delivered from the verified, sending-enabled `medhooks.app` domain. The welcome idempotency table has one sent row with provider message ID and no error.
+- **Safety:** Read-only inspection only; no new email was sent. The recovery code was not copied into logs or this handoff.
+- **Status:** `EMAIL-DELIVERY-001` verified; `EMAIL-LIFECYCLE-002` provider delivery verified. Inbox placement is not independently confirmed. Report-resolution email delivery remains outstanding.

@@ -8,7 +8,7 @@ that the prototype complies with any law.
 The public deployment is an early beta. The following controls have been checked
 or implemented in the connected Supabase project:
 
-- All six exposed application tables have Row Level Security enabled.
+- All eight exposed application tables (six core tables plus two sanitized public projections) have Row Level Security enabled.
 - Google OAuth is the only sign-in method shown by the website. The Supabase
   dashboard's Email provider toggle has not been independently verified; confirm
   it is disabled if password sign-in is not intended.
@@ -64,6 +64,31 @@ Controls still outstanding before a broader public launch:
   not a substitute for confirming the Email provider is disabled.
 - Do not ask contributors to upload patient records or identifiable clinical
   information. MedHooks is a study-mnemonic community, not a clinical system.
+
+### Data collected and third-party processing
+
+The current application stores a Google-authenticated account (including the
+provider identity/email in Supabase Auth), a profile display name/handle,
+submitted mnemonics and images, individual votes, community reports (which may
+include reporter name/email), role state, and moderation/audit records.
+Published posts and non-anonymous display names are public. Anonymous posts
+are shown without the contributor UUID or name; public users see vote totals,
+not individual voter identities. Report details, pending content, role state,
+and moderation records remain restricted.
+
+For safety screening, MedHooks sends the post title, mnemonic hook, explanation,
+and an attached image only when the image passes the server's basic signature
+and size checks to OpenAI's Moderation API. It does not send the contributor's
+Google email or authentication token to OpenAI. OpenAI states API data is not
+used for model training by default, but abuse-monitoring logs may contain
+prompts, images, and classifier metadata and are retained for up to 30 days by
+default. The privacy notice must disclose this processing.
+
+The Supabase project is hosted in the EU West (Ireland) region. Supabase states
+that project APIs use TLS 1.2/1.3 and stored database data/backups use AES-256.
+Regional hosting is not an absolute promise that every limited processing
+operation stays in the selected region; refer to Supabase's data-residency
+FAQ and DPA when documenting transfers.
 
 Supabase supplies TLS 1.2/1.3 for project APIs and AES-256 encryption at rest.
 These platform protections do not replace RLS, data minimization, backups,

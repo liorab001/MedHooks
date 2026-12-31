@@ -95,7 +95,7 @@ test("worker validates a service-role caller, uses Resend idempotency and retrie
 
 
 test("scheduler runs automatically when the existing service-role secret is present and Edge Function requires JWT", () => {
-  assert.match(deliveryWorkflow, /vars\.MODERATION_EMAILS_ENABLED == 'true'/);
+  assert.match(deliveryWorkflow, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(deliveryWorkflow, /secrets\.SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(deliveryWorkflow, /cron: "\*\/5 \* \* \* \*"/);
   assert.match(config, /\[functions\.process-moderation-notifications\]\s+verify_jwt = true/);

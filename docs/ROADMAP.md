@@ -20,6 +20,7 @@ Keep browsing, search, contribution, profiles, voting, reporting, moderation, an
 - M-01.2: authenticated end-to-end smoke tests for the critical member journeys. **Owner-reported done:** five core flows succeeded on `medhooks.app`; detailed traces were not exported.
 - M-01.3: improve accessibility, reliability, and observable error handling.
 - M-01.4: define versioning/edit/re-screening for published content.
+- M-01.5: seed a useful curated demo library for first-time visitors. **Done:** 7 new reference-linked cards added; the live library now contains 23 published demo samples.
 
 ### M-02 — Internationalization and localized learning contexts
 **Status:** Planned
@@ -53,7 +54,7 @@ Keep the platform safe, transparent, and accountable without pretending automate
 
 **Milestones**
 - M-04.1: publish community moderation rules and an appeal route. **Policy published**; persistent warning/strike/appeal workflow remains open.
-- M-04.2: reliable notices with delivery status and retry tracking. **Implementation prepared:** private outbox, JWT-protected worker, Resend idempotency/retries, Free-plan 80/day cap and gated 5-minute scheduler. **Blocked on owner domain verification, API key/secrets and privacy-notice update** before production activation.
+- M-04.2: reliable notices with delivery status and retry tracking. **Implementation prepared:** private outbox, JWT-protected worker, Resend idempotency/retries, Free-plan 80 reserved sends/rolling-day cap with serialized claims and gated 5-minute scheduler. **Blocked on owner domain verification, API key/secrets and privacy-notice update** before production activation.
 - M-04.3: add anonymous-report CAPTCHA/Turnstile. **Decision: proceed; blocked on owner-created site key and secret.**
 - M-04.4: published-post revision history and re-screening.
 - M-04.5: self-service account export/deletion and retention controls.
@@ -68,7 +69,7 @@ Make development reproducible and resilient as additional agents and contributor
 - M-05.2: verify encrypted backup restoration in an isolated environment. **Done:** latest repeat [run `53011622850`](https://github.com/liorab001/MedHooks/actions/runs/53011622850) passed strict data restore, RLS, anonymous-access, published-projection and private Storage checks.
 - M-05.3: keep operational docs accurate and secrets out of Git.
 - M-05.4: persistent task, decision, work-log, and inter-agent handoff discipline.
-- M-05.5: implement monitoring, incident response, and service-status communication. **Monitoring implemented:** no-cost workflow runs on pushes and every 30 minutes; production run `53007468470` passed 4/4 checks. Account-level failure email notification settings remain owner action.
+- M-05.5: implement monitoring, incident response, and service-status communication. **Monitoring implemented:** no-cost workflow runs on pushes and every 30 minutes; production run [`53012898005`](https://github.com/liorab001/MedHooks/actions/runs/53012898005) passed 4/4 checks. Account-level failure email notification settings remain owner action.
 
 ## Roadmap rules
 

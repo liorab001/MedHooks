@@ -25,6 +25,8 @@ test('cloud adapter enforces authenticated submissions and votes', () => {
   assert.match(cloud, /user_id: user\.id/);
   assert.match(cloud, /provider: 'google'/);
   assert.match(cloud, /content_license: 'CC-BY-SA-4\.0'/);
+  assert.match(cloud, /status\\.eq\\.published,and\\(author_id\\.eq\\./);
+  assert.match(cloud, /mnemonicQuery = mnemonicQuery\\.eq\\('status', 'published'\\)/);
 });
 
 test('cloud UI removes demo role controls and guards member actions', () => {
@@ -47,7 +49,8 @@ test('Data API grants enable only the verbs protected by RLS', () => {
   assert.match(grants, /grant insert, update on public\.mnemonics to authenticated/i);
   assert.match(grants, /grant insert, delete on public\.votes to authenticated/i);
   assert.match(grants, /grant usage on schema private to supabase_auth_admin/i);
-  assert.doesNotMatch(grants, /grant .* on public\.user_roles to authenticated/i);
+  assert.match(grants, /grant select on public\\.user_roles to authenticated/i);
+  assert.doesNotMatch(grants, /grant (?:insert|update|delete|all).* on public\\.user_roles to authenticated/i);
 });
 
 test('hardening migration removes exposed privileged RPC helpers', () => {

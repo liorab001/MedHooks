@@ -91,7 +91,7 @@ test('report intake runs through a server endpoint with HMAC rate limits', () =>
   assert.ok(reportFunction.includes('parseJsonBody(req, 16 * 1024)'));
   assert.ok(reportFunction.includes('reader.read()'));
   assert.ok(reportFunction.includes('body-too-large'));
-  assert.ok(reportFunction.includes('TURNSTILE_REQUIRED'));
+  assert.ok(reportFunction.includes('const turnstileRequired = true;'));
   assert.ok(reportFunction.includes('TURNSTILE_SECRET_KEY'));
   assert.ok(reportFunction.includes('https://challenges.cloudflare.com/turnstile/v0/siteverify'));
   assert.ok(reportFunction.includes('result.action === "anonymous_report"'));

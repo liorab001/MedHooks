@@ -9,7 +9,7 @@ _Last verified: 2026-12-31 (UTC). Update this file when deployment, architecture
 - Public Netlify URL: https://medhooks.netlify.app/ (published from `Solo`; verified returning `HTTP 200` publicly on 2026-12-31).
 - Legacy GitHub Pages mirror: https://liorab001.github.io/MedHooks/ (retained from `Solo` during cutover).
 - Legacy branch: `main` is retained; it is not the active development/publishing source.
-- Latest verified application/restore-drill baseline before this coordination update: commit `9e39740f` (2026-12-31).
+- Latest verified restore-drill implementation baseline: commit `3a4e137b` (2026-12-31).
 
 ## Product status
 
@@ -54,8 +54,8 @@ All five functions allow both `https://medhooks.netlify.app` and `https://liorab
 - Database roles/schema/data and private Storage objects are included.
 - Auth users, OAuth identities, sessions, refresh tokens, and MFA secrets are not included.
 - Export, encryption, live HMAC/decrypt verification, and artifact upload succeeded in run [`52966637788`](https://github.com/liorab001/MedHooks/actions/runs/52966637788).
-- First disposable restore-drill run [`52975980135`](https://github.com/liorab001/MedHooks/actions/runs/52975980135) passed HMAC/decryption, roles/schema/data replay, and bucket creation, then failed at the anonymous base-table ACL assertion. A read-only query against live Supabase independently confirms `anon` has no SELECT privilege on `mnemonics`, `profiles`, `reports`, or `user_roles`; the failure is consistent with broader default grants on the fresh local target, as described in the Supabase restore guide. The runner is being corrected to normalize destination defaults before restoring.
-- The backup Storage manifest contained zero actual objects. The disposable restore drill adds one synthetic 1×1 PNG to the temporary manifest to exercise a non-empty Storage upload; it never touches production.
+- First disposable restore-drill run [`52975980135`](https://github.com/liorab001/MedHooks/actions/runs/52975980135) failed at the anonymous base-table ACL assertion because the fresh local target had broader default privileges than the hosted source. A read-only query against live Supabase independently confirmed `anon` has no SELECT privilege on `mnemonics`, `profiles`, `reports`, or `user_roles`. The runner now resets target defaults before replaying the source dump.
+- Corrected restore-drill run [`52979825364`](https://github.com/liorab001/MedHooks/actions/runs/52979825364) succeeded: HMAC/decryption, roles/schema/data restore, all 9 RLS flags, anonymous base-table denial, 19 sanitized published rows, and private Storage bucket checks passed. The source manifest had zero actual objects; one synthetic 68-byte PNG was uploaded only to the disposable local bucket to exercise the object restore path.
 
 ## Migration history
 
@@ -80,7 +80,6 @@ The second migration explicitly preserves pending reports until moderator resolu
 
 ## Known limitations and open work
 
-- [OPS-RESTORE-001] Run a complete restore drill on a disposable Supabase environment. A new paid project/branch needs an explicit price quote and user approval. The backup passphrase must stay in the user's password manager; do not request it in chat.
 - [QA-LIVE-001] Verify a real authenticated submission (and, ideally, edit, upload, vote, report, and moderation flows) after the latest deployed function versions. This needs the owner's Google-authenticated session; agents without that session must not fake the test.
 - [AUTH-NETLIFY-001] Confirm the **live Supabase Auth → URL Configuration** has Site URL `https://medhooks.netlify.app/` and redirect allowlist entry `https://medhooks.netlify.app/**`. The repository `supabase/config.toml` does not itself prove the hosted Auth dashboard setting was changed. Retain the GitHub Pages redirect entry while that mirror remains in use.
 - [PRIV-LEGAL-001] Privacy notice updated with operator label `liorab001` and contact email `abk6.yt@gmail.com` (`DEC-010`); no personal phone number or home address published for this free non-commercial beta.

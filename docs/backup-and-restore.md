@@ -106,4 +106,19 @@ node scripts/restore-storage.mjs
 7. Reconcile Auth identities and profile ownership. Auth users and OAuth identities are not in the archive; do not assume user UUIDs or ownership links can be recreated automatically.
 8. Verify RLS, Storage access, public/anonymous projections, votes, reports, moderation, and the server-side submission function before redirecting users to the restored service.
 
+## Verified isolated restore drill — 2026-12-31
+
+The ephemeral local Supabase restore drill passed in [GitHub Actions run 52979825364](https://github.com/liorab001/MedHooks/actions/runs/52979825364). It used encrypted backup artifact from run [52966637788](https://github.com/liorab001/MedHooks/actions/runs/52966637788) and **never received production database credentials**.
+
+Verified in the successful run:
+- HMAC validation and decryption completed.
+- `roles.sql`, `schema.sql`, and `data.sql` restored successfully; `data.sql` applied directly with `ON_ERROR_STOP=1`.
+- All 9 expected public application tables retained RLS.
+- Anonymous access to private base tables was denied, while the sanitized published projection returned 19 rows.
+- The `medhooks-images` bucket remained private and accepted one 68-byte synthetic PNG fixture through the Storage API.
+
+The encrypted backup's real Storage manifest contained **zero user-uploaded objects**. The restore runner added the synthetic PNG only to its temporary extracted copy and the disposable local bucket; it did not alter the encrypted backup or production. This validates the Storage upload path, but it does not prove that a real user image was recovered from this particular backup. Auth users, OAuth identities, sessions, refresh tokens, and MFA secrets remain outside the archive and require a separate identity-reconciliation plan in a real disaster recovery.
+
+The first restore attempt ([run 52975980135](https://github.com/liorab001/MedHooks/actions/runs/52975980135)) exposed broader default privileges on the empty local Supabase target. The runner now resets those destination defaults before restoring the cloud dump, following [Supabase's restore guidance](https://supabase.com/docs/guides/self-hosting/restore-from-platform), while keeping the anonymous-access assertions strict.
+
 A successful backup job is not proof of a successful restore. The GitHub Actions restore drill uses an ephemeral local Supabase stack and never receives production database credentials. It normalizes destination default privileges before replaying the dump and adds one synthetic 1×1 PNG to the temporary copy of the Storage manifest so the upload path is exercised even when the live backup has no user-uploaded objects. The synthetic object is isolated to the disposable local stack and is not added to the backup or production. Record a successful run before relying on this process for disaster recovery.

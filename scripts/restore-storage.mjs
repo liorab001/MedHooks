@@ -14,11 +14,11 @@ if (!supabaseUrl || !serviceRoleKey) {
 
 const headers = {
   apikey: serviceRoleKey,
-  Authorization: \`Bearer \${serviceRoleKey}\`,
+  Authorization: `Bearer ${serviceRoleKey}`,
 };
 
 async function ensurePrivateBucket() {
-  const bucketUrl = \`\${supabaseUrl}/storage/v1/bucket/\${bucket}\`;
+  const bucketUrl = `${supabaseUrl}/storage/v1/bucket/${bucket}`;
   const existing = await fetch(bucketUrl, { headers });
   if (existing.ok) {
     const details = await existing.json();
@@ -28,10 +28,10 @@ async function ensurePrivateBucket() {
     return;
   }
   if (existing.status !== 404) {
-    throw new Error(\`Could not inspect destination Storage bucket (HTTP \${existing.status}).\`);
+    throw new Error(`Could not inspect destination Storage bucket (HTTP ${existing.status}).`);
   }
 
-  const created = await fetch(\`\${supabaseUrl}/storage/v1/bucket\`, {
+  const created = await fetch(`${supabaseUrl}/storage/v1/bucket`, {
     method: "POST",
     headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -43,7 +43,7 @@ async function ensurePrivateBucket() {
     }),
   });
   if (!created.ok) {
-    throw new Error(\`Could not create the private destination image bucket (HTTP \${created.status}).\`);
+    throw new Error(`Could not create the private destination image bucket (HTTP ${created.status}).`);
   }
 }
 
@@ -82,7 +82,7 @@ for (const item of manifest.objects) {
 
   const payload = await readFile(localFile);
   const encodedPath = segments.map(encodeURIComponent).join("/");
-  const response = await fetch(\`\${supabaseUrl}/storage/v1/object/\${bucket}/\${encodedPath}\`, {
+  const response = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}/${encodedPath}`, {
     method: "POST",
     headers: {
       ...headers,
@@ -93,11 +93,11 @@ for (const item of manifest.objects) {
     body: payload,
   });
   if (!response.ok) {
-    throw new Error(\`Storage restore stopped after \${restored} objects (HTTP \${response.status}). No object path is printed.\`);
+    throw new Error(`Storage restore stopped after ${restored} objects (HTTP ${response.status}). No object path is printed.`);
   }
 
   restored++;
   bytesRestored += payload.byteLength;
 }
 
-console.log(\`Storage restore complete: \${restored} objects, \${bytesRestored} bytes.\`);
+console.log(`Storage restore complete: ${restored} objects, ${bytesRestored} bytes.`);

@@ -4056,8 +4056,14 @@
       status.classList.remove('hidden');
       status.className = 'text-xs leading-relaxed text-slate-600';
       try {
-        await cloudApi.deleteAccount();
+        const deletionResult = await cloudApi.deleteAccount();
         closeAccountDeletionModal();
+        if (deletionResult?.recoveryCode) {
+          const emailMessage = deletionResult.recoveryEmailSent
+            ? "A copy was emailed to your account address."
+            : "Email delivery was unavailable, so save this code now.";
+          window.prompt("Your account is deleted. " + emailMessage + " This code lets you request removal of retained anonymous posts. Save it somewhere safe:", deletionResult.recoveryCode);
+        }
         bookmarkedIds.clear();
         persistBookmarks();
         studyDeck = [];

@@ -194,7 +194,7 @@ Record durable product and engineering decisions here. Each entry should include
 
 ## DEC-024 — Direct moderator actions do not require a community report
 - Date: 2027-01-01
-- Status: Implemented in Solo; production schema applied; disposable PostgreSQL and browser acceptance pending
+- Status: Implemented in Solo; production schema applied; disposable PostgreSQL integration #37 and CI #783 passed; Pages #641 deployed; live browser acceptance pending
 - Moderators may initiate post-level actions independently of student-submitted reports. Do not create a synthetic report or reporter identity for a staff-initiated action.
 - Supported actions: flag/unflag for internal follow-up (no visibility change), hide, soft-remove, and publish/restore. Every action requires an 8–1000 character reason.
 - The post state change and moderation audit insert occur in one SECURITY INVOKER database RPC transaction. The audit entry records actor, post, action, reason, before/after state, timestamp, and an optional report link only when the action originated from that exact report.

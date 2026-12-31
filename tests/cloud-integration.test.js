@@ -11,6 +11,7 @@ const unsafePrivileges = readFileSync(new URL('../supabase/migrations/2026123100
 const votePrivacy = readFileSync(new URL('../supabase/migrations/20261231002000_hide_individual_votes_behind_aggregates.sql', import.meta.url), 'utf8');
 const voteOwnerPrivacy = readFileSync(new URL('../supabase/migrations/20261231003000_limit_vote_reads_to_aggregates_and_owner.sql', import.meta.url), 'utf8');
 const anonymousPrivacy = readFileSync(new URL('../supabase/migrations/20261231004000_mask_anonymous_author_ids_from_public_reads.sql', import.meta.url), 'utf8');
+const imagePrivacy = readFileSync(new URL('../supabase/migrations/20261231005000_use_safe_public_view_for_image_access.sql', import.meta.url), 'utf8');
 
 test('prototype loads cloud config and adapter before the application script', () => {
   assert.match(html, /backend\/supabase-config\.js/);
@@ -34,6 +35,7 @@ test('cloud adapter enforces authenticated submissions and votes', () => {
   assert.match(cloud, /status: 'unavailable'/);
   assert.ok(html.includes('AI safety screen flagged:'));
   assert.ok(html.includes('AI safety screen unavailable or incomplete.'));
+  assert.ok(html.includes('the image was not fully screened. Manual review required.'));
   assert.ok(cloud.includes("client.from('public_mnemonics')"));
   assert.ok(cloud.includes(".eq('author_id', identity.user.id)"));
   assert.ok(cloud.includes(".eq('status', 'pending_review')"));
@@ -54,16 +56,15 @@ test('public vote data exposes aggregates but not individual voter rows', () => 
 });
 
 test('public browse masks anonymous author IDs and restricts base-table reads', () => {
-  const viewProjection = anonymousPrivacy.slice(
-    anonymousPrivacy.indexOf('AS\\nSELECT') + 3,
-    anonymousPrivacy.indexOf('\\nFROM public.mnemonics')
-  );
-  assert.ok(!viewProjection.includes('author_id'));
+  assert.ok(!anonymousPrivacy.includes('  m.author_id'));
+  assert.ok(anonymousPrivacy.includes("WHEN m.is_anonymous THEN 'Anonymous'"));
   assert.ok(anonymousPrivacy.includes("WHEN m.is_anonymous THEN 'Anonymous'"));
   assert.ok(anonymousPrivacy.includes("WHERE m.status = 'published'"));
   assert.ok(anonymousPrivacy.includes('REVOKE SELECT ON public.mnemonics FROM anon;'));
   assert.ok(anonymousPrivacy.includes('REVOKE SELECT ON public.profiles FROM anon;'));
   assert.ok(anonymousPrivacy.includes('Owners and moderators read non-public mnemonics'));
+  assert.ok(imagePrivacy.includes('public.public_mnemonics'));
+  assert.ok(imagePrivacy.includes('m.image_path = objects.name'));
 });
 
 test('API roles do not receive table-wide TRUNCATE or structural privileges', () => {

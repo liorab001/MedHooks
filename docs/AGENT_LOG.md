@@ -78,3 +78,11 @@
 - Commits: backend `19c2ebf40e972e447b4aa19d46404184b53ce9a0`; UI `1d914649c6ca5248cc1b557079b8aace9ab297e9`; docs/test follow-up pending.
 - Checks: verified the target report's FK resolves to a published mnemonic; confirmed authenticated moderator SELECT/UPDATE policies on reports and SELECT/UPDATE policies on mnemonics; GitHub Tests workflow queued and health checks in progress at run IDs `53047846576` and `53047846649`.
 - Remaining: inspect CI results, confirm embedded relationship query and moderator exact-post lookup in a live browser session, and verify GitHub Pages deployment has picked up the latest UI commit. No production report/post status was changed.
+
+
+## 2026-12-31 — Moderator report workflow CI results
+- Agent: ChatGPT engineering session; task REPORT-MODERATION-UX-001.
+- New targeted regression test passed.
+- GitHub Actions Tests run `53047969385`: 120/127 tests passed; seven failures concern existing repository protocol/task/README assertions, report-intake contract, public policy disclosure and account-deletion contract. The new report-card regression is explicitly green.
+- Health-check run `53047969452` passed all 4 production checks.
+- Browser acceptance and verification that the Pages deployment serves the new UI remain outstanding. No production report/post status was changed.

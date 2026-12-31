@@ -177,3 +177,10 @@ The second migration explicitly preserves pending reports until moderator resolu
 - The restore regression introduced by pinning the local stack to the older CLI v2 line is resolved and verified by [run 53011622850](https://github.com/liorab001/MedHooks/actions/runs/53011622850). Keep backup and restore workflows on the same pinned Supabase CLI release; repeat the drill after future changes to dump format, Supabase CLI/local service versions, schema/RLS, or Storage handling—not simply to re-prove an unchanged backup.
 - Email/password remains disabled, so the Supabase leaked-password-protection advisor warning is not an active password-login exposure. Reassess if password-based auth is enabled.
 - The Supabase advisor reported seven unused indexes; do not remove them without workload evidence.
+
+
+### Turnstile activation — 2026-12-31
+- The owner supplied the Cloudflare public Site Key and had already added `TURNSTILE_SECRET_KEY` to Supabase as instructed.
+- Browser widget is enabled in `backend/supabase-config.js`; server-side enforcement is enabled in the canonical Edge Function source and deployed as `submit-report` v15 (ACTIVE). Live read-back confirms the gate, Siteverify action binding (`anonymous_report`) and hostname checks.
+- Enforcement is fail-closed if the server secret is absent. The secret value is not exposed to the repository or chat.
+- `MOD-TURNSTILE-001` remains In progress until a real browser challenge and legitimate report submission are verified. The automated test run after updating activation assertions is pending.

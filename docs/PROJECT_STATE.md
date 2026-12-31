@@ -160,3 +160,10 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Isolated restore drill [#37](https://github.com/liorab001/MedHooks/actions/runs/53056727709) passed. Its transactional PostgreSQL integration exercised direct flag, hide, unflag, publish/restore, soft-remove, exact actor attribution, null report link, no synthetic report creation, and non-moderator rejection; all fixture writes rolled back.
 - Regression tests [#783](https://github.com/liorab001/MedHooks/actions/runs/53057012279) passed 142/142. Health checks [#426](https://github.com/liorab001/MedHooks/actions/runs/53057012230) passed. Pages deployment [#641](https://github.com/liorab001/MedHooks/actions/runs/53057010627) succeeded.
 - No production post or report was changed. Remaining: owner browser acceptance using a disposable test post; confirm Manage posts, reason capture, action visibility and audit rendering in an authenticated moderator session.
+
+### Copyright governance direction — 2027-01-01
+- Approved the low-friction, layered approach in DEC-025. Canonical plan: `docs/copyright-governance-plan.md`.
+- Contributor UX remains one existing plain-English CC BY-SA 4.0 rights confirmation, enforced server-side. No additional copyright checklist, mandatory source field, or proof upload for ordinary mnemonics.
+- Future work is split into COPYRIGHT-MOD-001 (moderator operations), COPYRIGHT-INTAKE-001 (rights-holder intake), COPYRIGHT-SCREEN-001 (screening audit/signals), and COPYRIGHT-LEGAL-001 (Czech/EU counsel review and jurisdictional process).
+- Existing DEC-024 moderator actions are the operational foundation: proactive actions with reasons and audit, no fake report, and report disposition independent of post visibility.
+- This is a product/engineering direction only. No copyright UI, schema, AI screening, takedown process, or legal compliance claim has been implemented or verified in this documentation session.

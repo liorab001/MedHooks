@@ -74,7 +74,7 @@ test('encrypted backup verifier accepts valid archive and rejects a tampered HMA
       '-in', archive, '-out', encrypted
     ]);
     const legacyHmac = createHmac('sha256', passphrase + ':medhooks-backup-integrity:v1')
-      .update(readFileSync(encrypted)).digest('hex') + '\\n';
+      .update(readFileSync(encrypted)).digest('hex') + '\n';
     writeFileSync(digestFile, legacyHmac);
     const legacy = spawnSync(process.execPath, [verifierPath], {
       cwd: repoRoot, env, encoding: 'utf8'

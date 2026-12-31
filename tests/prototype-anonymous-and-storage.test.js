@@ -26,7 +26,10 @@ test("account deletion is explicit, contributor-aware, and requires rights confi
   assert.match(script, /cloudApi\.getAccountDeletionPreview/);
   assert.match(script, /selectedLegacyPostIds/);
   assert.match(script, /confirmLegacyPostIds/);
+  assert.match(script, /selectedLegacyPostIds/);
+  assert.match(script, /bookmarkedIds\.clear\(\)/);
   assert.match(script, /type DELETE/);
+  assert.doesNotMatch(html, /id="confirmLegacyRights"/);
   assert.match(html, /the licence is generally irrevocable/i);
   assert.match(html, /copies already redistributed by others/i);
 });

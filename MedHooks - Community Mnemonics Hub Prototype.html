@@ -4060,15 +4060,24 @@
       status.classList.remove('hidden');
       status.className = 'text-xs leading-relaxed text-slate-600';
       try {
-        const result = await cloudApi.deleteAccount({ confirmLegacyPostIds: selectedLegacyPostIds });
+        await cloudApi.deleteAccount({ confirmLegacyPostIds: selectedLegacyPostIds });
         closeAccountDeletionModal();
+        bookmarkedIds.clear();
+        persistBookmarks();
+        studyDeck = [];
+        studyIndex = 0;
         cloudUser = null;
         cloudProfile = null;
         cloudRole = null;
         state.profileAuthor = null;
-        await refreshCloudIdentityAndContent();
         switchTab('browse');
         showToast('Account deleted. Eligible published contributions remain without account attribution; personal account details and private images were removed.');
+        try {
+          await refreshCloudIdentityAndContent();
+        } catch (refreshError) {
+          console.warn('Account was deleted, but public content could not be refreshed:', refreshError);
+          showToast('Account deleted. Refresh the page to reload the public library.');
+        }
       } catch (error) {
         console.error('Account deletion request failed:', error);
         status.textContent = error.message || 'Account deletion could not be completed. Your sign-in identity may still be active; retry or contact the operator.';

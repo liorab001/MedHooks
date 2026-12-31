@@ -1,12 +1,13 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const {
-  buildModerationInputs,
-  validateModerationResults,
-} = await import("../supabase/functions/mnemonic-patrol/moderation-utils.mjs");
+const helpersPromise = import("../supabase/functions/mnemonic-patrol/moderation-utils.mjs");
 
-test("builds one plain-text moderation input per mnemonic", () => {
+function testWithHelpers(name, callback) {
+  test(name, async () => callback(await helpersPromise));
+}
+
+testWithHelpers("builds one plain-text moderation input per mnemonic", ({ buildModerationInputs }) => {
   const inputs = buildModerationInputs([
     {
       title: "First mnemonic",
@@ -30,14 +31,14 @@ test("builds one plain-text moderation input per mnemonic", () => {
   assert.ok(inputs.every((input) => typeof input === "string"));
 });
 
-test("preserves one-to-one mapping when optional tags are absent", () => {
+testWithHelpers("preserves one-to-one mapping when optional tags are absent", ({ buildModerationInputs }) => {
   assert.deepEqual(
     buildModerationInputs([{ title: "A", hook: "B", explanation: "C" }]),
     ["A\n\nB\n\nC"],
   );
 });
 
-test("rejects a single combined result for a multi-post batch", () => {
+testWithHelpers("rejects a single combined result for a multi-post batch", ({ validateModerationResults }) => {
   const validation = validateModerationResults(
     { results: [{ flagged: false, categories: {}, category_scores: {} }] },
     20,
@@ -51,7 +52,7 @@ test("rejects a single combined result for a multi-post batch", () => {
   });
 });
 
-test("accepts exactly one well-formed result per input", () => {
+testWithHelpers("accepts exactly one well-formed result per input", ({ validateModerationResults }) => {
   const result = { flagged: false, categories: { harassment: false }, category_scores: { harassment: 0.001 } };
   const validation = validateModerationResults({ results: [result, result] }, 2);
 
@@ -59,7 +60,7 @@ test("accepts exactly one well-formed result per input", () => {
   assert.equal(validation.results.length, 2);
 });
 
-test("rejects malformed result objects instead of treating them as safe", () => {
+testWithHelpers("rejects malformed result objects instead of treating them as safe", ({ validateModerationResults }) => {
   const validation = validateModerationResults(
     { results: [{ flagged: "false", categories: {}, category_scores: {} }] },
     1,
@@ -70,7 +71,7 @@ test("rejects malformed result objects instead of treating them as safe", () => 
   assert.equal(validation.invalidIndex, 0);
 });
 
-test("rejects missing response results", () => {
+testWithHelpers("rejects missing response results", ({ validateModerationResults }) => {
   const validation = validateModerationResults({}, 3);
 
   assert.equal(validation.ok, false);

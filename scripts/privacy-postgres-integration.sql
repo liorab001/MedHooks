@@ -79,6 +79,12 @@ INSERT INTO public.mnemonics (
   false, 'Privacy drill other-owner post', 'Synthetic hook', 'Synthetic explanation',
   ARRAY['test'], 'published', 'CC-BY-SA-4.0', false, false, now(), now()
 );
+INSERT INTO public.profiles (id, display_name)
+VALUES ('00000000-0000-4000-8000-000000000298', 'Synthetic Moderator')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.user_roles (user_id, role, is_suspended, posting_blocked)
+VALUES ('00000000-0000-4000-8000-000000000298', 'moderator', false, false)
+ON CONFLICT (user_id) DO UPDATE SET role = 'moderator', is_suspended = false;
 SET LOCAL session_replication_role = origin;
 
 DO $privacy_behavior$
@@ -86,6 +92,9 @@ DECLARE
   v_owner uuid := '00000000-0000-4000-8000-000000000201';
   v_post uuid := '00000000-0000-4000-8000-000000000101';
   v_other_post uuid := '00000000-0000-4000-8000-000000000102';
+  v_moderator uuid := '00000000-0000-4000-8000-000000000298';
+  v_action_result jsonb;
+  v_action_count bigint;
   v_hash text := repeat('a', 64);
   v_token uuid;
   v_report uuid;
@@ -100,6 +109,98 @@ DECLARE
   v_visible_count bigint;
   v_rejected boolean := false;
 BEGIN
+  -- Exercise direct moderator actions without creating a community report.
+  IF has_function_privilege('anon', 'public.moderate_mnemonic_with_audit(uuid,text,text,uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.moderate_mnemonic_with_audit(uuid,text,text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Direct moderation RPC grants are not restricted to authenticated users';
+  END IF;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000298"}',
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+
+  v_action_result := public.moderate_mnemonic_with_audit(
+    v_other_post, 'flag', 'Synthetic direct moderator flag for review', null
+  );
+  IF (v_action_result->>'moderator_flagged')::boolean IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Direct flag action did not mark the post';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.reports WHERE mnemonic_id = v_other_post) THEN
+    RAISE EXCEPTION 'Direct moderation created a community report';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.moderation_actions
+    WHERE mnemonic_id = v_other_post AND actor_id = v_moderator
+      AND report_id IS NULL AND action_type = 'mnemonic_flag'
+      AND reason = 'Synthetic direct moderator flag for review'
+  ) THEN
+    RAISE EXCEPTION 'Direct flag action did not write an attributable report-independent audit entry';
+  END IF;
+
+  PERFORM public.moderate_mnemonic_with_audit(
+    v_other_post, 'hide', 'Synthetic direct moderator hide action', null
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.mnemonics
+    WHERE id = v_other_post AND status = 'hidden' AND moderator_flagged = true
+  ) THEN
+    RAISE EXCEPTION 'Direct hide action did not hide the post or preserve the independent flag';
+  END IF;
+
+  PERFORM public.moderate_mnemonic_with_audit(
+    v_other_post, 'unflag', 'Synthetic direct moderator flag cleared', null
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.mnemonics
+    WHERE id = v_other_post AND status = 'hidden' AND moderator_flagged = false
+  ) THEN
+    RAISE EXCEPTION 'Direct unflag action did not clear the flag independently of visibility';
+  END IF;
+
+  PERFORM public.moderate_mnemonic_with_audit(
+    v_other_post, 'publish', 'Synthetic direct moderator restore action', null
+  );
+  PERFORM public.moderate_mnemonic_with_audit(
+    v_other_post, 'remove', 'Synthetic direct moderator soft removal', null
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.mnemonics WHERE id = v_other_post AND status = 'removed'
+  ) THEN
+    RAISE EXCEPTION 'Direct remove action did not soft-remove the post';
+  END IF;
+
+  SELECT count(*) INTO v_action_count
+  FROM public.moderation_actions
+  WHERE mnemonic_id = v_other_post AND actor_id = v_moderator AND report_id IS NULL;
+  IF v_action_count <> 5 THEN
+    RAISE EXCEPTION 'Expected five direct moderation audit entries, got %', v_action_count;
+  END IF;
+
+  EXECUTE 'RESET ROLE';
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000299"}',
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  v_rejected := false;
+  BEGIN
+    PERFORM public.moderate_mnemonic_with_audit(
+      v_other_post, 'publish', 'Non moderator attempt should fail', null
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_rejected := true;
+  END;
+  EXECUTE 'RESET ROLE';
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Non-moderator authenticated user invoked direct moderation RPC';
+  END IF;
+
   PERFORM set_config('request.jwt.claim.role', 'service_role', true);
   PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
 

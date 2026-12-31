@@ -8,9 +8,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: medhooks-ai-patrol
+  cancel-in-progress: false
+
 jobs:
   patrol:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Validate required secret
         env:
@@ -18,6 +23,29 @@ jobs:
         run: |
           if [ -z "$PATROL_KEY" ]; then
             echo "::error::Add SUPABASE_SERVICE_ROLE_KEY in GitHub repository Actions secrets to enable scheduled patrol."
+            exit 1
+          fi
+
+          TOKEN_ROLE="$(python3 - <<'PY'
+          import base64
+          import json
+          import os
+
+          try:
+              token = os.environ["PATROL_KEY"]
+              parts = token.split(".")
+              if len(parts) != 3:
+                  raise ValueError("not a JWT")
+              payload = parts[1] + "=" * (-len(parts[1]) % 4)
+              claims = json.loads(base64.urlsafe_b64decode(payload))
+              print(claims.get("role", ""))
+          except Exception:
+              print("")
+          PY
+          )"
+
+          if [ "$TOKEN_ROLE" != "service_role" ]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY must be the legacy service_role JWT (role claim: service_role)."
             exit 1
           fi
       - name: Run MedHooks moderation and similarity patrol
@@ -29,4 +57,5 @@ jobs:
             -H "Authorization: Bearer $PATROL_KEY" \
             -H "apikey: $PATROL_KEY" \
             -H "Content-Type: application/json" \
+            --max-time 240 \
             --data '{}'

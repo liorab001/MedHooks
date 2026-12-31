@@ -31,6 +31,7 @@ Status vocabulary: **Open**, **In progress**, **Blocked**, **Done**, **Deferred*
 
 | ID | Parent mission | Priority | Status | Task and acceptance criteria |
 |---|---|---|---|---|
+| OPS-RESTORE-REGRESSION-001 | P1 | Stabilize the automated restore drill against the latest encrypted backup after recent changes; require HMAC/decrypt, strict schema/data import (with only documented Auth identity handling), 9/9 RLS, anon private-table denial, published projection and private Storage fixture checks to pass on a disposable local Supabase stack. Current evidence: startup port collision fixed by excluding unused Inbucket; latest run [53010711261](https://github.com/liorab001/MedHooks/actions/runs/53010711261) reaches data import but fails with a missing-relation error. | In progress |
 | DOMAIN-NAMECOM-001 | M-05 | P1 | Done | Owner's Name.com order confirmation shows `medhooks.app` registered for one year at $0.00; renewal shown as $26.99/year; no paid add-ons selected. |
 | GITHUB-DOMAIN-VERIFY-001 | M-05 | P1 | Done | Owner verified profile-level domain ownership and saved repo-level Pages domain. Root `CNAME` contains `medhooks.app` (commit `6003a76`). |
 | NAME-DNS-001 | M-05 | P1 | Done | Name.com DNS export showed GitHub Pages A/AAAA, `www` CNAME, and retained challenge TXT; GitHub DNS and Enforce HTTPS checks passed. |

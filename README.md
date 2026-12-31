@@ -53,3 +53,6 @@ The detailed engineering contract is in [`docs/privacy-architecture.md`](docs/pr
 - Production `submit-report` v25 accepts both the current `MH-XXXX-XXXX-XXXX` Crockford recovery code format and previously issued `MH-`-prefixed 64-hex recovery codes.
 - Restore drill #35 passed, including a transactional PostgreSQL integration of actual grants/RLS and recovery/report lifecycle. Tests #747 passed 137/137; health checks #390 passed 4/4.
 - New backups will include an exact migration-history manifest. The next backup run and restore from that new artifact remain outstanding.
+
+### Direct moderator actions
+Moderators now have a separate **Manage posts** view to search the post library and act on content without a student report. They can flag/unflag posts for internal follow-up (without changing visibility), hide, soft-remove, or publish/restore posts. Every action requires a reason and is written atomically with the state change to `moderation_actions`. Direct actions have no report ID and never manufacture a community report. The Audit Log displays the moderator, post, action, reason and timestamp. See [the moderation policy](docs/moderation-policy.md) and DEC-024.

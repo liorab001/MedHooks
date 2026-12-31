@@ -4863,13 +4863,19 @@
           return;
         }
         try {
-          await cloudApi.saveMnemonic(payload, cloudUser);
+          const saved = await cloudApi.saveMnemonic(payload, cloudUser);
           await refreshCloudContent();
           resetMnemonicFormMode();
           updateBadges();
-          showToast(payload.editingPostId
-            ? 'Changes saved and returned to the moderator review queue.'
-            : 'Mnemonic submitted for moderator review. It is not public yet.');
+          if (saved.status === 'published') {
+            showToast(payload.editingPostId
+              ? 'Changes saved and published.'
+              : 'Mnemonic published successfully.');
+          } else {
+            showToast(payload.editingPostId
+              ? 'Changes saved and returned to the moderator review queue.'
+              : 'Mnemonic submitted for moderator review. It is not public yet.');
+          }
           if (state.activeTab === 'profile') openProfile(getCurrentDemoAuthor());
           else switchTab('browse');
         } catch (error) {

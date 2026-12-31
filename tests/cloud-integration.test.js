@@ -27,7 +27,9 @@ const backupRunbook = readFileSync(new URL('../docs/backup-and-restore.md', impo
 const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
 const submissionGuard = readFileSync(new URL('../supabase/migrations/20261231011900_force_unverified_member_writes_to_human_review.sql', import.meta.url), 'utf8');
 const imagePrivacy = readFileSync(new URL('../supabase/migrations/20261231011339_use_safe_public_view_for_image_access.sql', import.meta.url), 'utf8');
-const licenseDeletionMigration = readFileSync(new URL('../supabase/migrations/20261231185500_account_deletion_and_license_acceptance.sql', import.meta.url), 'utf8');
+const licenseDeletionMigration = readFileSync(new URL('../supabase/migrations/20261231191303_account_deletion_and_license_acceptance.sql', import.meta.url), 'utf8');
+const accountErasureCleanupMigration = readFileSync(new URL('../supabase/migrations/20261231191437_complete_account_erasure_cleanup.sql', import.meta.url), 'utf8');
+const perPostLegacyConfirmationMigration = readFileSync(new URL('../supabase/migrations/20261231191720_individual_legacy_post_rights_confirmations.sql', import.meta.url), 'utf8');
 const accountDeletionFunction = readFileSync(new URL('../supabase/functions/delete-account/index.ts', import.meta.url), 'utf8');
 const deleteMnemonicFunction = readFileSync(new URL('../supabase/functions/delete-mnemonic/index.ts', import.meta.url), 'utf8');
 
@@ -261,7 +263,20 @@ test('CC BY-SA acceptance is recorded server-side and account deletion removes i
   assert.match(accountDeletionFunction, /admin\.rpc\("prepare_medhooks_account_deletion"/);
   assert.match(accountDeletionFunction, /admin\.storage\.from\(BUCKET\)\.remove/);
   assert.match(accountDeletionFunction, /admin\.auth\.admin\.deleteUser/);
-  assert.match(accountDeletionFunction, /confirmLegacyRights/);
+  assert.match(accountDeletionFunction, /confirmLegacyPostIds/);
+  assert.match(accountDeletionFunction, /p_confirm_legacy_post_ids/);
+  assert.match(accountDeletionFunction, /admin\.auth\.admin\.deleteUser/);
+  assert.doesNotMatch(accountDeletionFunction, /p_confirm_legacy_rights/);
+  assert.match(accountErasureCleanupMigration, /delete from public\.user_roles where user_id = p_user_id/i);
+  assert.match(accountErasureCleanupMigration, /delete from public\.profiles where id = p_user_id/i);
+  assert.match(accountErasureCleanupMigration, /on delete set null/i);
+  assert.match(perPostLegacyConfirmationMigration, /p_confirm_legacy_post_ids uuid\[\]/i);
+  assert.match(perPostLegacyConfirmationMigration, /m\.id = any\(coalesce\(p_confirm_legacy_post_ids/i);
+  assert.match(perPostLegacyConfirmationMigration, /cardinality\(coalesce\(p_confirm_legacy_post_ids/i);
+  assert.match(perPostLegacyConfirmationMigration, /drop function public\.prepare_medhooks_account_deletion\(uuid, boolean\)/i);
+  assert.match(cloud, /async function getAccountDeletionPreview\(\)/);
+  assert.match(cloud, /confirmLegacyPostIds/);
+  assert.match(html, /data-legacy-rights-confirm/);
   assert.doesNotMatch(accountDeletionFunction, /body\.userId|body\.user_id/);
   assert.match(supabaseConfig, /\[functions\.delete-account\][\s\S]*?verify_jwt = true/);
   assert.match(cloud, /client\.functions\.invoke\('delete-account'/);

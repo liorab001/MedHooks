@@ -127,74 +127,6 @@ async function removeImage(path) {
   const result = await client.storage.from('medhooks-images').remove([path]);
   if (result.error) console.warn('Could not remove replaced MedHooks image:', result.error.message);
 }
-async function base64ImageForModeration(file) {
-  const buffer = await file.arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  const chunkSize = 0x8000;
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
-  }
-  return btoa(binary);
-}
-
-async function screenMnemonicSubmission(payload, existingImagePath) {
-  const text = [payload.title, payload.hook, payload.explanation]
-    .map(value => String(value || '').trim())
-    .filter(Boolean)
-    .join('\n\n')
-    .slice(0, 3000);
-
-  let imageBase64;
-  let imageMime;
-  let imageStatus = 'no_image';
-  try {
-    if (payload.imageFile) {
-      const file = payload.imageFile;
-      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-        imageStatus = 'unsupported_image_type';
-      } else if (file.size > 3_600_000) {
-        // Keep the base64 request below the Edge Function payload guard.
-        imageStatus = 'skipped_size_limit';
-      } else {
-        imageBase64 = await base64ImageForModeration(file);
-        imageMime = file.type;
-        imageStatus = 'screened';
-      }
-    } else if (payload.removeImage) {
-      imageStatus = 'no_image';
-    } else if (existingImagePath) {
-      imageStatus = 'existing_image_not_rescreened';
-    }
-
-    const { data, error } = await client.functions.invoke('ai-moderate', {
-      body: { text, imageBase64, imageMime }
-    });
-    if (error || !data || data.error) throw error || new Error(data?.error || 'No moderation result');
-    return {
-      flagged: Boolean(data.flagged),
-      metadata: {
-        status: 'complete',
-        model: data.model || 'omni-moderation-latest',
-        categories: data.categories || {},
-        image_status: imageStatus
-      }
-    };
-  } catch (error) {
-    // Screening is advisory only. Every cloud submission still enters pending_review,
-    // so an unavailable provider never blocks a user or silently publishes content.
-    console.warn('MedHooks AI screening unavailable; human review remains required.');
-    return {
-      flagged: false,
-      metadata: {
-        status: 'unavailable',
-        reason: 'provider_unavailable',
-        image_status: imageStatus
-      }
-    };
-  }
-}
-
 async function saveMnemonic(payload, user) {
   assertConfigured();
   if (!user?.id) throw new Error('Sign in with Google before submitting a mnemonic.');
@@ -214,33 +146,20 @@ async function saveMnemonic(payload, user) {
   }
   try {
     if (payload.imageFile) newImagePath = await uploadImage(payload.imageFile, user.id);
-    const screening = await screenMnemonicSubmission(payload, oldImagePath);
-    const values = {
-      title: String(payload.title || '').trim(),
-      hook: String(payload.hook || '').trim(),
-      explanation: String(payload.explanation || '').trim(),
-      tags: Array.isArray(payload.tags) ? payload.tags : [],
-      is_anonymous: Boolean(payload.isAnonymous),
-      image_path: newImagePath || (payload.removeImage ? null : oldImagePath),
-      content_license: 'CC-BY-SA-4.0',
-      ai_moderation_flagged: screening.flagged,
-      ai_moderation_categories: screening.metadata
-    };
-    if (editingId) {
-      const updated = unwrap(await client.from('mnemonics')
-        .update(values)
-        .eq('id', editingId)
-        .eq('author_id', user.id)
-        .eq('status', 'pending_review')
-        .select('id')
-        .single());
-      if (newImagePath || payload.removeImage) await removeImage(oldImagePath);
-      return updated;
-    }
-    return unwrap(await client.from('mnemonics')
-      .insert({ ...values, author_id: user.id, status: 'pending_review' })
-      .select('id')
-      .single());
+    const { data, error } = await client.functions.invoke('submit-mnemonic', {
+      body: {
+        editingId,
+        title: String(payload.title || '').trim(),
+        hook: String(payload.hook || '').trim(),
+        explanation: String(payload.explanation || '').trim(),
+        tags: Array.isArray(payload.tags) ? payload.tags : [],
+        isAnonymous: Boolean(payload.isAnonymous),
+        imagePath: newImagePath || undefined,
+        removeImage: Boolean(payload.removeImage)
+      }
+    });
+    if (error || !data || data.error) throw error || new Error(data?.error || 'Submission failed');
+    return { id: data.id, status: data.status, aiModerationFlagged: data.aiModerationFlagged };
   } catch (error) {
     if (newImagePath) await removeImage(newImagePath);
     throw error;

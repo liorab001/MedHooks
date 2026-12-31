@@ -50,7 +50,6 @@ try {
     "private-backup/schema.sql",
     "private-backup/data.sql",
     "private-backup/storage-manifest.json",
-    "private-backup/migration-history.txt",
   ];
   for (const entry of required) {
     if (!entries.has(entry)) throw new Error("Backup archive is missing a required component.");
@@ -60,17 +59,21 @@ try {
     maxBuffer: 1024 * 1024,
   });
 
-  const migrationHistory = (await readFile(
-    join(tempRoot, "private-backup", "migration-history.txt"),
-    "utf8",
-  )).split(/\r?\n/).map(value => value.trim()).filter(Boolean);
-  if (
-    migrationHistory.length === 0 ||
-    migrationHistory.some(version => !/^\d{14}$/.test(version)) ||
-    new Set(migrationHistory).size !== migrationHistory.length ||
-    migrationHistory.some((version, index) => index > 0 && version <= migrationHistory[index - 1])
-  ) {
-    throw new Error("Backup migration history is invalid or not strictly ordered.");
+  if (entries.has("private-backup/migration-history.txt")) {
+    const migrationHistory = (await readFile(
+      join(tempRoot, "private-backup", "migration-history.txt"),
+      "utf8",
+    )).split(/\r?\n/).map(value => value.trim()).filter(Boolean);
+    if (
+      migrationHistory.length === 0 ||
+      migrationHistory.some(version => !/^\d{14}$/.test(version)) ||
+      new Set(migrationHistory).size !== migrationHistory.length ||
+      migrationHistory.some((version, index) => index > 0 && version <= migrationHistory[index - 1])
+    ) {
+      throw new Error("Backup migration history is invalid or not strictly ordered.");
+    }
+  } else {
+    console.log("Legacy backup: migration-history.txt is absent; restore requires an explicit verified legacy-baseline fallback.");
   }
 
   for (const name of ["roles.sql", "schema.sql", "data.sql"]) {

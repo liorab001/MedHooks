@@ -103,7 +103,8 @@ Deno.serve(async (req) => {
   // supabase-js may attach the public anon/publishable key as a Bearer value
   // when the visitor is not signed in. That is not a user session.
   const isPublicApiKey = bearerToken === supabaseAnonKey ||
-    bearerToken === (Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "");
+    bearerToken === (Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "") ||
+    bearerToken === (req.headers.get("apikey") || "");
   if (bearerToken && !isPublicApiKey) {
     const userClient = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: "Bearer " + bearerToken } },

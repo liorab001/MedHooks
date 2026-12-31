@@ -1,0 +1,113 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const allowedOrigins = new Set(["https://liorab001.github.io", "http://127.0.0.1:8000", "http://localhost:8000"]);
+function cors(req: Request) {
+  const origin = req.headers.get("Origin") || "";
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin", "Content-Type": "application/json",
+  };
+  if (allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
+function json(value: unknown, status = 200, headers: Record<string, string> = {}) {
+  return new Response(JSON.stringify(value), { status, headers });
+}
+function normalize(text: string) {
+  return text.toLowerCase().replace(/<[^>]*>/g, " ").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+}
+function shingles(text: string, size = 5) {
+  const words = normalize(text).split(" ").filter(Boolean);
+  const out = new Set<string>();
+  for (let i = 0; i + size <= words.length; i++) out.add(words.slice(i, i + size).join(" "));
+  return out;
+}
+function similarity(a: Set<string>, b: Set<string>) {
+  if (!a.size || !b.size) return 0;
+  let overlap = 0;
+  for (const item of a) if (b.has(item)) overlap++;
+  return overlap / Math.min(a.size, b.size);
+}
+
+Deno.serve(async (req) => {
+  const headers = cors(req), origin = req.headers.get("Origin") || "";
+  if (req.method === "OPTIONS") {
+    if (origin && !allowedOrigins.has(origin)) return json({ error: "Origin not allowed" }, 403, headers);
+    return new Response("ok", { headers });
+  }
+  if (origin && !allowedOrigins.has(origin)) return json({ error: "Origin not allowed" }, 403, headers);
+  if (req.method !== "POST") return json({ error: "POST required" }, 405, headers);
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader?.startsWith("Bearer ")) return json({ error: "Moderator sign-in required" }, 401, headers);
+
+  const url = Deno.env.get("SUPABASE_URL"), anon = Deno.env.get("SUPABASE_ANON_KEY");
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), openai = Deno.env.get("OPENAI_API_KEY");
+  if (!url || !anon || !service || !openai) return json({ error: "Patrol secrets are not configured" }, 503, headers);
+  const userClient = createClient(url, anon, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: userData, error: authError } = await userClient.auth.getUser();
+  if (authError || !userData.user) return json({ error: "Invalid session" }, 401, headers);
+  const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: role, error: roleError } = await admin.from("user_roles").select("role,is_suspended").eq("user_id", userData.user.id).maybeSingle();
+  if (roleError || !role || !["moderator", "admin"].includes(role.role) || role.is_suspended) return json({ error: "Moderator permission required" }, 403, headers);
+
+  const { data: posts, error: postsError } = await admin.from("mnemonics")
+    .select("id,author_id,title,hook,explanation,tags,status,ai_moderation_flagged,ai_moderation_categories,copyright_risk_flagged,copyright_risk_reason")
+    .eq("status", "published").order("updated_at", { ascending: false }).limit(100);
+  if (postsError) return json({ error: "Could not load published mnemonics" }, 503, headers);
+  if (!posts?.length) return json({ checked: 0, safetyFlags: 0, similarityFlags: 0, note: "No published posts to patrol." });
+
+  const textInputs = posts.map(p => ({ type: "text", text: [p.title, p.hook, p.explanation, ...(p.tags || [])].join("\n\n") }));
+  let moderationResults: any[] = [];
+  try {
+    const response = await fetch("https://api.openai.com/v1/moderations", {
+      method: "POST", headers: { Authorization: "Bearer " + openai, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "omni-moderation-latest", input: textInputs }),
+    });
+    if (!response.ok) return json({ error: "OpenAI moderation request failed", status: response.status }, 503, headers);
+    const payload = await response.json();
+    moderationResults = Array.isArray(payload.results) ? payload.results : [];
+    if (moderationResults.length !== posts.length) return json({ error: "Incomplete moderation response; no records changed." }, 503, headers);
+  } catch {
+    return json({ error: "OpenAI moderation service unavailable; no records changed." }, 503, headers);
+  }
+
+  const shinglesById = new Map(posts.map(p => [p.id, shingles([p.title, p.hook, p.explanation].join(" "))]));
+  const safetyFlags: string[] = [], similarityFlags: string[] = [];
+  for (let i = 0; i < posts.length; i++) {
+    const post = posts[i], result = moderationResults[i] || {};
+    const flags = Boolean(result.flagged);
+    const categories = result.categories || {};
+    const scores = result.category_scores || {};
+    let similarityMatch: { id: string; score: number } | null = null;
+    const sourceShingles = shinglesById.get(post.id)!;
+    for (const candidate of posts) {
+      if (candidate.id === post.id || candidate.author_id === post.author_id) continue;
+      const score = similarity(sourceShingles, shinglesById.get(candidate.id)!);
+      if (score >= 0.72 && (!similarityMatch || score > similarityMatch.score)) similarityMatch = { id: candidate.id, score };
+    }
+    const copyrightFlag = Boolean(similarityMatch);
+    const reasons = [];
+    if (flags) reasons.push("OpenAI safety moderation flagged this published mnemonic; moderator review recommended.");
+    if (copyrightFlag) reasons.push("High phrase-shingle overlap with another contributor's mnemonic (possible copying; similarity is a signal, not a copyright determination).");
+    const { error: updateError } = await admin.from("mnemonics").update({
+      ai_moderation_flagged: flags,
+      ai_moderation_categories: { status: "patrol_complete", model: "omni-moderation-latest", categories, scores, patrol_at: new Date().toISOString() },
+      copyright_risk_flagged: copyrightFlag,
+      copyright_risk_reason: copyrightFlag ? reasons[reasons.length - 1] : null,
+    }).eq("id", post.id).eq("status", "published");
+    if (updateError) {
+      console.error("Patrol update failed for", post.id, updateError.message);
+      continue;
+    }
+    if (flags) safetyFlags.push(post.id);
+    if (copyrightFlag) similarityFlags.push(post.id);
+    if (flags || copyrightFlag) {
+      await admin.from("moderation_actions").insert({
+        mnemonic_id: post.id, actor_id: userData.user.id, action_type: "ai_patrol_flag",
+        reason: reasons.join(" "),
+        after_state: { safety_flagged: flags, copyright_similarity_flagged: copyrightFlag, similar_post_id: similarityMatch?.id || null, similarity: similarityMatch?.score || null },
+      });
+    }
+  }
+  return json({ checked: posts.length, safetyFlags: safetyFlags.length, similarityFlags: similarityFlags.length, safetyFlaggedIds: safetyFlags, similarityFlaggedIds: similarityFlags, note: "Patrol results are risk signals only. It does not remove posts or make a legal copyright determination." });
+});

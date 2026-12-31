@@ -212,3 +212,7 @@ The second migration explicitly preserves pending reports until moderator resolu
 
 ### Account deletion dialog scroll polish — 2026-12-31
 - Added a modal-scoped scrollbar style with improved contrast and a wider thumb, stable gutter, contained smooth scrolling, and dark-mode support. No deletion behavior or data handling changed. Commit: `460f8a9606fb0b24370084f9aaa43d09ab05b9e8`.
+
+
+### Account deletion dialog scrollbar geometry — 2026-12-31
+- Corrected the initial visual treatment after screenshot review: the rounded outer dialog now clips overflow, while an inset child owns scrolling. The thin rounded thumb and transparent track stay within the dialog. No account-deletion behavior changed. Commit: `2e4d784047ca1525b36c46c2dce93774c07e17ce`.

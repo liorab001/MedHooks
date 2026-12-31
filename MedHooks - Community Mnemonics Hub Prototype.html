@@ -2196,12 +2196,30 @@
         updateBadges();
         const pendingHtml = queue.pending.map(post => {
           const uploader = post.isAnonymous ? 'Anonymous · uploader: ' + escapeHtml(post.author) : escapeHtml(post.author);
+          const aiScreen = post.aiModerationCategories || {};
+          const flaggedAiCategories = Object.entries(aiScreen.categories || {})
+            .filter(([, isFlagged]) => Boolean(isFlagged))
+            .map(([category]) => escapeHtml(category));
+          const aiImageStatus = aiScreen.image_status || 'not_screened';
+          let aiScreenMarkup;
+          if (aiScreen.status === 'complete' && post.aiModerationFlagged) {
+            aiScreenMarkup = '<div class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"><strong>AI safety screen flagged:</strong> ' +
+              (flaggedAiCategories.join(', ') || 'potentially unsafe content') +
+              '. Advisory only — review the submission manually. Image check: ' + escapeHtml(aiImageStatus) + '.</div>';
+          } else if (aiScreen.status === 'complete') {
+            aiScreenMarkup = '<div class="rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800">AI safety screen did not flag supported categories. This does not verify medical accuracy or copyright. Image check: ' +
+              escapeHtml(aiImageStatus) + '.</div>';
+          } else {
+            aiScreenMarkup = '<div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">AI safety screen unavailable or incomplete. Manual review required. Image check: ' +
+              escapeHtml(aiImageStatus) + '.</div>';
+          }
           return '<article class="rounded-2xl border border-amber-200 bg-white p-4 sm:p-5 space-y-3">' +
             '<div class="flex flex-wrap items-center justify-between gap-2"><span class="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">Awaiting review</span><span class="text-[11px] text-slate-400">' + escapeHtml(formatPostTimestamp(post.createdAt)) + '</span></div>' +
             '<h3 class="font-bold text-slate-900">' + escapeHtml(post.title) + '</h3>' +
             '<div class="rounded-xl border border-indigo-100 bg-indigo-50/70 p-3 text-sm text-indigo-950">' + renderRichValue(post.hook, []) + '</div>' +
             '<p class="text-sm leading-relaxed text-slate-600">' + renderRichValue(post.explanation, []) + '</p>' +
             '<p class="text-xs text-slate-500">' + uploader + '</p>' +
+            aiScreenMarkup +
             '<div class="flex flex-wrap gap-1.5">' + post.tags.map(tag => '<span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] text-slate-600">#' + escapeHtml(tag) + '</span>').join('') + '</div>' +
             '<div class="flex flex-wrap gap-2 pt-1"><button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'published\')" class="rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700">Approve & publish</button>' +
             '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'hidden\')" class="rounded-xl border border-amber-300 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50">Keep hidden</button>' +

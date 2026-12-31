@@ -4,7 +4,7 @@
 
 MedHooks is designed for medical students and the student communities that support them. The goal is a calm, searchable home for memorable explanations and mnemonics: useful enough to revisit, simple enough to contribute to, and transparent about who created and reviewed its content.
 
-> **Project status:** MedHooks is currently a browser-based prototype with regression tests and a proposed production architecture. It is **not yet a production multi-user service**. Read [Current status and limitations](#current-status-and-limitations) before using or deploying it.
+> **Project status:** MedHooks is publicly accessible at [liorab001.github.io/MedHooks](https://liorab001.github.io/MedHooks/) and currently served from the `Solo` branch via GitHub Pages. It is an **early public beta** with live Google authentication and Supabase-backed community features, but some operational safeguards and workflows are still being completed. New mnemonic submissions remain pending until a human moderator publishes them.
 
 ---
 
@@ -21,7 +21,7 @@ The project is guided by a few principles:
 - **Respect for contributors:** profile pages summarize published contributions and the upvotes they receive.
 - **Responsible study support:** mnemonics are memory aids, not substitutes for authoritative sources or clinical judgment.
 
-## Features in the current prototype
+## Features in the public beta
 
 The existing HTML prototype demonstrates the main community experience:
 
@@ -38,7 +38,7 @@ The existing HTML prototype demonstrates the main community experience:
 | Moderator review | Supabase roles control access to pending submissions and reports; publish/hide/remove decisions and report resolutions are written to the moderation audit table. |
 | Language review | The existing conservative first-pass language check is retained. All cloud submissions remain pending until a human moderator publishes them. |
 
-**Important:** the cloud features are connected on the `Solo` development branch. The currently published `main` branch is unchanged. Google OAuth provider credentials and an initial moderator/admin assignment are still required before members can sign in and moderators can process the queue.
+**Important:** the cloud features are live from the `Solo` branch. The `main` branch remains unchanged. Google OAuth has been configured and successfully tested on the public GitHub Pages site. The project owner's account has been promoted to admin. The public website is already accessible; the remaining items below are operational hardening, not prerequisites for first publication.
 
 ## Current status and limitations
 
@@ -57,14 +57,11 @@ The Supabase project has been created and its migrations have been applied. The 
 - Signed-in members can submit mnemonics (always pending review), upload private images, vote once per post, and edit their own pending submissions.
 - Moderators can review pending posts and reports; decisions are audited.
 - Profiles expose display names/handles only; role state, reports, and moderation records are protected by RLS.
-- The Google OAuth client has not yet been configured in Supabase, so sign-in remains pending provider setup.
-- No MedHooks account has yet been promoted to moderator/admin. Role assignment is performed by the project owner, never by the browser UI.
+- Google OAuth is configured and working on the live site; the project owner's account has the `admin` role. The app currently exposes Google sign-in only. The Supabase Email provider setting still needs to be checked in the dashboard if email/password and email OTP sign-in are to be disabled at the backend.
 - The AI moderation Edge Function is not deployed; it requires a server-side `OPENAI_API_KEY`. It must remain a review aid, not an automatic ban/publishing authority.
 - Email notices, strike/warning workflows, rate limiting, and complete profile/save/bookmark synchronization remain future work.
 
-The original live `main` website has not been changed. The cloud-enabled implementation is isolated on `Solo`; do not treat it as the public launch until the remaining auth and operational setup is complete.
-
-Do not deploy the prototype as a public contribution service or rely on its client-side controls for security. The production design requires server-side identity, validation, authorization, persistence, and audit records.
+The `Solo` branch is the currently deployed public site; the original `main` branch remains unchanged. Treat the live site as an early public beta, not as a fully hardened production service. The database enforces identity, authorization, persistence, and audit records through Supabase and row-level security, but operational controls such as report rate limiting, email notices, and the AI review aid are not yet complete.
 
 ## Run locally
 

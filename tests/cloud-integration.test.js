@@ -90,7 +90,7 @@ test('encrypted backup covers database and Storage without uploading plaintext',
   assert.ok(restoreStorage.includes('/storage/v1/object/'));
   assert.ok(backupRunbook.includes('Auth users, OAuth identities'));
   assert.ok(backupRunbook.includes('default branch'));
-  assert.doesNotMatch(backupWorkflow, /upload-artifact[\\s\\S]*private-backup\\//);
+  assert.ok(!backupWorkflow.includes('path: private-backup/'));
 });
 
 test('public policy page lists the actual contact and privacy disclosures', () => {

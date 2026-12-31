@@ -62,6 +62,6 @@ test('disposable PostgreSQL integration exercises direct moderation and rejects 
 test('moderation policy distinguishes moderator-originated actions from community reports', () => {
   assert.match(policy, /Direct moderator actions/);
   assert.match(policy, /does not create a community report/i);
-  assert.match(policy, /flagging does not itself hide/i);
+  assert.match(policy, /does not hide the post or change its public visibility/i);
   assert.match(policy, /8 characters/);
 });

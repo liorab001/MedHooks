@@ -74,3 +74,11 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Work:** Recorded `DEC-009` in `docs/DECISIONS.md` (superseding item 4 of `DEC-008`) and updated `docs/i18n-design.md` to confirm that tags remain English-only with no `tag_labels` translation overlays.
 - **Files changed:** `docs/i18n-design.md`, `docs/DECISIONS.md`, `docs/AGENT_LOG.md`.
 - **Checks:** `npm test` passed 109/109.
+
+## 2026-12-31 — Privacy notice update (`PRIV-LEGAL-001`), Netlify prep (`OPS-DOMAIN-001`), and zero-cost rule (`DEC-010`)
+- **Agent:** Antigravity engineering session
+- **Tasks:** PRIV-LEGAL-001, OPS-DOMAIN-001, MOD-TURNSTILE-001, MOD-NOTICES-001
+- **Work:** Updated the privacy notice in `MedHooks - Community Mnemonics Hub Prototype.html` to publish operator label `liorab001` and contact email `abk6.yt@gmail.com` (no personal phone/home address) and updated `tests/cloud-integration.test.js`. Added `netlify.toml` and `docs/netlify-migration.md` for migrating to Netlify's free tier without breaking GitHub Pages during transition. Recorded `DEC-010` (\$0 constraint, Netlify target, privacy operator label) in `docs/DECISIONS.md` and updated `docs/TASKS.md` and `docs/PROJECT_STATE.md`.
+- **Files changed:** `MedHooks - Community Mnemonics Hub Prototype.html`, `tests/cloud-integration.test.js`, `netlify.toml`, `docs/netlify-migration.md`, `docs/DECISIONS.md`, `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/AGENT_LOG.md`.
+- **Checks:** `npm test` run before commit (result recorded below).
+- **Handoff / blockers:** Owner creates free Netlify site from `Solo` and shares URL to complete cutover (OAuth, Supabase redirect URLs, Edge Function CORS, canonical/OG tags). Free Cloudflare Turnstile keys and Resend API key needed when ready for `MOD-TURNSTILE-001` and `MOD-NOTICES-001`.

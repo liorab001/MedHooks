@@ -1,0 +1,13 @@
+# Netlify static hosting configuration (free tier, no build step required)
+# Deploy branch: Solo (configure in Netlify UI -> Site configuration -> Build & deploy)
+
+[build]
+  publish = "."
+  command = ""
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

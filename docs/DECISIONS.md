@@ -68,3 +68,13 @@ Record durable product and engineering decisions here. Each entry should include
 - **Decision:** Tags stay **English-only**. Do not translate tags or introduce `tag_labels` translation overlays.
 - **Rationale:** MedHooks serves international students who mostly study medicine in English; keeping one shared English tag vocabulary avoids terminology drift and unnecessary complexity.
 - **Consequences:** UI localization and optional non-English mnemonic content remain supported in `docs/i18n-design.md`, while tags, tag normalization, and tag search stay English-only.
+
+## DEC-010 — Zero additional-fee constraint, Netlify hosting target, and interim privacy operator label
+- **Date:** 2026-12-31
+- **Status:** Active
+- **Decision:**
+  1. All services, hosting, CAPTCHA, email, and monitoring for this portfolio/beta project must remain **\$0 / free of additional fees** unless the owner explicitly approves a paid upgrade.
+  2. Target hosting move from `liorab001.github.io/MedHooks/` to **Netlify free tier** (`*.netlify.app`). Keep GitHub Pages active until the Netlify URL is verified end to end.
+  3. The privacy notice publishes operator label **`liorab001`** and contact email **`abk6.yt@gmail.com`** (no personal phone number or home address for this free non-commercial beta).
+- **Rationale:** Matches the owner's zero-cost requirement and personal privacy preferences while improving the public URL and keeping auth/CORS safe during cutover.
+- **Consequences:** Paid domains, paid Supabase branches, and paid email plans are excluded by default; Netlify migration proceeds once the owner creates the site and supplies its exact URL.

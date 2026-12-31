@@ -80,7 +80,8 @@ The second migration explicitly preserves pending reports until moderator resolu
 
 - [OPS-RESTORE-001] Run a complete restore drill on a disposable Supabase environment. A new paid project/branch needs an explicit price quote and user approval. The backup passphrase must stay in the user's password manager; do not request it in chat.
 - [QA-LIVE-001] Verify a real authenticated submission (and, ideally, edit, upload, vote, report, and moderation flows) after the latest deployed function versions. This needs the owner's Google-authenticated session; agents without that session must not fake the test.
-- [PRIV-LEGAL-001] Add the operator's complete legal identity and postal address to the privacy notice before broad EU public launch; owner input is required.
+- [OPS-DOMAIN-001] Moving to Netlify free tier (`DEC-010`); `netlify.toml` and `docs/netlify-migration.md` are ready, waiting for owner to create site and share final URL before switching OAuth/CORS/canonical URLs.
+- [PRIV-LEGAL-001] Privacy notice updated with operator label `liorab001` and contact email `abk6.yt@gmail.com` (`DEC-010`); no personal phone number or home address published for this free non-commercial beta.
 - [AUTH-EXPORT-001] Design account export/deletion workflow.
 - [MOD-TURNSTILE-001] Decide whether to add CAPTCHA/Turnstile for anonymous report intake.
 - [MOD-NOTICES-001] Design reliable email notices and warning/strike/appeal history.

@@ -111,7 +111,8 @@ test('public policy page lists the actual contact and privacy disclosures', () =
   assert.ok(html.includes('International processing'));
   assert.ok(html.includes('HMAC-based report-abuse rate-limit identifiers'));
   assert.ok(html.includes('resolved reports'));
-  assert.ok(html.includes('The operator\'s full legal name and postal address still need to be published'));
+  assert.ok(html.includes('<strong>Controller:</strong> liorab001'));
+  assert.ok(html.includes('non-commercial educational beta'));
 });
 
 test('demo samples use a separate flag and IDs are shown only inside opened cards', () => {

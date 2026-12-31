@@ -36,3 +36,16 @@
 - **Date:** 2026-12-31 UTC
 - **Finding:** Resend returned HTTP 403 on the farewell email request. Function attempted send; key was present. Fallback sender used by source was `notices@notifications.medhooks.app`, inconsistent with the verified/restricted root domain `medhooks.app` if no sender override secret was configured.
 - **Mitigation:** fallback sender corrected to `MedHooks <notices@medhooks.app>`; delete-account v14 deployed. Provider error body (bounded to 500 chars) now logged on rejection. Sender override secret still needs confirmation; no resend was attempted.
+
+
+## MSG-20261231-039 — Recovery UX and email lifecycle
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2026-12-31 UTC
+- **Status:** UI and functions deployed; provider send test pending.
+- New recovery code format `MH-XXXX-XXXX-XXXX` (12 random Base32 chars, 60 bits); legacy long codes remain accepted.
+- Chrome prompt replaced by in-app copyable recovery modal.
+- Farewell email is now branded HTML/plain text and uses fallback `notices@medhooks.app`. No new sender secret is required; only `RESEND_API_KEY` is required. Optional sender/reply-to overrides should remain absent unless explicitly desired.
+- New Google registrations trigger authenticated welcome email function, with server-side idempotency table/RPC. Returning users are skipped.
+- Production versions: delete-account v16; submit-report v20; send-welcome-email v1. Migration `20261231230000_add_welcome_email_delivery_tracking` applied.
+- Previous farewell email was rejected by Resend with HTTP 403; next controlled send must confirm provider acceptance. Do not represent email delivery as verified yet.

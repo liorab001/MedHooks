@@ -38,17 +38,24 @@ Deno.serve(async (req) => {
   if (origin && !allowedOrigins.has(origin)) return json({ error: "Origin not allowed" }, 403, headers);
   if (req.method !== "POST") return json({ error: "POST required" }, 405, headers);
   const authHeader = req.headers.get("Authorization");
-  if (!authHeader?.startsWith("Bearer ")) return json({ error: "Moderator sign-in required" }, 401, headers);
+  if (!authHeader?.startsWith("Bearer ")) return json({ error: "Moderator or scheduled service authentication required" }, 401, headers);
 
   const url = Deno.env.get("SUPABASE_URL"), anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), openai = Deno.env.get("OPENAI_API_KEY");
   if (!url || !anon || !service || !openai) return json({ error: "Patrol secrets are not configured" }, 503, headers);
-  const userClient = createClient(url, anon, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: userData, error: authError } = await userClient.auth.getUser();
-  if (authError || !userData.user) return json({ error: "Invalid session" }, 401, headers);
+  let tokenRole = "";
+  try { tokenRole = JSON.parse(atob(authHeader.slice(7).split(".")[1])).role || ""; } catch { tokenRole = ""; }
+  const scheduledService = tokenRole === "service_role";
+  let patrolActorId: string | null = null;
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: role, error: roleError } = await admin.from("user_roles").select("role,is_suspended").eq("user_id", userData.user.id).maybeSingle();
-  if (roleError || !role || !["moderator", "admin"].includes(role.role) || role.is_suspended) return json({ error: "Moderator permission required" }, 403, headers);
+  if (!scheduledService) {
+    const userClient = createClient(url, anon, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: userData, error: authError } = await userClient.auth.getUser();
+    if (authError || !userData.user) return json({ error: "Invalid session" }, 401, headers);
+    const { data: role, error: roleError } = await admin.from("user_roles").select("role,is_suspended").eq("user_id", userData.user.id).maybeSingle();
+    if (roleError || !role || !["moderator", "admin"].includes(role.role) || role.is_suspended) return json({ error: "Moderator permission required" }, 403, headers);
+    patrolActorId = userData.user.id;
+  }
 
   const { data: posts, error: postsError } = await admin.from("mnemonics")
     .select("id,author_id,title,hook,explanation,tags,status,ai_moderation_flagged,ai_moderation_categories,copyright_risk_flagged,copyright_risk_reason")
@@ -108,7 +115,7 @@ Deno.serve(async (req) => {
     if (copyrightFlag) similarityFlags.push(post.id);
     if (flags || copyrightFlag) {
       await admin.from("moderation_actions").insert({
-        mnemonic_id: post.id, actor_id: userData.user.id, action_type: "ai_patrol_flag",
+        mnemonic_id: post.id, actor_id: patrolActorId, action_type: "ai_patrol_flag",
         reason: reasons.join(" "),
         after_state: { safety_flagged: flags, copyright_similarity_flagged: copyrightFlag, similar_post_id: similarityMatch?.id || null, similarity: similarityMatch?.score || null },
       });

@@ -32,3 +32,8 @@
 - Added welcome email for new Google registrations only. Client invokes an authenticated Edge Function only for accounts created within 30 minutes; database claim table/RPC makes delivery idempotent and allows controlled retry after failures. Returning logins are skipped.
 - Production: delete-account v16, submit-report v20, send-welcome-email v1. Database migration `20261231230000_add_welcome_email_delivery_tracking` applied. GitHub changes committed to Solo.
 - Email delivery still requires a real provider send test. The previous farewell send returned HTTP 403; delete-account v14 added provider response-body logging, but the original recipient is no longer available from Auth after deletion. Do not claim delivery is fixed until a controlled test confirms Resend accepts the sender and API key.
+
+### Report form recovery UX and scrollbar polish — 2026-12-31
+- Recovery-code input is now hidden by default. It appears only when the reporter selects the reason `Contributor request to remove a post`; changing away clears any entered code. It is labelled as required for former account holders, while active contributors may still submit without a recovery code.
+- Reworked report modal structure: rounded outer panel clips content; header remains fixed; form owns the scroll area with thin, rounded, theme-aware scrollbar styling. This addresses the square scrollbar protruding past rounded panel edges.
+- Commit: `940e6fbaaad9ae1963d72e637381850cc9576210`.

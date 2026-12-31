@@ -40,3 +40,8 @@
 
 ### Report target integrity
 When Report a Post is opened from a specific post, its Post URL/ID field is read-only and displays the selected post reference. The general report entry point (opened without a selected post) still allows manual URL/ID entry.
+
+### Logged-out profile identity bug — 2026-12-31
+- Root cause: `getCurrentDemoAuthor()` fell through to the local/demo identity (`@lior`) whenever `cloudMode` was true but `cloudUser` was null. The My Profile navigation then opened a synthetic `@lior` profile with zero cloud posts. This was not an authenticated account profile and did not mean the deleted account still existed.
+- Fix: cloud mode now returns no current author when signed out. My Profile prompts for Google sign-in; `renderProfile()` has a safe signed-out state; SIGNED_OUT clears stale profile identity and navigates away from an own-profile view. Public contributor profiles can still be opened by passing a specific author from a post.
+- Commit: `284021cbb971d0c84d901bfc80a8ffb634cd166c`.

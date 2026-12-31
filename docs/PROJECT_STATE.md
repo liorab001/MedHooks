@@ -110,3 +110,10 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Reconciled `supabase/functions/delete-account/index.ts` with the full currently deployed v16 source, preserving the deployed Crockford Base32 recovery code and HTML farewell email, then retained the branch-only fix requiring and honoring `keepPublishedPosts`. The diff against deployed v16 is limited to this explicit choice.
 - **Do not use live account deletion yet:** production v16 still ignores the choice. The corrected source remains on `Solo` only; no deployment or destructive test occurred.
 - Latest verification at handoff: health check #314 success; Pages #531 success; Tests #672 pending/no job records. Full test suite is not yet verified green. Behavioral PostgreSQL integration tests remain a follow-up beyond the source-level regression tests.
+
+
+### Moderator report card fallback — 2026-12-31
+- Fixed a UI lockout path: when a report had `mnemonic_id` but the nested `mnemonics` relation was missing, the card omitted the post inspection and hide/remove controls. The UI now fetches the linked post directly via the moderator-only lookup and hydrates the card.
+- Added a regression assertion. UI commit: `c9bb96f657653b4b7d8f0942b9f7792dfd424e5a`; test commit: `64c35b453a7c82f83598650d1129eb5eee607cb8`.
+- **Not yet accepted in production:** Pages deployment and live moderator browser verification remain outstanding. No report, post, user, or production database row was modified.
+- Latest previously confirmed green checks before this UI patch: Tests #682 and health checks #325. The new commits require their own workflow verification.

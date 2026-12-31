@@ -136,3 +136,12 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Resend domain `medhooks.app` is verified and sending-enabled. Both the branded account-deletion farewell and new-user welcome email are reported delivered by Resend from `notices@medhooks.app`.
 - The Supabase welcome-email idempotency record is `sent`, has a provider message ID, and has no error. No duplicate test email was sent.
 - Provider delivery is verified; inbox placement is not independently confirmed. Report-resolution notification delivery remains a separate acceptance item.
+
+
+## 2027-01-01 — Operational verification update
+- `Solo` final commit: `6785a5bc5488d6075a0deb5b1cb47826f640acb7`.
+- Tests #747 passed 137/137; health checks #390 passed 4/4.
+- Isolated restore drill #35 passed from the verified legacy encrypted artifact. The drill reconstructed 17 baseline migration records, caught up all checked-in Solo migrations, verified 9/9 public RLS flags, anonymous private-table denial, 26 sanitized published rows, private Storage, and transactional privacy integration. Synthetic DB writes were rolled back.
+- `delete-account` v17 and `submit-report` v24 are ACTIVE. Account deletion now requires the explicit retention boolean and only retains eligible posts when true. Report intake accepts the current Crockford recovery-code format and legacy hex codes.
+- Future backups include the exact ordered migration history manifest. The corrected workflow has not yet produced a new manifest-bearing artifact; run it before relying on the new manifest path for disaster recovery.
+- Remaining acceptance: disposable non-admin deletion test for both choices; live moderator browser test using disposable report/post; run a new encrypted backup and restore from that manifest-bearing artifact.

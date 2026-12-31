@@ -21,3 +21,6 @@ In Report a Post, the anonymous-post recovery-code field is hidden by default an
 
 ### Logged-out profile behavior
 In cloud mode, no signed-out visitor is assigned the local demo identity `@lior`. The My Profile action prompts for Google sign-in; public contributor profiles remain viewable when opened from a specific contributor. On SIGNED_OUT, stale profile state is cleared and any own-profile view returns to the library.
+
+### Report contact-data minimization
+Reporters explicitly provide their name and email for each report. The backend validates a signed-in session if present but does not store the reporter's Supabase user ID. When a moderator resolves a report, the database queues a minimal outcome email and immediately erases the report's reporter name, email, legacy account ID and free-text explanation. The delivery queue erases the recipient address as soon as Resend accepts the message (or permanently rejects it); a stuck queue item loses the address after seven days. Unresolved report contact details have a 12-month safety cap. The privacy notice and applied migrations document this lifecycle.

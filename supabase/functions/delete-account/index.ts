@@ -132,6 +132,24 @@ Deno.serve(async (req) => {
     if (postOffset >= 1000) return json({ error: "This account has more than 1,000 published posts. Please contact the project operator so every contribution can be reviewed safely." }, 400, headers);
   }
 
+  let recoveryCode = "";
+  let recoveryEmailSent = false;
+  if (keepPublishedPostIds.length > 0) {
+    const randomBytes = crypto.getRandomValues(new Uint8Array(32));
+    recoveryCode = "MH-" + Array.from(randomBytes, b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    const codeHashBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(recoveryCode)));
+    const codeHash = Array.from(codeHashBytes, b => b.toString(16).padStart(2, "0")).join("");
+    const { data: tokenId, error: recoveryError } = await admin.rpc("store_anonymous_post_recovery", {
+      p_user_id: userData.user.id,
+      p_code_hash: codeHash,
+      p_post_ids: keepPublishedPostIds,
+    });
+    if (recoveryError || typeof tokenId !== "string") {
+      console.error("Recovery-code preparation failed", recoveryError?.message || "missing token id");
+      return json({ error: "Could not securely prepare the post-recovery code. No account deletion was completed; please retry." }, 503, headers);
+    }
+  }
+
   const { data: prepared, error: prepareError } = await admin.rpc("prepare_medhooks_account_deletion", {
     p_user_id: userData.user.id,
     p_keep_post_ids: keepPublishedPostIds,
@@ -166,12 +184,39 @@ Deno.serve(async (req) => {
     return json({ error: "Account data was prepared, but the sign-in identity could not be removed yet. Your account is still active; please retry." }, 503, headers);
   }
 
+  if (recoveryCode && userData.user.email) {
+    const resendKey = Deno.env.get("RESEND_API_KEY");
+    const from = Deno.env.get("MODERATION_FROM_EMAIL") || "MedHooks <notices@medhooks.app>";
+    const replyTo = Deno.env.get("MODERATION_REPLY_TO_EMAIL") || "abk6.yt@gmail.com";
+    if (resendKey) {
+      try {
+        const response = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + resendKey, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from,
+            to: [userData.user.email],
+            reply_to: replyTo,
+            subject: "Your MedHooks account has been deleted",
+            text: "Your MedHooks account has been deleted. Thank you for contributing to the community. You can continue browsing and learning as a guest at https://medhooks.app.\n\nYour anonymous-post recovery code is: " + recoveryCode + "\n\nKeep this code private. It lets you request removal of the anonymous posts retained from your account. Requests are reviewed by a human moderator; this code does not automatically remove content. Keep it somewhere safe.",
+          }),
+        });
+        recoveryEmailSent = response.ok;
+        if (!response.ok) console.error("Account deletion email provider returned", response.status);
+      } catch (error) {
+        console.error("Account deletion email delivery failed", error instanceof Error ? error.message : "unknown error");
+      }
+    }
+  }
+
   return json({
     deleted: true,
     retainedPublishedPosts: Number(prepared?.retained_published_posts) || 0,
     removedPosts: Number(prepared?.removed_posts) || 0,
     redactedReports: Number(prepared?.redacted_reports) || 0,
     deletedImages: ownedObjects.length,
+    recoveryCode: recoveryCode || null,
+    recoveryEmailSent,
     note: "The sign-in identity and profile were deleted. Eligible published text with a recorded licence grant remains without contributor attribution under its existing licence. Copies previously redistributed by others may still exist.",
   }, 200, headers);
 });

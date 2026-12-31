@@ -27,6 +27,9 @@ const backupRunbook = readFileSync(new URL('../docs/backup-and-restore.md', impo
 const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
 const submissionGuard = readFileSync(new URL('../supabase/migrations/20261231011900_force_unverified_member_writes_to_human_review.sql', import.meta.url), 'utf8');
 const imagePrivacy = readFileSync(new URL('../supabase/migrations/20261231011339_use_safe_public_view_for_image_access.sql', import.meta.url), 'utf8');
+const licenseDeletionMigration = readFileSync(new URL('../supabase/migrations/20261231185500_account_deletion_and_license_acceptance.sql', import.meta.url), 'utf8');
+const accountDeletionFunction = readFileSync(new URL('../supabase/functions/delete-account/index.ts', import.meta.url), 'utf8');
+const deleteMnemonicFunction = readFileSync(new URL('../supabase/functions/delete-mnemonic/index.ts', import.meta.url), 'utf8');
 
 test('prototype loads cloud config and adapter before the application script', () => {
   assert.match(html, /backend\/supabase-config\.js/);
@@ -63,6 +66,9 @@ test('cloud adapter enforces authenticated submissions and votes', () => {
   assert.ok(cloud.includes("client.functions.invoke('submit-mnemonic'"));
   assert.ok(submitFunction.includes('author_id: user.id'));
   assert.ok(submitFunction.includes('content_license: "CC-BY-SA-4.0"'));
+  assert.ok(submitFunction.includes('body.licenseAccepted !== true'));
+  assert.ok(submitFunction.includes('license_accepted_at: now'));
+  assert.ok(cloud.includes('licenseAccepted: true'));
   assert.ok(!cloud.includes("client.functions.invoke('ai-moderate'"));
   assert.doesNotMatch(cloud, /ai_moderation_flagged\s*:/);
   assert.doesNotMatch(cloud, /status\s*:\s*'published'/);
@@ -90,6 +96,8 @@ test('report intake runs through a server endpoint with HMAC rate limits', () =>
   assert.ok(reportFunction.includes('p_limit: REPORT_RATE_LIMITS.email.limit'));
   assert.ok(reportFunction.includes('copyrightWorkDescription'));
   assert.ok(reportFunction.includes('reporter_user_id: reporterUserId'));
+  assert.ok(reportFunction.includes('Contributor request to remove a post'));
+  assert.ok(reportFunction.includes('Personal data, privacy, or identity concern'));
   assert.ok(reportFunction.includes('parseJsonBody(req, 16 * 1024)'));
   assert.ok(reportFunction.includes('reader.read()'));
   assert.ok(reportFunction.includes('body-too-large'));
@@ -116,6 +124,8 @@ test('report intake runs through a server endpoint with HMAC rate limits', () =>
   assert.ok(reportMigration.includes('medhooks-data-retention-cleanup'));
   assert.ok(reportRetentionFix.includes("WHERE status <> 'pending'"));
   assert.ok(html.includes('id="reportWebsite"'));
+  assert.ok(html.includes('id="contributorRemovalNotice"'));
+  assert.ok(html.includes('id="privacyRightsNotice"'));
   assert.ok(html.includes('id="reportCopyrightWork"'));
   assert.ok(html.includes('reportCopyrightAuthority'));
   assert.ok(cloud.includes('formElapsedMs'));
@@ -227,6 +237,38 @@ test('server submission endpoint validates identity, roles, content, and AI befo
   assert.ok(demoMigration.includes('pg_advisory_xact_lock'));
   assert.ok(supabaseConfig.includes('[functions.submit-mnemonic]'));
   assert.ok(supabaseConfig.includes('verify_jwt = true'));
+});
+
+
+test('CC BY-SA acceptance is recorded server-side and account deletion removes identity without retaining attribution', () => {
+  assert.match(licenseDeletionMigration, /add column if not exists license_accepted_at timestamptz/i);
+  assert.match(licenseDeletionMigration, /add column if not exists legacy_rights_reconfirmed_at timestamptz/i);
+  assert.match(licenseDeletionMigration, /alter column author_id drop not null/i);
+  assert.match(licenseDeletionMigration, /foreign key \(author_id\) references public\.profiles\(id\) on delete set null/i);
+  assert.match(licenseDeletionMigration, /new\.license_accepted_at := null/i);
+  assert.match(licenseDeletionMigration, /new\.legacy_rights_reconfirmed_at := null/i);
+  assert.match(licenseDeletionMigration, /new\.author_id is null and new\.image_path is not null/i);
+  assert.match(licenseDeletionMigration, /new\.author_id is null[\s\S]*?public_author := 'Anonymous'/i);
+  assert.match(licenseDeletionMigration, /auth\.role\(\) is distinct from 'service_role'/i);
+  assert.match(licenseDeletionMigration, /current_role = 'admin'::public\.medhooks_role/i);
+  assert.match(licenseDeletionMigration, /p_confirm_legacy_rights/i);
+  assert.match(licenseDeletionMigration, /set author_id = null,[\s\S]*?is_anonymous = true,[\s\S]*?image_path = null/i);
+  assert.match(licenseDeletionMigration, /reporter_email = 'redacted@invalid\.example'/i);
+  assert.match(licenseDeletionMigration, /revoke all on function public\.prepare_medhooks_account_deletion/i);
+  assert.match(licenseDeletionMigration, /to service_role/i);
+
+  assert.match(accountDeletionFunction, /userClient\.auth\.getUser\(\)/);
+  assert.match(accountDeletionFunction, /admin\.rpc\("prepare_medhooks_account_deletion"/);
+  assert.match(accountDeletionFunction, /admin\.storage\.from\(BUCKET\)\.remove/);
+  assert.match(accountDeletionFunction, /admin\.auth\.admin\.deleteUser/);
+  assert.match(accountDeletionFunction, /confirmLegacyRights/);
+  assert.doesNotMatch(accountDeletionFunction, /body\.userId|body\.user_id/);
+  assert.match(supabaseConfig, /\[functions\.delete-account\][\s\S]*?verify_jwt = true/);
+  assert.match(cloud, /client\.functions\.invoke\('delete-account'/);
+
+  assert.match(deleteMnemonicFunction, /post\.status !== "removed"/);
+  assert.match(deleteMnemonicFunction, /admin\.storage\.from\("medhooks-images"\)\.remove/);
+  assert.match(deleteMnemonicFunction, /image_path: null/);
 });
 
 test('public vote data exposes aggregates but not individual voter rows', () => {

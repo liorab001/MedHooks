@@ -43,3 +43,7 @@
 - Recovery-code entry hidden for ordinary reports; revealed only for `Contributor request to remove a post`. Switching to another reason clears the field. Copy explains use for people whose accounts were deleted.
 - Report modal now clips content within rounded wrapper; header fixed, form is the inner scroll container. Added thin rounded light/dark scrollbar styling.
 - Commit: `940e6fbaaad9ae1963d72e637381850cc9576210`.
+
+## 2026-12-31 — Lock report target
+- Post URL/ID is now read-only when the report modal is opened from a post card/detail context, preventing accidental or deliberate retargeting. General report entry point without a selected post retains manual entry.
+- Commits: `fa34c85e` (initial lock), `5115e050` (context-sensitive placeholder and hint).

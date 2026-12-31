@@ -61,9 +61,6 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (lookupError) return json({ error: "Could not load mnemonic" }, 503, headers);
   if (!post || post.author_id !== userData.user.id) return json({ error: "You can only delete your own mnemonics" }, 403, headers);
-  const admin = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   const now = new Date().toISOString();
   if (post.status !== "removed") {
     if (!["published", "pending_review", "hidden"].includes(post.status)) {

@@ -365,6 +365,8 @@ test('moderator report cards expose the linked post and separate post moderation
   assert.match(cloud, /async function getModeratorMnemonic\(id\)/);
   assert.match(cloud, /getModeratorMnemonic, moderateMnemonic/);
   assert.match(html, /cloudOpenReportedPost\(/);
+  assert.match(html, /cloudApi\.getModeratorMnemonic\(report\.mnemonic_id\)/);
+  assert.match(html, /A PostgREST nested relation can be absent/);
   assert.match(html, /Open full post/);
   assert.match(html, /Hide reported post/);
   assert.match(html, /Remove reported post/);

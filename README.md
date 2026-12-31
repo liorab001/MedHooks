@@ -50,6 +50,6 @@ The detailed engineering contract is in [`docs/privacy-architecture.md`](docs/pr
 
 ### January 1, 2027 — Recovery and restore hardening
 - Production `delete-account` Edge Function v17 now requires the explicit `keepPublishedPosts` boolean and honors the contributor's choice; it retains eligible posts only when the user opted in.
-- Production `submit-report` v24 accepts the current `MH-XXXX-XXXX-XXXX` Crockford recovery code format while retaining legacy 64-hex compatibility.
+- Production `submit-report` v25 accepts both the current `MH-XXXX-XXXX-XXXX` Crockford recovery code format and previously issued `MH-`-prefixed 64-hex recovery codes.
 - Restore drill #35 passed, including a transactional PostgreSQL integration of actual grants/RLS and recovery/report lifecycle. Tests #747 passed 137/137; health checks #390 passed 4/4.
 - New backups will include an exact migration-history manifest. The next backup run and restore from that new artifact remain outstanding.

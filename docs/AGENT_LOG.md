@@ -196,3 +196,14 @@ Each entry should record: UTC date/time, agent/session, task IDs, summary, chang
 - **Production impact:** none. No GitHub repository Pages setting, Name.com DNS records, CNAME, Netlify deployment, Google OAuth origin, Supabase Auth URL, Edge Function CORS allowlist, or production app metadata was modified.
 - **Owner next step:** open `https://github.com/liorab001/MedHooks/settings/pages`, enter `medhooks.app` under Custom domain, and save. Keep the verification TXT record permanently. Then provide a screenshot of the saved repository Pages setting before adding A/CNAME records.
 - **Still unverified:** repo-level custom domain association, DNS, HTTPS, Google/Supabase origin allowlists, and authenticated smoke tests.
+
+
+## 2026-12-31 15:40 UTC — GitHub Pages custom domain saved; DNS is next
+- **Agent:** ChatGPT engineering session
+- **Tasks:** GITHUB-DOMAIN-VERIFY-001, NAME-DNS-001, HOST-GHPAGES-CUSTOM-001
+- **Owner evidence:** Repository Settings → Pages screenshot shows Custom domain `medhooks.app`, with DNS check unsuccessful / NotServedByPagesError. GitHub has saved the domain and automatically committed a root `CNAME` file.
+- **Repository confirmation:** `Solo` root `CNAME` exists with exact content `medhooks.app`; GitHub commit [`6003a76`](https://github.com/liorab001/MedHooks/commit/6003a76bf34b9e4be4fc2fbbdcccacf9c964bb38). Account-level TXT verification was previously confirmed by screenshot.
+- **Diagnosis:** The repository setting is not the blocker; DNS records are not yet pointing the apex to GitHub Pages and the `www` alternate name is not configured.
+- **Next DNS:** Name.com root/apex A records `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`; `www` CNAME target `liorab001.github.io`. Inspect the current Name.com DNS records first and preserve GitHub challenge TXT and any MX/unrelated TXT records. Official GitHub docs permit apex A records and recommend a `www` CNAME for the alternate name.
+- **Production impact:** none. No DNS records, application code, Netlify deployment, Google OAuth, Supabase Auth, Edge Function CORS, CSP, or canonical URL settings changed.
+- **Owner next action:** Open Name.com → My Domains → `medhooks.app` → Manage DNS Records and send a screenshot of the current records. Then add/adjust only the website records. Keep Netlify live until new domain passes full checks.

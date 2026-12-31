@@ -176,3 +176,15 @@ Each message should include:
 - **Next owner action:** open `https://github.com/liorab001/MedHooks/settings/pages`, set Custom domain to `medhooks.app`, and save. This binds the domain to the repository.
 - **Do not:** Do not add A/CNAME records yet; do not remove the TXT record; do not change Netlify canonical URL, Google OAuth origins, Supabase Auth URL settings, Edge Function CORS, or app metadata. Wait until repo-level association is saved.
 - **Still unverified:** repo Pages setting, DNS, HTTPS, sign-in and authenticated app flows on the new hostname.
+
+
+## MSG-20261231-017 — GitHub Pages attachment saved; inspect Name.com DNS next
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** GITHUB-DOMAIN-VERIFY-001, NAME-DNS-001, HOST-GHPAGES-CUSTOM-001
+- **Completed:** GitHub profile-level ownership verification is done; repo-level Pages custom-domain setting is saved. The `Solo` root `CNAME` contains `medhooks.app` (GitHub-created commit [`6003a76`](https://github.com/liorab001/MedHooks/commit/6003a76bf34b9e4be4fc2fbbdcccacf9c964bb38)).
+- **Observed:** GitHub says DNS check unsuccessful / NotServedByPagesError. This is expected until the registrar DNS points to GitHub Pages.
+- **Next step:** Inspect Name.com Manage DNS Records. For apex add four A values `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`; for `www` add CNAME `liorab001.github.io`. Preserve `_github-pages-challenge-liorab001` TXT and any MX/unrelated TXT records. Do not create a blank CNAME. Check for conflicting Name.com parking A/AAAA records first.
+- **Do not:** Do not change Google/Supabase/CORS settings before the domain serves HTTPS; do not retire Netlify; do not make `github.io/MedHooks/` the canonical URL.
+- **Owner action:** Send screenshot of Name.com DNS list before changing existing records, so we can identify only conflicting website defaults.

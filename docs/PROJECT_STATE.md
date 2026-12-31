@@ -37,6 +37,14 @@ The current site is a standalone HTML/CSS/JavaScript application with shared hel
 - Next owner step: open `https://github.com/liorab001/MedHooks/settings/pages`, enter `medhooks.app` in **Custom domain**, and save. Do not add website A/CNAME records until the repository accepts the custom-domain setting. Preserve the GitHub challenge TXT record.
 - Netlify remains the canonical live site while the custom domain is being connected.
 
+
+### 2026-12-31 repository-level GitHub Pages domain attached
+
+- Owner saved `medhooks.app` under `liorab001/MedHooks` → Settings → Pages after profile-level TXT verification.
+- GitHub automatically committed root `CNAME` with exact content `medhooks.app` on the `Solo` branch in commit [`6003a76`](https://github.com/liorab001/MedHooks/commit/6003a76bf34b9e4be4fc2fbbdcccacf9c964bb38). This confirms repository-level custom-domain association is saved.
+- GitHub's DNS check still reports `NotServedByPagesError` because DNS is not yet resolving to GitHub Pages. Next configure four apex A records at Name.com and `www` CNAME to `liorab001.github.io`; preserve GitHub challenge TXT and any MX/email records. Inspect current DNS before removing anything.
+- No DNS, HTTPS, Google OAuth, Supabase Auth, Edge Function CORS, or app canonical setting has changed. Netlify remains live.
+
 ## Live Supabase environment
 
 - Project ref: `nyfmtjewncporixcowcf`

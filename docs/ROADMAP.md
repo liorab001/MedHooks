@@ -33,7 +33,7 @@ Make the application genuinely usable across countries and languages without cre
 - M-02.4: support localized content packs and curriculum mappings, including Hebrew as one possible locale/content pack.
 - M-02.5: test mixed-language search, sorting, typography, and right-to-left layouts.
 
-### M-03 — Student organizations, affiliation, and optional sharing
+### M-03 — Organizations, affiliation, and optional sharing
 **Status:** Planned
 
 Allow student organizations (and, only if needed later, broader institutions) to integrate with the same platform while preserving global sharing. Currently we are **not** targeting a specific university; the primary practical scenario is optionally adapting a student organization website that already has its own user accounts.

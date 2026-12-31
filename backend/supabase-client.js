@@ -65,6 +65,8 @@ async function mapMnemonic(row, votedIds, voteCounts, moderatorView = false) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     publishedAt: row.published_at,
+    licenseAcceptedAt: row.license_accepted_at || null,
+    legacyRightsReconfirmedAt: row.legacy_rights_reconfirmed_at || null,
     upvotes: voteCount,
     upvoted: votedIds.has(row.id),
     imageId: row.image_path || null,
@@ -108,7 +110,7 @@ async function fetchMnemonics() {
     // Fetch the signed-in member's own published rows from the protected base table.
     // This restores owner-only controls without exposing author IDs through the public view.
     ownPublishedRows = unwrap(await client.from('mnemonics')
-      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,is_demo,profiles!mnemonics_author_id_fkey(display_name,handle)')
+      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,is_demo,license_accepted_at,legacy_rights_reconfirmed_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
       .eq('author_id', identity.user.id)
       .eq('status', 'published')
       .order('created_at', { ascending: false })
@@ -116,7 +118,7 @@ async function fetchMnemonics() {
 
     // Authors can read only their own pending submissions through base-table RLS.
     pendingRows = unwrap(await client.from('mnemonics')
-      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,is_demo,profiles!mnemonics_author_id_fkey(display_name,handle)')
+      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,is_demo,license_accepted_at,legacy_rights_reconfirmed_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
       .eq('author_id', identity.user.id)
       .eq('status', 'pending_review')
       .order('created_at', { ascending: false })
@@ -209,6 +211,7 @@ async function removeImage(path) {
 async function saveMnemonic(payload, user) {
   assertConfigured();
   if (!user?.id) throw new Error('Sign in with Google before submitting a mnemonic.');
+  if (payload.licenseAccepted !== true) throw new Error('Please confirm the CC BY-SA 4.0 contribution licence before submitting.');
   let oldImagePath = null;
   let newImagePath = null;
   const editingId = payload.editingPostId || null;
@@ -234,7 +237,8 @@ async function saveMnemonic(payload, user) {
         tags: Array.isArray(payload.tags) ? payload.tags : [],
         isAnonymous: Boolean(payload.isAnonymous),
         imagePath: newImagePath || undefined,
-        removeImage: Boolean(payload.removeImage)
+        removeImage: Boolean(payload.removeImage),
+        licenseAccepted: true
       }
     });
     if (error || !data || data.error) throw error || new Error(data?.error || 'Submission failed');
@@ -348,6 +352,22 @@ async function deleteMnemonic(id, user) {
   if (error || !data || data.error) throw error || new Error(data?.error || 'Delete failed');
   return data;
 }
+async function deleteAccount(options = {}) {
+  assertConfigured();
+  const identity = await getIdentity();
+  if (!identity.user?.id) throw new Error('Sign in before deleting your account.');
+  const { data, error } = await client.functions.invoke('delete-account', {
+    body: {
+      confirmDelete: true,
+      confirmLegacyRights: options.confirmLegacyRights === true
+    }
+  });
+  if (error || !data || data.error) {
+    throw await readableFunctionError(error || new Error(data?.error || 'Account deletion failed.'), 'Could not delete this account.');
+  }
+  try { await client.auth.signOut({ scope: 'local' }); } catch { /* Auth user is already deleted; local cleanup is best effort. */ }
+  return data;
+}
 let gisScriptPromise = null;
 function loadGoogleIdentityScript() {
   if (window.google?.accounts?.id) return Promise.resolve(window.google.accounts.id);
@@ -451,7 +471,7 @@ function onAuthStateChange(callback) {
 
 const api = Object.freeze({
   isConfigured: configured, hasGoogleClientId: Boolean(googleClientId),
-  getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, runPatrol, toggleVote,
+  getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, deleteAccount, runPatrol, toggleVote,
   createReport, getModeratorQueue, moderateMnemonic, resolveReport,
   renderGoogleSignInButton, signInWithGoogleRedirect, signInWithGoogle, signOut, onAuthStateChange
 });

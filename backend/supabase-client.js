@@ -78,7 +78,7 @@ async function fetchMnemonics() {
   const identity = await getIdentity();
   // Public browsing uses a view that exposes only published content and
   // intentionally omits internal author IDs, including for anonymous posts.
-  const publishedRows = unwrap(await client.from('public_mnemonics')
+  const publishedRows = unwrap(await client.from('published_mnemonics')
     .select('id,is_anonymous,author,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at')
     .order('created_at', { ascending: false })
     .limit(250)) || [];

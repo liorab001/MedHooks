@@ -51,7 +51,7 @@ test('Google Sign-In uses SHA-256 nonce-protected signInWithIdToken, loads GIS o
   assert.doesNotMatch(html, /<script[^>]+src=["']https:\/\/accounts\.google\.com\/gsi\/client["']/i);
   // Strict narrow GIS CSP paths:
   assert.match(html, /script-src[^;]*https:\/\/accounts\.google\.com\/gsi\/client/);
-  assert.match(html, /frame-src https:\/\/accounts\.google\.com\/gsi\/;/);
+  assert.match(html, /frame-src https:\/\/accounts\.google\.com\/gsi\/ https:\/\/challenges\.cloudflare\.com;/);
   assert.match(html, /style-src[^;]*https:\/\/accounts\.google\.com\/gsi\/style/);
   assert.match(html, /connect-src[^;]*https:\/\/accounts\.google\.com\/gsi\//);
   assert.ok(html.includes('id="googleSignInModal"'));

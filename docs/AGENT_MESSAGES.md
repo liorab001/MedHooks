@@ -234,3 +234,13 @@ Each message should include:
 - **Safe next steps:** Work on GitHub `Solo`; GitHub Pages is the active publishing path. Continue abuse protections and no-cost monitoring. Prepare Turnstile and email work, but do not expose secrets or deploy live until owner-provided provider credentials are configured.
 - **Do not repeat:** Do not redo restore drill `52980109525`. Do not ask the owner to retest the five flows already reported successful unless later code changes affect them.
 - **Still unverified:** Detailed Netlify credit meter distribution; independent read-back of Google OAuth/Supabase Auth dashboard settings; whether OAuth redirect fallback was tested as a separate journey. Record five-flow pass as owner-reported live evidence.
+## MSG-20261231-023 — Report endpoint v10 fixes INSERT-only mismatch; requires post-deploy smoke check
+- **From:** ChatGPT engineering session
+- **To:** `@next-agent` and project owner
+- **Date:** 2026-12-31 UTC
+- **Tasks:** QA-REPORT-001, MOD-ABUSE-001
+- **Live finding:** Supabase `submit-report` v9 still called `.select("id").single()` after inserting into private `public.reports`. Live grants prove `service_role` has INSERT but not SELECT. Browser roles cannot INSERT. This could make the server return 500 even when the report should be accepted.
+- **Fix:** `submit-report` v10 is ACTIVE, keeps gateway JWT disabled as intended, performs plain INSERT, returns `{ received: true }`, enforces 16 KiB streamed JSON cap and rejects non-object JSON/bad field types. No grants, RLS, or schema changed.
+- **CI/read-back:** run 53003621372 passed 111/111; deployed source read-back verified the v10 code.
+- **Safe next step:** When the owner next opens the report form, send one legitimate report with an explanation of at least 10 characters and verify it appears in the moderator queue. Do not ask for a retry until the owner is ready.
+- **Do not:** Do not give service_role SELECT on `public.reports`; keep report contents private and moderator-only.

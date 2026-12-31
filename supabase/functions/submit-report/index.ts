@@ -165,6 +165,9 @@ Deno.serve(async (req) => {
       + "\n\nRights-holder/authorized-agent declaration: confirmed by reporter."
     : explanation;
 
+  // This Edge Function has only INSERT on the private reports table.
+  // Do not request a returned row: .select("id") would also require SELECT,
+  // avoiding unnecessary read privileges on private report data.
   const inserted = await admin.from("reports").insert({
     mnemonic_id: mnemonicId,
     post_reference: postReference,
@@ -174,12 +177,12 @@ Deno.serve(async (req) => {
     reporter_email: reporterEmail,
     reporter_user_id: reporterUserId,
     good_faith_confirmed: true,
-  }).select("id").single();
+  });
 
   if (inserted.error) {
     console.error("Report insert failed", inserted.error.message);
     return json({ error: "Could not save your report. Please try again." }, 500, corsHeaders);
   }
 
-  return json({ received: true, reportId: inserted.data.id }, 200, corsHeaders);
+  return json({ received: true }, 200, corsHeaders);
 });

@@ -1,6 +1,6 @@
 # Project state
 
-_Last verified: 2026-12-31 14:58 UTC. Update this file when deployment, architecture, secrets setup, or operational status changes._
+_Last verified: 2026-12-31 (UTC). Update this file when deployment, architecture, secrets setup, or operational status changes._
 
 ## Source of truth
 
@@ -32,7 +32,7 @@ The current site is a standalone HTML/CSS/JavaScript application with shared hel
 
 | Function | Status | JWT verification | Role |
 |---|---|---:|---|
-| `submit-mnemonic` | Active, version 9 | Required | Validates submissions, performs safety screening, assigns publication state server-side; owner edits are constrained to their own pending or published row |
+| `submit-mnemonic` | Active, version 8 | Required | Validates submissions, performs safety screening, assigns publication state server-side |
 | `submit-report` | Active, version 7 | Not required at gateway | Public report intake; validates any supplied user session and rate-limits |
 | `mnemonic-patrol` | Active, version 9 | Required | Scheduled moderation/similarity patrol |
 | `delete-mnemonic` | Active, version 4 | Required | Server-authorized mnemonic deletion |
@@ -83,16 +83,16 @@ The second migration explicitly preserves pending reports until moderator resolu
 ### 2026-12-31 live QA findings
 
 - Owner's Netlify-hosted mobile smoke test confirmed Google-authenticated requests reached live Supabase Edge Functions.
-- Published mnemonic edit failed because `submit-mnemonic` version 8 accepted `published` in its lookup but only updated rows whose status was `pending_review`. Live function logs showed the update matched no row. **Fixed and deployed as version 9**: the final update matches only the same owner's `pending_review` or `published` row; JWT verification remains required. Deployed source was re-read to verify version 9 and the two-status filter.
-- Report submission for the observed test was rejected with HTTP 400 because its explanation contained fewer than the server's 10 required characters. The form did not declare the minimum and the browser client displayed only the generic SDK non-2xx message. **Fixed in the Netlify production frontend deploy**: the form now enforces the 10-character minimum and explains it; the browser client extracts the Edge Function's response message. Server-side validation is unchanged.
+- Published mnemonic edit failed because `submit-mnemonic` version 8 accepted `published` in its lookup but only updated rows whose status was `pending_review`. Live function logs showed the update matched no row. The edit update is being corrected to permit the two already-authorized statuses while retaining the author-ID predicate.
+- Report submission for the observed test was rejected with HTTP 400 because its explanation contained fewer than the server's 10 required characters. The form did not declare the minimum and the browser client displayed only the generic SDK non-2xx message. The server-side minimum remains; UI validation and readable error extraction are being corrected.
 - The user-posted report was **not inserted**; the Edge Function rejected it before database insertion.
 - Netlify's injected badge is not part of the application bundle. The Netlify team is Free and was created on 2026-12-31. Netlify's published plan rules lock global badge removal for such Free teams. No plan upgrade or hosting cutover has been performed; owner decision is required.
 
 ## Known limitations and open work
 
-- [QA-EDIT-001] Fix deployed in `submit-mnemonic` v9 and covered by CI; owner must confirm a real published-post edit succeeds.
-- [QA-REPORT-001] Form/client fix deployed on Netlify and covered by CI; owner must confirm a real report with at least 10 explanatory characters succeeds.
-- [QA-LIVE-001] Finish owner-side authenticated QA of submit, image upload, edit, vote, report, and moderation/delete against the updated production deployment. This needs the owner's Google-authenticated session; agents must not fake the test.
+- [QA-EDIT-001] Corrected owner edits for pending and published mnemonics; repeat a live edit after deployment.
+- [QA-REPORT-001] Clarified report explanation validation and Edge Function errors; repeat a live report with a sufficiently detailed explanation after deployment.
+- [QA-LIVE-001] Verify a real authenticated submission (and edit, upload, vote, report, and moderation flows) after the latest deployed function and frontend versions. This needs the owner's Google-authenticated session; agents without that session must not fake the test.
 - [NETLIFY-BADGE-001] Decide whether to retain Netlify with the injected badge or approve a paid plan / free hosting cutover. No upgrade or cutover was performed.
 - [AUTH-NETLIFY-001] Confirm the **live Supabase Auth → URL Configuration** has Site URL `https://medhooks.netlify.app/` and redirect allowlist entry `https://medhooks.netlify.app/**`. The repository `supabase/config.toml` does not itself prove the hosted Auth dashboard setting was changed. Retain the GitHub Pages redirect entry while that mirror remains in use.
 - [PRIV-LEGAL-001] Privacy notice updated with operator label `liorab001` and contact email `abk6.yt@gmail.com` (`DEC-010`); no personal phone number or home address published for this free non-commercial beta.

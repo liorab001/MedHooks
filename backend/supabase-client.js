@@ -74,8 +74,19 @@ async function getIdentity() {
 async function fetchMnemonics() {
   assertConfigured();
   const identity = await getIdentity();
-  const rows = unwrap(await client.from('mnemonics')
-    .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle),votes(count)')
+  let mnemonicQuery = client.from('mnemonics')
+    .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle),votes(count)');
+  if (identity.user) {
+    // Admins and moderators can read every status under RLS for queue review.
+    // Keep the normal Browse/profile feed limited to published posts and the
+    // signed-in author's own submissions awaiting review.
+    mnemonicQuery = mnemonicQuery.or(
+      'status.eq.published,and(author_id.eq.' + identity.user.id + ',status.eq.pending_review)'
+    );
+  } else {
+    mnemonicQuery = mnemonicQuery.eq('status', 'published');
+  }
+  const rows = unwrap(await mnemonicQuery
     .order('created_at', { ascending: false })
     .limit(250)) || [];
   let votedIds = new Set();

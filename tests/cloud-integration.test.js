@@ -279,7 +279,7 @@ test('CC BY-SA acceptance is recorded server-side and account deletion removes i
   assert.match(perPostLegacyConfirmationMigration, /cardinality\(coalesce\(p_confirm_legacy_post_ids/i);
   assert.match(perPostLegacyConfirmationMigration, /drop function public\.prepare_medhooks_account_deletion\(uuid, boolean\)/i);
   assert.match(cloud, /async function getAccountDeletionPreview\(\)/);
-  assert.match(cloud, /\.range\(offset, offset \+ pageSize - 1\)/);
+  assert.match(cloud, /\.eq\('status', 'published'\)/);
   assert.match(cloud, /keepPublishedPosts: options\.keepPublishedPosts === true/);
   assert.match(licenseDeletionMigration, /legacy_rights_reconfirmed_at/);
   assert.match(html, /id="deleteAllPublishedPosts" type="checkbox" checked/);

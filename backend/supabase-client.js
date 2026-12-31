@@ -95,7 +95,8 @@ async function fetchMnemonics() {
   const voteCounts = new Map(countRows.map(row => [row.mnemonic_id, Number(row.vote_count) || 0]));
   let votedIds = new Set();
   if (identity.user) {
-    const voteRows = unwrap(await client.rpc('get_my_vote_ids')) || [];
+    // RLS exposes only this signed-in member's own vote identifiers.
+    const voteRows = unwrap(await client.from('votes').select('mnemonic_id').eq('user_id', identity.user.id)) || [];
     votedIds = new Set(voteRows.map(row => row.mnemonic_id));
   }
   return Promise.all(rows.map(row => mapMnemonic(row, votedIds, voteCounts)));

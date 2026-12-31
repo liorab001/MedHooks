@@ -49,6 +49,8 @@ test("migration creates a private-to-browser durable outbox and safe batch claim
   assert.match(migration, /REVOKE ALL ON public\.moderation_notification_outbox FROM PUBLIC, anon, authenticated/);
   assert.match(migration, /GRANT SELECT, UPDATE ON public\.moderation_notification_outbox TO service_role/);
   assert.match(migration, /FOR UPDATE\s+SKIP LOCKED/);
+  assert.match(migration, /safe_batch_limit := least\(p_limit, greatest\(0, 80 - daily_sent_count\)\)/);
+  assert.doesNotMatch(migration, /CHECK \(\s*\(event_type = 'report_resolution'/);
   assert.match(migration, /ON CONFLICT \(event_key\) DO NOTHING/);
   assert.match(migration, /enqueue_report_resolution_notification/);
   assert.match(migration, /enqueue_contributor_post_review_notification/);
@@ -60,7 +62,11 @@ test("worker validates a service-role caller, uses Resend idempotency and retrie
   assert.match(worker, /authorization !== "Bearer " \+ serviceRoleKey/);
   assert.match(worker, /Idempotency-Key/);
   assert.match(worker, /claim_moderation_notification_batch/);
-  assert.match(worker, /MAX_ATTEMPTS = 8/);
+  assert.match(worker, /MAX_ATTEMPTS = 20/);
+  assert.match(worker, /daily_quota_exceeded/);
+  assert.match(worker, /monthly_quota_exceeded/);
+  assert.match(worker, /concurrent_idempotent_requests/);
+  assert.match(worker, /response.status === 409 && errorCode === "concurrent_idempotent_requests"/);
   assert.match(worker, /response\.status === 429/);
   assert.match(worker, /response\.status >= 500/);
   assert.match(worker, /notifications\.medhooks\.app/);

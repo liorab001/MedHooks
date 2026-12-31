@@ -17,10 +17,6 @@ CREATE TABLE public.moderation_notification_outbox (
   last_error_code text CHECK (last_error_code IS NULL OR char_length(last_error_code) <= 80),
   created_at timestamptz NOT NULL DEFAULT now(),
   sent_at timestamptz,
-  CHECK (
-    (event_type = 'report_resolution' AND report_id IS NOT NULL)
-    OR (event_type = 'contributor_post_review' AND mnemonic_id IS NOT NULL)
-  )
 );
 
 CREATE INDEX moderation_notification_outbox_due_idx
@@ -38,10 +34,26 @@ RETURNS SETOF public.moderation_notification_outbox
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $$
+AS $
+DECLARE
+  daily_sent_count integer;
+  safe_batch_limit integer;
 BEGIN
   IF p_limit IS NULL OR p_limit < 1 OR p_limit > 50 THEN
     RAISE EXCEPTION 'Invalid moderation notification batch size';
+  END IF;
+
+  SELECT count(*)::integer
+  INTO daily_sent_count
+  FROM public.moderation_notification_outbox
+  WHERE status = 'sent'
+    AND sent_at >= now() - interval '24 hours';
+
+  -- Resend Free allows 100/day and 3,000/month. Cap this project at 80 sends
+  -- per rolling 24 hours, leaving headroom for any account-level non-project use.
+  safe_batch_limit := least(p_limit, greatest(0, 80 - daily_sent_count));
+  IF safe_batch_limit = 0 THEN
+    RETURN;
   END IF;
 
   RETURN QUERY
@@ -57,7 +69,7 @@ BEGIN
     )
     ORDER BY outbox.next_attempt_at ASC, outbox.created_at ASC
     FOR UPDATE SKIP LOCKED
-    LIMIT p_limit
+    LIMIT safe_batch_limit
   )
   UPDATE public.moderation_notification_outbox AS outbox
   SET

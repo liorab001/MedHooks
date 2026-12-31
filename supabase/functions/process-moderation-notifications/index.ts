@@ -2,7 +2,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildModerationEmail } from "./notification-templates.mjs";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
-const MAX_ATTEMPTS = 8;
+const MAX_ATTEMPTS = 20;
+const DAILY_SEND_CAP = 80;
 const BATCH_SIZE = 10;
 const MAX_BACKOFF_SECONDS = 6 * 60 * 60;
 
@@ -19,12 +20,17 @@ function isEmail(value) {
 }
 
 function retrySeconds(attempts, statusCode, errorName) {
+  const now = new Date();
   if (statusCode === 429 && errorName === "daily_quota_exceeded") {
-    const now = new Date();
     const nextUtcDay = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
     return Math.max(60, Math.ceil((nextUtcDay - now.getTime()) / 1000) + 60);
   }
-  if (statusCode === 429 || statusCode === 409) return 60;
+  if (statusCode === 429 && errorName === "monthly_quota_exceeded") {
+    const nextUtcMonth = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1);
+    return Math.max(60, Math.ceil((nextUtcMonth - now.getTime()) / 1000) + 60);
+  }
+  if (statusCode === 409 && errorName === "concurrent_idempotent_requests") return 60;
+  if (statusCode === 429) return 60 * 60;
   return Math.min(MAX_BACKOFF_SECONDS, 60 * (2 ** Math.max(0, attempts - 1)));
 }
 
@@ -83,7 +89,7 @@ Deno.serve(async (req) => {
     return json({ error: "Could not claim moderation notifications" }, 503);
   }
 
-  const summary = { claimed: Array.isArray(batch) ? batch.length : 0, sent: 0, retrying: 0, failed: 0 };
+  const summary = { claimed: Array.isArray(batch) ? batch.length : 0, sent: 0, retrying: 0, failed: 0, dailyCap: DAILY_SEND_CAP };
   for (const event of Array.isArray(batch) ? batch : []) {
     if (!isEmail(event.recipient_email)) {
       await updateOutbox(admin, event.id, {
@@ -137,7 +143,8 @@ Deno.serve(async (req) => {
       }
 
       const errorCode = safeErrorCode(response.status, responseBody);
-      const retryable = response.status === 429 || response.status === 409 || response.status >= 500;
+      const retryable = response.status === 429 || response.status >= 500 ||
+        (response.status === 409 && errorCode === "concurrent_idempotent_requests");
       if (retryable && event.attempts < MAX_ATTEMPTS) {
         const seconds = retrySeconds(event.attempts, response.status, errorCode);
         await updateOutbox(admin, event.id, {

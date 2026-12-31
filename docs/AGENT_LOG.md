@@ -47,3 +47,8 @@
 ## 2026-12-31 — Lock report target
 - Post URL/ID is now read-only when the report modal is opened from a post card/detail context, preventing accidental or deliberate retargeting. General report entry point without a selected post retains manual entry.
 - Commits: `fa34c85e` (initial lock), `5115e050` (context-sensitive placeholder and hint).
+
+## 2026-12-31 — Signed-out contributor profile fix
+- The screenshot's `@lior` profile was a demo fallback, not the deleted account. In cloud mode, `getCurrentDemoAuthor()` fell through to local/demo `@lior` when no `cloudUser` existed, and My Profile opened it with zero cloud posts.
+- Updated cloud-mode behavior: no signed-out current-author identity; My Profile prompts Google sign-in; profile rendering has a signed-out state; SIGNED_OUT clears stale own-profile state and navigates to library. Specific public contributor profiles remain accessible when opened with an author name.
+- Commit: `284021cbb971d0c84d901bfc80a8ffb634cd166c`.

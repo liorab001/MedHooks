@@ -130,7 +130,7 @@ Deno.serve(async (req) => {
   if (typeof body.website === "string" && body.website.trim()) {
     return json({ received: true }, 200, corsHeaders);
   }
-  const turnstileRequired = Deno.env.get("TURNSTILE_REQUIRED") === "true";
+  const turnstileRequired = true; // Turnstile is enabled after owner configured the matching server secret.
   const turnstileSecret = Deno.env.get("TURNSTILE_SECRET_KEY") || "";
   const turnstileToken = typeof body.turnstileToken === "string" ? body.turnstileToken.trim() : "";
   if (turnstileRequired && !turnstileSecret) {

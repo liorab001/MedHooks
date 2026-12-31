@@ -1,5 +1,7 @@
 
 
+> Append-only record: add new dated entries below; do not rewrite or remove historical entries.
+
 ## 2026-12-31 — Contributor profile posts missing
 - **Agent:** ChatGPT engineering session
 - **Symptom:** Two new posts appeared in the public home feed but neither appeared on the contributor's profile.

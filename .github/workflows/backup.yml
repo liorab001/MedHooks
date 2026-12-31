@@ -15,22 +15,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      SUPABASE_DB_URL: \${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       SUPABASE_URL: https://nyfmtjewncporixcowcf.supabase.co
-      SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      BACKUP_ENCRYPTION_PASSPHRASE: \${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
     steps:
       - name: Validate required secrets and session-pooler URL
         shell: bash
         run: |
           set -euo pipefail
           for name in SUPABASE_DB_URL SUPABASE_SERVICE_ROLE_KEY BACKUP_ENCRYPTION_PASSPHRASE; do
-            if [[ -z "\${!name}" ]]; then
+            if [[ -z "${!name}" ]]; then
               echo "::error::Missing repository secret: $name"
               exit 1
             fi
           done
-          if [[ \${#BACKUP_ENCRYPTION_PASSPHRASE} -lt 32 ]]; then
+          if [[ ${#BACKUP_ENCRYPTION_PASSPHRASE} -lt 32 ]]; then
             echo "::error::BACKUP_ENCRYPTION_PASSPHRASE must be at least 32 characters."
             exit 1
           fi
@@ -74,7 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           archive="medhooks-backup-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
-          encrypted="\${archive}.enc"
+          encrypted="${archive}.enc"
           trap 'rm -f "$archive"; rm -rf private-backup' EXIT
           tar -czf "$archive" private-backup
           openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
@@ -108,9 +108,9 @@ jobs:
       - name: Store encrypted backup artifact
         uses: actions/upload-artifact@v4
         with:
-          name: medhooks-encrypted-backup-\${{ github.run_id }}
+          name: medhooks-encrypted-backup-${{ github.run_id }}
           path: |
-            \${{ env.ENCRYPTED_BACKUP }}
-            \${{ env.BACKUP_INTEGRITY_FILE }}
+            ${{ env.ENCRYPTED_BACKUP }}
+            ${{ env.BACKUP_INTEGRITY_FILE }}
           if-no-files-found: error
           retention-days: 28

@@ -12,3 +12,6 @@ The account-deletion dialog now defaults to **Delete all my published posts** (c
 Fixed a PostgreSQL PL/pgSQL name collision in `prepare_medhooks_account_deletion`: the local variable `current_role` collided with PostgreSQL's special `CURRENT_ROLE` expression, causing the role comparison to fail. The variable is now `account_role`. Applied in production migration `20261231212200_fix_account_deletion_role_variable_shadowing`.
 
 Farewell-email sender fallback is aligned to the verified/restricted root domain: `MedHooks <notices@medhooks.app>`. Edge Function v14 also logs the provider's bounded error response body (max 500 chars) when Resend rejects a send, to support diagnosis without exposing the API key.
+
+### Account email lifecycle
+New Google registrations receive a one-time welcome email; returning sign-ins do not. Farewell emails are branded HTML and include the recovery code when retained anonymous posts exist. Both use the required `RESEND_API_KEY` and the verified fallback sender `MedHooks <notices@medhooks.app>`; `MODERATION_FROM_EMAIL` and `MODERATION_REPLY_TO_EMAIL` remain optional overrides and do not need to be created. Welcome delivery is tracked server-side to prevent duplicates.

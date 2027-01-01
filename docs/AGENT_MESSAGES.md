@@ -1057,3 +1057,17 @@ The current browser adapter's report resolver updates the report row and then in
 - Next code task remains `MODERATION-REPORT-RESOLUTION-001`: require moderator-supplied rationale and move report status + audit insertion into one moderator-authorized RPC transaction. Preserve the existing AFTER UPDATE notification enqueue and reporter-contact erasure triggers. Add a disposable Postgres integration test proving required reason, actor/report linkage, before/after status, notification outbox, reporter data erasure, post visibility independence, and rejection of non-moderators.
 - Do not apply a migration or call production DDL. Create/generate the migration in a local or disposable development environment using the Supabase CLI, validate it there, and only then continue. Do not hand-apply the new function to production.
 - Following task: `MODERATION-SIGNAL-DISPOSITION-001`, with decisions scoped to content fingerprint and policy/module versions. Detector tuning remains off the human-workflow critical path; semantic vision remains deferred P3.
+
+## MSG-20270101-061 — reasoned atomic report resolution implemented on Solo
+
+**Task:** `MODERATION-REPORT-RESOLUTION-001`  
+**Status:** Source implementation and regression coverage committed; disposable migration/Postgres workflow awaiting run results.
+
+- Migration `20270101020000_atomic_reasoned_report_resolution.sql` adds moderator-only SECURITY INVOKER RPC `resolve_report_with_audit(uuid,text,text)`.
+- The RPC locks an exact pending report, rejects invalid disposition and rationale outside 8–1000 trimmed characters, writes actor/report/post/action/reason/before-after audit, then changes report status. It never modifies mnemonic visibility.
+- Existing report AFTER UPDATE trigger remains unchanged: minimal outcome notification enqueue + reporter contact/free-text erasure are transactional with the RPC. Audit/trigger failure rolls the entire operation back.
+- UI prompts for rationale; cancel or invalid length does not call the server. Adapter no longer issues separate report UPDATE and audit INSERT requests.
+- Added synthetic rollback-only PostgreSQL checks for required rationale, audit failure rollback (pending status/contact/no outbox), successful audit evidence, notification/privacy lifecycle, post status independence and non-moderator RPC denial.
+- Added separate `.github/workflows/migration-validation.yml` plus `scripts/run-migration-validation.sh`. It starts the disposable Supabase Docker stack, replays the checked-in migrations and runs only synthetic SQL tests; no production backup, Supabase production URL/key, secrets or production project is used.
+- **Not yet verified:** first workflow run, full PostgreSQL run, Node suite, actual browser interaction. Do not mark the task accepted until Actions evidence is reviewed.
+- **Do next:** inspect workflow runs triggered by this commit; correct disposable-only failures. Then implement `MODERATION-SIGNAL-DISPOSITION-001`. Never apply the new migration to production without separate explicit owner approval.

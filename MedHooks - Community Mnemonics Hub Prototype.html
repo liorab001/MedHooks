@@ -3176,14 +3176,10 @@
       const policy = getPostPolicyScreening(post);
       const signals = getPostPolicySignals(post);
       if (signals.length) {
-        // A dismissed signal must not stay open merely because the aggregate
-        // AI flag still reflects it, but separate legacy copyright and
-        // incomplete-review states must remain discoverable.
-        return Boolean(
-          getPostOpenPolicySignals(post).length ||
-          post?.copyrightRiskFlagged ||
-          policy.review_required
-        );
+        // In the versioned envelope, review_required is derived from the
+        // existence of any signal. Once every signal is dispositioned, that
+        // aggregate must not re-open them; legacy copyright triage stays separate.
+        return Boolean(getPostOpenPolicySignals(post).length || post?.copyrightRiskFlagged);
       }
       return Boolean(post?.aiModerationFlagged || post?.copyrightRiskFlagged || policy.review_required);
     }

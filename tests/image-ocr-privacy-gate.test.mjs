@@ -82,7 +82,7 @@ test("offline face smoke covers the exact 1024px square downscale boundary", () 
 test("offline face smoke measures rotated, small and occluded derivatives without treating them as independent positives", () => {
   const smoke = readFileSync(new URL("../scripts/edge-runtime-image-smoke/user/index.ts", import.meta.url), "utf8");
   const runner = readFileSync(new URL("../scripts/run-edge-runtime-image-smoke.sh", import.meta.url), "utf8");
-  for (const variant of ["rotate-15", "rotate-45", "rotate-90", "small-50", "small-25", "occlude-eyes"]) {
+  for (const variant of ["rotate-15", "rotate-45", "rotate-90", "small-50", "small-25", "occlude-central"]) {
     assert.ok(smoke.includes(variant), `missing face robustness variant: ${variant}`);
     assert.ok(runner.includes(variant), `runner does not execute face robustness variant: ${variant}`);
   }

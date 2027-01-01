@@ -580,3 +580,11 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - Synthetic/public-domain POC may proceed after owner creates a Workers Free account, confirms the free quota/model access, and explicitly accepts Meta's Llama 3.2 licence/AUP. No card/paid plan/prepaid credits/paid fallback.
 - Live MedHooks content is not approved for submission until Cloudflare clarifies the revised content-rights/non-infringement clauses for suspected-copyright moderation, and privacy/EEA transfer assessment, privacy notice, and local image-derived PII preflight are complete.
 - No account, key, API call, licence acceptance, app code, production configuration or live data changed.
+
+
+## MSG-20270101-034 — local deterministic image metadata screening implemented on Solo
+- New bounded local detector inspects PNG tEXt and JPEG COM/EXIF metadata for explicit rights markers. It skips PNG IDAT image data, caps structural scan at 12 MiB and parsed PNG tEXt payloads at 256 KiB, and never persists raw metadata values. Compatible CC BY-SA 4.0, CC0 and public-domain notes are excluded unless explicit restrictive wording is also present.
+- Submission and patrol source store a separate image_metadata_screening state/version and merge redacted marker signals into the existing copyright review group. It is advisory only. Unsupported/malformed/unavailable metadata remains incomplete. It does not implement OCR, image-derived PII, dedicated image safety or visible-pixel semantic detection.
+- CI: prior run 53143797392 passed 186/186; health 53143797344 passed; Pages 53143795935 succeeded. Additional JPEG COM/EXIF and large PNG IDAT-skip tests were then added; latest run 53144027042 was still pending with no jobs assigned. Verify a completed final run before marking full acceptance.
+- Production remains unchanged: submit-mnemonic v18 and mnemonic-patrol v21. Supabase MCP deployment attempts failed to package ../_shared imports and did not alter versions. Deploy using the repository-aware Supabase CLI layout; do not duplicate shared code solely to work around the MCP packager.
+- No live image sent to any provider, no paid provider or secret, no manual patrol, no text moderation request, and no production deployment. Cloudflare stays gated to synthetic/public-domain POC only.

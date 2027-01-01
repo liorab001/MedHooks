@@ -1,6 +1,6 @@
 // Shared moderation-result contract. Policy modules remain independently versioned.
 // This file contains orchestration/normalization only; it does not make moderation decisions.
-export const MODERATION_ENGINE_VERSION = "moderation-engine-v1.0.0";
+export const MODERATION_ENGINE_VERSION = "moderation-engine-v1.1.0";
 
 export const MODERATION_POLICY_IDS = Object.freeze([
   "safety",

@@ -118,11 +118,13 @@ if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result));
   done
   # Synthetic barcode-format recall matrix. Payloads are test-only and the
   # detector result must never echo or retain them.
+  barcode_failures=0
   for format in UPC_A UPC_E EAN_8 EAN_13 CODE_39 CODE_93 CODE_128 CODABAR ITF DATA_MATRIX AZTEC PDF_417; do
     barcode_response="$(curl --silent --show-error --max-time 120 \
+      --header "x-medhooks-force-create: true" \
       --request POST "http://127.0.0.1:$port/image-runtime-barcode-matrix?format=$format")"
-    printf '%s\n' "$barcode_response"
-    printf '%s' "$barcode_response" | node --input-type=module -e '
+    printf '%s\\n' "$barcode_response"
+    if printf '%s' "$barcode_response" | node --input-type=module -e '
 let raw = "";
 for await (const chunk of process.stdin) raw += chunk;
 const result = JSON.parse(raw);
@@ -150,10 +152,16 @@ console.log("MEASURED_BARCODE_FORMAT " + JSON.stringify({
 }));
 if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result)); process.exit(1); }
 '
+    then
+      :
+    else
+      barcode_failures=$((barcode_failures + 1))
+    fi
   done
-  exit 0
-fi
-
+  if [[ "$barcode_failures" -gt 0 ]]; then
+    echo "Barcode-format matrix had $barcode_failures failed formats."
+    exit 1
+  fi
 # Measure OCR + full visual-PII preflight together in a fresh worker for each
 # rights-cleared photograph. A hard CPU timeout is a recorded fail-closed result,
 # not a reason to relax the worker's existing limits.

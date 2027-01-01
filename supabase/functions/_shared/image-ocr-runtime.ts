@@ -10,7 +10,7 @@ import {
   inspectOcrTextForLayout,
 } from "./image-ocr-screening.mjs";
 
-export const IMAGE_OCR_RUNTIME_VERSION = "image-ocr-runtime-v1.0.0";
+export const IMAGE_OCR_RUNTIME_VERSION = "image-ocr-runtime-v1.1.0";
 export const IMAGE_OCR_ENGINE = "@xberg-io/xberg-wasm@1.5.5";
 
 const MAX_IMAGE_BYTES = 3_600_000;
@@ -46,7 +46,23 @@ function incomplete(reason: string, elapsedMs: number | null = null) {
 
 async function ensureWasmInitialized() {
   if (!wasmInitialization) {
-    wasmInitialization = init().catch((error) => {
+    wasmInitialization = (async () => {
+      // wasm-bindgen's default initializer fetches a file:// URL in Deno,
+      // which Edge Runtime does not support. Resolve the pinned package entry,
+      // read its sibling WASM asset through Deno's module filesystem, and pass
+      // the bytes explicitly. No network fallback is permitted.
+      const wasmGlueUrl = import.meta.resolve("npm:@xberg-io/xberg-wasm@1.5.5");
+      if (!wasmGlueUrl.startsWith("file:")) {
+        throw new Error("The pinned OCR WASM package did not resolve to a local file.");
+      }
+      const wasmAssetUrl = new URL("./xberg_wasm_bg.wasm", wasmGlueUrl);
+      const wasmAssetInfo = await Deno.stat(wasmAssetUrl);
+      if (!wasmAssetInfo.isFile || wasmAssetInfo.size <= 0 || wasmAssetInfo.size > 64 * 1024 * 1024) {
+        throw new Error("The pinned OCR WASM asset is missing or outside the expected size bound.");
+      }
+      const wasmBytes = await Deno.readFile(wasmAssetUrl);
+      await init({ module_or_path: wasmBytes });
+    })().catch((error) => {
       wasmInitialization = null;
       throw error;
     });

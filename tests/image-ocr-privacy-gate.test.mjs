@@ -94,6 +94,17 @@ test("offline face smoke measures rotated, small and occluded derivatives withou
 });
 
 
+test("OCR WASM initializes from the pinned local package asset without file-URL fetch", () => {
+  const runtime = readFileSync(new URL("../supabase/functions/_shared/image-ocr-runtime.ts", import.meta.url), "utf8");
+  assert.ok(runtime.includes('image-ocr-runtime-v1.1.0'));
+  assert.ok(runtime.includes('import.meta.resolve("npm:@xberg-io/xberg-wasm@1.5.5")'));
+  assert.ok(runtime.includes('new URL("./xberg_wasm_bg.wasm", wasmGlueUrl)'));
+  assert.ok(runtime.includes("Deno.stat(wasmAssetUrl)"));
+  assert.ok(runtime.includes("Deno.readFile(wasmAssetUrl)"));
+  assert.ok(runtime.includes("init({ module_or_path: wasmBytes })"));
+  assert.doesNotMatch(runtime, /wasmInitialization\\s*=\\s*init\\(\\)/);
+});
+
 test("Edge Runtime isolates OCR WASM initialization from other image detectors", () => {
   const worker = readFileSync(new URL("../scripts/edge-runtime-image-smoke/user/index.ts", import.meta.url), "utf8");
   const adapter = readFileSync(new URL("../scripts/edge-runtime-image-smoke/main/index.ts", import.meta.url), "utf8");
@@ -113,6 +124,7 @@ test("Edge Runtime isolates OCR WASM initialization from other image detectors",
   assert.match(runner, /result\.extraction_network_attempts === 0/);
   assert.match(workflow, /id: ocr_init_probe/);
   assert.match(workflow, /steps\.ocr_init_probe\.outcome/);
+  assert.doesNotMatch(workflow, /\\\\n/);
 });
 
 test("offline image runtime evaluates the full configured ZXing barcode format set with payload suppression", () => {

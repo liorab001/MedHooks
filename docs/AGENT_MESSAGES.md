@@ -681,3 +681,13 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - Corrupt PNG, unsupported GIF MIME/header, and oversized-byte inputs abstained safely. A valid animated GIF and forced timeout are not yet tested. The harness records wall time and post-run memory, not direct CPU or peak memory. 5.04 MP OCR post-run snapshot: ~24.96 MB heap / ~120.1 MB external; RSS unavailable.
 - The Edge Runtime test kept 1.5s soft / 2s hard CPU and 256 MB memory configuration. No external vision calls, live uploads, deployment, migrations, patrol or production changes.
 - Next: actual animated-GIF and timeout fixtures; offline face/general-barcode detector POC; labelled textbook/illustration/transformed-copy hard-negative corpus; moderator evidence UX acceptance. OCR no-match remains incomplete, QR no-match is not clearance, and semantic vision remains blocked by all prior privacy/contractual/EEA/owner gates.
+
+
+## MSG-20270101-045 — Edge Runtime hard-timeout propagation and input-abstention proof passed
+
+- Added a CI-only synthetic route that deliberately burns CPU beyond the 2-second hard limit. Supabase Edge Runtime v1.85.0 terminates the worker and the parent adapter returns a redacted timeout_blocked result; a fast setup error or a normal worker return does not count as passing.
+- Runtime proof [53151473349](https://github.com/liorab001/MedHooks/actions/runs/53151473349), Tests [53151473378](https://github.com/liorab001/MedHooks/actions/runs/53151473378), health [53151473369](https://github.com/liorab001/MedHooks/actions/runs/53151473369), and Pages [53151471365](https://github.com/liorab001/MedHooks/actions/runs/53151471365) all passed.
+- Fail-closed checks pass for corrupt PNG, unsupported GIF MIME/header and over-limit byte input. This does not yet test a valid animated GIF or the OCR library's own internal timeout.
+- Latest synthetic OCR: 1.56 MP PII fixture completed in 470 ms and 5.04 MP in 979 ms; both detected and blocked the synthetic identifier/DOB. The 5.62 MP visual and up-to-6MP visual fingerprint tiers passed. Treat all timings as wall time; do not describe them as CPU time.
+- The harness enforces 1.5s soft / 2s hard CPU and 256MB memory. It does not expose direct CPU-time or peak RSS measurement; only post-run heap/external snapshots are available.
+- Face detection and general barcode detection remain not configured. Perceptual matching remains advisory/experimental and needs a broad labelled, source-disjoint benchmark. External image vision stays disabled; production remains submit-mnemonic v18 / mnemonic-patrol v21. No deploy, migration, provider call or live-image processing occurred.

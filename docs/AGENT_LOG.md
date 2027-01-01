@@ -1127,3 +1127,13 @@
 - Memory values are post-run snapshots only: 5.04 MP OCR reported ~24.96 MB heap and ~120.1 MB external memory. RSS was zero and ArrayBuffer counter unavailable. Do not claim peak memory or direct CPU measurements. Runtime config remains 1.5s soft / 2s hard CPU and 256 MB memory; harness wall-time checks are distinct from CPU limits.
 - **No production action:** no live uploads, external provider calls, secrets, payments, schema migrations, Edge Function deployments, patrol runs or moderation decisions.
 - **Remaining:** valid animated-GIF and timeout fixtures; offline face/general-barcode POC; representative labelled corpus with textbook/commercial-illustration/transformed-copy hard negatives; moderator evidence UX owner acceptance; only later semantic vision after existing privacy/contractual/EEA/owner gates.
+
+
+## 2027-01-01 — worker hard-timeout propagation and failure-mode checks passed
+
+- Task ID: IMAGE-RUNTIME-RESOURCE-BENCH-001 (partial closure), with IMAGE-OCR-001 and IMAGE-PII-PREFLIGHT-001.
+- Added a CI-only synthetic worker route that intentionally exceeds the Edge Runtime hard CPU budget; the main adapter returns a redacted timeout_blocked result only after the worker ran long enough to hit the guard. The worker timeout is bounded at 8 seconds; CPU and memory settings remain 1.5s soft / 2s hard / 256 MB.
+- Verification on commit f3868329020ed283ea01c19c2208aa4364f6d0de: runtime proof [53151473349](https://github.com/liorab001/MedHooks/actions/runs/53151473349), tests [53151473378](https://github.com/liorab001/MedHooks/actions/runs/53151473378), health [53151473369](https://github.com/liorab001/MedHooks/actions/runs/53151473369), and Pages [53151471365](https://github.com/liorab001/MedHooks/actions/runs/53151471365) all passed.
+- The same run exercised corrupt PNG, unsupported GIF MIME/header, over-3.6MB input, 1.56MP and 5.04MP OCR PII fixtures, 5.62MP/6MP visual fingerprints and perceptual matching. Both OCR size tiers detected and blocked synthetic PII. The 5.04MP fixture completed in 979 ms; the 1.56MP fixture took 470 ms in this run.
+- Limitations: timeout propagation is proven at the Edge Runtime worker boundary; OCR-library internal timeout injection is still pending. GIF is rejected by MIME/header and has not been tested as a valid animated asset. No direct CPU-time or peak-RSS measurement is available; reported memory is a post-run heap/external snapshot only.
+- No production deployment, migration, live image, external provider, API key, paid service, patrol or user moderation action was used. Production remains submit-mnemonic v18 / mnemonic-patrol v21.

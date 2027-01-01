@@ -300,7 +300,7 @@ The OpenAI Responses-based copyright vision module remains quota-blocked and mus
 
 ## 10.1 Local embedded-image metadata screening — 2027-01-01
 
-- `inspectImageCopyrightMetadata` in `supabase/functions/_shared/copyright-screening.mjs` inspects at most 256 KiB of embedded PNG tEXt or JPEG COM/EXIF fields. It looks only for explicit copyright, rights-reservation, publisher/source-credit, ISBN, or proprietary-material markers.
+- `inspectImageCopyrightMetadata` in `supabase/functions/_shared/copyright-screening.mjs` walks at most 12 MiB of PNG/JPEG structure, skips image pixel data, and caps parsed PNG tEXt payloads at 256 KiB. It looks only for explicit copyright, rights-reservation, publisher/source-credit, ISBN, or proprietary-material markers.
 - Raw metadata values are not returned, persisted, or included in moderator evidence; evidence records only the metadata field type and marker class. Ordinary author metadata is not a signal.
 - The resulting `image_embedded_copyright_metadata` signal is merged into the existing copyright review group, so moderators see it alongside page-geometry and text signals. It is advisory and never proves ownership or infringement.
 - Unsupported formats, missing bytes, and malformed metadata remain incomplete/not inspected; WebP metadata is intentionally not parsed. This does not close the OCR, image-derived PII, dedicated image-safety, or semantic-vision gaps.

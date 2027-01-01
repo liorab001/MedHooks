@@ -39,14 +39,17 @@ export PATROL_HANDLER_URL="http://127.0.0.1:$PATROL_PORT"
 TMP_DIR="$(mktemp -d)"
 SUBMIT_PID=""
 PATROL_PID=""
+WEB_PID=""
+CONFIG_BACKUP="$TMP_DIR/supabase-config.js.original"
 
 cleanup() {
-  for pid in "$SUBMIT_PID" "$PATROL_PID"; do
+  for pid in "$WEB_PID" "$SUBMIT_PID" "$PATROL_PID"; do
     if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; fi
   done
-  for pid in "$SUBMIT_PID" "$PATROL_PID"; do
+  for pid in "$WEB_PID" "$SUBMIT_PID" "$PATROL_PID"; do
     if [[ -n "$pid" ]]; then wait "$pid" 2>/dev/null || true; fi
   done
+  if [[ -f "$CONFIG_BACKUP" ]]; then cp "$CONFIG_BACKUP" backend/supabase-config.js; fi
   rm -rf "$TMP_DIR"
 }
 trap cleanup EXIT
@@ -116,4 +119,37 @@ PATROL_PID="$HANDLER_PID"
 wait_for_handler submit-mnemonic "$SUBMIT_PORT" "$SUBMIT_PID"
 wait_for_handler mnemonic-patrol "$PATROL_PORT" "$PATROL_PID"
 
+export MODERATION_BROWSER_STATE_FILE="$TMP_DIR/browser-state.json"
 node scripts/moderation-handler-integration.mjs
+
+# The browser is pointed at the same disposable local project, never the deployed
+# public project. This config exists only in this ephemeral CI checkout.
+cp backend/supabase-config.js "$CONFIG_BACKUP"
+cat > backend/supabase-config.js <<EOF
+window.MEDHOOKS_SUPABASE_CONFIG = Object.freeze({
+  url: "$SUPABASE_URL",
+  anonKey: "$SUPABASE_ANON_KEY",
+  googleClientId: "",
+  turnstileEnabled: false,
+  turnstileSiteKey: ""
+});
+EOF
+
+python3 -m http.server 8000 --bind 127.0.0.1 >"$TMP_DIR/static-web.log" 2>&1 &
+WEB_PID="$!"
+for _ in $(seq 1 30); do
+  if curl --silent --fail http://127.0.0.1:8000/index.html >/dev/null; then break; fi
+  if ! kill -0 "$WEB_PID" 2>/dev/null; then
+    echo "Static app server exited before becoming ready. Log follows:" >&2
+    cat "$TMP_DIR/static-web.log" >&2
+    exit 1
+  fi
+  sleep 1
+done
+curl --silent --fail http://127.0.0.1:8000/index.html >/dev/null || {
+  echo "Static app server did not become ready." >&2
+  cat "$TMP_DIR/static-web.log" >&2
+  exit 1
+}
+
+node scripts/moderation-browser-integration.mjs "$MODERATION_BROWSER_STATE_FILE"

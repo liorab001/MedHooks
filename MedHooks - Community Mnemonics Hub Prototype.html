@@ -2690,7 +2690,10 @@
       const legacyFallback = !signals.length && (post.copyrightRiskFlagged || copyright.flagged)
         ? '<section class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950"><strong>Copyright review signal</strong><p class="mt-1 text-[11px]">' + escapeHtml(post.copyrightRiskReason || copyright.summary || 'Inspect this post in context.') + '</p><p class="mt-1 text-[10px]">Advisory triage only. Human moderator owns the decision.</p></section>'
         : '';
-      const imageUrl = typeof post.imageData === 'string' && /^https:\/\//i.test(post.imageData)
+      const imageUrl = typeof post.imageData === 'string' && (
+        /^https:\/\//i.test(post.imageData) ||
+        /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?\//i.test(post.imageData)
+      )
         ? post.imageData
         : null;
       const imagePreview = imageUrl

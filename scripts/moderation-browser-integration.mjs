@@ -1,0 +1,322 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { chromium } from "playwright";
+
+const statePath = process.argv[2];
+if (!statePath) throw new Error("Pass the ephemeral browser-state JSON path.");
+const state = JSON.parse(readFileSync(statePath, "utf8"));
+
+for (const key of ["supabaseUrl", "anonKey", "serviceRoleKey", "moderatorSession", "positivePostId", "positivePostTitle", "contentFingerprint", "engineVersion", "positiveSignal", "reportId", "reportPostId"]) {
+  if (!state[key]) throw new Error("Browser acceptance state is missing " + key + ".");
+}
+assert.match(state.supabaseUrl, /^http:\/\/127\.0\.0\.1:54321$/,
+  "Browser acceptance must use the disposable local Supabase stack.");
+
+function serviceHeaders(extra = {}) {
+  return {
+    apikey: state.serviceRoleKey,
+    Authorization: "Bearer " + state.serviceRoleKey,
+    "Content-Type": "application/json",
+    ...extra,
+  };
+}
+
+async function rest(path, options = {}) {
+  const response = await fetch(state.supabaseUrl + "/rest/v1/" + path, {
+    ...options,
+    headers: serviceHeaders(options.headers || {}),
+  });
+  const body = await response.text();
+  let payload = null;
+  try { payload = body ? JSON.parse(body) : null; } catch {}
+  if (!response.ok) {
+    throw new Error("Local PostgREST " + (options.method || "GET") + " " + path +
+      " failed with HTTP " + response.status + ": " + body.slice(0, 1000));
+  }
+  return payload;
+}
+
+const signalScope = [
+  ["mnemonic_id", state.positivePostId],
+  ["content_fingerprint", state.contentFingerprint],
+  ["engine_version", state.engineVersion],
+  ["module_id", state.positiveSignal.module_id],
+  ["policy_version", state.positiveSignal.policy_version],
+  ["signal_category", state.positiveSignal.category],
+].map(([key, value]) => key + "=eq." + encodeURIComponent(value)).join("&");
+
+async function waitFor(check, label, timeoutMs = 12000) {
+  const end = Date.now() + timeoutMs;
+  let lastError = null;
+  while (Date.now() < end) {
+    try {
+      const value = await check();
+      if (value) return value;
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error("Timed out waiting for " + label + (lastError ? ": " + lastError.message : ""));
+}
+
+const browser = await chromium.launch({
+  headless: true,
+  args: ["--no-sandbox", "--disable-dev-shm-usage"],
+});
+const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+const pageErrors = [];
+page.on("pageerror", (error) => pageErrors.push(error.message));
+
+try {
+  await page.route("**/*", async (route) => {
+    const raw = route.request().url();
+    let url;
+    try { url = new URL(raw); } catch { await route.abort(); return; }
+    const local = url.protocol === "http:" &&
+      ["127.0.0.1", "localhost"].includes(url.hostname) &&
+      ["8000", "54321"].includes(url.port);
+    const staticDependency = url.protocol === "https:" && (
+      url.hostname === "esm.sh" ||
+      url.hostname === "cdn.tailwindcss.com" ||
+      url.hostname === "fonts.googleapis.com" ||
+      url.hostname === "fonts.gstatic.com"
+    );
+    if (local || staticDependency) {
+      await route.continue();
+    } else {
+      await route.abort("blockedbyclient");
+    }
+  });
+
+  const storageKey = "sb-" + new URL(state.supabaseUrl).hostname.split(".")[0] + "-auth-token";
+  await page.addInitScript(({ key, session }) => {
+    localStorage.setItem(key, JSON.stringify(session));
+    localStorage.setItem("medhooks_hide_welcome", "1");
+  }, { key: storageKey, session: state.moderatorSession });
+
+  await page.goto(
+    "http://127.0.0.1:8000/MedHooks%20-%20Community%20Mnemonics%20Hub%20Prototype.html",
+    { waitUntil: "domcontentloaded", timeout: 60000 },
+  );
+
+  await page.locator("#modNavBtn").waitFor({ state: "visible", timeout: 60000 });
+  const authStatus = await page.locator("#cloudAuthStatus").innerText();
+  assert.match(authStatus, /Synthetic moderator/i,
+    "The browser must be authenticated as the synthetic moderator.");
+
+  await page.locator("#modNavBtn").click();
+  await page.locator("#view-moderator").waitFor({ state: "visible" });
+  await page.locator("#modTabContent").click();
+
+  const results = page.locator("#moderatorContentResults");
+  await waitFor(async () => (await results.innerText()).includes(state.positivePostTitle),
+    "the submitted image post in Manage posts");
+  const findPostCard = () => results.locator("article").filter({ hasText: state.positivePostTitle }).first();
+  let postCard = findPostCard();
+  await postCard.waitFor({ state: "visible" });
+  assert.match(await postCard.innerText(), /Computed screening\s*[·-]\s*human review/i,
+    "Manage posts must show the computed screening signal section.");
+  assert.match(await postCard.innerText(), /Evidence:/i,
+    "The moderator must be able to inspect redacted signal evidence.");
+
+  const preview = postCard.locator('img[alt="Attached image for moderator inspection"]');
+  await preview.waitFor({ state: "visible" });
+  const previewDetails = await preview.evaluate((img) => ({
+    src: img.currentSrc || img.src,
+    naturalWidth: img.naturalWidth,
+    naturalHeight: img.naturalHeight,
+  }));
+  assert.match(previewDetails.src, /^http:\/\/127\.0\.0\.1:54321\/storage\/v1\/object\/sign\//,
+    "The browser preview must use a signed local Storage URL.");
+  assert.ok(previewDetails.naturalWidth > 0 && previewDetails.naturalHeight > 0,
+    "The moderator browser did not render the private image preview.");
+
+  const outcomes = [
+    ["needs_follow_up", "Needs follow-up"],
+    ["confirmed_concern", "Confirmed concern"],
+    ["false_positive", "False positive"],
+    ["corrected", "Corrected"],
+  ];
+
+  for (const [value, label] of outcomes) {
+    postCard = findPostCard();
+    const outcomeButton = postCard.getByRole("button", { name: /^(Record|Update) outcome$/ }).first();
+    await outcomeButton.waitFor({ state: "visible" });
+    let prompts = 0;
+    const dialogHandler = async (dialog) => {
+      prompts += 1;
+      if (dialog.type !== "prompt") {
+        await dialog.dismiss();
+        return;
+      }
+      if (dialog.message().startsWith("Choose a human review outcome:")) {
+        await dialog.accept(value);
+      } else {
+        await dialog.accept("Synthetic browser review rationale for " + value + ".");
+      }
+    };
+    page.on("dialog", dialogHandler);
+    await outcomeButton.click();
+    await waitFor(async () => (await findPostCard().innerText()).includes("Human outcome: " + label),
+      "the " + label + " human signal outcome");
+    page.off("dialog", dialogHandler);
+    assert.equal(prompts, 2, "Each signal outcome must collect both choice and rationale.");
+    const dispositions = await rest(
+      "moderation_signal_dispositions?" + signalScope + "&select=disposition,actor_id,reason",
+    );
+    assert.equal(dispositions.length, 1, "The exact signal disposition should be upserted, not duplicated.");
+    assert.equal(dispositions[0].disposition, value);
+    assert.equal(dispositions[0].actor_id, state.moderatorId);
+    assert.match(dispositions[0].reason, /Synthetic browser review rationale/);
+  }
+
+  let postRows = await rest(
+    "mnemonics?id=eq." + encodeURIComponent(state.positivePostId) + "&select=id,status,ai_moderation_categories",
+  );
+  assert.equal(postRows.length, 1);
+  assert.equal(postRows[0].status, "pending_review",
+    "Recording a human signal outcome must not itself publish, hide or remove the post.");
+  let finalDisposition = await rest(
+    "moderation_signal_dispositions?" + signalScope + "&select=disposition,content_fingerprint,actor_id",
+  );
+  assert.equal(finalDisposition[0].disposition, "corrected");
+
+  const categories = postRows[0].ai_moderation_categories;
+  const oldFingerprint = categories?.policy_screening?.content_fingerprint;
+  assert.match(oldFingerprint || "", /^sha256:[0-9a-f]{64}$/);
+  categories.policy_screening.content_fingerprint =
+    "sha256:" + (oldFingerprint.endsWith("f") ? "e" : "f").repeat(64);
+  await rest("mnemonics?id=eq." + encodeURIComponent(state.positivePostId), {
+    method: "PATCH",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ ai_moderation_categories: categories }),
+  });
+
+  postCard = findPostCard();
+  let stalePrompts = 0;
+  const staleDialogHandler = async (dialog) => {
+    stalePrompts += 1;
+    if (dialog.message().startsWith("Choose a human review outcome:")) {
+      await dialog.accept("confirmed_concern");
+    } else {
+      await dialog.accept("Synthetic stale-signal rejection verification.");
+    }
+  };
+  page.on("dialog", staleDialogHandler);
+  await postCard.getByRole("button", { name: "Update outcome" }).first().click();
+  await page.off("dialog", staleDialogHandler);
+  await waitFor(async () => {
+    const text = await page.locator("#toastMessage").innerText();
+    return /Screening changed; refresh the moderator queue/i.test(text);
+  }, "the stale-signal rejection toast");
+  assert.equal(stalePrompts, 2);
+
+  const stillCorrected = await rest(
+    "moderation_signal_dispositions?mnemonic_id=eq." + encodeURIComponent(state.positivePostId) +
+    "&select=disposition,content_fingerprint",
+  );
+  assert.equal(stillCorrected[0].disposition, "corrected",
+    "A stale signal must not overwrite the previously recorded human disposition.");
+  assert.equal(stillCorrected[0].content_fingerprint, oldFingerprint);
+
+  await page.locator("#modTabReports").click();
+  const reportPanel = page.locator("#modPanelReports");
+  await waitFor(async () =>
+    (await reportPanel.innerText()).includes("Synthetic-only browser acceptance report"),
+  "the synthetic pending report in the human queue");
+
+  const pendingPostCard = reportPanel.locator("article").filter({ hasText: state.positivePostTitle }).first();
+  await pendingPostCard.getByRole("button", { name: "Keep hidden" }).click();
+  await page.locator("#moderationActionModal").waitFor({ state: "visible" });
+  await page.locator("#moderationActionReason").fill(
+    "Synthetic browser review keeps this positive image signal private pending follow-up.",
+  );
+  await page.locator("#moderationActionConfirm").click();
+
+  postRows = await waitFor(async () => {
+    const rows = await rest(
+      "mnemonics?id=eq." + encodeURIComponent(state.positivePostId) + "&select=status",
+    );
+    return rows[0]?.status === "hidden" ? rows : null;
+  }, "the audited Keep hidden post action");
+  assert.equal(postRows[0].status, "hidden");
+
+  const hideActions = await rest(
+    "moderation_actions?mnemonic_id=eq." + encodeURIComponent(state.positivePostId) +
+    "&action_type=eq.mnemonic_hide&select=actor_id,report_id,reason,before_state,after_state",
+  );
+  assert.equal(hideActions.length, 1);
+  assert.equal(hideActions[0].actor_id, state.moderatorId);
+  assert.equal(hideActions[0].report_id, null,
+    "A direct post visibility action must not silently resolve or claim the report.");
+  assert.equal(hideActions[0].before_state.status, "pending_review");
+  assert.equal(hideActions[0].after_state.status, "hidden");
+
+  const reportCard = reportPanel.locator("article").filter({ hasText: "Synthetic-only browser acceptance report" }).first();
+  let reportPrompts = 0;
+  const reportDialogHandler = async (dialog) => {
+    reportPrompts += 1;
+    await dialog.accept("Synthetic browser report disposition is separate from the post visibility action.");
+  };
+  page.on("dialog", reportDialogHandler);
+  await reportCard.getByRole("button", { name: "Dismiss report" }).click();
+  await page.off("dialog", reportDialogHandler);
+  await waitFor(async () => {
+    const rows = await rest(
+      "reports?id=eq." + encodeURIComponent(state.reportId) +
+      "&select=id,status,reporter_name,reporter_email,reporter_user_id,explanation",
+    );
+    return rows[0]?.status === "dismissed" ? rows : null;
+  }, "the report resolution and contact erasure");
+  assert.equal(reportPrompts, 1);
+
+  const resolvedReports = await rest(
+    "reports?id=eq." + encodeURIComponent(state.reportId) +
+    "&select=id,status,reporter_name,reporter_email,reporter_user_id,explanation",
+  );
+  assert.equal(resolvedReports.length, 1);
+  assert.equal(resolvedReports[0].status, "dismissed");
+  assert.equal(resolvedReports[0].reporter_name, null);
+  assert.equal(resolvedReports[0].reporter_email, null);
+  assert.equal(resolvedReports[0].reporter_user_id, null);
+  assert.match(resolvedReports[0].explanation, /erased after report resolution/i);
+
+  const reportActions = await rest(
+    "moderation_actions?report_id=eq." + encodeURIComponent(state.reportId) +
+    "&select=actor_id,action_type,mnemonic_id,reason,before_state,after_state",
+  );
+  assert.equal(reportActions.length, 1);
+  assert.equal(reportActions[0].actor_id, state.moderatorId);
+  assert.equal(reportActions[0].action_type, "report_dismissed");
+  assert.equal(reportActions[0].mnemonic_id, state.reportPostId);
+  assert.equal(reportActions[0].before_state.status, "pending");
+  assert.equal(reportActions[0].after_state.status, "dismissed");
+
+  const finalPost = await rest(
+    "mnemonics?id=eq." + encodeURIComponent(state.positivePostId) + "&select=status",
+  );
+  assert.equal(finalPost[0].status, "hidden",
+    "Resolving the separate report must not reverse the computed-signal post visibility decision.");
+  const reportPost = await rest(
+    "mnemonics?id=eq." + encodeURIComponent(state.reportPostId) + "&select=status",
+  );
+  assert.equal(reportPost[0].status, "published",
+    "Dismissing a report must not alter visibility of its separate clean text-only post.");
+  finalDisposition = await rest(
+    "moderation_signal_dispositions?" + signalScope + "&select=disposition,actor_id",
+  );
+  assert.equal(finalDisposition[0].disposition, "corrected",
+    "Report resolution must not alter the separate computed-signal disposition.");
+  assert.equal(finalDisposition[0].actor_id, state.moderatorId);
+
+  assert.deepEqual(pageErrors, [], "The moderator browser journey should not produce uncaught page errors.");
+
+  console.log(
+    "[moderation-browser-integration] passed: authenticated moderator session, Manage posts computed signal and private preview, " +
+    "all four human outcomes, stale-signal rejection, audited hide action, separate report dismissal, " +
+    "reporter-contact erasure, and independent post/signal/report states.",
+  );
+} finally {
+  await browser.close();
+}

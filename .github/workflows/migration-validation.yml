@@ -16,6 +16,9 @@ on:
       - "tests/moderation-test-config.test.mjs"
       - "tests/fixtures/synthetic-benign-text-image.mjs"
       - "tests/fixtures/synthetic-ocr-pii-image.mjs"
+      - "MedHooks - Community Mnemonics Hub Prototype.html"
+      - "scripts/moderation-browser-integration.mjs"
+      - "tests/moderator-browser-preview.test.mjs"
       - ".github/workflows/migration-validation.yml"
 
 permissions:
@@ -28,7 +31,7 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       GOOGLE_CLIENT_ID: local-migration-validation-placeholder
       GOOGLE_CLIENT_SECRET: local-migration-validation-placeholder
@@ -40,6 +43,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Install Playwright Chromium for synthetic browser acceptance
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
 
       - uses: denoland/setup-deno@v2
         with:

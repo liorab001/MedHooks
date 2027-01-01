@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { writeFileSync } from "node:fs";
 
 import { SYNTHETIC_OCR_PII_IMAGE } from "../tests/fixtures/synthetic-ocr-pii-image.mjs";
 import { SYNTHETIC_BENIGN_TEXT_IMAGE } from "../tests/fixtures/synthetic-benign-text-image.mjs";
@@ -172,7 +173,7 @@ async function createSyntheticUser(label, role) {
   assert.ok(loginResponse.ok, "Synthetic Auth login failed with HTTP " + loginResponse.status + ".");
   assert.ok(session.access_token, "Supabase Auth did not return a session access token.");
 
-  return { id: user.id, accessToken: session.access_token };
+  return { id: user.id, accessToken: session.access_token, authSession: session };
 }
 
 async function uploadImage(user, bytes, extension = "png") {
@@ -263,7 +264,7 @@ async function submitMnemonic(member, label, imagePath = null) {
     body: JSON.stringify(body),
   });
   const result = await readJson(response, "submit-mnemonic " + label);
-  return { response, result };
+  return { response, result, title: body.title };
 }
 
 async function loadPost(id) {
@@ -280,6 +281,32 @@ async function loadPost(id) {
   assert.ok(response.ok && Array.isArray(rows) && rows.length === 1,
     "Could not read back the synthetic mnemonic from local Postgres.");
   return rows[0];
+}
+
+async function createSyntheticReport(postId) {
+  const reportPayload = {
+    mnemonic_id: postId,
+    post_reference: "synthetic-browser-acceptance:" + postId,
+    reason_code: "Community concern",
+    explanation: "Synthetic-only browser acceptance report on a separate clean text-only post. No real person or production content is involved.",
+    reporter_name: "Synthetic browser reporter",
+    reporter_email: "medhooks-browser-report@example.invalid",
+    reporter_user_id: null,
+    good_faith_confirmed: true,
+    status: "pending",
+  };
+  const response = await fetch(SUPABASE_URL + "/rest/v1/reports", {
+    method: "POST",
+    headers: {
+      ...authenticatedHeaders(SUPABASE_SERVICE_ROLE_KEY),
+      Prefer: "return=representation",
+    },
+    body: JSON.stringify(reportPayload),
+  });
+  const result = await readJson(response, "Synthetic browser acceptance report creation");
+  assert.ok(response.ok && Array.isArray(result) && result.length === 1,
+    "Could not create the synthetic pending report for browser acceptance.");
+  return result[0];
 }
 
 async function loadActions(id, actionType) {
@@ -486,6 +513,33 @@ async function main() {
     assert.ok(moderationRequests.every((item) =>
       item.model === "omni-moderation-latest" && item.textOnly && !item.hasImageMaterial
     ), "Every external-moderation-shaped request must contain text inputs only.");
+
+    if (process.env.MODERATION_BROWSER_STATE_FILE) {
+      const report = await createSyntheticReport(textOnlyPost.id);
+      const browserState = {
+        supabaseUrl: SUPABASE_URL,
+        anonKey: SUPABASE_ANON_KEY,
+        serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY,
+        memberId: member.id,
+        memberSession: member.authSession,
+        moderatorId: moderator.id,
+        moderatorSession: moderator.authSession,
+        positivePostId: positivePost.id,
+        positivePostTitle: positiveSubmit.title,
+        positiveImagePath: positivePath,
+        contentFingerprint: positivePost.ai_moderation_categories?.policy_screening?.content_fingerprint,
+        engineVersion: positivePost.ai_moderation_categories?.policy_screening?.engine_version,
+        positiveSignal: positivePost.ai_moderation_categories?.policy_screening?.signals?.[0] || null,
+        reportId: report.id,
+        reportPostId: textOnlyPost.id,
+        reportPostTitle: textOnlySubmit.title,
+      };
+      writeFileSync(
+        process.env.MODERATION_BROWSER_STATE_FILE,
+        JSON.stringify(browserState),
+        { encoding: "utf8", mode: 0o600 },
+      );
+    }
 
     console.log(
       "[moderation-handler-integration] passed: actual submit/patrol HTTP handlers, positive/benign/incomplete image submissions, " +

@@ -250,7 +250,7 @@ test("ordinary author metadata is not a copyright signal and unsupported metadat
   assert.equal(ordinary.status, "complete");
   assert.deepEqual(ordinary.signals, []);
 
-  const licensedField = encoder.encode("Copyright\\0© 2024 Student; CC BY-SA 4.0");
+  const licensedField = encoder.encode("Copyright\0© 2024 Student; CC BY-SA 4.0");
   const licensedChunk = new Uint8Array(12 + licensedField.length);
   new DataView(licensedChunk.buffer).setUint32(0, licensedField.length, false);
   licensedChunk.set(encoder.encode("tEXt"), 4);

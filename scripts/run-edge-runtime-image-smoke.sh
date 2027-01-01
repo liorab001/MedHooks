@@ -87,7 +87,7 @@ if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify({positive
     for variant in rotate-15 rotate-45 rotate-90 small-50 small-25 occlude-central; do
       variant_response="$(curl --silent --show-error --fail-with-body --max-time 120 \
         --request POST "http://127.0.0.1:$port/image-runtime-face-variant?source=$source&variant=$variant")"
-      printf '%s\\n' "$variant_response"
+      printf '%s\n' "$variant_response"
       printf '%s' "$variant_response" | node --input-type=module -e '
 let raw = "";
 for await (const chunk of process.stdin) raw += chunk;
@@ -116,7 +116,7 @@ if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result));
   for format in UPC_A UPC_E EAN_8 EAN_13 CODE_39 CODE_93 CODE_128 CODABAR ITF DATA_MATRIX AZTEC PDF_417; do
     barcode_response="$(curl --silent --show-error --fail-with-body --max-time 120 \
       --request POST "http://127.0.0.1:$port/image-runtime-barcode-matrix?format=$format")"
-    printf '%s\\n' "$barcode_response"
+    printf '%s\n' "$barcode_response"
     printf '%s' "$barcode_response" | node --input-type=module -e '
 let raw = "";
 for await (const chunk of process.stdin) raw += chunk;
@@ -147,7 +147,7 @@ for source in portrait astronaut; do
   combined_response="$(curl --silent --show-error --fail-with-body --max-time 120 \
     --header "x-medhooks-force-create: true" \
     --request POST "http://127.0.0.1:$port/image-runtime-combined-face-smoke?source=$source")"
-  printf '%s\\n' "$combined_response"
+  printf '%s\n' "$combined_response"
   printf '%s' "$combined_response" | node --input-type=module -e '
 let raw = "";
 for await (const chunk of process.stdin) raw += chunk;
@@ -264,7 +264,7 @@ done
 timeout_response="$(curl --silent --show-error --fail-with-body --max-time 12 \
   --header "x-medhooks-force-create: true" \
   --request POST "http://127.0.0.1:$port/image-runtime-timeout")"
-printf '%s\\n' "$timeout_response"
+printf '%s\n' "$timeout_response"
 printf '%s' "$timeout_response" | node --input-type=module -e '
 let raw = "";
 for await (const chunk of process.stdin) raw += chunk;

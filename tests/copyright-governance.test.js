@@ -221,6 +221,27 @@ test("embedded PNG copyright metadata creates a redacted advisory review signal"
   assert.match(metadata.signals[0].evidence, /PNG copyright: copyright notice detected/);
   assert.doesNotMatch(JSON.stringify(metadata), /Elsevier|2024/);
 
+  // Pixel data may be much larger than the metadata budget. The parser must
+  // skip IDAT by its declared length and still inspect bounded trailing tEXt.
+  const largeIdat = new Uint8Array(12 + 300_000);
+  new DataView(largeIdat.buffer).setUint32(0, 300_000, false);
+  largeIdat.set(encoder.encode("IDAT"), 4);
+  const trailingText = encoder.encode("Copyright\\0© 2024 Example Press. All rights reserved.");
+  const trailingChunk = new Uint8Array(12 + trailingText.length);
+  new DataView(trailingChunk.buffer).setUint32(0, trailingText.length, false);
+  trailingChunk.set(encoder.encode("tEXt"), 4);
+  trailingChunk.set(trailingText, 8);
+  const largePng = new Uint8Array(signature.length + chunk.length + largeIdat.length + trailingChunk.length + 12);
+  let largeOffset = 0;
+  largePng.set(signature, largeOffset); largeOffset += signature.length;
+  largePng.set(chunk, largeOffset); largeOffset += chunk.length;
+  largePng.set(largeIdat, largeOffset); largeOffset += largeIdat.length;
+  largePng.set(trailingChunk, largeOffset); largeOffset += trailingChunk.length;
+  largePng.set(encoder.encode("IEND"), largeOffset + 4);
+  const trailingMetadata = inspectImageCopyrightMetadata(largePng, "image/png");
+  assert.equal(trailingMetadata.status, "complete");
+  assert.equal(trailingMetadata.signals.length, 1);
+
   const screening = await evaluateCopyrightScreening({
     title: "Original nephron sketch",
     hook: "A student-created summary",

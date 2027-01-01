@@ -3099,10 +3099,10 @@
         return;
       }
       const rawOutcome = window.prompt(
-        'Choose a human review outcome:\\n1 — Confirmed concern\\n2 — False positive\\n3 — Corrected\\n4 — Needs follow-up'
+        'Choose a human review outcome:\n1 — Confirmed concern\n2 — False positive\n3 — Corrected\n4 — Needs follow-up'
       );
       if (rawOutcome === null) return;
-      const outcomeInput = rawOutcome.trim().toLowerCase().replace(/[\\s-]+/g, '_');
+      const outcomeInput = rawOutcome.trim().toLowerCase().replace(/[\s-]+/g, '_');
       const outcomes = {
         '1': 'confirmed_concern', 'confirmed_concern': 'confirmed_concern',
         '2': 'false_positive', 'false_positive': 'false_positive',

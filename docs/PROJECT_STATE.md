@@ -919,3 +919,15 @@ The read-only production audit is complete; production has **not** been reconcil
 4. Evaluate `zxing-wasm/reader` and Tesseract.js v7 only as isolated, locally bundled comparisons; exact versions, WASM/model/language-data licences, dependency notices, zero-network behavior and Edge resource use must pass before integration.
 
 The image-derived PII gate remains incomplete; face evidence is still 9/12 correlated derivatives from two source photos, the synthetic barcode matrix is 11/12 with UPC-E unresolved, OCR clean no-match remains incomplete, and the combined image worker has exceeded CPU limits. Semantic vision stays deferred (P3).
+
+
+## Human moderation workflow — implementation priority update (January 1, 2027)
+
+The next implementation patches are now centered on making existing computed signals usable and closing the human decision-record path, not improving detector accuracy.
+
+- **Implemented on Solo:** Manage posts now has dedicated filters for automated policy review signals and failed/incomplete checks. Search also matches policy module, signal category, priority, explanation, evidence, proposition, uncertainty and incomplete module names. Sorting promotes moderator flags, computed review signals and higher signal priority before ordinary recency. The incomplete filter deliberately excludes modules that are merely `not_configured`.
+- **Not yet CI-verified or browser-accepted:** implementation commit `5ef422e5c7566b85433f94e4292298f21d1ea930`; regression coverage commit `7cc212721bd64a9f8f582853268439e43c625040`. Automated Actions and authenticated moderator browser verification remain separate gates.
+- **Next patch:** make report resolution require a human rationale and atomically persist report disposition plus its audit event, without weakening the existing notification outbox or reporter-contact erasure.
+- **Following patch:** add durable human disposition for computed signals, keyed to the exact content fingerprint and policy/module versions. A human false-positive decision must not be overwritten by patrol of unchanged content; a material content or policy change must be eligible for review again.
+- **Still a separate acceptance gate:** verify the complete path in an authenticated moderator browser using disposable posts/reports only. Do not change the owner's live pending report.
+- Image detectors, new OCR/barcode/face engines, and semantic vision are not prerequisites for these human-workflow patches. Keep semantic vision deferred and do not restart the combined detector loop. Production functions, database, Storage, secrets, provider calls and billing remain untouched unless separately approved.

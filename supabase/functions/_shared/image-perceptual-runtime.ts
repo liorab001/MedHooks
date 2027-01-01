@@ -1,0 +1,61 @@
+import { Image } from "jsr:@matmen/imagescript@4.6.0";
+import { createImagePerceptualFingerprint } from "./image-perceptual-fingerprint.mjs";
+
+export const IMAGE_PERCEPTUAL_RUNTIME_VERSION = "image-perceptual-runtime-v1.0.0";
+export const IMAGE_PERCEPTUAL_ENGINE = "@matmen/imagescript@4.6.0";
+
+const MAX_IMAGE_BYTES = 3_600_000;
+const MAX_IMAGE_PIXELS = 6_000_000;
+const MAX_DECODE_MS = 5_000;
+
+function incomplete(reason: string, elapsedMs: number | null = null) {
+  return {
+    status: "incomplete",
+    version: IMAGE_PERCEPTUAL_RUNTIME_VERSION,
+    engine: IMAGE_PERCEPTUAL_ENGINE,
+    elapsed_ms: elapsedMs,
+    raw_pixels_retained: false,
+    fingerprint: null,
+    reason,
+  };
+}
+
+// Local decode only. The returned sidecar contains compact fingerprints, not pixels.
+export async function inspectImagePerceptualFingerprint(bytes: Uint8Array, mime: string | null) {
+  if (!(bytes instanceof Uint8Array) || !bytes.byteLength) return incomplete("Image bytes are unavailable.");
+  if (!["image/png", "image/jpeg", "image/webp"].includes(String(mime))) {
+    return incomplete("Perceptual fingerprint format is unsupported.");
+  }
+  if (bytes.byteLength > MAX_IMAGE_BYTES) return incomplete("Image exceeds the perceptual fingerprint byte limit.");
+
+  const started = performance.now();
+  try {
+    const image = await Image.decode(bytes, { maxPixels: MAX_IMAGE_PIXELS });
+    const elapsedMs = Math.round(performance.now() - started);
+    if (image.width * image.height > MAX_IMAGE_PIXELS) {
+      return incomplete("Decoded image exceeds the perceptual fingerprint pixel limit.", elapsedMs);
+    }
+    if (elapsedMs > MAX_DECODE_MS) {
+      return incomplete("Image decoding exceeded the soft time budget.", elapsedMs);
+    }
+    const fingerprint = createImagePerceptualFingerprint({
+      bitmap: image.bitmap,
+      width: image.width,
+      height: image.height,
+    });
+    if (fingerprint.status !== "complete") {
+      return incomplete(fingerprint.reason || "Perceptual fingerprint computation was incomplete.", elapsedMs);
+    }
+    return {
+      status: "complete",
+      version: IMAGE_PERCEPTUAL_RUNTIME_VERSION,
+      engine: IMAGE_PERCEPTUAL_ENGINE,
+      elapsed_ms: elapsedMs,
+      raw_pixels_retained: false,
+      fingerprint,
+      reason: "Local pHash/dHash fingerprints computed; similarity is advisory and not proof of copying.",
+    };
+  } catch {
+    return incomplete("Local image decode or fingerprint computation failed.", Math.round(performance.now() - started));
+  }
+}

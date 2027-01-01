@@ -31,7 +31,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check Supabase Edge Function entrypoints
+      - name: Type-check bounded local image screening runtimes
         run: deno check --node-modules-dir=auto supabase/functions/_shared/image-ocr-runtime.ts supabase/functions/_shared/image-perceptual-runtime.ts
       - name: Run local synthetic OCR and redaction proof
         run: deno run --node-modules-dir=auto --allow-net --allow-read scripts/image-ocr-runtime-smoke.ts

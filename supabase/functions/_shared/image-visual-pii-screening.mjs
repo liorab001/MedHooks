@@ -1,4 +1,4 @@
-export const IMAGE_VISUAL_PII_VERSION = "image-visual-pii-v1.1.0";
+export const IMAGE_VISUAL_PII_VERSION = "image-visual-pii-v1.2.0";
 
 const DETECTORS = ["qr_code", "barcode_detection", "face_detection"];
 const LABELS = {

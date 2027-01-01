@@ -112,7 +112,7 @@ function hammingDistance(hexA, hexB) {
 
 export function compareImagePerceptualFingerprints(a, b, {
   maxPHashDistance = 4,
-  maxDHashDistance = 6,
+  maxDHashDistance = 10,
 } = {}) {
   if (a?.status !== "complete" || b?.status !== "complete" ||
       a?.version !== IMAGE_PERCEPTUAL_FINGERPRINT_VERSION ||

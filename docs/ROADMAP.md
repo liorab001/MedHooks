@@ -16,7 +16,7 @@ The intended architecture is a global core plus optional, permission-gated organ
 Keep browsing, search, contribution, profiles, voting, reporting, moderation, and content licensing reliable across regions. Maintain a clear canonical content model, stable tags, safe public projections, and accessible UX.
 
 **Milestones**
-- M-01.1: complete operational backup restore drill. **Done:** original run `52980109525` and latest repeat [run `53011622850`](https://github.com/liorab001/MedHooks/actions/runs/53011622850) passed; current backup/restore workflows pin the same Supabase CLI `3.8.0`.
+- M-01.1: complete operational backup restore drill. **Done:** encrypted backup #2 [run `53125659310`](https://github.com/liorab001/MedHooks/actions/runs/53125659310) was restored in isolated drill #42 [run `53125978203`](https://github.com/liorab001/MedHooks/actions/runs/53125978203), passing 9/9 checks including exact migration history and both real private Storage images. Supabase Auth users/OAuth identities remain outside the logical backup.
 - M-01.2: authenticated end-to-end smoke tests for the critical member journeys. **Owner-reported done:** five core flows succeeded on `medhooks.app`; detailed traces were not exported.
 - M-01.3: improve accessibility, reliability, and observable error handling.
 - M-01.4: define versioning/edit/re-screening for published content.
@@ -55,11 +55,11 @@ Allow student organizations (and, only if needed later, broader institutions) to
 Keep the platform safe, transparent, and accountable without pretending automated screening can judge medical accuracy or replace humans.
 
 **Milestones**
-- M-04.1: publish community moderation rules and an appeal route. **Policy published**; persistent warning/strike/appeal workflow remains open.
-- M-04.2: reliable notices with delivery status and retry tracking. **Implementation prepared:** private outbox, JWT-protected worker, Resend idempotency/retries, Free-plan 80 reserved sends/rolling-day cap with serialized claims and gated 5-minute scheduler. **Blocked on owner domain verification, API key/secrets and privacy-notice update** before production activation.
+- M-04.1: publish community moderation rules and an appeal route. **Policy published; manual contributor strikes are implemented and audited** under DEC-027. Strikes have no automatic threshold; warnings and any posting restriction remain separate human decisions. Live authenticated browser acceptance remains.
+- M-04.2: reliable notices with delivery status and retry tracking. **Deployed and provider-verified:** private outbox, JWT-protected worker, Resend idempotency/retries, Free-plan 80 reserved sends/rolling-day cap, serialized claims and gated 5-minute scheduler are active. Worker v4 accepted all three existing report-resolution notices; this proves provider acceptance, not inbox placement. Observe a future scheduled delivery to confirm ongoing cadence.
 - M-04.3: add anonymous-report CAPTCHA/Turnstile. **Done:** submit-report v17 is ACTIVE; the owner completed a real browser challenge and a report was saved with status pending. The endpoint also accepts separate contributor-removal and privacy/identity review reasons.
 - M-04.4: published-post revision history and re-screening.
-- M-04.5: self-service account export/deletion and retention controls. `AUTH-DELETE-001` is implemented and deployed; the full flow still needs a disposable non-admin Google account acceptance test. `AUTH-EXPORT-001` remains open.
+- M-04.5: self-service account export/deletion and retention controls. Account deletion is implemented and deployed (`delete-account` v17), including the explicit delete-versus-anonymous-retention choice and identity-detached recovery. A destructive end-to-end acceptance test still needs a disposable non-admin Google account; do not test against the owner's account. `AUTH-EXPORT-001` remains open.
 - M-04.6: provide a separate human-reviewed route for contributor post-removal and privacy/identity requests; do not auto-hide on report submission.
 
 ### M-05 — Operational maturity and maintainability
@@ -69,7 +69,7 @@ Make development reproducible and resilient as additional agents and contributor
 
 **Milestones**
 - M-05.1: keep GitHub Actions, Supabase migrations, and deployed Edge Function source aligned.
-- M-05.2: verify encrypted backup restoration in an isolated environment. **Done:** latest repeat [run `53011622850`](https://github.com/liorab001/MedHooks/actions/runs/53011622850) passed strict data restore, RLS, anonymous-access, published-projection and private Storage checks.
+- M-05.2: verify encrypted backup restoration in an isolated environment. **Done:** encrypted backup #2 [run `53125659310`](https://github.com/liorab001/MedHooks/actions/runs/53125659310) and isolated restore drill #42 [run `53125978203`](https://github.com/liorab001/MedHooks/actions/runs/53125978203) passed 9/9, restoring the exact 31-version migration baseline, 27 published projections, RLS/grants and both actual private Storage images. Auth users/OAuth identities are not included.
 - M-05.3: keep operational docs accurate and secrets out of Git.
 - M-05.4: persistent task, decision, work-log, and inter-agent handoff discipline.
 - M-05.5: implement monitoring, incident response, and service-status communication. **Monitoring implemented:** no-cost workflow runs on pushes and every 30 minutes; production run [`53012898005`](https://github.com/liorab001/MedHooks/actions/runs/53012898005) passed 4/4 checks. Account-level failure email notification settings remain owner action.
@@ -86,7 +86,7 @@ Make development reproducible and resilient as additional agents and contributor
 
 
 ### M-04 additional track — Copyright governance
-**Status:** Plan documented; implementation not started. See `docs/copyright-governance-plan.md` and DEC-025.
+**Status:** Core governance, moderator triage, rights-holder intake and advisory screening are implemented/deployed; external Czech/EU counsel review remains. See `docs/copyright-governance-plan.md` and DEC-025.
 - COPYRIGHT-GOV-001: establish the low-friction governance plan.
 - COPYRIGHT-MOD-001: moderator triage, audit, contributor notice and reconsideration.
 - COPYRIGHT-INTAKE-001: rights-holder notice intake and human escalation.
@@ -97,14 +97,14 @@ Preserve one contributor licence confirmation and keep routine uploads frictionl
 
 
 ### M-04 additional track — AI moderation coverage
-**Status:** Copyright/safety screening and shared moderation engine v1.1.0 are deployed; first v1.1 production patrol verified. Medical-accuracy triage is designed but not activated.
+**Status:** Shared moderation engine v1.2.0 and deterministic screening v1.1.0 are deployed; v1.2 production coverage is verified across all 27 published posts. Semantic image copyright vision remains incomplete for one image because the OpenAI API project has exhausted its credits. Medical-accuracy triage is designed but not activated.
 
-- Production migration `20270101005138` is applied. Active functions: `submit-mnemonic` v15, `mnemonic-patrol` v14, `submit-report` v26, notification worker v3.
-- Both screening functions use the shared v1.1.0 envelope. The latest patrol checked all 27 published posts; database read-back confirms all 27 have v1.1.0 metadata, all remain published, and zero safety/copyright flags were recorded.
+- Production migration `20270101005138` is applied. Active functions: `submit-mnemonic` v18, `mnemonic-patrol` v21, `submit-report` v26, and notification worker v4; JWT verification remains enabled.
+- The shared engine records independent safety, image-safety, copyright, medical-accuracy, spam/abuse, privacy/PII, image-geometry and image-content module states; missing modules remain `not_configured`, never implicitly clear. All 27 posts carry engine v1.2.0 metadata and `computed-screening-v1.1.0`; deterministic PII and spam checks are complete 27/27. The latest patrol checked/updated 27, sampled five for QA, and all 27 remain published with zero safety/copyright/similarity flags.
 - Patrol pagination, unreadable-image retry state, SHA-256 content/media fingerprints and idempotent audit retries are deployed.
 - The moderator menu now uses a viewport-level body portal to avoid card clipping and flips above/below based on available space. Pages deployment #772 succeeded; authenticated visual owner acceptance remains.
 - Medical accuracy is not provided by OpenAI Moderations. `docs/medical-accuracy-triage.md` and DEC-029 specify a separate, evidence-grounded advisory module for material errors, dangerous misconceptions or materially misleading omissions only. It must not block publication or change visibility. No model/provider or approved source corpus is selected, and the module remains `not_configured`.
-- Dedicated spam/abuse, privacy/PII, OCR and semantic image detectors remain unconfigured. Keep them separate and independently evaluated.
+- Deterministic spam/abuse and text PII screening are active; clinical-labelled MRN/patient ID, DOB and patient-name checks retain only generic/redacted evidence. OCR/text extraction, OCR-derived image PII and dedicated patrol image-safety remain unconfigured. Semantic copyright image vision is integrated but quota-blocked (one result `incomplete`, not clear); patrol v21 suppresses automatic retries for the unchanged image. Medical accuracy remains `not_configured` pending an approved source corpus, reviewed evaluation, and cost/privacy decision.
 - Tasks: MODERATION-SCREEN-RELIABILITY-001 (complete), MODERATION-PLATFORM-001 (v1.1 deployed; policy expansion continues), MODERATION-PROD-RECONCILE-001 (complete), MEDICAL-TRIAGE-001, SPAM-ABUSE-SCREEN-001, PRIVACY-PII-SCREEN-001, IMAGE-CONTENT-SCREEN-001.
 
 

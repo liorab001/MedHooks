@@ -87,7 +87,7 @@ The initial copyright rollout is live and independently verified.
 - Read-only database aggregation confirmed 27 published / 6 removed; all 27 published rows now contain both `copyright_screening` and `policy_screening` metadata; five QA samples; zero published copyright flags; zero published safety flags.
 - The migration's moderator RPC was checked live: SECURITY INVOKER, empty `search_path`, anon EXECUTE denied, authenticated EXECUTE granted. The copyright review index exists.
 
-The shared-engine v1.1.0 update separates human-review signals from publication-blocking signals and the moderator UI renders signals grouped by policy module. It is deployed in submit-mnemonic v15 and mnemonic-patrol v14. Database read-back confirms all 27 published posts carry moderation-engine-v1.1.0, all remain published, and zero safety/copyright flags exist.
+The shared-engine v1.1.0 update separates human-review signals from publication-blocking signals and the moderator UI renders signals grouped by policy module. It is deployed in submit-mnemonic v15 and mnemonic-patrol v14. Database read-back confirms all 27 published posts carry moderation-engine-v1.2.0, all remain published, and zero safety/copyright flags exist.
 
 
 ## 4. Target architecture
@@ -239,3 +239,6 @@ This architecture is an implementation contract and task map. It is not a claim 
 - Deployed `submit-mnemonic` v16 and `mnemonic-patrol` v15; both remain ACTIVE and JWT-protected. Patrol source includes the new vision helper. The daily patrol schedule remains unchanged.
 - Added mocked tests for deterministic PII/spam and vision response validation. GitHub Tests run #934 succeeded after the computed screening tests were added; the later vision test file was included in the run on the final code SHA. Production patrol has not yet been invoked with v15, so existing library coverage and live model behavior remain unverified.
 - OCR is not yet separately extracted/stored as text; current vision capability is image-level semantic copyright triage. No automatic post hiding/removal/sanction is permitted.
+
+
+- **Follow-up efficiency:** shared engine v1.2.0 invalidates prior screening records once so existing posts enter the new image-vision patrol. The selector continues to skip unchanged content using content fingerprints, and it retries missing/incomplete image-vision results; completed image inspections are reused when the SHA-256 media fingerprint is unchanged.

@@ -284,3 +284,15 @@ This architecture is an implementation contract and task map. It is not a claim 
 - A production refresh applied `computed-screening-v1.1.0` to all 27 published posts: 27/27 PII complete, 27/27 spam complete. This includes explicitly labelled MRN/patient ID, DOB and patient name; raw matched values are not stored.
 - Patrol checked/updated 27 posts, sampled five for QA, generated no safety/copyright/similarity flags and made zero Responses vision calls. All 27 posts remain published.
 - The one image-vision result remains incomplete because of `credit_balance_exhausted`; patrol v21 suppresses automatic calls on the unchanged image while permitting an explicit targeted retry later.
+
+## 2027-01-01 — zero-cost image-vision provider gate
+
+The OpenAI Responses-based copyright vision module remains quota-blocked and must not be retried. Cloudflare Workers AI is now the preferred **conditional** zero-cost replacement candidate, not an active provider.
+
+- Candidate model: `@cf/meta/llama-3.2-11b-vision-instruct` (vision; image reasoning; provider marks it Zero Data Retention). Meta's Llama 3.2 licence/AUP must be explicitly accepted before first model use.
+- Workers Free includes 10,000 Neurons per day for Workers AI, resets at 00:00 UTC, and rejects further inference when the cap is exhausted. No paid upgrade or paid fallback may be used. Keep a MedHooks-side limit materially below the provider ceiling, with per-post output cap, content-hash caching, and no retry on daily-limit errors.
+- Cloudflare says stateless Workers AI Customer Content is not retained after processing and is not used to train models, subject to legal/security exceptions. Do not enable stateful content storage, AI Gateway content logging/caching, or application logging of image/prompt content.
+- **EEA transfer warning:** Cloudflare's DPA includes EU SCCs and applies under the Self-Serve Subscription Agreement, but inference is not regionally confined to the EEA. Workers AI is not compatible with Regional Services; its listed GPU subprocessors include CoreWeave (US) and Nebius (England). This is not automatically unlawful, but it requires a controller transfer assessment, transparency, lawful basis, and any needed supplementary measures.
+- Current MedHooks PII detection is text-only. It does not detect patient identifiers embedded in images. Existing policy prohibits patient-identifiable information/clinical records, but this alone is not a robust technical preflight. No live images may be sent until local OCR/image-PII screening (or equivalent reliable exclusion) exists and the privacy notice is updated. POC only with synthetic/public-domain images.
+- AI output remains advisory and human-reviewed only; it cannot change publication state, remove content, issue warnings/strikes, or restrict contributors. Failure or quota exhaustion remains `incomplete`, never clear.
+- Detailed assessment and acceptance gates: `docs/cloudflare-workers-ai-review.md`. Tasks: `CLOUDFLARE-WORKERS-AI-COMPLIANCE-001`, `CLOUDFLARE-WORKERS-AI-POC-001`.

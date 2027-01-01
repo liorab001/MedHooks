@@ -1608,7 +1608,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Moderator Queue</h1>
-          <p class="text-sm text-slate-500 mt-1">Review reported posts, track repeat-infringer strikes, and keep a simple audit log.</p><button type="button" onclick="runAiPatrol()" class="mt-3 inline-flex items-center gap-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 text-xs font-bold shadow-sm">Run AI safety &amp; similarity patrol</button>
+          <p class="text-sm text-slate-500 mt-1">Review reported posts, track repeat-infringer strikes, and keep a simple audit log.</p><button type="button" onclick="runAiPatrol()" class="mt-3 inline-flex items-center gap-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 text-xs font-bold shadow-sm">Run moderation screening patrol</button>
         </div>
         <div class="inline-flex p-1 rounded-xl bg-slate-200/70 self-start">
           <button type="button" onclick="switchModTab('reports')" id="modTabReports" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">
@@ -1631,7 +1631,7 @@
       <div id="modPanelContent" class="hidden space-y-4">
         <div class="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
           <h2 class="text-sm font-bold text-indigo-950">Direct content moderation</h2>
-          <p class="mt-1 text-xs leading-relaxed text-indigo-900/80">Find and act on any post, whether or not a community member reported it. Flagging marks a post for moderator follow-up without hiding it. Hiding removes it from public browsing; removing is a soft removal that preserves the audit trail. Automated copyright/safety flags are triage signals only — moderators record the actual decision and reason separately from community reports.</p>
+          <p class="mt-1 text-xs leading-relaxed text-indigo-900/80">Find and act on any post, whether or not a community member reported it. Flagging marks a post for moderator follow-up without hiding it. Hiding removes it from public browsing; removing is a soft removal that preserves the audit trail. Automated screening signals help prioritize review; they are not findings. Use the filters to find policy signals and incomplete checks, then record any human decision separately from community reports.</p>
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="moderatorPostSearch" type="search" oninput="renderCloudModeratorContentResults()" placeholder="Search titles, hooks, explanations, tags, or contributor…" class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
@@ -1643,6 +1643,8 @@
             <option value="removed">Removed</option>
             <option value="flagged">Moderator-flagged</option>
             <option value="copyright_risk">Copyright risk signal</option>
+            <option value="review_signals">Automated review signals</option>
+            <option value="screening_incomplete">Failed / incomplete checks</option>
             <option value="qa_sample">QA spot-check sample (unflagged)</option>
           </select>
         </div>
@@ -3070,6 +3072,35 @@
       }
     }
 
+    function getPostPolicyScreening(post) {
+      return post?.aiModerationCategories?.policy_screening && typeof post.aiModerationCategories.policy_screening === 'object'
+        ? post.aiModerationCategories.policy_screening
+        : {};
+    }
+
+    function getPostPolicySignals(post) {
+      const signals = getPostPolicyScreening(post).signals;
+      return Array.isArray(signals) ? signals : [];
+    }
+
+    function hasPostAutomatedReviewSignal(post) {
+      const policy = getPostPolicyScreening(post);
+      return Boolean(post?.aiModerationFlagged || post?.copyrightRiskFlagged || policy.review_required || getPostPolicySignals(post).length);
+    }
+
+    function getPostIncompletePolicyModules(post) {
+      const modules = getPostPolicyScreening(post).modules;
+      return modules && typeof modules === 'object'
+        ? Object.values(modules).filter(module => ['failed', 'incomplete'].includes(module?.status))
+        : [];
+    }
+
+    function getPostSignalPriority(post) {
+      const ranks = { critical: 4, high: 3, medium: 2, human_review: 1, low: 0 };
+      return getPostPolicySignals(post).reduce((highest, signal) =>
+        Math.max(highest, ranks[String(signal?.priority || '').toLowerCase()] ?? 0), 0);
+    }
+
     function renderCloudModeratorContentResults() {
       const panel = document.getElementById('moderatorContentResults');
       if (!panel) return;
@@ -3077,22 +3108,34 @@
       const status = document.getElementById('moderatorPostStatusFilter')?.value || 'all';
       const filtered = cloudModeratorPosts.filter(post => {
         const isQaSample = Boolean(!post.copyrightRiskFlagged && post.aiModerationCategories?.copyright_screening?.sampled_unflagged);
+        const policySignals = getPostPolicySignals(post);
+        const incompleteModules = getPostIncompletePolicyModules(post);
         if (status === 'flagged' && !post.moderatorFlagged) return false;
         if (status === 'copyright_risk' && !post.copyrightRiskFlagged) return false;
+        if (status === 'review_signals' && !hasPostAutomatedReviewSignal(post)) return false;
+        if (status === 'screening_incomplete' && !incompleteModules.length) return false;
         if (status === 'qa_sample' && !isQaSample) return false;
         if (status === 'published' && post.status !== 'published') return false;
         if (status === 'hidden' && post.status !== 'flagged') return false;
         if (status === 'pending' && post.status !== 'pending') return false;
         if (status === 'removed' && post.status !== 'removed') return false;
         if (!query) return true;
-        return [post.title, post.hook, post.explanation, post.author, post.copyrightRiskReason || '', ...(post.tags || [])]
+        const signalSearchText = policySignals.flatMap(signal => [
+          signal.module_id, signal.category, signal.priority, signal.explanation, signal.evidence, signal.proposition, signal.uncertainty
+        ]).filter(Boolean);
+        const incompleteSearchText = incompleteModules.map(module => module.module_id || module.status);
+        return [post.title, post.hook, post.explanation, post.author, post.copyrightRiskReason || '',
+          ...signalSearchText, ...incompleteSearchText, ...(post.tags || [])]
           .join(' ').toLowerCase().includes(query);
       });
-      // Internal moderator flags rise to the top first, followed by active copyright
-      // triage signals, then most recently updated items.
+      // Human flags take precedence, followed by fresh automated signals, legacy
+      // copyright flags, signal priority, incomplete checks, then recency.
       const prioritized = [...filtered].sort((a, b) =>
         Number(Boolean(b.moderatorFlagged)) - Number(Boolean(a.moderatorFlagged)) ||
+        Number(hasPostAutomatedReviewSignal(b)) - Number(hasPostAutomatedReviewSignal(a)) ||
         Number(Boolean(b.copyrightRiskFlagged)) - Number(Boolean(a.copyrightRiskFlagged)) ||
+        getPostSignalPriority(b) - getPostSignalPriority(a) ||
+        Number(Boolean(getPostIncompletePolicyModules(b).length)) - Number(Boolean(getPostIncompletePolicyModules(a).length)) ||
         new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()
       );
       if (!prioritized.length) {
@@ -3102,9 +3145,13 @@
       panel.innerHTML = prioritized.map(post => {
         const statusLabel = post.status === 'published' ? 'Published' : post.status === 'flagged' ? 'Hidden' : post.status === 'pending' ? 'Pending review' : 'Removed';
         const isQaSample = Boolean(!post.copyrightRiskFlagged && post.aiModerationCategories?.copyright_screening?.sampled_unflagged);
+        const policySignals = getPostPolicySignals(post);
+        const incompleteModules = getPostIncompletePolicyModules(post);
         const flagMarkup =
           (post.moderatorFlagged ? '<span class="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">Moderator flagged</span>' : '') +
           (post.copyrightRiskFlagged ? '<span class="rounded-full bg-rose-100 px-2 py-1 text-[10px] font-bold text-rose-800">Copyright triage signal</span>' : '') +
+          (hasPostAutomatedReviewSignal(post) ? '<span class="rounded-full bg-violet-100 px-2 py-1 text-[10px] font-bold text-violet-800">Automated review' + (policySignals.length ? ' · ' + policySignals.length : '') + '</span>' : '') +
+          (incompleteModules.length ? '<span class="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">Checks incomplete · ' + incompleteModules.length + '</span>' : '') +
           (isQaSample ? '<span class="rounded-full bg-indigo-100 px-2 py-1 text-[10px] font-bold text-indigo-800">QA sample</span>' : '');
         const clearCopyrightBtn = post.copyrightRiskFlagged && post.status !== 'removed'
           ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'clear_copyright_risk\')" class="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-800">Clear copyright signal</button>'

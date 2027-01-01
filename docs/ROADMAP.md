@@ -418,3 +418,69 @@ The clean synthetic barcode matrix is now 11/12. Code 93 passed after its bwip-j
 The latest face-variant matrix remains 9/12 across only two correlated photographs. The standalone face baseline can pass but recent fresh-worker CPU outcomes are intermittent; the latest combined OCR/visual worker hit the CPU limit and failed closed. Tests passed 231/231 and health passed on commit `52a8259293b3eb69ddaeaadbbe8f455e554ef08f`; the image-runtime aggregate correctly failed because UPC-E and combined CPU acceptance remain unresolved.
 
 Next: address UPC-E at decoder level, improve cold/combined face runtime under unchanged limits, acquire an independently verified profile-photo fixture and source-disjoint face/diagram corpus, then continue OCR confidence/coverage. Keep the visual-PII gate incomplete, external image processing disabled and semantic copyright vision blocked. No production deploy or live moderation action.
+
+
+## M-04 image moderation track — revised implementation strategy (DEC-031)
+
+**Planning authority:** This section supersedes earlier statements that the immediate next step is to finish a monolithic local PII preflight before any image feature can go live. Historical runtime results above remain valid evidence; the sequence and release gate below are now authoritative.
+
+### Product target: a controlled local-first image MVP
+
+The first image-enabled release is a **human-reviewed workflow**, not an automated copyright classifier:
+
+1. Store uploaded images in the existing private Storage bucket. Never expose a public object URL while review is pending.
+2. Keep any post/attachment that contains an image pending until an authenticated moderator has inspected the image using the moderator-only signed preview and approved it through the existing audited action path. Do not let a local no-match auto-publish it.
+3. Run local deterministic checks where they are reliable and affordable. Record only redacted categories/aggregate measurements. Their purpose is to prioritize review and provide context; they do not prove ownership, infringement, or absence of PII.
+4. Any positive, ambiguous, failed, unavailable or incomplete signal remains in human review. No automatic takedown, copyright finding, contributor strike or ban.
+5. Text-only moderation continues independently. The manual-only image workflow does not depend on semantic AI vision or a perfect face/OCR detector.
+
+This offers a practical limited launch path: all image-bearing contributions are manually reviewed, with no third-party image processing. It is not a claim that automated image PII screening is complete.
+
+### Sequence and priorities
+
+**Phase 0 — reconcile production before any release change (P0).**
+- Compare deployed `submit-mnemonic` v18 and `mnemonic-patrol` v21 with the latest `Solo` source. The latest read-only audit recorded OpenAI image-processing calls in production, while the newer branch holds external image processing behind local privacy preflight. Confirm exact deployed code/version, image URL transfer, auto-publish behavior and private Storage access.
+- Do not deploy or alter production merely to make it match the branch. Prepare a source diff, risk statement, staging/disposable test plan and explicit owner approval.
+- Task: `IMAGE-PRODUCTION-PRIVACY-PARITY-001`.
+
+**Phase 1 — ship the manual-review capability (P1).**
+- Verify private object access, pending state, moderator signed preview, audited human approval/rejection/hold, non-moderator denial and text-only unaffected behavior.
+- Keep image upload pending until a human has actually inspected the original image. Do not use face/barcode/OCR no-match as substitute for that inspection.
+- Task: `IMAGE-LOCAL-REVIEW-MVP-001`.
+
+**Phase 2 — stop wasted cycles and simplify execution (P1).**
+- Fix the patrol no-progress loop: an unchanged image held by an incomplete local privacy gate must not be reprocessed on every scheduled patrol. Retry only after bytes, detector/policy/config version changes, or an explicit authorized retry.
+- Prove each bounded detector as an independent job, keyed by image SHA-256 and exact detector/config version; aggregate status for moderator display. Keep the current 2-second CPU / 256-MB worker limits and measure each job separately.
+- Tasks: `IMAGE-PRIVACY-RETRY-STATE-001`, `IMAGE-PIPELINE-SPLIT-001`.
+
+**Phase 3 — reuse mature local engines instead of hand-building engines (P1).**
+- Barcode: run one bounded comparison of `zxing-wasm/reader` versus the current ZXing JavaScript port, specifically to resolve UPC-E and reduce maintenance risk. Locally bundle WASM and disable default CDN loading. Payloads must be discarded immediately. No integration until hosted Edge proof and licence checks pass.
+- OCR: A/B Tesseract.js v7 with Xberg using one frozen corpus. The target improvement is confidence and element bounding boxes; do not assume its browser/Node support guarantees Supabase Deno compatibility. Self-host worker, core WASM and language data.
+- Face: retain current offline TFJS detector for now; diagnose cold-start/resource limits and test on independent subjects. Do not start another detector hunt without evidence that the current one cannot meet the defined target.
+- Tasks: `IMAGE-BARCODE-WASM-POC-001`, `IMAGE-OCR-ENGINE-COMPARE-001`, `IMAGE-TOOLING-LICENCE-AUDIT-001`.
+
+**Phase 4 — bounded, source-disjoint evaluation and freeze (P1).**
+- Use only synthetic, public-domain, CC-permitted or explicitly permissioned test assets. Do not scrape or store textbook scans/commercial educational illustrations as benchmark material.
+- Split by original source/work; keep crops/re-encodes/rotations in the same split. Report per-task precision, recall, hard-negative false positives, abstention and actual hosted resource measurements. Do not claim population recall from two source photographs or clean generated barcode symbols.
+- Set acceptance thresholds before looking at holdout results. Freeze a component when it passes; only reopen on a reproducible failure, material security issue or dependency change.
+- Task: `IMAGE-EVAL-CORPUS-001`.
+
+**Phase 5 — optional semantic vision, after the MVP (P3).**
+- Not on the critical path and not required for initial live use. Revisit only with owner approval, a documented value case over human review, exact model/code/weight provenance, rights to process suspected infringing material, EEA/privacy clearance, a trustworthy PII handling design, source-disjoint evaluation and a provably no-cost operating boundary.
+- DEC-030 continues to govern Cloudflare Workers AI. No live image, suspected textbook scan or user image may be sent to a provider under this plan.
+
+### Reuse/licensing policy
+
+Use established permissive components where they materially reduce custom code. The current short list and exact caveats are in `docs/IMAGE-TOOLING-LICENSE-REVIEW.md`. Keep all WASM, model and language files local; pin version and hashes; include upstream copyright/licence/NOTICE materials in the website distribution. An upstream repository's code licence does not automatically clear its model weights, training data, transitive dependencies, sample assets or trademarks.
+
+### Definition of controlled image MVP readiness
+
+- The deployed function versions and branch source are reconciled and owner-approved; there is no unapproved third-party image transmission.
+- Pending image objects are private; no public access is available before a recorded human review decision.
+- Moderator preview is authenticated, short-lived, and works on the deployed UI; all consequential actions are audited and human-initiated.
+- Unchanged incomplete images do not spin through repeated patrol runs; explicit retry is controlled and logged.
+- Text-only submissions are regression-tested as unchanged.
+- Unit tests, health checks, Pages build and relevant isolated Edge Runtime tests pass; no claim of detector recall beyond the measured rights-cleared corpus.
+- No new paid service, API usage, secret, billing setting or production deployment is made without owner approval.
+
+This milestone is intentionally achievable without semantic vision and without representing incomplete local detectors as privacy clearance.

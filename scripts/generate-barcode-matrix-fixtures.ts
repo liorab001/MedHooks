@@ -1,7 +1,8 @@
 import bwipjs from "npm:bwip-js@4.11.4";
+import { Buffer } from "node:buffer";
 
 const generator = bwipjs as unknown as {
-  toSVG: (options: Record<string, unknown>) => string;
+  toBuffer: (options: Record<string, unknown>) => Promise<Uint8Array>;
 };
 
 const specifications = [
@@ -30,19 +31,12 @@ for (const specification of specifications) {
     paddingheight: 8,
   };
   if ("height" in specification) options.height = specification.height;
-  const svg = generator.toSVG(options);
-  const dimensions = /viewBox="0 0 ([0-9]+) ([0-9]+)"/.exec(svg);
-  if (!dimensions) throw new Error(`Missing SVG viewBox for ${specification.format}`);
-  const width = Number(dimensions[1]);
-  const height = Number(dimensions[2]);
-  fixtures[specification.format] = svg.replace(
-    "<svg ",
-    `<svg width="${width}" height="${height}" `,
-  );
+  const png = await generator.toBuffer(options);
+  fixtures[specification.format] = Buffer.from(png).toString("base64");
 }
 
 const output = [
-  `export const BARCODE_MATRIX_SVG = ${JSON.stringify(fixtures)};`,
+  `export const BARCODE_MATRIX_PNG_BASE64 = ${JSON.stringify(fixtures)};`,
   `export const BARCODE_MATRIX_FIXTURE_COUNT = ${Object.keys(fixtures).length};`,
   "",
 ].join("\n");
@@ -51,4 +45,4 @@ await Deno.writeTextFile(
   "scripts/edge-runtime-image-smoke/fixtures/barcode-matrix-svg.mjs",
   output,
 );
-console.log(`Generated ${Object.keys(fixtures).length} independent synthetic barcode SVG fixtures.`);
+console.log(`Generated ${Object.keys(fixtures).length} independent synthetic barcode PNG fixtures.`);

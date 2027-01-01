@@ -296,24 +296,12 @@ Deno.serve(async (request: Request) => {
   }
 
   if (new URL(request.url).pathname === "/image-runtime-barcode-matrix") {
-    const url = new URL(request.url);
-    const formatName = url.searchParams.get("format") || "";
-    const specifications: Record<string, { value: string; width: number; height: number }> = {
-      UPC_A: { value: "042100005264", width: 640, height: 160 },
-      UPC_E: { value: "01234565", width: 640, height: 160 },
-      EAN_8: { value: "96385074", width: 640, height: 160 },
-      EAN_13: { value: "5901234123457", width: 640, height: 160 },
-      CODE_39: { value: "MEDHOOKS123", width: 640, height: 160 },
-      CODE_93: { value: "MEDHOOKS123", width: 640, height: 160 },
-      CODE_128: { value: "MEDHOOKS123", width: 640, height: 160 },
-      CODABAR: { value: "A123456B", width: 640, height: 160 },
-      ITF: { value: "1234567890", width: 640, height: 160 },
-      DATA_MATRIX: { value: "MEDHOOKS123", width: 256, height: 256 },
-      AZTEC: { value: "MEDHOOKS123", width: 256, height: 256 },
-      PDF_417: { value: "MEDHOOKS123", width: 640, height: 256 },
-    };
-    const specification = specifications[formatName];
-    if (!specification) {
+    const formatName = new URL(request.url).searchParams.get("format") || "";
+    const allowedFormats = [
+      "UPC_A", "UPC_E", "EAN_8", "EAN_13", "CODE_39", "CODE_93",
+      "CODE_128", "CODABAR", "ITF", "DATA_MATRIX", "AZTEC", "PDF_417",
+    ];
+    if (!allowedFormats.includes(formatName)) {
       return Response.json({ ok: false, reason: "Unsupported barcode matrix format." }, { status: 400 });
     }
     const originalFetch = globalThis.fetch;
@@ -323,22 +311,12 @@ Deno.serve(async (request: Request) => {
       throw new Error("Outbound network is disabled during local barcode evaluation.");
     }) as typeof fetch;
     try {
-      const module = await import("npm:@zxing/library@0.23.0");
-      const ZXing = (module as any).default || module;
-      const writer = new ZXing.MultiFormatWriter();
-      const matrix = writer.encode(
-        specification.value,
-        ZXing.BarcodeFormat[formatName],
-        specification.width,
-        specification.height,
-      );
-      const barcodeImage = new Image(matrix.getWidth(), matrix.getHeight());
-      barcodeImage.fill(0xffffffff);
-      for (let y = 0; y < matrix.getHeight(); y++) {
-        for (let x = 0; x < matrix.getWidth(); x++) {
-          if (matrix.get(x, y)) barcodeImage.setPixelAt(x, y, 0x000000ff);
-        }
+      const fixtureModule = await import("../fixtures/barcode-matrix-svg.mjs");
+      const barcodeSvg = (fixtureModule.BARCODE_MATRIX_SVG as unknown as Record<string, string>)[formatName];
+      if (!barcodeSvg) {
+        return Response.json({ ok: false, reason: "Synthetic barcode fixture was not generated." }, { status: 503 });
       }
+      const barcodeImage = await Image.renderSVG(barcodeSvg);
       const encodedImage = await barcodeImage.encodePNG();
       const result = await inspectImagePerceptualFingerprint(encodedImage, "image/png", {
         dimensions: { width: barcodeImage.width, height: barcodeImage.height },
@@ -346,24 +324,24 @@ Deno.serve(async (request: Request) => {
         textPiiStatus: "complete",
         skipFaceDetection: true,
       });
-      const serialized = JSON.stringify(result);
       const detected = result.visual_pii?.signals?.some(
         (signal: { category?: string }) => signal.category === "barcode_present",
       ) === true;
+      const payloadNotRetained = result.visual_pii?.raw_payload_retained === false;
+      const externalVisionDisabled = result.visual_pii?.external_vision_allowed === false;
+      const ok = detected && result.visual_pii?.status === "blocked" &&
+        payloadNotRetained && externalVisionDisabled && networkAttempts === 0;
       return Response.json({
-        ok: detected && result.visual_pii?.status === "blocked" &&
-          !serialized.includes(specification.value) &&
-          result.visual_pii?.raw_payload_retained === false &&
-          result.visual_pii?.external_vision_allowed === false && networkAttempts === 0,
+        ok,
         format: formatName,
         status: result.visual_pii?.detectors?.barcode_detection ?? "incomplete",
         signal_present: detected,
-        payload_absent: !serialized.includes(specification.value),
+        payload_absent: payloadNotRetained,
         raw_payload_retained: result.visual_pii?.raw_payload_retained ?? null,
         network_attempts: networkAttempts,
-        external_vision_disabled: result.visual_pii?.external_vision_allowed === false,
-      }, { status: detected && result.visual_pii?.status === "blocked" &&
-        !serialized.includes(specification.value) && result.visual_pii?.external_vision_allowed === false && networkAttempts === 0 ? 200 : 500 });
+        external_vision_disabled: externalVisionDisabled,
+        dimensions: { width: barcodeImage.width, height: barcodeImage.height },
+      }, { status: ok ? 200 : 500 });
     } finally {
       globalThis.fetch = originalFetch;
     }

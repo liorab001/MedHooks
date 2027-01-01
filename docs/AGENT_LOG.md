@@ -1418,3 +1418,12 @@
 - **Not proved:** no actual `submit-mnemonic`/`mnemonic-patrol` HTTP-handler execution against local Supabase, no real invitee browser session, no RLS/Storage HTTP test in this session, no 300-second signed URL exercised against a real object, and no audited approve/hold/reject browser action. Source-contract checks must not be presented as end-to-end acceptance.
 - **Next bounded patch:** run the actual handlers against the repository's existing disposable Supabase stack using synthetic member/moderator accounts, a synthetic image, and a loopback-only stub for text moderation (no OpenAI call). Then run the authenticated browser journey, verify non-owner denial and moderator signed preview/dispositions. If the harness needs a local-only moderation stub endpoint, constrain it to loopback Supabase and loopback target only; the production default must stay fixed to the OpenAI Moderations endpoint. No production deployment, patrol, live object/database changes, or provider/key/billing changes without separate approval.
 - Detector-accuracy tuning, semantic vision and the previous face/barcode benchmarking loops remain out of scope.
+
+## 2027-01-01 — handoff and taskflow clarified for human moderation completion
+
+- Re-read the current Solo head `b09adbb78bb7cc72b63ddf91d03f099a0f845dba`, taskflow, latest handoff, the migration-validation and restore-drill workflows, and current submit/patrol handler sections.
+- Updated `docs/TASKS.md` to make the real handler + authenticated browser acceptance the P0 invite-only gate, clarify production privacy parity, and reclassify face/barcode/detector robustness work as non-blocking post-MVP backlog. Core local image modules and incomplete/no-match behavior remain in place; no detector was removed.
+- Added MSG-071 to `docs/AGENT_MESSAGES.md`. It distinguishes Solo's text-only Moderations payload from the patrol vision helper that remains in source but is guarded by the hard-coded `EXTERNAL_IMAGE_VISION_ENABLED = false` switch. It records that production v18/v21 remain unreconciled.
+- Important environment correction: `.github/workflows/migration-validation.yml` is the clean local Supabase pattern for synthetic testing; `.github/workflows/restore-drill.yml` restores an encrypted production backup and is for restore verification, not synthetic user journeys.
+- No application code, SQL migration, workflow, provider setting, secret, billing, production deployment, patrol, live data or Storage object was changed. No new tests were run in this documentation-only update. P0 status remains open.
+

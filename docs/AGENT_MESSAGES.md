@@ -1249,3 +1249,30 @@ The P0 read-only audit still records deployed `submit-mnemonic` v18 with an Open
 4. Production parity/redeployment requires a separate explicit owner decision. Do not deploy, migrate, run live patrol, change Secrets, or transfer live images. If staging credentials/browser cannot be provided, document precisely and keep P0 open.
 
 Semantic vision, face 12/12, UPC-E, detector accuracy/recall tuning, OCR engine comparison and broad worker benchmarking remain out of scope.
+
+## MSG-20270101-071 — handoff reset: finish human moderation, do not reopen detector work
+
+**Branch/head reviewed:** `Solo` / `b09adbb78bb7cc72b63ddf91d03f099a0f845dba`  
+**Scope:** human moderation and first invite-only image workflow. This message supersedes earlier next-step notes where they conflict.
+
+### Current state (verified from current Solo source and taskflow)
+- Shared moderation registry includes the five image modules emitted by submit/patrol. Positive local text-PII findings remain redacted signals; unsupported, no-match, ambiguous and failed states do not become clear.
+- Image upload remains available to eligible contributors. Submission performs local image inspection and a text-only OpenAI Moderations request; the Moderations payload is built as `{ type: "text", text: [title, hook, explanation].join("\n\n") }`, not an image URL or data URL. Text moderation remains an external text call and must be stubbed/intercepted in local tests.
+- Patrol performs local OCR/layout/perceptual/metadata inspection. Its source still imports the vision helper and retains a call branch, but the hard-coded `EXTERNAL_IMAGE_VISION_ENABLED = false` guard prevents that branch and writes an incomplete/manual-review result instead. Test the actual handler with outbound network denied and assert that no image bytes/data URL reach a vision endpoint.
+- Image-bearing submissions are categorically pending and cannot auto-publish; private Storage and the audited human action path are the intended release control.
+- The source suite (252/252), health check, Pages build, synthetic scanner-to-envelope Edge Runtime smoke (15/15) and source-contract tests are evidence already recorded in MSG-070. They do not prove the real handlers or browser journey.
+- Current production remains `submit-mnemonic` v18 and `mnemonic-patrol` v21. The production audit found an image-data-URL Moderations path in v18 and a Responses image-vision path in v21. The production disclosure must remain conservative until functions are reconciled and verified. Do not infer transmission from code-path presence alone.
+
+### Execute in this order
+1. Build on the clean disposable local-stack pattern in `.github/workflows/migration-validation.yml` / `scripts/run-migration-validation.sh`. Add a focused companion workflow if needed; seed only synthetic contributor, second-member and moderator identities plus generated test images. Invoke the actual `submit-mnemonic` and `mnemonic-patrol` handlers over HTTP. Cover benign, local-positive, unsupported/unreadable and incomplete images, plus text-only regression. Assert persisted module states/signals, pending image state, patrol behavior, no raw OCR/QR/face geometry, and no image egress.
+2. **Important correction to prior shorthand:** `.github/workflows/restore-drill.yml` is not the synthetic test-environment workflow. It restores an encrypted production backup into an isolated stack. Use it for restore verification only; do not base synthetic invitee/browser acceptance on a production-data snapshot.
+3. Exercise authenticated Storage APIs and browser UI on a local/non-production stack: invited member uploads; own-folder policy holds; another ordinary member cannot fetch; moderator gets a 300-second signed preview; image stays private until audited approval. Verify signal discovery, all four dispositions, stale-signal behavior, atomic report resolution, and that report status/signal disposition/post visibility/contributor sanctions remain separate. Verify audited approve/hold/reject and text-only submission.
+4. Record actual test commands, workflow links, test identities as synthetic-only, and observable results. If a browser or local auth capability is unavailable, state that exact blocker; do not substitute source assertions.
+5. Only after these gates pass, prepare production function diff and privacy reconciliation. No deploy, migration, live patrol, Secrets/provider/billing change, external image transfer or live post/report/Storage mutation without separate explicit owner approval.
+
+### Keep the next patch bounded
+- First patch: actual handler harness and integration coverage.
+- Second patch: authenticated browser/member/moderator acceptance and fix only concrete journey failures.
+- Third patch: reconcile docs/deployment decision with the owner, based on proven results.
+- No face 12/12, UPC-E, detector accuracy/recall, OCR-engine comparison, semantic vision or broad worker benchmark loop. Those remain non-blocking post-MVP work. Do not disable image uploads as a workaround.
+

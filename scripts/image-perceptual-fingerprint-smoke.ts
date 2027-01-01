@@ -25,10 +25,11 @@ function makePattern(variant = 0) {
   return image;
 }
 
-const original = makePattern(0);
-const originalBytes = await original.encodePNG();
-const resizedBytes = await original.clone().resize({ width: 640, height: 480 }).encodeJPEG({ quality: 82 });
-const croppedBytes = await original.extract(32, 24, 256, 192).encodeWebP({ quality: 80 });
+const originalBytes = await makePattern(0).encodePNG();
+const resizedImage = makePattern(0);
+const resizedBytes = await resizedImage.resize({ width: 640, height: 480 }).encodeJPEG({ quality: 82 });
+const croppedImage = makePattern(0);
+const croppedBytes = await croppedImage.extract(32, 24, 256, 192).encodeWebP({ quality: 80 });
 const negativeBytes = await makePattern(1).encodePNG();
 
 function makeTextPage(variant = 0) {

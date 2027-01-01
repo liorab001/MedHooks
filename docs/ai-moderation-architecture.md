@@ -726,7 +726,7 @@ The browser adapter calls only these RPCs. The moderator UI shows the recorded o
 ### Validation and release boundary
 
 - Patch 2 reasoned report resolution passed the clean disposable PostgreSQL replay and synthetic integration run `53185764835`; its Node test run `53185764816` passed 243/243.
-- Patch 3 source tests passed on `moderation-workflow-dev` in run `53188755173`. The current clean disposable migration/integration run `53188755156` is pending as of this handoff.
+- Patch 3 source tests passed 248/248 on `moderation-workflow-dev` in run `53189042654`. Clean disposable migration replay and synthetic PostgreSQL integration passed in run `53189042602`, including teardown of the local stack. Authenticated moderator browser acceptance remains pending.
 - Authenticated moderator browser acceptance remains pending. Use disposable records/accounts only; do not modify the owner's live pending report.
 - `Solo` is the GitHub Pages publishing branch for `https://medhooks.app/`. Patch 3 is preserved on `moderation-workflow-dev`; do not push or force-update `Solo` without explicit owner approval. The Pages rollback to pre-task commit `2692d66` succeeded. No Patch 3 migration or Edge Function was applied to production.
 

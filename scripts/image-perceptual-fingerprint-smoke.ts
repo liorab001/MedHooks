@@ -82,6 +82,11 @@ const skippedPageFingerprint = await inspectImagePerceptualFingerprint(originalB
   layoutMetrics: { page_like_candidate: true },
   dimensions: { width: 320, height: 240 },
 });
+const skippedPiiFingerprint = await inspectImagePerceptualFingerprint(originalBytes, "image/png", {
+  layoutMetrics: { page_like_candidate: false },
+  dimensions: { width: 320, height: 240 },
+  textPiiStatus: "blocked",
+});
 console.log("Perceptual fixture dimensions:", { base: [320, 240], crop: [croppedImage.width, croppedImage.height] });
 console.log("Perceptual distances:", {
   resize: resizeMatch.best,
@@ -95,5 +100,8 @@ if (negativeMatch.match) throw new Error("Visually different negative fixture wa
 if (pageHardNegative.match) throw new Error("Same-layout/different-text page fixture was incorrectly matched.");
 if (skippedPageFingerprint.status !== "incomplete" || skippedPageFingerprint.fingerprint !== null) {
   throw new Error("Text-dense page layouts must be excluded from perceptual matching.");
+}
+if (skippedPiiFingerprint.status !== "incomplete" || skippedPiiFingerprint.fingerprint !== null) {
+  throw new Error("OCR-positive PII images must be excluded from perceptual fingerprint storage.");
 }
 console.log("Synthetic perceptual fingerprint POC passed: resize, re-encode and center-crop matched; hard negative rejected.");

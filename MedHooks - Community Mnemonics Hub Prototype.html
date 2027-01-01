@@ -2516,20 +2516,69 @@
       const pending = { ...pendingCloudModeration };
       if (button) { button.disabled = true; button.textContent = 'Saving…'; }
       try {
-        await cloudApi.moderateMnemonic(pending.id, pending.action, reason, cloudUser, pending.reportId);
-        closeCloudModerationModal();
-        await refreshCloudContent();
-        await renderCloudModeratorQueue();
-        await renderCloudModeratorContent();
-        await renderCloudModeratorAudit();
-        const labels = { publish: 'Post published/restored.', hide: 'Post hidden.', remove: 'Post removed.', flag: 'Post flagged for moderator follow-up.', unflag: 'Moderator flag cleared.' };
-        showToast(labels[pending.action] || 'Moderation action recorded.');
+        if (pending.action === 'member_strike') {
+          const result = await cloudApi.issueMemberStrike(pending.targetUserId, pending.id, reason, cloudUser);
+          closeCloudModerationModal();
+          const count = Number(result?.strike_count) || 1;
+          showToast('Contributor strike #' + count + ' recorded. No automatic posting block was applied.');
+          if (state.activeTab === 'moderator') await renderCloudModeratorAudit();
+        } else {
+          await cloudApi.moderateMnemonic(pending.id, pending.action, reason, cloudUser, pending.reportId);
+          closeCloudModerationModal();
+          const scrollY = window.scrollY;
+          await refreshCloudContent();
+          await renderCloudModeratorQueue();
+          await renderCloudModeratorContent();
+          await renderCloudModeratorAudit();
+          if (state.activeTab === 'browse') window.scrollTo(0, scrollY);
+          const labels = { publish: 'Post published/restored.', hide: 'Post hidden.', remove: 'Post removed.', flag: 'Post flagged for moderator follow-up.', unflag: 'Moderator flag cleared.' };
+          showToast(labels[pending.action] || 'Moderation action recorded.');
+        }
       } catch (error) {
         console.error('Moderation action failed:', error);
         showToast(error.message || 'Could not save the moderation decision.');
       } finally {
         if (button) { button.disabled = false; button.textContent = 'Record action'; }
       }
+    }
+
+    function renderModeratorPostActions(post, placement = 'card') {
+      if (!cloudMode || !cloudUser || state.role !== 'moderator' || !post || post.isDemo) return '';
+      const id = htmlJsArg(post.id);
+      const isHidden = post.status === 'flagged';
+      const isRemoved = post.status === 'removed';
+      const canStrike = Boolean(post.authorId) && post.authorId !== cloudUser.id;
+      const panelClass = placement === 'detail'
+        ? 'mt-2 w-full rounded-xl border border-slate-200 bg-white p-2 shadow-sm'
+        : 'absolute right-0 top-full z-[70] mt-2 w-60 rounded-xl border border-slate-200 bg-white p-2 shadow-xl';
+      const btn = 'block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 transition disabled:opacity-40';
+      return '<details class="relative z-30" onclick="event.stopPropagation()">' +
+        '<summary onclick="event.stopPropagation()" class="list-none cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700 select-none" aria-label="Moderator actions for this post"><span aria-hidden="true">⋯</span><span>Moderate</span><span class="text-[9px]">▾</span></summary>' +
+        '<div class="' + panelClass + '" onclick="event.stopPropagation()">' +
+        '<p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Post actions</p>' +
+        '<button type="button" onclick="event.stopPropagation(); cloudQuickFlagPost(' + id + ', this)" class="' + btn + '" ' + (post.moderatorFlagged ? 'disabled' : '') + '>⚑ ' + (post.moderatorFlagged ? 'Already flagged for review' : 'Flag for review') + '</button>' +
+        (post.moderatorFlagged ? '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \\'unflag\\')" class="' + btn + '">Clear moderator flag…</button>' : '') +
+        (!isHidden && !isRemoved ? '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \\'hide\\')" class="' + btn + '">Hide from public browsing…</button>' : '') +
+        (isHidden || isRemoved ? '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \\'publish\\')" class="' + btn + '">Restore / publish…</button>' : '') +
+        (isRemoved ? '' : '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \\'remove\\')" class="' + btn + ' text-rose-700 hover:bg-rose-50">Remove post…</button>') +
+        '<div class="my-1.5 border-t border-slate-100"></div>' +
+        '<button type="button" onclick="event.stopPropagation(); openCloudMemberStrikeModal(' + id + ')" class="' + btn + ' text-rose-700 hover:bg-rose-50" ' + (canStrike ? '' : 'disabled title="Contributor account is unavailable"') + '>Issue contributor strike…</button>' +
+        '<p class="px-3 pt-1.5 text-[10px] leading-relaxed text-slate-400">Actions are audited. A strike does not automatically block or suspend the account.</p></div></details>';
+    }
+
+    function openCloudMemberStrikeModal(postId) {
+      const post = state.mnemonics.find(item => item.id === postId) || cloudModeratorPosts.find(item => item.id === postId);
+      if (!cloudUser || state.role !== 'moderator' || !post?.authorId || post.authorId === cloudUser.id) {
+        showToast('A linked contributor account is required to issue a strike.');
+        return;
+      }
+      pendingCloudModeration = { id: post.id, action: 'member_strike', targetUserId: post.authorId };
+      document.getElementById('moderationActionTitle').textContent = 'Issue contributor strike';
+      document.getElementById('moderationActionPost').textContent = (post.author || 'Contributor') + ' · ' + post.title;
+      document.getElementById('moderationActionReason').value = '';
+      document.getElementById('moderationActionHelp').textContent = 'Record a formal strike against this post’s contributor. Use this for a substantiated serious or repeated violation and explain the history. This does not automatically suspend or block the account.';
+      document.getElementById('moderationActionModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('moderationActionReason')?.focus(), 0);
     }
 
     async function cloudQuickFlagPost(id, button) {
@@ -2623,7 +2672,7 @@
         panel.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No posts match this search.</div>';
         return;
       }
-      panel.innerHTML = filtered.map(post => {
+      panel.innerHTML = prioritized.map(post => {
         const statusLabel = post.status === 'published' ? 'Published' : post.status === 'flagged' ? 'Hidden' : post.status === 'pending' ? 'Pending review' : 'Removed';
         const flagMarkup = post.moderatorFlagged
           ? '<span class="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">Moderator flagged</span>'
@@ -2668,7 +2717,11 @@
             ? (String(row.profiles.handle).startsWith('@') ? row.profiles.handle : '@' + row.profiles.handle)
             : row.profiles?.display_name || 'Former moderator';
           const title = row.mnemonics?.title || (row.mnemonic_id ? 'Post unavailable' : '—');
-          const action = String(row.action_type || '').replace(/^mnemonic_/, 'Post: ').replace(/^report_/, 'Report: ').replaceAll('_', ' ');
+          const action = String(row.action_type || '').replace(/^mnemonic_/, 'Post: ').replace(/^report_/, 'Report: ').replace(/^member_strike$/, 'Contributor strike').replaceAll('_', ' ');
+          const targetName = row.target_profile?.handle
+            ? (String(row.target_profile.handle).startsWith('@') ? row.target_profile.handle : '@' + row.target_profile.handle)
+            : row.target_profile?.display_name || '';
+          const strikeCount = row.after_state?.strike_count ? 'Strike count: ' + row.after_state.strike_count : '';
           const beforeStatus = row.before_state?.status || '';
           const afterStatus = row.after_state?.status || '';
           const statusChange = beforeStatus && afterStatus && beforeStatus !== afterStatus
@@ -2681,7 +2734,7 @@
           return '<tr class="border-t border-slate-100">' +
             '<td class="px-5 py-3 text-xs whitespace-nowrap">' + escapeHtml(formatPostTimestamp(row.created_at)) + '</td>' +
             '<td class="px-5 py-3 text-xs"><span class="font-semibold">' + escapeHtml(title) + '</span><span class="block text-[10px] text-slate-400 break-all">' + escapeHtml(row.mnemonic_id || '') + '</span></td>' +
-            '<td class="px-5 py-3 text-xs capitalize">' + escapeHtml(action) + (changeSummary ? '<span class="block text-[10px] text-slate-500 normal-case">' + escapeHtml(changeSummary) + '</span>' : '') + (row.report_id ? '<span class="block text-[10px] text-slate-400">Linked report</span>' : '<span class="block text-[10px] text-slate-400">Direct action · no report</span>') + '</td>' +
+            '<td class="px-5 py-3 text-xs capitalize">' + escapeHtml(action) + (targetName ? '<span class="block text-[10px] text-rose-700 normal-case">Contributor: ' + escapeHtml(targetName) + '</span>' : '') + (strikeCount ? '<span class="block text-[10px] text-slate-500 normal-case">' + escapeHtml(strikeCount) + '</span>' : '') + (changeSummary ? '<span class="block text-[10px] text-slate-500 normal-case">' + escapeHtml(changeSummary) + '</span>' : '') + (row.report_id ? '<span class="block text-[10px] text-slate-400">Linked report</span>' : '<span class="block text-[10px] text-slate-400">Direct action · no report</span>') + '</td>' +
             '<td class="px-5 py-3 text-xs">' + escapeHtml(actor) + '</td>' +
             '<td class="px-5 py-3 text-xs text-slate-600 max-w-sm">' + escapeHtml(row.reason || 'No reason recorded') + '</td>' +
             '</tr>';
@@ -3445,6 +3498,7 @@
               <span class="text-[10px] leading-tight text-slate-300 font-mono break-all">Reference ID · ${escapeHtml(post.id)}</span>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              ${renderModeratorPostActions(post, 'detail')}
               ${bookmarkButtonHtml(post.id, false)}
               <button type="button" onclick="openShareModal(${htmlJsArg(post.id)})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-teal-200 dark:border-teal-500/40 bg-teal-50/80 dark:bg-teal-900/30 text-teal-800 dark:text-teal-200 hover:bg-teal-100 font-semibold transition active:scale-[0.96]">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -5072,7 +5126,7 @@
                   Anki
                 </button>
                 ${isOwner ? `<button type="button" onclick="openEditPost(${htmlJsArg(m.id)}, 'browse')" class="text-[11px] font-semibold text-teal-600 dark:text-teal-400 hover:underline transition">Edit</button>` : ''}
-                ${cloudMode && cloudUser && state.role === 'moderator' && !m.isDemo ? `<button type="button" onclick="event.stopPropagation(); cloudQuickFlagPost(${htmlJsArg(m.id)}, this)" title="Flag for moderator follow-up without leaving this tag or scroll position" class="text-[11px] font-semibold text-amber-700 hover:text-amber-900 transition">${m.moderatorFlagged ? 'Flagged ✓' : 'Flag for review'}</button>` : ''}
+                ${renderModeratorPostActions(m, 'card')}
                 <button type="button" onclick="openReportModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-rose-500 transition">
                   Report
                 </button>

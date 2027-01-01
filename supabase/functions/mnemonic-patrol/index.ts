@@ -11,6 +11,7 @@ import {
   SCREENING_VERSION,
   detectImageMime,
   evaluateCopyrightScreening,
+  inspectImageCopyrightMetadata,
   readImageDimensions,
   reconcileWithHumanReview,
   selectPatrolBatch,
@@ -365,6 +366,7 @@ Deno.serve(async (req) => {
     let imageBytesLength: number | null = null;
     let imageSha256: string | null = null;
     let imageVisionResult: any = null;
+    let imageMetadataScreening: any = { status: "not_applicable", version: "image-metadata-copyright-v1.0.0", signals: [] };
     if (post.image_path) {
       const download = await admin.storage.from("medhooks-images").download(post.image_path);
       if (download.error || !download.data) {
@@ -376,6 +378,7 @@ Deno.serve(async (req) => {
         imageSha256 = await sha256Hex(imageBytes);
         imageMime = detectImageMime(imageBytes);
         imageDimensions = imageMime ? readImageDimensions(imageBytes, imageMime) : null;
+        imageMetadataScreening = imageMime ? inspectImageCopyrightMetadata(imageBytes, imageMime) : { status: "incomplete", version: "image-metadata-copyright-v1.0.0", signals: [], reason: "Image MIME type is unsupported." };
         imageStatus = imageDimensions ? "geometry_checked" : "unreadable_headers";
       }
     }
@@ -428,6 +431,7 @@ Deno.serve(async (req) => {
       imageDimensions,
       imageBytesLength,
       imageMime,
+      imageMetadataSignals: imageMetadataScreening.signals,
       candidates: allPosts,
       enableUnflaggedSampling: true,
       alreadyHumanReviewed: Boolean(post.moderation_reviewed_at),
@@ -570,6 +574,7 @@ Deno.serve(async (req) => {
         scores,
         image_status: imageStatus,
         image_dimensions: imageDimensions,
+        image_metadata_screening: imageMetadataScreening,
         patrol_at: patrolAt,
         copyright_screening: {
           ...copyrightScreening,

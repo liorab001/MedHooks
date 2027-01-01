@@ -1258,3 +1258,34 @@ MedHooks uses `npm:@zxing/library@0.23.0` for local, bounded detection of common
 
 - `ts-custom-error@3.3.1` — MIT; full text in `third_party_licenses/TS-CUSTOM-ERROR-MIT.txt`.
 - `@zxing/text-encoding@0.9.0` — dual-licensed Unlicense OR Apache-2.0; MedHooks retains the Apache-2.0 licence text in `third_party_licenses/ZXING-TEXT-ENCODING-APACHE-2.0.txt`.
+
+
+## bwip-js 4.11.4 — CI-only synthetic barcode fixture generator
+
+MedHooks uses bwip-js only in the isolated CI smoke harness to generate synthetic barcode SVG fixtures. It is not imported by the deployed application or the barcode detector. Upstream: https://github.com/metafloor/bwip-js
+
+```text
+bwip-js : Barcode Writer in Pure JavaScript
+
+Copyright (c) 2011-2026 Mark Warren
+
+The MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```

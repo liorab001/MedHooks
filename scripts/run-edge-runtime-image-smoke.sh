@@ -58,6 +58,8 @@ const checks = [
   ["non-text PII remains explicitly unconfigured", result.non_text_pii_status === "not_configured"],
   ["PII-positive image skipped perceptual storage", result.pii_positive_fingerprint_skipped === true],
   ["ImageScript decoded a neutral synthetic image", result.neutral_image_decoded === true],
+  ["local QR detector flagged the synthetic QR", result.qr_detected === true],
+  ["QR payload was not returned or retained", result.qr_payload_absent === true],
   ["raw synthetic identifiers were absent", result.raw_fixture_values_absent === true],
   ["all Edge Runtime checks passed", result.ok === true],
 ];

@@ -242,3 +242,14 @@ Record durable product and engineering decisions here. Each entry should include
 - **Privacy/cost:** Preserve DEC-022 and existing report-contact retention rules. No invasive behavioral tracking, unnecessary personal-data retention, secret exposure, paid provider, or recurring cost without explicit owner approval.
 - **Rationale:** MedHooks cannot rely on a large volunteer moderation team. A common pipeline should reduce operational duplication while allowing independent, testable policy modules to mature at different rates.
 - **Consequences:** Canonical implementation contract: `docs/ai-moderation-architecture.md`. Copyright screening is the first specialized policy module. Existing safety and copyright checks must be integrated without pretending unimplemented modules are clear. Implementation, migration, production deployment, and acceptance remain separate tracked steps.
+
+
+## DEC-029 — Medical-accuracy AI signals are advisory and non-blocking
+- **Date:** 2027-01-01
+- **Status:** Design approved; medical-accuracy module not implemented or activated
+- **Decision:** MedHooks may add a dedicated medical-accuracy triage module to help identify potentially material factual errors, dangerous misconceptions, and omissions that materially distort a post's central teaching point. The module must treat deliberate mnemonic compression and partial coverage as normal, not as errors.
+- **Non-blocking authority boundary:** Medical-accuracy signals are for human moderator review only. They must never hide, unpublish, remove, edit, strike, warn, suspend, ban, or otherwise restrict a post or contributor. A future module must set `blocksPublicationOnSignal: false`; an advisory signal may coexist with automatic publication and must not change the visibility of an existing post.
+- **Evidence:** Every positive signal should identify the exact proposition or missing qualifier, explain its materiality, cite a checked, versioned source and state uncertainty. If evidence is insufficient, disputed or out of date, return an uncertain/not-assessable state rather than a factual-error finding. The module must not invent citations or rewrite the contribution.
+- **Activation gate:** Keep the module `not_configured` until a provider/model, approved medical source corpus, privacy/terms review, acceptable zero-cost or owner-approved cost, domain-reviewed synthetic evaluation set, and conservative false-positive/missed-detection thresholds are in place.
+- **Implementation contract:** `docs/medical-accuracy-triage.md`. The shared engine now separates review signals from publication-blocking signals so this future module can alert moderators without hiding posts.
+- **Rationale:** MedHooks should catch consequential educational mistakes without turning a mnemonic library into a demand for textbook-complete explanations or allowing an AI system to censor student contributions.

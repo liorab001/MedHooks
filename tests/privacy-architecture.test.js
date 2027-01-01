@@ -13,6 +13,7 @@ const notificationWorker = read("../supabase/functions/process-moderation-notifi
 const prototype = read("../MedHooks - Community Mnemonics Hub Prototype.html");
 const postgresIntegration = read("../scripts/privacy-postgres-integration.sql");
 const restoreRunner = read("../scripts/run-restore-drill.mjs");
+const taskflow = read("../docs/TASKS.md");
 
 function between(source, start, end) {
   const from = source.indexOf(start);
@@ -22,17 +23,11 @@ function between(source, start, end) {
   return source.slice(from, to);
 }
 
-test("privacy notice accurately states that only mnemonic text is sent to OpenAI Moderations", () => {
-  const submit = read("../supabase/functions/submit-mnemonic/index.ts");
-  const patrol = read("../supabase/functions/mnemonic-patrol/index.ts");
-  assert.match(prototype, /OpenAI's Moderation API receives the mnemonic title, hook and explanation for text safety screening/);
-  assert.match(prototype, /Uploaded image bytes are processed by MedHooks' local image-screening pipeline and are not sent to OpenAI or another external vision provider/);
-  assert.match(submit, /const inputs: Array<Record<string, unknown>> = \[\{ type: "text", text: moderationText \}\]/);
-  assert.match(submit, /body: JSON\.stringify\(\{ model: "omni-moderation-latest", input: inputs \}\)/);
-  assert.match(submit, /image bytes are not sent to OpenAI Moderations or/);
-  assert.match(patrol, /never send user images to OpenAI, Cloudflare or another external/);
-  assert.doesNotMatch(submit, /image_url|input_image/);
-  assert.doesNotMatch(patrol, /image_url|input_image/);
+test("image provider disclosure stays conservative until production privacy parity is resolved", () => {
+  assert.match(prototype, /OpenAI's Moderation API receives the mnemonic title, hook, explanation and an eligible uploaded image for safety screening/);
+  assert.match(taskflow, /\| IMAGE-PRODUCTION-PRIVACY-PARITY-001 \| M-04 \| P0 \| Read-only audit complete .* reconciliation remains open/);
+  assert.match(taskflow, /production `submit-mnemonic` v18[\s\S]*?OpenAI Moderations image-data-URL path/);
+  assert.match(taskflow, /production `mnemonic-patrol` v21[\s\S]*?OpenAI Responses image-vision path/);
 });
 
 test("recovery tables persist only opaque token/hash and exact post mapping, with no identity columns", () => {

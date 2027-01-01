@@ -33,6 +33,12 @@ function normalizeModule(moduleId, raw = {}) {
     module_id: moduleId,
     status,
     required: raw.required === true,
+    // Required policy signals block automatic publication by default (safety/copyright).
+    // Advisory modules such as future medical-accuracy triage can opt out so the post
+    // remains visible while the signal enters the human review queue.
+    blocks_publication_on_signal: raw.blocksPublicationOnSignal === undefined
+      ? raw.required === true
+      : raw.blocksPublicationOnSignal === true,
     policy_version: typeof raw.version === "string" ? raw.version : null,
     summary: typeof raw.summary === "string" ? raw.summary : null,
     signals,
@@ -84,6 +90,9 @@ export function buildModerationEnvelope({
     .filter((module) => module.status === "failed" || module.status === "incomplete")
     .map((module) => module.module_id);
   const reviewRequired = normalized.some((module) => module.signals.length > 0);
+  const blockingSignalModules = normalized
+    .filter((module) => module.blocks_publication_on_signal && module.signals.length > 0)
+    .map((module) => module.module_id);
   const unconfiguredModules = normalized
     .filter((module) => module.status === "not_configured")
     .map((module) => module.module_id);
@@ -106,7 +115,9 @@ export function buildModerationEnvelope({
     screened_at: screenedAt,
     overall_status: overallStatus,
     required_modules_complete: requiredModulesComplete,
-    eligible_under_required_gate: requiredModulesComplete && !reviewRequired,
+    publication_blocked_by_signals: blockingSignalModules.length > 0,
+    blocking_signal_modules: blockingSignalModules,
+    eligible_under_required_gate: requiredModulesComplete && blockingSignalModules.length === 0,
     review_required: reviewRequired,
     failed_required_modules: failedRequiredModules,
     unconfigured_modules: unconfiguredModules,

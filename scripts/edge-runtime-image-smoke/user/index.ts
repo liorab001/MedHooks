@@ -158,12 +158,13 @@ Deno.serve(async (request: Request) => {
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
       const decoded = await Image.decode(bytes);
       const dimensions = { width: decoded.width, height: decoded.height };
+      const mime = sourceId === "astronaut" ? "image/png" : "image/jpeg";
       const started = performance.now();
       const ocrStarted = performance.now();
-      const ocr = await inspectImageOcr(bytes, "image/jpeg", dimensions);
+      const ocr = await inspectImageOcr(bytes, mime, dimensions);
       const ocrWallMs = Math.round(performance.now() - ocrStarted);
       const visualStarted = performance.now();
-      const visual = await inspectImagePerceptualFingerprint(bytes, "image/jpeg", {
+      const visual = await inspectImagePerceptualFingerprint(bytes, mime, {
         dimensions,
         layoutMetrics: ocr.layout_metrics,
         textPiiStatus: ocr.text_pii?.status ?? "incomplete",

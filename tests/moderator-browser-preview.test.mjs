@@ -59,8 +59,8 @@ test('member browser uses the actual file picker, form and local submit Edge Fun
   assert.ok(memberJourney.includes('post.status, "pending_review"'));
   assert.ok(memberJourney.includes("assert.ok(ownRead.ok"));
   assert.ok(memberJourney.includes("!anonymousRead.ok"));
-  assert.ok(memberJourney.includes("browserImagePayloadAttempts, 0"));
-  assert.ok(memberJourney.includes("browserModerationRequests.every((item) => item.textOnly && !item.hasImageMaterial)"));
+  assert.ok(memberJourney.includes("moderationStub.imagePayloadAttempts, 0"));
+  assert.ok(memberJourney.includes("moderationStub.requests.every((item) => item.textOnly && !item.hasImageMaterial)"));
 });
 
 test('same-origin browser proxy routes only submit-mnemonic to the disposable Edge Function', () => {

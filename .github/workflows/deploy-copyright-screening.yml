@@ -50,6 +50,7 @@ jobs:
           test -f supabase/functions/_shared/image-perceptual-runtime.ts
           test -f scripts/edge-runtime-image-smoke/user/index.ts
           test -f scripts/run-edge-runtime-image-smoke.sh
+          test -f scripts/generate-edge-runtime-stress-fixtures.ts
           echo "Validated repository layout and required shared helpers."
 
       - name: Set up Node

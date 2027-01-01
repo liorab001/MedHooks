@@ -836,3 +836,13 @@ Isolated runtime workflow run 169 completed the face probes before failing at th
 ### TFJS dependency audit refinement
 
 CI resolver logs confirm the current face-detection package graph downloads and initializes MediaPipe face_detection, TFJS WebGL and converter peers in addition to TFJS core/CPU. It also brings deprecated transitive rimraf 3.0.2, glob 7.2.3 and inflight 1.0.6. A narrower Apache-2.0 candidate, @tensorflow-models/blazeface 0.1.0, declares only TFJS converter/core peers, but defaults to a 128×128 model with a different decoder; it is not a drop-in replacement for the current 192×192 full-range sparse model. Keep as an A/B candidate only after the source-disjoint face corpus exists.
+
+
+### Latest isolated runtime acceptance findings — January 1, 2027
+
+Workflow run 196 (commit 35918857a60ec01b05c8e789b3d1ab616b546d95) ran all image-runtime stages independently; the final aggregate failed intentionally because three probes did not meet acceptance. OCR/visual source checks, worker type-check, shell syntax and the perceptual fingerprint proof passed.
+
+- **Face:** the cold face-only probe hit the Supabase Edge Runtime CPU hard limit before returning. Earlier baseline proof with two rights-cleared positives and one neutral negative remains valid; the earlier derived-variant matrix remains 9/12 over correlated derivatives of those same two photos. Neither proves cold-start resource acceptance.
+- **Barcode:** 10/12 clean synthetic formats detected. UPC-E and Code 93 returned no_match. All 12 still passed payload-suppression, zero outbound network and external vision disabled checks.
+- **Combined preflight:** portrait OCR extraction and text-PII were incomplete; face detected; QR/barcode no-match. OCR 37 ms, visual 1503 ms, total 1540 ms wall time. Post-run heap 38.9 MB / external 37.7 MB; RSS unavailable. One attempted outbound fetch was blocked; no raw text/pixels/payload/face geometry retained; external vision remained disabled. The probe failed acceptance.
+- **Overall:** leave visual-PII incomplete, no-match unverified, external image processing disabled, semantic copyright vision blocked. Keep 1.5 s soft / 2 s hard CPU / 256 MB limits unchanged. No production function, live upload, database, secret, billing or moderation state changed.

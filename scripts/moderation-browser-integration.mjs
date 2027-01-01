@@ -138,7 +138,9 @@ try {
     "The browser must be authenticated as the synthetic moderator.");
   await page.locator("#modNavBtn").waitFor({ state: "visible", timeout: 15000 });
 
-  await page.locator("#modNavBtn").click();
+  const headerModeratorTab = page.locator("#headerInlineNav .mod-nav-btn");
+  await headerModeratorTab.waitFor({ state: "visible", timeout: 15000 });
+  await headerModeratorTab.click();
   await page.locator("#view-moderator").waitFor({ state: "visible" });
   await page.locator("#modTabContent").click();
 

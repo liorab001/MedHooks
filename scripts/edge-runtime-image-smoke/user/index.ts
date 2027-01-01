@@ -146,7 +146,7 @@ Deno.serve(async (request: Request) => {
       const sourceId = url.searchParams.get("source");
       const variant = url.searchParams.get("variant");
       if (!["portrait", "astronaut"].includes(sourceId || "") ||
-          !["rotate-15", "rotate-45", "rotate-90", "small-50", "small-25", "occlude-eyes"].includes(variant || "")) {
+          !["rotate-15", "rotate-45", "rotate-90", "small-50", "small-25", "occlude-central"].includes(variant || "")) {
         return Response.json({ ok: false, reason: "Unsupported face fixture or transformation." }, { status: 400 });
       }
       const fixtureModule = sourceId === "portrait"
@@ -173,7 +173,7 @@ Deno.serve(async (request: Request) => {
           y: Math.floor((canvas.height - candidate.height) / 2),
         });
         candidate = canvas;
-      } else if (variant === "occlude-eyes") {
+      } else if (variant === "occlude-central") {
         // A deterministic central horizontal occluder. This is a stress
         // transform, not a claim that every real-world occlusion is similar.
         const cover = new Image(Math.max(1, Math.floor(candidate.width * 0.42)),

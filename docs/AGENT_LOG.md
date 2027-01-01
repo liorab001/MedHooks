@@ -324,3 +324,13 @@
 - Production database verification: migration 20270101005138 applied; 27 published posts, all 27 policy_screening engine_version moderation-engine-v1.1.0; zero published safety flags, zero copyright flags; five unflagged QA samples; all 27 remain published.
 - Tests #916 passed 166/166. Health #567 passed and Pages #782 succeeded for the final documentation head. Earlier v1.1 validation run #2 also passed 166/166.
 - The two temporary one-off workflows have been deleted. Recurring daily patrol remains.
+
+
+## 2027-01-01 — Deterministic screening and copyright vision agent
+
+- Added shared `computed-screening.mjs` v1.0.0: zero-model-call text PII pattern checks (email, phone-like, credential labels) with redacted evidence, plus promotional phrase and excessive external-link heuristics. Integrated into submit and patrol envelopes; no automatic publication block.
+- Added `image-copyright-vision.mjs` v1.0.0 using OpenAI Responses API with `gpt-4.1-mini`, `store:false`, strict JSON validation and conservative categories for textbook pages, commercial illustrations, and paid-resource screenshots. AI signals are advisory and human-reviewed only.
+- Integrated image vision into patrol with maximum 10 calls per invocation, SHA-256 cache reuse, bounded size and explicit incomplete states for failures/deferred work. It downloads image bytes for geometry/hash; current implementation downloads again for vision (optimization candidate).
+- Tests added: `tests/computed-screening.test.mjs`, `tests/image-copyright-vision.test.mjs`. Tests run #934 passed after computed checks; verify the subsequent vision test suite run in Actions before declaring final full suite pass.
+- Deployed `submit-mnemonic` v16 and `mnemonic-patrol` v15, both ACTIVE/JWT-protected. No database migration required; screening state uses existing JSONB metadata. No schema/RLS changes.
+- Outstanding: invoke production v15 patrol and verify actual Responses API behavior, DB metadata, false positives and latency; inspect vision budget consumption; add OCR text extraction / PII image scan; avoid repeat downloads; improve skip-unchanged selection and test it explicitly. No existing post was automatically hidden/removed.

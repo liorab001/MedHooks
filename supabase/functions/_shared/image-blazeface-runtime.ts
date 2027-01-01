@@ -11,6 +11,8 @@ export const IMAGE_FACE_DETECTOR_VERSION = "blazeface-full-tfjs-v1.0.0";
 const EXPECTED_MODEL_SHA256 = "23efcb74f315004e28ae19c19f08cb2cc35837dd6b5f1f18462b54384bec5448";
 const EXPECTED_WEIGHTS_SHA256 = "5c3f885a2fd36cb36a6e8bf96a902d9702d486dc76454536e7c15ba73c4e5b42";
 const EXPECTED_WEIGHTS_BYTES = 1_026_192;
+// The caller downsizes the longest edge to 1024px; accept the exact square boundary.
+const MAX_FACE_INPUT_PIXELS = 1024 * 1024;
 
 let detectorPromise: Promise<any> | null = null;
 let detectorFailure: { stage: string; error_class: string } | null = null;
@@ -123,7 +125,7 @@ export async function inspectImageFacePresence(
   let input: tf.Tensor3D | null = null;
   try {
     if (!(rgba instanceof Uint8Array) || !Number.isInteger(width) || !Number.isInteger(height) ||
-        width < 1 || height < 1 || width * height > 1_000_000 ||
+        width < 1 || height < 1 || width * height > MAX_FACE_INPUT_PIXELS ||
         rgba.byteLength !== width * height * 4) {
       return { status: "incomplete", elapsed_ms: Math.round(performance.now() - started), raw_face_data_retained: false };
     }
@@ -194,7 +196,7 @@ export async function verifyKnownPortraitFixture(
   let input: tf.Tensor3D | null = null;
   try {
     if (!(rgba instanceof Uint8Array) || !Number.isInteger(width) || !Number.isInteger(height) ||
-        width < 1 || height < 1 || width * height > 1_000_000 || rgba.byteLength !== width * height * 4) {
+        width < 1 || height < 1 || width * height > MAX_FACE_INPUT_PIXELS || rgba.byteLength !== width * height * 4) {
       return { status: "incomplete", expected_fixture_match: false, elapsed_ms: Math.round(performance.now() - started), raw_face_data_retained: false };
     }
     const rgb = new Uint8Array(width * height * 3);

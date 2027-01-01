@@ -19,7 +19,7 @@ test('signal dispositions are moderator-only, reasoned and bound to the exact cu
   assert.match(migration, /p_outcome is null or p_outcome not in \('confirmed_concern', 'false_positive', 'corrected', 'needs_follow_up'\)/i);
   assert.match(migration, /char_length\(v_reason\) < 8/);
   assert.match(migration, /char_length\(v_reason\) > 1000/);
-  assert.match(migration, /insert into public\.moderation_actions/);
+  assert.match(migration, /insert into public\.moderation_actions/i);
   assert.match(migration, /action_type = 'signal_disposition'/);
   assert.match(migration, /revoke all on function public\.record_moderation_signal_disposition[\s\S]*?from public, anon/i);
   assert.match(migration, /grant execute on function public\.record_moderation_signal_disposition[\s\S]*?to authenticated/i);
@@ -36,7 +36,7 @@ test('the read RPC returns only the latest disposition matching a current signal
   assert.match(readFunction, /jsonb_array_elements/);
   assert.match(readFunction, /policy_version/);
   assert.match(readFunction, /distinct on/i);
-  assert.match(readFunction, /a\.created_at desc/);
+  assert.match(readFunction, /a\.created_at desc/i);
   assert.match(readFunction, /a\.after_state->>'content_fingerprint'/);
   assert.match(readFunction, /a\.after_state->>'engine_version'/);
   assert.match(readFunction, /a\.after_state->>'module_version'/);

@@ -2708,6 +2708,7 @@
       const imageSignalGroups = [
         ...(Array.isArray(imageMetadata.signals) ? imageMetadata.signals.map(signal => ({ ...signal, source_label: 'Embedded metadata' })) : []),
         ...(Array.isArray(textPii.signals) ? textPii.signals.map(signal => ({ ...signal, source_label: 'OCR privacy scan' })) : []),
+        ...(Array.isArray(nonTextPii.signals) ? nonTextPii.signals.map(signal => ({ ...signal, source_label: 'Local QR scan' })) : []),
         ...(Array.isArray(imageOcr.copyright_signals) ? imageOcr.copyright_signals.map(signal => ({ ...signal, source_label: 'OCR rights markers' })) : []),
         ...(Array.isArray(imageOcr.layout_signals) ? imageOcr.layout_signals.map(signal => ({ ...signal, source_label: 'OCR page-layout heuristic' })) : []),
         ...duplicateSignals.map(signal => ({ ...signal, source_label: signal.category === 'cross_post_exact_image_duplicate' ? 'Exact-byte comparison' : 'Perceptual comparison' }))
@@ -2732,7 +2733,7 @@
           '<div class="grid grid-cols-2 gap-2 text-[11px]">' +
           '<div class="rounded-lg bg-white/80 p-2"><span class="block text-slate-500">OCR extraction</span><strong>' + escapeHtml(imageOcr.extraction_status || 'not run') + '</strong><span class="block text-slate-500">' + Number(imageOcr.text_characters || 0) + ' characters · ' + Number(imageOcr.elapsed_ms || 0) + ' ms</span></div>' +
           '<div class="rounded-lg bg-white/80 p-2"><span class="block text-slate-500">Text-derived PII</span><strong>' + escapeHtml(textPii.status || 'not configured') + '</strong><span class="block text-slate-500">' + (Array.isArray(textPii.signals) ? textPii.signals.length : 0) + ' signal(s)</span></div>' +
-          '<div class="rounded-lg bg-white/80 p-2"><span class="block text-slate-500">Non-text PII</span><strong>' + escapeHtml(nonTextPii.status || 'not configured') + '</strong><span class="block text-slate-500">Faces / visual identifiers</span></div>' +
+          '<div class="rounded-lg bg-white/80 p-2"><span class="block text-slate-500">Non-text PII</span><strong>' + escapeHtml(nonTextPii.status || 'not configured') + '</strong><span class="block text-slate-500">QR: ' + escapeHtml(nonTextPii.detectors?.qr_code || 'not run') + ' · face: ' + escapeHtml(nonTextPii.detectors?.face_detection || 'not configured') + ' · barcode: ' + escapeHtml(nonTextPii.detectors?.barcode_detection || 'not configured') + '</span></div>' +
           '<div class="rounded-lg bg-white/80 p-2"><span class="block text-slate-500">External vision</span><strong>Withheld · ' + escapeHtml(imageContent.status || 'not run') + '</strong><span class="block text-slate-500">Privacy gate not complete</span></div>' +
           '<div class="rounded-lg bg-white/80 p-2"><span class="block text-slate-500">Perceptual fingerprint</span><strong>' + escapeHtml(imagePerceptual.status || 'not run') + '</strong><span class="block text-slate-500">' + (Array.isArray(imagePerceptual.fingerprint?.hashes) ? imagePerceptual.fingerprint.hashes.length + ' regional hashes' : 'Not stored for text-dense pages') + '</span></div>' +
           '</div>' +

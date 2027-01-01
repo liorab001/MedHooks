@@ -98,6 +98,7 @@ test("offline image runtime evaluates the full configured ZXing barcode format s
   const smoke = readFileSync(new URL("../scripts/edge-runtime-image-smoke/user/index.ts", import.meta.url), "utf8");
   const runner = readFileSync(new URL("../scripts/run-edge-runtime-image-smoke.sh", import.meta.url), "utf8");
   const generator = readFileSync(new URL("../scripts/generate-barcode-matrix-fixtures.ts", import.meta.url), "utf8");
+  const workflow = readFileSync(new URL("../.github/workflows/image-ocr-runtime-poc.yml", import.meta.url), "utf8");
   for (const format of ["UPC_A", "UPC_E", "EAN_8", "EAN_13", "CODE_39", "CODE_93", "CODE_128", "CODABAR", "ITF", "DATA_MATRIX", "AZTEC", "PDF_417"]) {
     assert.match(generator, new RegExp(format));
     assert.match(runner, new RegExp(format));

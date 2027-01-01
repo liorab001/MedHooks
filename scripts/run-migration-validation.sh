@@ -4,51 +4,30 @@ set -euo pipefail
 export GOOGLE_CLIENT_ID="${GOOGLE_CLIENT_ID:-local-migration-validation-placeholder}"
 export GOOGLE_CLIENT_SECRET="${GOOGLE_CLIENT_SECRET:-local-migration-validation-placeholder}"
 
-supabase start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit
-DEFERRED_MIGRATIONS="$(mktemp -d)"
-restore_deferred_migrations() {
-  shopt -s nullglob
-  local migration
-  for migration in "$DEFERRED_MIGRATIONS"/*.sql; do
-    mv "$migration" supabase/migrations/
-  done
-  rmdir "$DEFERRED_MIGRATIONS" 2>/dev/null || true
-  DEFERRED_MIGRATIONS=""
+FIXTURE_MIGRATION="supabase/migrations/20261231091310_add_demo_flag_and_expand_sample_library.sql"
+MIGRATION_BACKUP="$(mktemp)"
+cp "$FIXTURE_MIGRATION" "$MIGRATION_BACKUP"
+
+restore_fixture_migration() {
+  if [[ -f "$MIGRATION_BACKUP" ]]; then
+    cp "$MIGRATION_BACKUP" "$FIXTURE_MIGRATION"
+    rm -f "$MIGRATION_BACKUP"
+  fi
 }
 cleanup() {
-  if [[ -n "${DEFERRED_MIGRATIONS:-}" && -d "$DEFERRED_MIGRATIONS" ]]; then
-    restore_deferred_migrations || true
-  fi
+  restore_fixture_migration
   supabase stop --no-backup || true
 }
 trap cleanup EXIT
 
-# One legacy sample-data migration assumes a fixed author already exists in Auth.
-# Temporarily defer migrations after the last schema-only migration preceding it;
-# this affects only the disposable checkout used by this runner. The files are
-# restored before pending migrations are applied and are never edited.
-BOOTSTRAP_CUTOFF="20261231015232"
-while IFS= read -r migration; do
-  filename="$(basename "$migration")"
-  version="${filename%%_*}"
-  if [[ "$version" -gt "$BOOTSTRAP_CUTOFF" ]]; then
-    mv "$migration" "$DEFERRED_MIGRATIONS/$filename"
-  fi
-done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
+supabase start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit
 
-supabase db reset --local --no-seed
-restore_deferred_migrations
-STATUS_ENV="$(supabase status -o env)"
-DB_URL="$(printf '%s\n' "$STATUS_ENV" | sed -n 's/^DB_URL="\?\([^"]*\)"\?$/\1/p' | head -n 1)"
-if [[ -z "$DB_URL" ]]; then
-  echo "Could not read disposable local database URL." >&2
-  exit 1
-fi
-
-# This identity is created only inside the freshly reset local Supabase stack.
-# The auth.users trigger creates its profiles/user_roles rows for legacy sample
-# migrations that seed published anonymous sample mnemonics under this UUID.
-psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+# The legacy demo seed uses a fixed author UUID but assumes a matching Auth
+# identity already exists. In this disposable checkout only, prepend a minimal
+# Auth fixture to that seed migration. The existing on_auth_user_created trigger
+# creates its profile/role. Restore the exact tracked migration on every exit.
+MIGRATION_WITH_FIXTURE="$(mktemp)"
+cat > "$MIGRATION_WITH_FIXTURE" <<'SQL'
 INSERT INTO auth.users (
   id, instance_id, aud, role, email, encrypted_password,
   email_confirmed_at, created_at, updated_at,
@@ -65,7 +44,17 @@ INSERT INTO auth.users (
 )
 ON CONFLICT (id) DO NOTHING;
 SQL
+cat "$FIXTURE_MIGRATION" >> "$MIGRATION_WITH_FIXTURE"
+cat "$MIGRATION_WITH_FIXTURE" > "$FIXTURE_MIGRATION"
+rm -f "$MIGRATION_WITH_FIXTURE"
 
-# Apply every deferred checked-in migration after the disposable Auth fixture exists.
-supabase migration up --local --include-all
+# Replay the complete checked-in migration chain in the disposable local stack.
+supabase db reset --local --no-seed
+STATUS_ENV="$(supabase status -o env)"
+DB_URL="$(printf '%s\n' "$STATUS_ENV" | sed -n 's/^DB_URL="\?\([^"]*\)"\?$/\1/p' | head -n 1)"
+if [[ -z "$DB_URL" ]]; then
+  echo "Could not read disposable local database URL." >&2
+  exit 1
+fi
+
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/privacy-postgres-integration.sql

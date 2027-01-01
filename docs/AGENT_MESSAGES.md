@@ -381,3 +381,14 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Tests:** isolated complete npm test validation #2 passed 166/166. Health #557 and Pages #772 passed. Temporary workflow files were removed after use; recurring daily patrol remains.
 - **Medical accuracy:** v1.1 enables a blocksPublicationOnSignal=false policy. A future module can flag material errors/dangerous misconceptions/materially misleading omissions for human review but cannot block publication or change visibility. docs/medical-accuracy-triage.md and DEC-029 specify source evidence, uncertainty, and activation gates. No model/provider is active.
 - **Outstanding:** owner visual acceptance of the moderator menu portal in authenticated Browse; development/evaluation of specialist medical, spam, PII and OCR/image modules. Do not select paid provider or activate medical review without explicit owner approval, source corpus and domain-reviewed evaluation.
+
+
+## MSG-20270101-015 — Final production source parity and test verification
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Production versions:** submit-mnemonic v15, mnemonic-patrol v14, submit-report v26, process-moderation-notifications v3. Migration 20270101005138 applied.
+- **Source parity:** all deployed entrypoints and required helper/template bundles were compared to Solo and matched byte-for-byte.
+- **Database:** all 27 published rows have policy engine v1.1.0, remain published, and have zero safety/copyright flags; five unflagged QA samples.
+- **Verification:** production patrol run #4 success; GitHub Tests #916 166/166; health #567 success; Pages #782 success. Earlier isolated validation run #2 also passed 166/166.
+- **Remaining:** the medical-accuracy detector itself is not active (no provider, approved source corpus or domain-reviewed evaluation). The UI dropdown's authenticated visual placement still needs owner acceptance. No AI post visibility change or contributor sanction was made.

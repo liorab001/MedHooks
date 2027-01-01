@@ -1075,3 +1075,13 @@ Commit 0d8fd12 adds a same-origin loopback server at scripts/moderation-browser-
 Current CI: tests #53211654741 passed 260/260; health #53211654746 passed; disposable run #53211654743 is in progress. Wait for its actual terminal result before closing Gate 3.
 
 Gate 1 and Gate 2 pass on the prior completed disposable workflow. Gate 3 remains open until the Playwright moderator workflow executes all assertions. The test only authenticates as synthetic moderator; member image upload and submit are exercised by actual API/Storage handlers, not yet the visible member-browser file picker. Gate 4 production parity is not authorized without a separate explicit owner approval.
+
+## Latest browser navigation update — January 1, 2027
+
+Current branch baseline: Solo / 5d7b0fdb559c2d8915f035b9ca087fbbe4a80214.
+
+Run #53211654743 confirmed that the same-origin proxy restored the real synthetic moderator identity and moderator role. It failed next because the moderator navigation item in the off-canvas sidebar was not in the viewport while that sidebar was closed.
+
+The newest commit 5d7b0f changes the browser test to use the visible header moderator tab at the 1440px viewport: #headerInlineNav .mod-nav-btn. The header nav is only hidden below 768px; this acceptance page is desktop-sized. It still uses the real UI navigation path.
+
+Tests #53212102295 passed 260/260; health #53212102275 passed. Disposable run #53212102329 is in progress. Do not mark Gate 3 closed until the complete browser journey is green. Gate 1 and Gate 2 are verified. Member-browser file-picker remains an optional extra after the moderator path passes. Gate 4 production parity v18/v21 remains unauthorized without separate owner approval.

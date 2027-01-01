@@ -1453,3 +1453,8 @@
 - Previous local browser attempt on 2f70e92: actual handler and Storage checks passed, but Playwright Auth getUser failed due cross-origin fetch from 127.0.0.1:8000 to 127.0.0.1:54321.
 - Commit 0d8fd12 adds a fixed same-origin local proxy, serving repo files from port 8000 and forwarding only Supabase API prefixes to the local 54321 upstream. No external URLs, fake identities or policy bypass.
 - Tests #53211654741 passed 260/260; health #53211654746 passed. Full disposable workflow #53211654743 is in progress and must be checked before declaring Gate 3 complete.
+## 2027-01-01 — visible header navigation selected for moderator browser test
+
+- Same-origin proxy now restores browser Auth. Previous run #53211654743 reached UI setup but failed on the offscreen nav-sidebar button.
+- Commit 5d7b0f selects the responsive header moderator tab at the desktop acceptance viewport; it is hidden only below 768px.
+- Tests #53212102295 passed 260/260; health #53212102275 passed; disposable run #53212102329 pending.

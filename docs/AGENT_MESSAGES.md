@@ -1325,3 +1325,11 @@ No production deployment, migration, live patrol, live-data change, external ima
 - Commit 0d8fd12 adds a local-only same-origin browser server at port 8000, proxying fixed Supabase API prefixes to 127.0.0.1:54321 and serving static files only from repository root. Browser config and signed preview now use port 8000. It does not fake Auth or bypass RLS.
 - Current CI: tests #53211654741 passed 260/260; health #53211654746 passed; disposable handler/Storage/Playwright run #53211654743 still in progress. Do not call browser acceptance passed until terminal workflow result confirms it.
 - Next: inspect run #53211654743, fix only concrete failure. Gate 1/2 verified, Gate 3 open. Member upload UI is an extra gap to decide after moderator browser is green. Gate 4 needs an explicit owner approval before production changes.
+
+## MSG-20270101-078 — use visible header moderator navigation
+
+- Branch baseline: Solo / 5d7b0fdb559c2d8915f035b9ca087fbbe4a80214.
+- Run #53211654743 proved Auth restored through the same-origin proxy but failed because #modNavBtn is offscreen inside the closed nav sidebar.
+- Commit 5d7b0f replaces that selector with the actual visible header tab #headerInlineNav .mod-nav-btn for the 1440px desktop browser test. The browser does not directly set activeTab or fabricate UI state.
+- Tests #53212102295 passed 260/260; health #53212102275 passed; full disposable handler/Storage/Playwright run #53212102329 is in progress. Do not claim browser acceptance yet.
+- Gate 1/2 verified. Gate 3 open. After moderator browser passes, decide whether to cover the contributor file-picker upload in a member browser context. Production parity v18/v21 remains owner-approval only.

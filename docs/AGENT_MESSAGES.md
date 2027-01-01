@@ -1125,3 +1125,25 @@ Run #37 failed again at the legacy sample seed because `public.profiles` still l
 Retry #38: https://github.com/liorab001/MedHooks/actions/runs/53195169243 (in progress). Tests #1758 and health #1356 pass. Do not claim SQL integration success until #38 passes.
 
 After #38, only authenticated browser/staging acceptance remains for the main human path: use distinct ordinary-member/moderator accounts and disposable posts/reports; verify four signal outcomes and required rationales, stale content/version rejection/reopening, report/post separation, audit/privacy lifecycle, and the separate local-first image signed-preview/approval/hold/reject. Do not touch the owner's live pending report or production; do not resume detector accuracy work as a blocker.
+
+
+## MSG-20270101-066 — verified green technical handoff; browser acceptance is the remaining gate
+
+**Branch:** `Solo`  
+**Status:** implementation and disposable technical verification complete. Do not repeat the migration-runner investigation.
+
+### Verified
+- Human report resolution uses an atomic, reasoned, moderator-only RPC. It links report status, audit, notification outbox and reporter contact/free-text erasure transactionally; it does not change post visibility.
+- Human computed-signal disposition uses migration `20270101030000_moderation_signal_dispositions.sql`. One decision per exact post + SHA-256 fingerprint + engine + module + policy version + category. Four outcomes with required rationale; same-scope re-review updates the outcome; stale scope rejects; policy/content changes reopen. RLS allows moderator-only reads and writes go through a role-checked RPC. Human signal decisions are not reports, post actions or contributor sanctions.
+- Manage posts shows per-signal detail/evidence/uncertainty, current outcome/rationale and record/update controls. False-positive/corrected closes only the exact versioned signal; confirmed/follow-up remains in review. Aggregate `review_required` is not used to re-open versioned signals because the engine derives it from signal existence; independent legacy copyright flags and incomplete checks remain visible.
+- The disposable migration/Postgres workflow [#40](https://github.com/liorab001/MedHooks/actions/runs/53195644997) **passed**. Logs confirm temporary fixture migration `20261231091259_disposable_demo_author_fixture.sql` applied immediately before the legacy sample seed; all subsequent migrations including the new disposition migration applied; the rollback-only PostgreSQL integration script completed; the runner removed the temporary migration on exit.
+- Source tests [#1770](https://github.com/liorab001/MedHooks/actions/runs/53195644971) passed **244/244**; health checks [#1368](https://github.com/liorab001/MedHooks/actions/runs/53195644956) passed.
+- Earlier migration runner attempts #35–#38 are superseded. Do not repeat them.
+
+### Next agent — finish in the next patch
+1. Perform authenticated browser/staging acceptance with separate ordinary-member and moderator accounts and disposable records only. Verify all four computed signal outcomes/reasons; exact-scope closure; content/engine/module/policy change reopening; stale writes; moderator-only access; and no visibility side effect.
+2. Verify atomic report resolution with a synthetic report and a separate post action; audit rows, outbox notification, reporter contact/free-text erasure; normal-member denial; do not touch the owner's existing pending report.
+3. Complete the local-first image MVP browser checks: private five-minute signed preview, ordinary-member denial, moderator approval/hold/reject with audit, and image-bearing content never published before human approval. Text-only flow should remain unaffected.
+4. If browser acceptance passes, update `MODERATION-LIVE-ACCEPTANCE-001` and `IMAGE-LOCAL-REVIEW-MVP-001` with evidence. Otherwise record exact blocker and keep it open.
+5. No production migration/deployment, live patrol, existing report/post mutation, external image transfer, secret/provider/billing change without separate explicit approval.
+6. Do not resume OCR/barcode/face/semantic-vision accuracy loops as blockers. They remain separate backlog.

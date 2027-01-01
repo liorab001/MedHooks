@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { inspectOcrTextForImagePii, inspectOcrTextForCopyright, isExternalImageVisionAllowed, IMAGE_OCR_SCREENING_VERSION } from "../supabase/functions/_shared/image-ocr-screening.mjs";
+import { inspectOcrTextForImagePii, inspectOcrTextForCopyright, inspectOcrTextForLayout, isExternalImageVisionAllowed, IMAGE_OCR_SCREENING_VERSION } from "../supabase/functions/_shared/image-ocr-screening.mjs";
 
 test("OCR image PII preflight flags labelled MRN, DOB and patient name with redacted evidence only", () => {
   const raw = "MRN: HOSP-839201\nDOB: 1985-04-12\nPatient name: Jane Example";
@@ -127,4 +127,41 @@ test("external image vision requires complete text and non-text PII plus explici
   assert.equal(isExternalImageVisionAllowed(result), true);
   result.non_text_pii.signals.push({ category: "possible_face_or_patient_image" });
   assert.equal(isExternalImageVisionAllowed(result), false);
+});
+
+test("portrait text-dense textbook-style page and commercial resource label create advisory signals", () => {
+  const lines = [
+    "Chapter 4 Introduction and clinical foundations",
+    "Learning objectives and key points for medical students",
+    "Figure 2 shows the major anatomical structures",
+    "Table 3 summarizes the clinical features and diagnosis",
+    "The mechanism of disease is described in the following section",
+    "Clinical presentation includes common symptoms and signs",
+    "Differential diagnosis should consider alternative explanations",
+    "Treatment options and contraindications are reviewed",
+    "Important concepts are summarized in this chapter",
+    "First Aid for the USMLE",
+    "References and further reading are listed below",
+    "Copyright and publication information appears in the footer",
+  ];
+  const text = lines.map(line => line + " Additional educational material for review and study.").join("\n");
+  const result = inspectOcrTextForLayout({
+    status: "complete",
+    text,
+    dimensions: { width: 700, height: 1000 },
+  });
+  assert.equal(result.status, "complete");
+  assert.ok(result.metrics.word_count >= 120);
+  assert.ok(result.signals.some(x => x.category === "image_textbook_page_structure"));
+  assert.ok(result.signals.some(x => x.category === "commercial_educational_resource_page_candidate"));
+  assert.doesNotMatch(JSON.stringify(result), /First Aid for the USMLE|Chapter 4/);
+});
+
+test("a commercial resource name alone does not create a page-layout signal", () => {
+  const result = inspectOcrTextForLayout({
+    status: "complete",
+    text: "I use First Aid for the USMLE to study.",
+    dimensions: { width: 700, height: 1000 },
+  });
+  assert.deepEqual(result.signals, []);
 });

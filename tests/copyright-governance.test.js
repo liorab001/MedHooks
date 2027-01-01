@@ -249,6 +249,18 @@ test("ordinary author metadata is not a copyright signal and unsupported metadat
   const ordinary = inspectImageCopyrightMetadata(bytes, "image/png");
   assert.equal(ordinary.status, "complete");
   assert.deepEqual(ordinary.signals, []);
+
+  const licensedField = encoder.encode("Copyright\\0© 2024 Student; CC BY-SA 4.0");
+  const licensedChunk = new Uint8Array(12 + licensedField.length);
+  new DataView(licensedChunk.buffer).setUint32(0, licensedField.length, false);
+  licensedChunk.set(encoder.encode("tEXt"), 4);
+  licensedChunk.set(licensedField, 8);
+  const licensedBytes = new Uint8Array(signature.length + licensedChunk.length + 12);
+  licensedBytes.set(signature);
+  licensedBytes.set(licensedChunk, signature.length);
+  licensedBytes.set(encoder.encode("IEND"), signature.length + licensedChunk.length + 4);
+  assert.deepEqual(inspectImageCopyrightMetadata(licensedBytes, "image/png").signals, []);
+
   const unsupported = inspectImageCopyrightMetadata(new Uint8Array([1,2,3]), "image/webp");
   assert.equal(unsupported.status, "incomplete");
   assert.deepEqual(unsupported.signals, []);

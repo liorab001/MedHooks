@@ -703,3 +703,12 @@ The isolated Edge Runtime CI harness now deliberately exceeds the 2-second hard 
 - An offline BlazeFace TFJS POC is now integrated in source and has passed one rights-cleared portrait positive plus a blank negative in isolated Supabase Edge Runtime v1.85.0 with outbound fetch blocked. It returns only a presence status; boxes/keypoints are discarded.
 - A face no-match is `no_match_unverified`, not a clean result. The detector has not passed broad recall/false-positive evaluation across profile, rotated, small/distant, occluded, diagram/textbook and hard-negative images. The overall image-derived PII gate remains incomplete.
 - No production function was deployed, no live upload was processed and no external image provider received an image. Semantic image vision remains blocked.
+
+
+## 5.1 Moderator discovery and human decision workflow — January 1, 2027
+
+The Solo Manage posts view now surfaces the shared policy envelope through two dedicated filters: automated review signals and failed/incomplete checks. Search includes policy module, signal category, priority, redacted explanation/evidence, proposition, uncertainty and incomplete module names. Results prioritize explicit moderator flags and computed-review signals ahead of normal recency. Optional modules that are simply `not_configured` are not treated as failed checks.
+
+This is a discovery improvement, not a human disposition system. It does not erase, approve or dismiss a policy signal, and it does not change post visibility. The next implementation steps are (1) require a moderator rationale and atomically audit report resolution, then (2) persist a separate human disposition keyed to the content fingerprint and policy/module versions so an unchanged reviewed signal stays closed while a changed item may return to review.
+
+Keep the machine observation, human decision, report status and post visibility as distinct records/concepts. Do not create synthetic community reports for automated signals. Do not let a human signal-disposition record silently hide or publish a post; any visibility action must still use the DEC-024 atomic moderation path. A review of unchanged content is not a permanent clearance against future materially different screening results.

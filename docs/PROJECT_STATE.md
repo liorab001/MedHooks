@@ -1185,3 +1185,26 @@ The owner requested four future missions, explicitly asking for documentation on
 - **DEMO-REFERENCE-LINKS-001:** future demo mnemonics should omit reference links by default. Review existing demo content separately; no bulk edits are authorized by this request.
 
 These are deferred P2 polish/content tasks, not moderation launch blockers. The owner specifically requested no implementation now. Do not mix them into active computed moderation patches or change production/email provider configuration. See the owner-requested backlog section in `docs/TASKS.md`.
+
+## Current authoritative handoff — 2027-01-02 (Solo / 4353144056d5b5b4cd7ad27d7b49cf7f7302bbee)
+
+### Completed moderator workflow evidence
+- Disposable #53215520586 passed four reasoned computed-signal outcomes, stale-signal rejection, signed private preview, Hide, audited approval/private-to-public access, report resolution/contact erasure and separation of report/post/signal state.
+- Disposable #53215892945 passed actual Manage posts Hide→Remove, including mnemonic_remove, actor, rationale, null report link and hidden→removed audit state.
+- Image approval is exposed directly on pending cards through the reasoned atomic moderator action.
+
+### Member browser journey — latest work
+- The member upload is now a separate Playwright context with an ordinary synthetic account. It uses the actual #mediaInput file picker, the real Submit form and the real member-scoped Storage upload. The browser then calls submit-mnemonic through a narrow same-origin proxy route to local Deno port 8781.
+- The text Moderations endpoint is replaced by a loopback-only mock on 8783. It rejects image material; the browser acceptance asserts one text-only moderation call and zero image payloads.
+- The same post is then loaded by the moderator, inspected using its signed private preview, and approved through Manage posts. The test verifies pending/private before and published/readable only after human approval.
+- The first runtime on #53217060510 reached the form but failed because #inputHookEditor was hidden. Commit 08c13ce adds computed style/dimension/ancestor diagnostics. Commit 4353144 adds the new helper to the disposable-workflow path filter.
+- Fresh run #53217746570 is in progress. Gate 3 is not closed until this browser flow passes.
+
+### CI evidence
+- Tests #53217746479 passed 271/271.
+- Health #53217746577 passed.
+- Pages #53217745558 was pending at handoff.
+- Moderator Remove path passed in #53215892945.
+
+### Production boundary
+- Gate 4 remains not started/unauthorized. Production submit v18 and patrol v21 were previously found to retain image-transfer code paths. The Solo implementation is not production parity. Any deployment, production migration, live patrol/data/Storage change, secret/provider/billing action or external image transfer requires separate explicit owner approval.

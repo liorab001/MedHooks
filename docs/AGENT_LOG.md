@@ -1503,3 +1503,14 @@
 - Full disposable validation #53215520586 was still in progress at the time of writing. Do not close current-head Gate 1/2/3 until terminal result is confirmed.
 - Handoff now names remaining bounded work: finish current disposable run; member-browser real file-picker upload; audited Remove browser action; verify Hold/Reject UI evidence; then read-only production parity review. No detector research loop.
 - No application code, SQL, production functions, live data/Storage, provider, secrets or billing were changed.
+
+## 2027-01-02 — member-side browser submission wired into Gate 3
+
+- Branch: Solo; current commit 4353144056d5b5b4cd7ad27d7b49cf7f7302bbee.
+- Task IDs: MODERATION-LIVE-ACCEPTANCE-001, MODERATION-MEMBER-BROWSER-ACCEPTANCE-001, MODERATION-PENDING-IMAGE-APPROVAL-001, MODERATION-REMOVE-BROWSER-ACCEPTANCE-001.
+- The moderator browser journey and Remove click are verified: disposable #53215520586 and #53215892945 passed all substantive moderator and audit/state-separation checks.
+- Added real ordinary-member browser flow using #mediaInput, Submit form, session-scoped Storage upload and actual submit-mnemonic Deno handler through the same-origin proxy. Only this function path routes to port 8781; Auth/REST/Storage stay on local Supabase.
+- Added replacement loopback text Moderations stub at 8783 that rejects image data and asserts one text-only call. No external image traffic and no production changes.
+- First member browser run #53217060510 failed at hidden #inputHookEditor after opening Submit. 08c13ce adds computed style/ancestor diagnostics; 4353144 ensures edits to the new helper trigger the disposable workflow.
+- Tests #53217746479 passed 271/271; health #53217746577 passed; Pages #53217745558 pending; disposable #53217746570 running.
+- Remaining: fix the specific editor visibility issue from the diagnostic, pass the actual member browser run, then read-only production parity review and explicit owner approval. Do not widen detector scope or alter the throttle.

@@ -1396,3 +1396,13 @@ Owner explicitly requested documentation without code changes or entanglement wi
 - `DEMO-REFERENCE-LINKS-001`: omit references from future demo mnemonics by default; separately inventory existing demo links and seek owner review before content edits.
 
 These are deferred and must not block or be mixed into the current computed moderation / human moderation workflow. No application code, email template, provider, DNS, secret, billing, demo record or production setting was changed. The request was documentation only.
+
+## MSG-20270102-085 — member-side browser file-picker journey added
+
+- Current Solo head: 4353144056d5b5b4cd7ad27d7b49cf7f7302bbee.
+- Moderator browser evidence: #53215520586 passed signal outcomes, stale rejection, Hide, approval, report resolution/contact erasure and state separation; #53215892945 passed direct Hide→Remove with full audit and no report linkage.
+- The final Gate 3 gap is member-side browser upload. New helper scripts/moderation-browser-member-journey.mjs uses separate synthetic ordinary-member session, actual #mediaInput file picker, real Submit form and actual member-owned Storage upload. Submit request routes through local Deno submit-mnemonic on 8781; a strict loopback-only Moderations stub on 8783 permits text-only inputs and rejects any image material.
+- Moderator browser then loads the same post, verifies signed preview, and uses reasoned audited Approve & publish; test checks private before/public after approval.
+- First runtime #53217060510 passed handler/Storage but failed on hidden #inputHookEditor. Commit 08c13ce adds precise visibility/ancestor diagnostics; 4353144 adds the helper file to disposable workflow path filter.
+- Tests #53217746479 passed 271/271; health #53217746577 passed; Pages #53217745558 and disposable #53217746570 pending.
+- Next: inspect #53217746570. Use editorState diagnostic if it still fails; do not make hidden inputs visible or bypass real form. Do not change throttling, detector scope, or production settings. Gate 3 remains open until member browser flow passes.

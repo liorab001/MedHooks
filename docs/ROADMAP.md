@@ -558,3 +558,13 @@ The following items are recorded for a later pass and are not part of the comput
 - Demo-content policy: do not add reference links to demo mnemonics by default; review existing examples separately before any content changes.
 
 All four are deferred. No code, UI, demo records, email templates, sender settings, DNS, provider configuration, secrets or billing were changed. See `docs/TASKS.md` for IDs and acceptance notes.
+
+## Human moderation workflow — execution update (2027-01-02)
+
+- Moderator browser acceptance is now green for all four signal dispositions, stale rejection, private signed preview, Hide, image approval, report resolution/contact erasure and independent post/signal/report state (#53215520586).
+- The actual audited Remove click is also browser-verified (#53215892945), including reason, actor, null report link and hidden→removed audit state.
+- The final Gate 3 gap is the separate ordinary-member browser upload. Playwright now uses a real file picker and Submit form, uploads to member-owned private Storage, calls the real local submit Edge Function through a narrow proxy, and then has the moderator inspect and approve the same post.
+- The text Moderations endpoint is a loopback-only stub that rejects image material. The product throttle is unchanged.
+- The first browser attempt exposed a hidden rich-text editor after navigation. Commit 08c13ce adds runtime visibility diagnostics; 4353144 adds the helper to the disposable CI path filter.
+- Tests #53217746479 passed 271/271; health #53217746577 passed; Pages #53217745558 pending. Disposable #53217746570 is in progress. Gate 3 stays open until it passes.
+- No detector scope expansion or production operation is authorized.

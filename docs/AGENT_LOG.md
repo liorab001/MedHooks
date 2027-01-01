@@ -1046,3 +1046,12 @@
 - Supabase CLI v3 migration guidance confirms hosted deploy commands require `--yes`; CLI v3 supports explicit project selection and deploys named functions. Supabase setup-cli action metadata supports semver ranges, so the workflow pins `^3`. References: https://supabase.com/docs/guides/local-development/cli/migrating-to-v3 and https://supabase.com/docs/guides/functions/deploy .
 - No source helper code, database schema, production Edge Function, provider account, key, billing setting, live image, or patrol run changed. No OpenAI/Cloudflare request was made.
 - CI triggered by the workflow/task commits is pending at handoff; inspect the final head's Tests, health and Pages runs before marking this session verified.
+
+
+## 2027-01-01 — OCR-text PII preflight foundation and OCR engine evaluation
+
+- **Task IDs:** IMAGE-OCR-001, IMAGE-OCR-ENGINE-POC-001, IMAGE-PII-PREFLIGHT-001, IMAGE-TEXT-PII-CLASSIFIER-001.
+- Added `supabase/functions/_shared/image-ocr-screening.mjs`. It consumes OCR output (OCR runtime not yet selected), reuses the existing deterministic text PII detector, and returns redacted-only signals. PII detection blocks; failed/empty/low-confidence/oversized OCR stays incomplete. Even a clean result explicitly does not permit external vision because this covers recognized text only, not non-text image PII.
+- Added seven regression cases for labelled MRN/DOB/patient name, benign text, failed/empty/low-confidence/oversized OCR and raw-text redaction. GitHub CI on helper commit `84fcc652` started; final tests must be checked on the latest head after the test-file commit.
+- Evaluated OCR runtime candidates. Tesseract.js documents browser/Node.js as its supported runtimes; Xberg WASM explicitly documents Deno support and Tesseract-WASM but its published npm package is currently `2.0.0-rc.1`; Kreuzberg WASM v4.10.4 is MIT but its own README marks v4 as LTS with active development moved to Xberg and support ending in 2026. No package was added. Next safe step: reproducible smoke test inside a Supabase Edge-compatible Deno runtime with local model data, hard resource limits and a synthetic generated image, then decide whether the package is suitable.
+- No live images, provider calls, database changes, secrets, paid services or production deployments occurred.

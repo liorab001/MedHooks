@@ -320,3 +320,12 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Cause/fix:** The card click handler did not explicitly exclude the moderator `details` / `summary` subtree. The disclosure now has `data-moderator-post-actions`, and `handleCardClick` returns early for clicks inside it. A regression test covers the guard. Clicking elsewhere on the card should still open focused view.
 - **Commits:** UI `e62c05d06f5ed0f56e9d4dd7226c400a367584d3`; test `4fec36bd123b38136295c51416b59bbefa1abd67`.
 - **Verification:** CI and Pages deployment pending. No moderation action or production data mutation was performed.
+
+
+## MSG-20270101-010 — Browse-card moderator menu fix verified
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Task:** MODERATION-CONTEXT-MENU-001 follow-up
+- **Verification:** Tests #838 passed 146/146; health #481 passed; GitHub Pages deployment #696 succeeded for commit `3a32e4bbf937a3873144e0aaacf40b1ab4d9f8ad`.
+- **Remaining:** owner browser acceptance: from Browse (without opening the post), click **Moderate** and confirm the disclosure expands in place. The normal card click outside this menu should still open the post. No moderation action was taken against production content.

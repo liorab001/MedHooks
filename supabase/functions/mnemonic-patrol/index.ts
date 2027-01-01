@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildModerationEnvelope, deterministicAuditUuid } from "../_shared/moderation-engine.mjs";
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
-import { inspectImageForCopyright, IMAGE_COPYRIGHT_SCREENING_VERSION } from "../_shared/image-copyright-vision.mjs";
+import { inspectImageForCopyright, IMAGE_COPYRIGHT_SCREENING_VERSION, isImageVisionQuotaBlocked } from "../_shared/image-copyright-vision.mjs";
 import {
   buildModerationInputs,
   validateModerationResults,
@@ -242,6 +242,7 @@ Deno.serve(async (req) => {
     // Empty body is valid for scheduled runs.
   }
   const forceRescreen = requestOptions.force === true;
+  const explicitImageRetry = forceRescreen || (Array.isArray(requestOptions.postIds) && requestOptions.postIds.length > 0);
   const requestedLimit = Number(requestOptions.limit);
   const batchLimit = Number.isInteger(requestedLimit) && requestedLimit >= 1 && requestedLimit <= 100
     ? requestedLimit
@@ -381,7 +382,12 @@ Deno.serve(async (req) => {
 
     const computedScreening = buildComputedScreening(post);
     const previousImageVision = post.ai_moderation_categories?.image_content_screening;
-    if (post.image_path && imageSha256 && previousImageVision?.image_sha256 === imageSha256 &&
+    const quotaBlockedForSameImage = post.image_path &&
+      previousImageVision?.image_sha256 === imageSha256 &&
+      isImageVisionQuotaBlocked(previousImageVision);
+    if (quotaBlockedForSameImage && !explicitImageRetry) {
+      imageVisionResult = previousImageVision;
+    } else if (post.image_path && imageSha256 && previousImageVision?.image_sha256 === imageSha256 &&
         previousImageVision?.version === IMAGE_COPYRIGHT_SCREENING_VERSION &&
         previousImageVision?.status === "complete") {
       imageVisionResult = previousImageVision;

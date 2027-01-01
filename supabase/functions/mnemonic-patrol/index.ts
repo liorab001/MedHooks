@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildModerationEnvelope, deterministicAuditUuid } from "../_shared/moderation-engine.mjs";
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
+import { inspectImageOcr, IMAGE_OCR_RUNTIME_VERSION } from "../_shared/image-ocr-runtime.ts";
 import { inspectImageForCopyright, IMAGE_COPYRIGHT_SCREENING_VERSION, isImageVisionQuotaBlocked } from "../_shared/image-copyright-vision.mjs";
 import {
   buildModerationInputs,
@@ -366,6 +367,7 @@ Deno.serve(async (req) => {
     let imageBytesLength: number | null = null;
     let imageSha256: string | null = null;
     let imageVisionResult: any = null;
+    let imageOcrScreening: any = { status: post.image_path ? "incomplete" : "not_applicable", extraction_status: post.image_path ? "incomplete" : "not_applicable", version: IMAGE_OCR_RUNTIME_VERSION, text_pii: { status: post.image_path ? "incomplete" : "not_applicable", signals: [], external_vision_allowed: false }, copyright_signals: [], raw_text_retained: false, external_vision_allowed: false };
     let imageMetadataScreening: any = { status: post.image_path ? "incomplete" : "not_applicable", version: "image-metadata-copyright-v1.0.0", signals: [], ...(post.image_path ? { reason: "Image bytes were unavailable for metadata inspection." } : {}) };
     if (post.image_path) {
       const download = await admin.storage.from("medhooks-images").download(post.image_path);
@@ -380,6 +382,9 @@ Deno.serve(async (req) => {
         imageDimensions = imageMime ? readImageDimensions(imageBytes, imageMime) : null;
         imageMetadataScreening = imageMime ? inspectImageCopyrightMetadata(imageBytes, imageMime) : { status: "incomplete", version: "image-metadata-copyright-v1.0.0", signals: [], reason: "Image MIME type is unsupported." };
         imageStatus = imageDimensions ? "geometry_checked" : "unreadable_headers";
+        if (imageBytes && imageMime && imageDimensions) {
+          imageOcrScreening = await inspectImageOcr(imageBytes, imageMime, imageDimensions);
+        }
       }
     }
 
@@ -388,7 +393,18 @@ Deno.serve(async (req) => {
     const quotaBlockedForSameImage = post.image_path &&
       previousImageVision?.image_sha256 === imageSha256 &&
       isImageVisionQuotaBlocked(previousImageVision);
-    if (quotaBlockedForSameImage && !explicitImageRetry) {
+    if (post.image_path && imageOcrScreening.external_vision_allowed !== true) {
+      // Do not send live user images to OpenAI vision until image-derived PII
+      // exclusion is complete. Current OCR can flag positive identifiers but
+      // cannot certify absence (no confidence score / non-text PII coverage).
+      imageVisionResult = {
+        status: "incomplete",
+        version: IMAGE_COPYRIGHT_SCREENING_VERSION,
+        image_sha256: imageSha256,
+        error: "External image vision withheld: image-derived PII exclusion is incomplete.",
+        blocked_by_privacy_gate: true,
+      };
+    } else if (quotaBlockedForSameImage && !explicitImageRetry) {
       imageVisionResult = previousImageVision;
     } else if (post.image_path && imageSha256 && previousImageVision?.image_sha256 === imageSha256 &&
         previousImageVision?.version === IMAGE_COPYRIGHT_SCREENING_VERSION &&
@@ -432,6 +448,7 @@ Deno.serve(async (req) => {
       imageBytesLength,
       imageMime,
       imageMetadataSignals: imageMetadataScreening.signals,
+      imageOcrSignals: imageOcrScreening.copyright_signals,
       candidates: allPosts,
       enableUnflaggedSampling: true,
       alreadyHumanReviewed: Boolean(post.moderation_reviewed_at),
@@ -440,6 +457,7 @@ Deno.serve(async (req) => {
 
     const reconciliation = reconcileWithHumanReview(post, copyrightScreening);
     const imageCopyrightSignals = Array.isArray(imageVisionResult?.signals) ? imageVisionResult.signals : [];
+    const imageOcrCopyrightSignals = Array.isArray(imageOcrScreening.copyright_signals) ? imageOcrScreening.copyright_signals : [];
     const effectiveCopyrightFlag = reconciliation.effectiveCopyrightFlag || imageCopyrightSignals.length > 0;
     const hasSimilaritySignal = copyrightScreening.signals.some((signal) => signal.category === "cross_post_similarity");
     const patrolStatus = ["unavailable", "unreadable_headers"].includes(imageStatus)
@@ -479,7 +497,22 @@ Deno.serve(async (req) => {
           id: "image_safety",
           status: post.image_path ? "not_configured" : "not_applicable",
           required: false,
-          summary: post.image_path ? "Patrol currently screens text only with OpenAI Moderations." : null,
+          summary: post.image_path ? "Image safety provider is not called while image-derived PII exclusion remains incomplete." : null,
+        },
+        {
+          id: "image_ocr",
+          status: !post.image_path ? "not_applicable" : imageOcrScreening.extraction_status || "incomplete",
+          required: false,
+          version: IMAGE_OCR_RUNTIME_VERSION,
+          summary: post.image_path ? "Visible image text was extracted locally; raw OCR text is not retained." : null,
+        },
+        {
+          id: "image_text_pii",
+          status: !post.image_path ? "not_applicable" : imageOcrScreening.text_pii?.status || "incomplete",
+          required: Boolean(post.image_path),
+          version: imageOcrScreening.text_pii?.version || "image-ocr-text-pii-v1.0.0",
+          signals: imageOcrScreening.text_pii?.signals || [],
+          failureReason: post.image_path ? imageOcrScreening.text_pii?.reason || "Image-derived PII screening is incomplete." : null,
         },
         {
           id: "copyright",
@@ -515,7 +548,7 @@ Deno.serve(async (req) => {
           status: !post.image_path ? "not_applicable" : imageVisionResult?.status === "complete" ? "complete" : "incomplete",
           required: false,
           version: IMAGE_COPYRIGHT_SCREENING_VERSION,
-          signals: imageCopyrightSignals,
+          signals: [...imageOcrCopyrightSignals, ...imageCopyrightSignals],
           failureReason: post.image_path && imageVisionResult?.status !== "complete" ? imageVisionResult?.error || "Vision screening incomplete." : null,
         },
       ],
@@ -575,6 +608,7 @@ Deno.serve(async (req) => {
         image_status: imageStatus,
         image_dimensions: imageDimensions,
         image_metadata_screening: imageMetadataScreening,
+        image_ocr_screening: imageOcrScreening,
         patrol_at: patrolAt,
         copyright_screening: {
           ...copyrightScreening,

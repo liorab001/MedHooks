@@ -159,7 +159,7 @@ export async function inspectImagePerceptualFingerprint(
     );
     let faceStatus: "detected" | "no_match_unverified" | "incomplete" = "incomplete";
     const faceImage = qrImage.clone();
-    const faceScale = Math.min(1, 640 / Math.max(faceImage.width, faceImage.height));
+    const faceScale = Math.min(1, 320 / Math.max(faceImage.width, faceImage.height));
     if (faceScale < 1) {
       faceImage.resize({
         width: Math.max(1, Math.round(faceImage.width * faceScale)),

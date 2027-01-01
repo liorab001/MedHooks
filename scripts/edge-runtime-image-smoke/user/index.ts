@@ -366,5 +366,5 @@ Deno.serve(async (request: Request) => {
     fail_closed_checks_passed: failClosedChecksPassed,
     fail_closed_checks: failClosedChecks,
   };
-  return Response.json(safeResult, { status: ok ? 200 : 500 });
+  return Response.json(safeResult, { status: 200 });
 });

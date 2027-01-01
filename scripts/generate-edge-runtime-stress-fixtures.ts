@@ -4,7 +4,8 @@ import { SYNTHETIC_OCR_PII_IMAGE } from "../tests/fixtures/synthetic-ocr-pii-ima
 const outputPaths = Deno.args;
 if (outputPaths.length !== 2) throw new Error("Expected output paths for OCR and visual stress fixtures.");
 
-const source = await Image.decode(SYNTHETIC_OCR_PII_IMAGE);
+const sourceBytes = Uint8Array.from(atob(SYNTHETIC_OCR_PII_IMAGE.base64), (char) => char.charCodeAt(0));
+const source = await Image.decode(sourceBytes);
 async function writeScaledFixture(sourceImage: Image, scale: number, kind: string, outputPath: string) {
   const width = sourceImage.width * scale;
   const height = sourceImage.height * scale;

@@ -1308,3 +1308,12 @@
 - **Verification status:** GitHub Actions results for the source/test commits still need to be inspected. Authenticated browser acceptance remains pending; no browser test is claimed.
 - **Not changed:** no screening rules, detector behavior, database migration, production Edge Function, Storage policy, secret/provider/billing setting, live patrol, image transfer, report, post visibility or contributor sanction was changed.
 - **Next patch:** replace report resolution's generic audit reason with a required moderator rationale, and make report status plus audit record atomic while preserving notification enqueueing and reporter-contact erasure. Following that, implement version/fingerprint-scoped human dispositions for computed signals.
+
+
+## 2027-01-01 18:33 UTC — verification follow-up for MODERATION-SIGNAL-QUEUE-001
+
+- Tests run [53180760081](https://github.com/liorab001/MedHooks/actions/runs/53180760081) completed successfully: **242 passed, 0 failed**.
+- Health checks [53180759997](https://github.com/liorab001/MedHooks/actions/runs/53180759997) completed successfully.
+- The initial source commit's test run was cancelled by the subsequent test commit; the latest test-commit run is the verified result above.
+- The authenticated moderator browser journey remains unverified. No browser acceptance is claimed.
+- Read-only Supabase migration inventory matches repository history through `20270101005138`. No schema change or deployment was made. The planned report-resolution patch requires a new migration/RPC; defer it until the Supabase CLI is available in a local/dev environment so the migration is generated and validated there. Do not use the production `apply_migration` action as a substitute.

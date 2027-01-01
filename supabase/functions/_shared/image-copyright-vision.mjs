@@ -45,7 +45,23 @@ export async function inspectImageForCopyright({ apiKey, imageDataUrl, fetchImpl
     }),
   });
   const payload = await response.json().catch(() => null);
-  if (!response.ok) return { status: "incomplete", error: `Vision API returned HTTP ${response.status}.`, request_id: response.headers.get("x-request-id") };
+  if (!response.ok) {
+    const providerError = payload?.error ?? {};
+    const safeProviderCode = typeof providerError.code === "string" && /^[a-z0-9_-]{1,60}$/i.test(providerError.code)
+      ? providerError.code.toLowerCase()
+      : null;
+    const safeProviderType = typeof providerError.type === "string" && /^[a-z0-9_-]{1,60}$/i.test(providerError.type)
+      ? providerError.type.toLowerCase()
+      : null;
+    return {
+      status: "incomplete",
+      error: `Vision API returned HTTP ${response.status}.`,
+      http_status: response.status,
+      provider_error_code: safeProviderCode,
+      provider_error_type: safeProviderType,
+      request_id: response.headers.get("x-request-id"),
+    };
+  }
   const outputText = (payload?.output || []).flatMap((item) => item?.content || [])
     .filter((item) => item?.type === "output_text" && typeof item.text === "string")
     .map((item) => item.text).join("\n").trim();

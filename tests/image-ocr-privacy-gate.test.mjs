@@ -43,12 +43,15 @@ test("submission and patrol use the local QR scan as partial non-text PII eviden
 });
 
 
-test("visual privacy preflight includes local general barcode detection and keeps faces unconfigured", () => {
+test("visual privacy preflight includes local general barcode detection and leaves face detection fail-closed", () => {
   const visual = readFileSync(new URL("../supabase/functions/_shared/image-perceptual-runtime.ts", import.meta.url), "utf8");
   assert.match(visual, /npm:@zxing[/]library@0[.]23[.]0/);
   assert.match(visual, /BarcodeFormat[.]CODE_128/);
   assert.match(visual, /barcode_detection: barcodeStatus/);
-  assert.match(visual, /face_detection: "not_configured"/);
+  assert.match(visual, /const faceStatus = "not_configured"/);
+  assert.match(visual, /face_detection: faceStatus/);
+  assert.doesNotMatch(visual, /cv5rust|SeetaFace|detect_faces|face-detector-wasm/);
   assert.match(visual, /reader[.]decodeWithState[(]binary[)]/);
+  assert.match(visual, /luminances\[pixel\] = Math[.]round/);
   assert.match(visual, /reader[.]reset[(][)]/);
 });

@@ -15,7 +15,22 @@ Deno.serve(async (request: Request) => {
     return new Response("Method not allowed", { status: 405 });
   }
 
-  if (new URL(request.url).pathname === "/image-runtime-stress") {
+  if (new URL(request.url).pathname === "/image-runtime-timeout") {
+    // Deliberately exceed the worker CPU budget. The main adapter must catch
+    // the isolated-worker termination and return only a fail-closed status.
+    const started = performance.now();
+    while (performance.now() - started < 2_500) {
+      // Intentional CPU burn, isolated to this CI-only synthetic worker route.
+    }
+    return Response.json({
+      ok: false,
+      timeout_blocked: false,
+      reason: "Worker unexpectedly completed beyond the configured CPU budget.",
+      external_vision_allowed: false,
+    }, { status: 500 });
+  }
+
+  if (new URL(request.url).pathname === "/image-runtime-stress")
     const body = await request.json().catch(() => ({}));
     const width = Number(body.width);
     const height = Number(body.height);

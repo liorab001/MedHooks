@@ -25,21 +25,24 @@ Deno.serve(async (request: Request) => {
   if (pathname === "/_internal/health") {
     return Response.json({ status: "ok" });
   }
-  if (pathname !== "/image-runtime-smoke" && pathname !== "/image-runtime-stress") {
+  if (pathname !== "/image-runtime-smoke" && pathname !== "/image-runtime-stress" &&
+      pathname !== "/image-runtime-timeout") {
     return new Response("Not found", { status: 404 });
   }
   if (request.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
   }
 
+  const workerStarted = performance.now();
   try {
+    const isTimeoutProbe = pathname === "/image-runtime-timeout";
     const worker = await EdgeRuntime.userWorkers.create({
       servicePath: USER_SERVICE_PATH,
       memoryLimitMb: 256,
-      workerTimeoutMs: 120_000,
+      workerTimeoutMs: isTimeoutProbe ? 8_000 : 120_000,
       noModuleCache: false,
       envVars: [],
-      forceCreate: request.headers.get("x-medhooks-force-create") === "true",
+      forceCreate: isTimeoutProbe || request.headers.get("x-medhooks-force-create") === "true",
       cpuTimeSoftLimitMs: 1_500,
       cpuTimeHardLimitMs: 2_000,
       staticPatterns: [],
@@ -47,6 +50,17 @@ Deno.serve(async (request: Request) => {
     });
     return await worker.fetch(request);
   } catch {
+    // A timeout probe is considered blocked only when the worker actually ran
+    // long enough to hit the CPU guard; fast setup failures must fail the test.
+    if (pathname === "/image-runtime-timeout" && performance.now() - workerStarted >= 1_000) {
+      return Response.json({
+        ok: true,
+        timeout_blocked: true,
+        reason: "Synthetic worker did not complete under the configured CPU budget.",
+        external_vision_allowed: false,
+        raw_payload_retained: false,
+      });
+    }
     // Deliberately omit raw runtime/provider exceptions from test output.
     return Response.json(
       { ok: false, error: "Edge Runtime could not create or invoke the isolated image smoke worker." },

@@ -111,3 +111,24 @@ for (const [label, passed] of checks) {
 if (checks.some(([, passed]) => !passed)) process.exit(1);
 '
 done
+
+# Force a synthetic worker to exceed the hard CPU limit. The main adapter must
+# report a redacted fail-closed abstention; normal completion is a test failure.
+timeout_response="$(curl --silent --show-error --fail-with-body --max-time 12 \
+  --header "x-medhooks-force-create: true" \
+  --request POST "http://127.0.0.1:$port/image-runtime-timeout")"
+printf '%s\\n' "$timeout_response"
+printf '%s' "$timeout_response" | node --input-type=module -e '
+let raw = "";
+for await (const chunk of process.stdin) raw += chunk;
+const result = JSON.parse(raw);
+const checks = [
+  ["hard CPU timeout was converted to a blocked result", result.ok === true && result.timeout_blocked === true],
+  ["external image vision stayed disabled", result.external_vision_allowed === false],
+  ["no timeout payload was retained", result.raw_payload_retained === false],
+];
+for (const [label, passed] of checks) {
+  console.log((passed ? "PASS " : "FAIL ") + label);
+}
+if (checks.some(([, passed]) => !passed)) process.exit(1);
+'

@@ -22,7 +22,7 @@ const cloud = read("../backend/supabase-client.js");
 const submitMnemonic = read("../supabase/functions/submit-mnemonic/index.ts");
 const patrolFunction = read("../supabase/functions/mnemonic-patrol/index.ts");
 const submitReport = read("../supabase/functions/submit-report/index.ts");
-const forwardMigration = read("../supabase/migrations/20270101001500_copyright_moderation_and_screening_triage.sql");
+const forwardMigration = read("../supabase/migrations/20270101005138_copyright_moderation_and_screening_triage.sql");
 const contentLicense = read("../CONTENT-LICENSE.md");
 
 test("synthetic evaluation set: permitted original mnemonics, ABCDE acronyms, open-license notes, and mere resource mentions are NOT flagged", async () => {

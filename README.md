@@ -68,6 +68,10 @@ MedHooks follows a low-friction, layered copyright model inspired by Wikimedia's
 ### AI-assisted moderation principle
 AI is intended to compensate for MedHooks' limited moderator capacity by screening every new submission and periodically re-screening existing content. It supplies explainable risk flags and prioritizes human review; moderators retain decision authority. AI flags are not findings or sanctions. See DEC-026 and section 5A of the copyright governance plan.
 
+### Computed signal review outcomes — Solo implementation
+
+Manage posts now shows each computed review signal with its module/category, priority and available explanation/evidence/uncertainty. A moderator can record a reasoned outcome — confirmed concern, false positive, corrected, or needs follow-up. The decision is tied to the exact content fingerprint and engine/module/policy versions. False-positive/corrected closes only that exact signal version in the computed review queue; confirmed concerns and follow-ups remain visible, and changed content or screening versions can return to review. These records are separate from automated observations, community reports and post actions: a signal disposition never hides, removes, publishes or strikes a post. This implementation is on `Solo`; authenticated browser acceptance and disposable PostgreSQL validation remain pending.
+
 
 ### Contextual moderator controls
 Moderators can open a collapsed **Moderate** menu directly on browse cards and inside opened post details. Routine flagging stays one-click and non-punitive; hide/remove/restore and clear-flag require an audited reason. A moderator may issue a formal contributor strike from the post that prompted it. Strikes are manual audit events and do not automatically suspend or block accounts. See DEC-027 and the moderation policy.

@@ -91,5 +91,6 @@ test('disposable PostgreSQL integration verifies denial, stale-version reopening
   assert.match(integration, /Unchanged reviewed signal was not stably suppressed/);
   assert.match(integration, /A changed content fingerprint incorrectly reused an old signal disposition/);
   assert.match(integration, /A changed module policy version incorrectly reused an old signal disposition/);
+  assert.match(integration, /A changed engine version incorrectly reused an old signal disposition/);
   assert.match(integration, /Recording a signal disposition changed visibility or contributor permissions/);
 });

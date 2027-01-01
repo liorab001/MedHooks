@@ -32,7 +32,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Frozen by owner direction (2027-01-01): detector implementation/benchmark work is paused.
   synthetic-ocr:
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

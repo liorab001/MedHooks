@@ -35,17 +35,44 @@ BEGIN
       USING errcode = '42501';
   END IF;
 
-  IF p_mnemonic_id IS NULL
-     OR p_content_fingerprint IS NULL
-     OR pg_catalog.char_length(p_content_fingerprint) <> 71
-     OR pg_catalog.left(p_content_fingerprint, 7) <> 'sha256:'
-     OR pg_catalog.translate(pg_catalog.substr(p_content_fingerprint, 8), '0123456789abcdef', '') <> ''
-     OR v_engine_version IS NULL OR pg_catalog.char_length(v_engine_version) > 120
-     OR v_module_id IS NULL OR pg_catalog.char_length(v_module_id) > 80
-     OR v_module_version IS NULL OR pg_catalog.char_length(v_module_version) > 120
-     OR v_signal_category IS NULL OR pg_catalog.char_length(v_signal_category) > 160 THEN
-    RAISE EXCEPTION 'A complete current signal identity is required.'
-      USING errcode = '22023';
+  IF p_mnemonic_id IS NULL THEN
+    RAISE EXCEPTION 'A mnemonic ID is required.' USING errcode = '22023';
+  END IF;
+  IF p_content_fingerprint IS NULL THEN
+    RAISE EXCEPTION 'A content fingerprint is required.' USING errcode = '22023';
+  END IF;
+  IF pg_catalog.char_length(p_content_fingerprint) <> 71 THEN
+    RAISE EXCEPTION 'The content fingerprint must use the canonical SHA-256 format.' USING errcode = '22023';
+  END IF;
+  IF pg_catalog.left(p_content_fingerprint, 7) <> 'sha256:' THEN
+    RAISE EXCEPTION 'The content fingerprint must use the canonical SHA-256 prefix.' USING errcode = '22023';
+  END IF;
+  IF pg_catalog.translate(pg_catalog.substr(p_content_fingerprint, 8), '0123456789abcdef', '') <> '' THEN
+    RAISE EXCEPTION 'The content fingerprint must contain lowercase hexadecimal characters.' USING errcode = '22023';
+  END IF;
+  IF v_engine_version IS NULL THEN
+    RAISE EXCEPTION 'The moderation engine version is required.' USING errcode = '22023';
+  END IF;
+  IF pg_catalog.char_length(v_engine_version) > 120 THEN
+    RAISE EXCEPTION 'The moderation engine version is too long.' USING errcode = '22023';
+  END IF;
+  IF v_module_id IS NULL THEN
+    RAISE EXCEPTION 'The signal module ID is required.' USING errcode = '22023';
+  END IF;
+  IF pg_catalog.char_length(v_module_id) > 80 THEN
+    RAISE EXCEPTION 'The signal module ID is too long.' USING errcode = '22023';
+  END IF;
+  IF v_module_version IS NULL THEN
+    RAISE EXCEPTION 'The module policy version is required.' USING errcode = '22023';
+  END IF;
+  IF pg_catalog.char_length(v_module_version) > 120 THEN
+    RAISE EXCEPTION 'The module policy version is too long.' USING errcode = '22023';
+  END IF;
+  IF v_signal_category IS NULL THEN
+    RAISE EXCEPTION 'The signal category is required.' USING errcode = '22023';
+  END IF;
+  IF pg_catalog.char_length(v_signal_category) > 160 THEN
+    RAISE EXCEPTION 'The signal category is too long.' USING errcode = '22023';
   END IF;
 
   IF p_outcome IS NULL OR p_outcome NOT IN ('confirmed_concern', 'false_positive', 'corrected', 'needs_follow_up') THEN

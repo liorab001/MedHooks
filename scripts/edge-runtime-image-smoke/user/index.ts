@@ -23,8 +23,17 @@ Deno.serve(async (request: Request) => {
       throw new Error("Outbound network is disabled during the offline face-model proof.");
     }) as typeof fetch;
     try {
-      const { verifyOfflineFaceDetector, inspectImageFacePresence } = await import("../../../supabase/functions/_shared/image-blazeface-runtime.ts");
+      const { BLAZEFACE_PORTRAIT_FIXTURE_BASE64 } = await import("./fixtures/portrait-base64.mjs");
+      const { verifyOfflineFaceDetector, inspectImageFacePresence, verifyKnownPortraitFixture } = await import("../../../supabase/functions/_shared/image-blazeface-runtime.ts");
       const ready = await verifyOfflineFaceDetector();
+      // Blank synthetic negative: a no-match is explicitly not privacy clearance.
+      const portraitBinary = atob(BLAZEFACE_PORTRAIT_FIXTURE_BASE64.replace(/\s/g, ""));
+      const portraitBytes = new Uint8Array(portraitBinary.length);
+      for (let i = 0; i < portraitBinary.length; i++) portraitBytes[i] = portraitBinary.charCodeAt(i);
+      const portrait = await Image.decode(portraitBytes);
+      const positive = await verifyKnownPortraitFixture(
+        new Uint8Array(portrait.bitmap), portrait.width, portrait.height,
+      );
       // Blank synthetic negative: a no-match is explicitly not privacy clearance.
       const neutral = new Image(320, 240);
       neutral.fill(0xffffffff);
@@ -32,13 +41,20 @@ Deno.serve(async (request: Request) => {
       return Response.json({
         ok: ready.status === "ready" && ready.backend === "cpu" &&
           ready.network_model_fetches === 0 && networkAttempts === 0 &&
+          positive.status === "detected" && positive.expected_fixture_match === true &&
+          positive.raw_face_data_retained === false &&
           negative.status === "no_match_unverified" && negative.raw_face_data_retained === false,
         ready,
+        positive_status: positive.status,
+        positive_fixture_match: positive.expected_fixture_match,
+        positive_raw_face_data_retained: positive.raw_face_data_retained,
         negative_status: negative.status,
         negative_raw_face_data_retained: negative.raw_face_data_retained,
         network_attempts: networkAttempts,
         external_vision_allowed: false,
-      }, { status: ready.status === "ready" && negative.status === "no_match_unverified" && networkAttempts === 0 ? 200 : 500 });
+      }, { status: ready.status === "ready" && positive.status === "detected" &&
+        positive.expected_fixture_match === true && negative.status === "no_match_unverified" &&
+        networkAttempts === 0 ? 200 : 500 });
     } finally {
       globalThis.fetch = originalFetch;
     }

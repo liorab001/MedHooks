@@ -61,6 +61,9 @@ test("visual privacy preflight includes local general barcode detection and leav
   assert.match(faceRuntime, /EXPECTED_MODEL_SHA256/);
   assert.match(faceRuntime, /EXPECTED_WEIGHTS_SHA256/);
   assert.match(faceRuntime, /no_match_unverified/);
+  assert.match(faceRuntime, /verifyKnownPortraitFixture/);
+  assert.match(faceRuntime, /expected_fixture_match/);
+  assert.match(faceRuntime, /expectedKeypoints/);
   assert.doesNotMatch(faceRuntime, /https:\/\/tfhub[.]dev|https:\/\/www[.]kaggle[.]com/);
   assert.match(visual, /reader[.]decodeWithState[(]binary[)]/);
   assert.match(visual, /luminances\[pixel\] = Math[.]round/);

@@ -180,3 +180,51 @@ export async function verifyOfflineFaceDetector() {
     };
   }
 }
+
+/**
+ * Independently verify the upstream TFJS portrait fixture against its published
+ * full-range expected box/keypoints. Only the aggregate pass signal escapes.
+ */
+export async function verifyKnownPortraitFixture(
+  rgba: Uint8Array,
+  width: number,
+  height: number,
+): Promise<{ status: "detected" | "no_match_unverified" | "incomplete"; expected_fixture_match: boolean; elapsed_ms: number; raw_face_data_retained: false }> {
+  const started = performance.now();
+  let input: tf.Tensor3D | null = null;
+  try {
+    if (!(rgba instanceof Uint8Array) || !Number.isInteger(width) || !Number.isInteger(height) ||
+        width < 1 || height < 1 || width * height > 1_000_000 || rgba.byteLength !== width * height * 4) {
+      return { status: "incomplete", expected_fixture_match: false, elapsed_ms: Math.round(performance.now() - started), raw_face_data_retained: false };
+    }
+    const rgb = new Uint8Array(width * height * 3);
+    for (let source = 0, target = 0; source < rgba.length; source += 4) {
+      rgb[target++] = rgba[source];
+      rgb[target++] = rgba[source + 1];
+      rgb[target++] = rgba[source + 2];
+    }
+    input = tf.tensor3d(rgb, [height, width, 3], "int32");
+    const detector = await getDetector();
+    const faces = await detector.estimateFaces(input);
+    const expectedBox = { xMin: 292, xMax: 526, yMin: 106, yMax: 339, width: 234, height: 233 };
+    const expectedKeypoints = [[363, 181], [455, 181], [413, 233], [411, 278], [306, 204], [499, 207]];
+    const face = Array.isArray(faces) && faces.length === 1 ? faces[0] : null;
+    const near = (actual: number, expected: number) => Number.isFinite(actual) && Math.abs(actual - expected) <= 10;
+    const boxMatch = !!face && Object.entries(expectedBox).every(([key, value]) => near((face.box as any)[key], value));
+    const keypointsMatch = !!face && Array.isArray(face.keypoints) && face.keypoints.length === 6 &&
+      face.keypoints.every((point: { x: number; y: number }, index: number) =>
+        near(point.x, expectedKeypoints[index][0]) && near(point.y, expectedKeypoints[index][1]));
+    const detected = Array.isArray(faces) && faces.length > 0;
+    if (Array.isArray(faces)) faces.length = 0;
+    return {
+      status: detected ? "detected" : "no_match_unverified",
+      expected_fixture_match: boxMatch && keypointsMatch,
+      elapsed_ms: Math.round(performance.now() - started),
+      raw_face_data_retained: false,
+    };
+  } catch {
+    return { status: "incomplete", expected_fixture_match: false, elapsed_ms: Math.round(performance.now() - started), raw_face_data_retained: false };
+  } finally {
+    input?.dispose();
+  }
+}

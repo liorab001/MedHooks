@@ -66,7 +66,16 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
 const pageErrors = [];
+const consoleErrors = [];
+const failedRequests = [];
 page.on("pageerror", (error) => pageErrors.push(error.message));
+page.on("console", (message) => {
+  if (message.type() === "error") consoleErrors.push(message.text());
+});
+page.on("requestfailed", (request) => failedRequests.push({
+  url: request.url(),
+  error: request.failure()?.errorText || "unknown",
+}));
 
 try {
   await page.route("**/*", async (route) => {
@@ -179,8 +188,10 @@ try {
     const outcomeButton = postCard.getByRole("button", { name: /^(Record|Update) outcome$/ }).first();
     await outcomeButton.waitFor({ state: "visible" });
     let prompts = 0;
+    const promptMessages = [];
     const dialogHandler = async (dialog) => {
       prompts += 1;
+      promptMessages.push({ type: dialog.type, message: dialog.message() });
       if (dialog.type !== "prompt") {
         await dialog.dismiss();
         return;
@@ -193,13 +204,33 @@ try {
     };
     page.on("dialog", dialogHandler);
     await outcomeButton.click();
-    await waitFor(async () => (await findPostCard().innerText()).includes("Human outcome: " + label),
-      "the " + label + " human signal outcome");
+
+    const outcomeResult = await waitFor(async () => {
+      const dispositions = await rest(
+        "moderation_signal_dispositions?" + signalScope + "&select=disposition,actor_id,reason",
+      );
+      const toastText = await page.locator("#toastMessage").innerText().catch(() => "");
+      if (dispositions.length) return { dispositions, toastText };
+      if (/Could not save|Choose a valid|rationale|screening fingerprint|Moderator access is required/i.test(toastText)) {
+        return { dispositions, toastText, rejected: true };
+      }
+      return null;
+    }, "the " + label + " disposition write or a visible rejection");
+
     page.off("dialog", dialogHandler);
-    assert.equal(prompts, 2, "Each signal outcome must collect both choice and rationale.");
-    const dispositions = await rest(
-      "moderation_signal_dispositions?" + signalScope + "&select=disposition,actor_id,reason",
-    );
+    assert.equal(prompts, 2, "Each signal outcome must collect both choice and rationale. Dialogs: " + JSON.stringify(promptMessages));
+    assert.ok(!outcomeResult.rejected && outcomeResult.dispositions.length === 1,
+      "The browser disposition did not persist. Outcome=" + value +
+      "; toast=" + outcomeResult.toastText +
+      "; dialogs=" + JSON.stringify(promptMessages) +
+      "; card=" + (await findPostCard().innerText().catch(() => "<card unavailable>")) +
+      "; pageErrors=" + JSON.stringify(pageErrors) +
+      "; consoleErrors=" + JSON.stringify(consoleErrors) +
+      "; failedRequests=" + JSON.stringify(failedRequests));
+
+    const dispositions = outcomeResult.dispositions;
+    await waitFor(async () => (await findPostCard().innerText()).includes("Human outcome: " + label),
+      "the " + label + " human signal UI refresh; toast=" + outcomeResult.toastText);
     assert.equal(dispositions.length, 1, "The exact signal disposition should be upserted, not duplicated.");
     assert.equal(dispositions[0].disposition, value);
     assert.equal(dispositions[0].actor_id, state.moderatorId);
@@ -346,6 +377,8 @@ try {
   assert.equal(finalDisposition[0].actor_id, state.moderatorId);
 
   assert.deepEqual(pageErrors, [], "The moderator browser journey should not produce uncaught page errors.");
+  assert.deepEqual(consoleErrors, [], "The moderator browser journey should not emit browser console errors.");
+  assert.deepEqual(failedRequests, [], "The moderator browser journey should not have failed network requests.");
 
   console.log(
     "[moderation-browser-integration] passed: authenticated moderator session, Manage posts computed signal and private preview, " +

@@ -11,6 +11,8 @@ on:
       - "supabase/functions/_shared/image-visual-pii-screening.mjs"
       - "supabase/functions/_shared/copyright-screening.mjs"
       - "supabase/functions/_shared/computed-screening.mjs"
+      - "supabase/functions/submit-mnemonic/index.ts"
+      - "supabase/functions/mnemonic-patrol/index.ts"
       - "scripts/edge-runtime-policy-smoke/**"
       - "scripts/run-edge-runtime-policy-smoke.sh"
       - "tests/fixtures/synthetic-ocr-pii-image.mjs"

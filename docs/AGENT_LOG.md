@@ -1189,3 +1189,10 @@
 - **Runtime proof:** run 53160153066 passed. Cold positive request: module import 93 ms, model initialization 24 ms, inference 675 ms, total 873 ms wall time. Warm NASA positive inference 671 ms. Post-run heap 37,447,528 bytes, external 28,578,546 bytes; RSS unavailable. Existing 1.5s soft / 2s hard CPU and 256 MB memory limits unchanged.
 - Runtime proof and health checks passed on code commit `2949c303d59e6978c488b9dc1bc378ccfc0a3f77`; Tests workflow was pending when this entry was written. No production function deployment, live upload, external vision/provider, migration, secret/billing change or paid service.
 - **Still open:** two positive photos and one blank negative are not a representative recall benchmark. Add rights-cleared profiles, rotated/small/distant/occluded faces, textbook/diagram contexts and diverse hard negatives; measure recall/false positives. No-match remains unverified; semantic vision remains blocked.
+
+
+## 2027-01-01 — final CI confirmation after second positive fixture
+
+- Final unit Tests run 53160522685 passed; health checks run 53160522664 passed. Offline face runtime proof 53160153066 passed. The face test uses two independent rights-cleared photographs (TFJS upstream portrait with expected box/keypoint match; NASA public-domain astronaut photograph), one blank negative (`no_match_unverified`), fetch blocked before import/inference, zero network attempts and no face geometry retained.
+- The two-positive face proof remains an initial POC, not a representative recall benchmark. No-match stays unverified and the complete image-derived PII gate remains incomplete.
+- No production deployment, live uploads, external vision/provider call, migrations, secrets, billing changes or paid services.

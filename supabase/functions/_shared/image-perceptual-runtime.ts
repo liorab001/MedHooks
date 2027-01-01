@@ -31,7 +31,7 @@ function incomplete(reason: string, elapsedMs: number | null = null, visualPii: 
       status: "incomplete",
       version: IMAGE_VISUAL_PII_VERSION,
       signals: [],
-      ...buildImageVisualPiiScreening({ qr_code: "incomplete", barcode: "incomplete", face_detection: "not_configured" }),
+      ...buildImageVisualPiiScreening({ qr_code: "incomplete", barcode_detection: "incomplete", face_detection: "not_configured" }),
     },
     reason,
   };
@@ -121,7 +121,7 @@ export async function inspectImagePerceptualFingerprint(
     );
     const visualPii = buildImageVisualPiiScreening({
       qr_code: qrDetected ? "detected" : "no_match",
-      barcode: barcodeStatus,
+      barcode_detection: barcodeStatus,
       face_detection: "not_configured",
     });
 

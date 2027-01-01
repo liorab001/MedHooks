@@ -1,4 +1,4 @@
-import init, { extract } from "npm:@xberg-io/xberg-wasm@1.5.5";
+import init, { WasmExtractInput, extract } from "npm:@xberg-io/xberg-wasm@1.5.5";
 import { inspectOcrTextForImagePii } from "../supabase/functions/_shared/image-ocr-screening.mjs";
 
 // Experimental runtime proof only: package is pinned to Xberg WASM 2.0.0-rc.1.
@@ -10,12 +10,7 @@ const png = Uint8Array.from(atob(SYNTHETIC_PNG_BASE64), (char) => char.charCodeA
 await init();
 
 const output = await extract(
-  {
-    kind: "bytes",
-    bytes: png,
-    mimeType: "image/png",
-    filename: "synthetic-patient-labels.png",
-  },
+  WasmExtractInput.fromBytes(png, "image/png", "synthetic-patient-labels.png"),
   {
     ocr: {
       enabled: true,

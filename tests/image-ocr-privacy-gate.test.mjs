@@ -108,3 +108,19 @@ test("offline image runtime evaluates the full configured ZXing barcode format s
   assert.match(runner, /decoded payload was absent/);
   assert.match(runner, /external_vision_disabled === true/);
 });
+
+
+test("isolated Edge Runtime measures combined OCR and visual PII under unchanged fail-closed limits", () => {
+  const worker = readFileSync(new URL("../scripts/edge-runtime-image-smoke/user/index.ts", import.meta.url), "utf8");
+  const adapter = readFileSync(new URL("../scripts/edge-runtime-image-smoke/main/index.ts", import.meta.url), "utf8");
+  const runner = readFileSync(new URL("../scripts/run-edge-runtime-image-smoke.sh", import.meta.url), "utf8");
+  assert.match(worker, /image-runtime-combined-face-smoke/);
+  assert.match(worker, /inspectImageOcr\(bytes, mime, dimensions\)/);
+  assert.match(worker, /inspectImagePerceptualFingerprint\(bytes, mime/);
+  assert.match(worker, /raw_text_retained: ocr\.raw_text_retained/);
+  assert.match(worker, /raw_face_data_retained: visual\.visual_pii\?\.raw_face_data_retained/);
+  assert.match(adapter, /pathname !== "\/image-runtime-combined-face-smoke"/);
+  assert.match(adapter, /pathname === "\/image-runtime-combined-face-smoke"/);
+  assert.match(runner, /MEASURED_COMBINED_PIPELINE/);
+  assert.match(runner, /cpu_hard_limit_ms === 2000/);
+});

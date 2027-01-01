@@ -660,3 +660,13 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - Do not transmit live uploads to OpenAI, Cloudflare or any other provider. Cloudflare's suspected-infringement content-rights warranty issue remains unresolved; EEA/privacy transfer review and image-PII preflight remain mandatory. No paid fallback, no provider retry, no secret/billing changes, no automatic sanctions or AI visibility action.
 - Production remains unchanged: `submit-mnemonic` v18 and `mnemonic-patrol` v21. The guarded deployment workflow has not been dispatched. No schema migration or live patrol was run.
 - Documentation updates: `docs/TASKS.md`, `docs/image-vision-evaluation-plan.md`, this message, and `docs/AGENT_LOG.md`. This is a research/planning update only; no application code or production behavior changed.
+
+
+## MSG-20270101-044 — synthetic image stress benchmark passed; next failure-mode work
+
+- The stress endpoint added in the preceding commit was initially unreachable because the main Edge Runtime adapter only routed `/image-runtime-smoke`. The adapter now explicitly accepts `/image-runtime-stress`; OCR and visual workloads are separated to avoid mixing their timings.
+- Added a synthetic-only benchmark driver for cold/warm OCR and visual size tiers up to 6 MP. The CI runner also generated a 1.56 MP OCR fixture and a 5.62 MP visual fixture. The latest source/test head `24669e53ca0472d7db44fa4a3a48fb04bf30aeaf` passed runtime proof run 53150543672, Tests 53150543697, health 53150543634 and Pages 53150542444.
+- The harness records wall time and an available post-run memory snapshot; it does not directly measure CPU time or peak memory. The isolated runtime enforces 1.5s soft / 2s hard CPU and 256MB memory limits. Do not call wall-clock time CPU time.
+- Still outstanding: corrupt/animated/oversized/timeout fail-closed cases; offline face/general-barcode detector evaluation; source-disjoint benchmark and hard negatives for textbook scans, commercial educational illustrations and transformed copies; moderator evidence UX acceptance.
+- The perceptual matcher remains advisory/experimental, not legal evidence. OCR no-match and QR no-match remain incomplete. No external vision is enabled, no live image was sent, and no paid provider or secret was used.
+- Production remains `submit-mnemonic` v18 and `mnemonic-patrol` v21. No deployment, patrol, schema migration or production data change occurred.

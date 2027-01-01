@@ -73,6 +73,10 @@ Before ending a session:
 
 ## AI moderation and copyright governance
 
+- Read `docs/ai-moderation-architecture.md` before changing the screening pipeline. It records the current source/live deployment mismatch, policy-module boundaries, reliability issues, and target shared architecture.
+- Keep safety, copyright, medical accuracy, spam/abuse, privacy/PII, and image-inspection modules independently versioned and independently failed/cleared. Never infer that an unconfigured or failed module is clear.
+- OpenAI Moderations is a safety classifier, not a medical fact checker. A medical-accuracy module requires its own evaluation, uncertainty handling, and cost review.
+
 - Before changing upload licensing, copyright screening, AI moderation, rights-holder intake, moderator workflows, or contributor sanctions, read docs/copyright-governance-plan.md and the governing decisions DEC-025/DEC-026.
 - Treat AI as broad screening/triage capacity: cover every new submission and plan periodic re-screening of existing content. Provide explainable signals and prioritize human review.
 - AI flags are not proof or moderation actions. Never let AI make final copyright findings, decide formal legal notices, issue strikes, suspend/ban contributors, or permanently delete content. Human moderators own consequential decisions through the DEC-024 audit path.

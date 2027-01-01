@@ -232,11 +232,11 @@ Deno.serve(async (req) => {
     patrolActorId = userData.user.id;
   }
 
-  let requestOptions: { force?: unknown; limit?: unknown } = {};
+  let requestOptions: { force?: unknown; limit?: unknown; postIds?: unknown } = {};
   try {
     const parsed = await req.json();
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      requestOptions = parsed as { force?: unknown; limit?: unknown };
+      requestOptions = parsed as { force?: unknown; limit?: unknown; postIds?: unknown };
     }
   } catch {
     // Empty body is valid for scheduled runs.
@@ -246,6 +246,17 @@ Deno.serve(async (req) => {
   const batchLimit = Number.isInteger(requestedLimit) && requestedLimit >= 1 && requestedLimit <= 100
     ? requestedLimit
     : 60;
+  let targetedPostIds: string[] | null = null;
+  if (requestOptions.postIds !== undefined) {
+    if (!Array.isArray(requestOptions.postIds) || requestOptions.postIds.length < 1 ||
+        requestOptions.postIds.length > 10 ||
+        !requestOptions.postIds.every((id) => typeof id === "string" &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) ||
+        new Set(requestOptions.postIds).size !== requestOptions.postIds.length) {
+      return json({ error: "postIds must contain 1–10 distinct valid mnemonic UUIDs." }, 400, headers);
+    }
+    targetedPostIds = requestOptions.postIds as string[];
+  }
 
   // Read every published row in bounded pages. The previous single .limit(500)
   // silently excluded the remainder of larger libraries from patrol and similarity checks.
@@ -279,7 +290,17 @@ Deno.serve(async (req) => {
     }, 200, headers);
   }
 
-  const selectedEntries = await selectPatrolBatch(allPosts, { limit: batchLimit, force: forceRescreen });
+  let selectedEntries;
+  if (targetedPostIds) {
+    const targetSet = new Set(targetedPostIds);
+    const selectedPosts = allPosts.filter((post) => targetSet.has(post.id));
+    if (selectedPosts.length !== targetedPostIds.length) {
+      return json({ error: "One or more targeted mnemonics are not currently published." }, 404, headers);
+    }
+    selectedEntries = selectedPosts.map((post) => ({ post, reason: "targeted_retry" }));
+  } else {
+    selectedEntries = await selectPatrolBatch(allPosts, { limit: batchLimit, force: forceRescreen });
+  }
   if (!selectedEntries.length) {
     return json({
       checked: 0,

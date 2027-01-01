@@ -231,3 +231,14 @@ Record durable product and engineering decisions here. Each entry should include
 - A formal contributor strike is a separate, reasoned, human-issued action tied to the exact post and its verified author account. The strike and its audit details are committed atomically.
 - Strikes do not automatically suspend or block accounts at a numeric threshold. Any posting restriction requires a separate explicit moderator decision.
 - AI screening may never issue strikes or account restrictions.
+
+
+## DEC-028 — AI moderation is a shared multi-policy screening platform
+- **Date:** 2027-01-01
+- **Status:** Architectural direction approved; staged implementation required
+- **Decision:** Evolve MedHooks from separate safety and copyright checks into one shared screening/orchestration layer with independently versioned policy modules. The intended scope includes safety/abuse, copyright/IP, medical-accuracy concerns, spam, and privacy/PII. Each module returns structured signals, evidence locations, uncertainty, and review priority; multiple categories may apply to one post.
+- **Authority:** AI remains triage only. It cannot make final legal or medical determinations, issue contributor strikes or sanctions, hide/remove content permanently, or ban/suspend users. Consequential actions stay human-owned through DEC-024 and the manual-strike safeguards.
+- **Medical limitation:** DEC-006 remains in force for the existing OpenAI Moderations endpoint: it is a safety classifier, not a medical fact checker. A separate medical-accuracy module must not be activated or described as operational until it has a suitable evidence/evaluation method, explicit handling of mnemonic simplification, uncertainty controls, and an acceptable zero-cost or owner-approved cost model.
+- **Privacy/cost:** Preserve DEC-022 and existing report-contact retention rules. No invasive behavioral tracking, unnecessary personal-data retention, secret exposure, paid provider, or recurring cost without explicit owner approval.
+- **Rationale:** MedHooks cannot rely on a large volunteer moderation team. A common pipeline should reduce operational duplication while allowing independent, testable policy modules to mature at different rates.
+- **Consequences:** Canonical implementation contract: `docs/ai-moderation-architecture.md`. Copyright screening is the first specialized policy module. Existing safety and copyright checks must be integrated without pretending unimplemented modules are clear. Implementation, migration, production deployment, and acceptance remain separate tracked steps.

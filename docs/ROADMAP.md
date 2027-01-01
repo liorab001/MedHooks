@@ -356,3 +356,9 @@ This closes the worker-hard-timeout propagation test, not the OCR module's own i
 - The local BlazeFace TFJS POC is now implemented and passed isolated Edge Runtime v1.85.0 proof 53159528053: one rights-cleared portrait positive matched expected box/keypoints, blank negative remained `no_match_unverified`, and the no-network test recorded zero outbound attempts.
 - The existing 1.5s soft / 2s hard CPU and 256MB memory limits were unchanged. Single-run wall time: 968ms total (105ms module import, 28ms model initialization, 752ms positive inference). Post-run heap ~38.1MB, external ~30.0MB; RSS unavailable.
 - This is not broad face-PII validation. Continue with rights-cleared profile/rotated/small/distant/occluded positives, textbook/diagram contexts and diverse hard negatives. No-match stays unverified and the visual-PII gate remains incomplete. No production deployment or external image processing.
+
+
+### January 1, 2027 — second rights-cleared face positive
+- Added a second face-positive fixture: NASA Great Images database photograph of astronaut Eileen Collins, distributed by scikit-image as public domain. BlazeFace detected it in the warm worker.
+- Isolated Edge Runtime v1.85.0 proof 53160153066 passed with two distinct positives, one expected-box/keypoint comparison, one blank negative (`no_match_unverified`) and zero outbound fetch attempts. Cold positive request total 873 ms wall time; warm second positive 671 ms.
+- Continue broader recall and hard-negative evaluation; no-match remains unverified and no semantic vision/production deployment is authorized.

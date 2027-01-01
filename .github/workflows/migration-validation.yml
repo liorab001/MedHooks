@@ -44,16 +44,8 @@ jobs:
         with:
           version: 3.8.0
 
-      - name: Start clean disposable Supabase stack and apply checked-in migrations
-        shell: bash
-        run: |
-          set -euo pipefail
-          supabase start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit
-          supabase db reset --local --no-seed
-          STATUS_ENV="$(supabase status -o env)"
-          DB_URL="$(printf '%s\n' "$STATUS_ENV" | sed -n 's/^DB_URL="\?\([^"]*\)"\?$/\1/p' | head -n 1)"
-          test -n "$DB_URL"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/privacy-postgres-integration.sql
+      - name: Replay migrations in a clean disposable Supabase stack and run PostgreSQL integration
+        run: bash scripts/run-migration-validation.sh
 
       - name: Run source regression suite
         run: npm test

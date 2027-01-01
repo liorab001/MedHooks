@@ -83,11 +83,11 @@ The initial copyright rollout is live and independently verified.
   - `submit-report` v26 — gateway JWT disabled as designed for anonymous intake; the function validates requests internally.
   - `process-moderation-notifications` v3 — JWT required.
 - The deployed shared bundles include `_shared/moderation-engine.mjs` and `_shared/copyright-screening.mjs` where required.
-- The initial production patrol [run #1](https://github.com/liorab001/MedHooks/actions/runs/53065127840) succeeded: 27/27 published posts checked and updated, five unflagged posts selected for QA, zero safety/copyright/similarity flags, zero image inspection failures and zero failed writes.
+- The initial production patrol [run #1](https://github.com/liorab001/MedHooks/actions/runs/53065127840) succeeded. The v1.1.0 re-screen [run #4](https://github.com/liorab001/MedHooks/actions/runs/53066188418) also succeeded: 27/27 published posts checked and updated, five unflagged posts selected for QA, zero safety/copyright/similarity flags, zero image inspection failures and zero failed writes.
 - Read-only database aggregation confirmed 27 published / 6 removed; all 27 published rows now contain both `copyright_screening` and `policy_screening` metadata; five QA samples; zero published copyright flags; zero published safety flags.
 - The migration's moderator RPC was checked live: SECURITY INVOKER, empty `search_path`, anon EXECUTE denied, authenticated EXECUTE granted. The copyright review index exists.
 
-A follow-up shared-engine v1.1 change now separates human-review signals from publication-blocking signals and the moderator UI renders signals grouped by policy module. That follow-up source is committed in Solo but still requires green CI, deployment of updated submission/patrol bundles, and a second engine-version patrol before it is considered live.
+The shared-engine v1.1.0 update separates human-review signals from publication-blocking signals and the moderator UI renders signals grouped by policy module. It is deployed in submit-mnemonic v15 and mnemonic-patrol v14. Database read-back confirms all 27 published posts carry moderation-engine-v1.1.0, all remain published, and zero safety/copyright flags exist.
 
 
 ## 4. Target architecture
@@ -223,9 +223,9 @@ Remaining platform work includes durable module-specific signal history/retry st
 - Initial live patrol [run #1](https://github.com/liorab001/MedHooks/actions/runs/53065127840) checked 27/27 published posts and selected five unflagged QA samples; no safety/copyright flags or write failures.
 - Live database read-back confirms all 27 published posts have copyright and policy screening metadata; no AI visibility changes were made by the patrol.
 - Patrol pagination, unreadable-image handling, SHA-256 fingerprints, and retry-safe audit writes are included in deployed v13.
-- The latest Solo engine v1.1 separates advisory human-review signals from publication-blocking signals. Its follow-up production redeployment/patrol is pending CI verification.
+- Shared engine v1.1.0 is live. It separates advisory human-review signals from publication-blocking signals. Tests validation run #2 passed 166/166; health #557 and Pages #772 passed for the v1.1 code.
 - The dedicated medical-accuracy module remains `not_configured`. No medical model/provider is active; see `docs/medical-accuracy-triage.md`.
 - Spam, dedicated PII, OCR and semantic image inspection remain unconfigured.
-- The moderator dropdown portal fix is deployed in Pages; authenticated visual browser acceptance remains to be confirmed by the owner.
+- The moderator dropdown portal fix is deployed in Pages [#772](https://github.com/liorab001/MedHooks/actions/runs/53066187410); authenticated visual browser acceptance remains to be confirmed by the owner.
 
 This architecture is an implementation contract and task map. It is not a claim of legal compliance or medical verification.

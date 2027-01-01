@@ -340,3 +340,9 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Extended copyright triage to v1.2.0 with a deterministic exact-image-reuse check. Current image SHA-256 is compared with previously stored hashes from other contributors' posts. Same-author reuse is ignored. The signal is medium priority and explicitly states that byte equality proves reuse only; licensing/permission context still requires human review.
 - Submission candidate lookup now includes image paths and prior moderation sidecars; patrol already loads the complete published-post sidecars. No perceptual matching, image similarity beyond exact SHA-256, external lookup, or image transmission was added.
 - Added regression coverage for cross-contributor duplicate detection and same-author exclusion. This source update is on Solo; latest tests/health/Pages results are pending because the previous CI runs were cancelled by subsequent pushes. Production remains submit-mnemonic v18 and mnemonic-patrol v21 until the repository-aware deployment path is established.
+
+
+## January 1, 2027 — computed image review CI verification update
+- Latest Solo commit f0013fddb8658873bdd7f773169ee1b971341561 passed Tests run 53144429070 (188/188) and health run 53144428966. Pages run 53144427632 was still in progress at the time of this update.
+- Regression coverage includes PNG tEXt, large PNG IDAT skipping/trailing metadata, truncated PNG, JPEG COM comments, JPEG EXIF Copyright, compatible licence metadata, redaction, unsupported formats, submission/patrol integration, exact cross-contributor SHA-256 reuse, and same-author exclusion.
+- Production remains submit-mnemonic v18 and mnemonic-patrol v21; no production Edge Function was deployed. Supabase MCP deployment attempts failed on shared-import packaging and made no version changes.

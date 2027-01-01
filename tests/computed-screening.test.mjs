@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildComputedScreening, detectTextPii, detectSpamSignals } from "../supabase/functions/_shared/computed-screening.mjs";
+import { buildComputedScreening, detectTextPii, detectSpamSignals, COMPUTED_SCREENING_VERSION } from "../supabase/functions/_shared/computed-screening.mjs";
+import { shouldRescreenPost, computeContentFingerprint, SCREENING_VERSION } from "../supabase/functions/_shared/copyright-screening.mjs";
+import { MODERATION_ENGINE_VERSION } from "../supabase/functions/_shared/moderation-engine.mjs";
 
 test("PII detector redacts values and identifies email patterns", () => {
   const signals = detectTextPii("Contact student@example.org");
@@ -42,4 +44,36 @@ test("PII detector catches explicitly labelled patient identifiers, DOB and pati
 test("clinical PII detector does not infer identity from ordinary case-vignette wording", () => {
   const signals = detectTextPii("A 54-year-old patient presents with chest pain. The differential includes PE and MI.");
   assert.deepEqual(signals, []);
+});
+
+
+test("computed-screening version updates trigger a patrol refresh", async () => {
+  const post = {
+    title: "ACE inhibitors",
+    hook: "Cough and hyperkalemia",
+    explanation: "Remember the adverse effects.",
+    tags: ["pharmacology"],
+    image_path: null,
+  };
+  const fingerprint = await computeContentFingerprint(post);
+  post.ai_moderation_categories = {
+    status: "patrol_complete",
+    policy_screening: { engine_version: MODERATION_ENGINE_VERSION },
+    computed_screening: { version: "computed-screening-v1.0.0" },
+    copyright_screening: {
+      screening_version: SCREENING_VERSION,
+      content_fingerprint: fingerprint,
+    },
+    image_content_screening: {
+      status: "not_applicable",
+      version: "image-copyright-vision-v1.0.0",
+    },
+  };
+  const stale = await shouldRescreenPost(post);
+  assert.equal(stale.rescreen, true);
+  assert.equal(stale.reason, "computed_screening_version_updated");
+
+  post.ai_moderation_categories.computed_screening.version = COMPUTED_SCREENING_VERSION;
+  const current = await shouldRescreenPost(post);
+  assert.equal(current.rescreen, false);
 });

@@ -1317,3 +1317,16 @@
 - The initial source commit's test run was cancelled by the subsequent test commit; the latest test-commit run is the verified result above.
 - The authenticated moderator browser journey remains unverified. No browser acceptance is claimed.
 - Read-only Supabase migration inventory matches repository history through `20270101005138`. No schema change or deployment was made. The planned report-resolution patch requires a new migration/RPC; defer it until the Supabase CLI is available in a local/dev environment so the migration is generated and validated there. Do not use the production `apply_migration` action as a substitute.
+
+## 2027-01-01 — atomic reasoned report resolution implementation
+
+- **Branch/repository:** `Solo`, `liorab001/MedHooks`.
+- **Task:** `MODERATION-REPORT-RESOLUTION-001`.
+- **Implementation:** added `public.resolve_report_with_audit(uuid,text,text)` in migration `20270101020000_atomic_reasoned_report_resolution.sql`. It uses SECURITY INVOKER, checks active moderator/admin access, locks an exact pending report, validates the requested disposition and a trimmed 8–1000 character rationale, inserts a report-linked actor-attributed before/after audit row, and updates report status. It never writes to mnemonics or changes visibility.
+- **Privacy/transaction behavior:** existing AFTER UPDATE report trigger remains unchanged. It queues minimal notification data and erases reporter name/email/legacy identity/free text in the same transaction. An audit failure aborts before the status change; a later trigger failure also rolls back the audit.
+- **UI/adapter:** report-resolution buttons now prompt for the moderator rationale; cancel/invalid length results in no server call. Adapter uses only the RPC and no longer performs direct report UPDATE or audit INSERT.
+- **Tests:** expanded rollback-only synthetic PostgreSQL privacy integration for invalid rationale, successful reasoned audit/actor attribution, report/status/post separation, notification + contact erasure, non-moderator denial and audit-failure rollback. Added static regression coverage. The audit-failure fixture is installed as migration-owner DDL, then the RPC runs as authenticated moderator; the fixture constraint is removed before the outer rollback.
+- **Workflow:** added separate `.github/workflows/migration-validation.yml` and `scripts/run-migration-validation.sh`. This starts a clean Docker-backed local Supabase stack, replays checked-in migrations without production credentials, then runs the synthetic PostgreSQL integration and Node tests. It does not retrieve or restore a production backup.
+- **CI status:** workflow was committed; initial GitHub Actions results still need inspection. No local Supabase CLI/Docker execution or SQL integration is claimed from this connector session.
+- **Safety:** no Supabase production migration/deployment, live report/post change, Edge Function, Storage, secret, billing, provider, or image-processing operation occurred.
+- **Next:** inspect the first `migration-validation.yml` and `test.yml` runs; fix disposable-only errors. Then proceed to `MODERATION-SIGNAL-DISPOSITION-001`. Never apply the new migration to production without separate explicit owner approval.

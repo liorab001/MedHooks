@@ -345,6 +345,35 @@ test("submission and patrol persist local image metadata inspection separately f
   assert.match(patrolFunction, /imageMetadataSignals: imageMetadataScreening\.signals/);
   assert.match(patrolFunction, /image_content_screening: imageVisionResult/);
 });
+test("exact cross-contributor image reuse is detected locally but same-author reuse is ignored", async () => {
+  const digest = "a".repeat(64);
+  const prior = {
+    id: "prior-image-post",
+    author_id: "author-a",
+    image_path: "author-a/diagram.png",
+    ai_moderation_categories: { copyright_screening: { image_sha256: digest } },
+  };
+  const input = {
+    postId: "new-image-post",
+    authorId: "author-b",
+    title: "Original nephron transport mnemonic",
+    hook: "A student-created summary of sodium handling",
+    explanation: "Independent wording about proximal tubular reabsorption.",
+    tags: ["renal physiology"],
+    imagePath: "author-b/diagram.png",
+    imageSha256: digest,
+    candidates: [prior],
+  };
+  const crossContributor = await evaluateCopyrightScreening(input);
+  const duplicateSignal = crossContributor.signals.find((signal) => signal.category === "cross_post_exact_image_duplicate");
+  assert.ok(duplicateSignal);
+  assert.equal(duplicateSignal.priority, "medium");
+  assert.equal(duplicateSignal.similar_post_id, "prior-image-post");
+  assert.match(duplicateSignal.uncertainty, /not infringement/i);
+
+  const sameAuthor = await evaluateCopyrightScreening({ ...input, authorId: "author-a" });
+  assert.equal(sameAuthor.signals.some((signal) => signal.category === "cross_post_exact_image_duplicate"), false);
+});
 test("quota-exhausted image vision is paused without preventing deterministic rescreening", async () => {
   const post = {
     id: "00000000-0000-4000-8000-000000000650",

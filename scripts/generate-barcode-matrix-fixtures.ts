@@ -6,8 +6,8 @@ const generator = bwipjs as unknown as {
 };
 
 const specifications = [
-  { format: "UPC_A", bcid: "upca", text: "042100005264", height: 16 },
-  { format: "UPC_E", bcid: "upce", text: "01234565", height: 16 },
+  { format: "UPC_A", bcid: "upca", text: "04210000526", height: 16 },
+  { format: "UPC_E", bcid: "upce", text: "0123456", height: 16 },
   { format: "EAN_8", bcid: "ean8", text: "96385074", height: 16 },
   { format: "EAN_13", bcid: "ean13", text: "5901234123457", height: 16 },
   { format: "CODE_39", bcid: "code39", text: "MEDHOOKS123", height: 16 },
@@ -27,8 +27,10 @@ for (const specification of specifications) {
     text: specification.text,
     scale: 3,
     includetext: false,
-    paddingwidth: 8,
-    paddingheight: 8,
+    paddingwidth: 12,
+    paddingheight: 12,
+    backgroundcolor: "FFFFFF",
+    barcolor: "000000",
   };
   if ("height" in specification) options.height = specification.height;
   const png = await generator.toBuffer(options);

@@ -304,7 +304,7 @@ The OpenAI Responses-based copyright vision module remains quota-blocked and mus
 - Raw metadata values are not returned, persisted, or included in moderator evidence; evidence records only the metadata field type and marker class. Ordinary author metadata is not a signal.
 - The resulting `image_embedded_copyright_metadata` signal is merged into the existing copyright review group, so moderators see it alongside page-geometry and text signals. It is advisory and never proves ownership or infringement.
 - Unsupported formats, missing bytes, and malformed metadata remain incomplete/not inspected; WebP metadata is intentionally not parsed. This does not close the OCR, image-derived PII, dedicated image-safety, or semantic-vision gaps.
-- The copyright screening version is bumped so the existing patrol will re-evaluate the library once the updated Edge Functions are deployed. The Solo implementation is CI-verified but not yet deployed to Supabase production. No provider, API, payment, or live image transmission was added.
+- The copyright screening version is now v1.2.0: it includes local metadata markers and exact cross-contributor image SHA-256 reuse, so the existing patrol will re-evaluate the library once the updated Edge Functions are deployed. The Solo implementation is CI-verified but not yet deployed to Supabase production. No provider, API, payment, or live image transmission was added.
 
 
 ## 10.2 Deployment and live status
@@ -313,3 +313,10 @@ The OpenAI Responses-based copyright vision module remains quota-blocked and mus
 - Supabase production remains at submit-mnemonic v18 and mnemonic-patrol v21. The Supabase MCP deployment attempt could not package repository-root ../_shared imports into its per-function source layout; the failed attempts did not change production function versions.
 - Deploy through the repository-aware Supabase CLI workflow (which preserves supabase/functions/_shared relative imports), then verify the deployed function source and versions. Do not manually copy helper logic into each Edge Function merely to work around packaging.
 - Do not manually run the patrol as part of deployment verification: its existing text-safety path calls OpenAI Moderations. The normal scheduled patrol can re-screen after the updated source is deployed; unchanged quota-blocked vision results must remain suppressed.
+
+
+## 10.3 Exact image reuse signal
+
+- The copyright engine compares the current image SHA-256 with prior posts' stored image SHA-256 values. Submission loads the prior sidecar metadata; patrol already has it in its published-post scan.
+- An exact byte match across different contributors creates a medium-priority `cross_post_exact_image_duplicate` signal. Same-author reuse is ignored. No image bytes are stored or transmitted for this comparison.
+- Exact reuse proves only that the same bytes were uploaded more than once. It may be openly licensed, permissioned, or legitimately shared; the signal is for moderator comparison of both posts and their licence context, never a finding of infringement.

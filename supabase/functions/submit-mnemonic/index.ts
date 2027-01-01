@@ -2,7 +2,7 @@
 // The browser may upload an image to its own user folder, but it cannot decide
 // whether a mnemonic is published or claim that AI/copyright screening passed.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { buildModerationEnvelope, shouldAutoPublishSubmission } from "../_shared/moderation-engine.mjs";
+import { buildModerationEnvelope, imagePiiPolicyModuleStatus, shouldAutoPublishSubmission } from "../_shared/moderation-engine.mjs";
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
 import { inspectImageOcr, IMAGE_OCR_RUNTIME_VERSION } from "../_shared/image-ocr-runtime.ts";
 import { inspectImagePerceptualFingerprint, IMAGE_PERCEPTUAL_RUNTIME_VERSION, IMAGE_VISUAL_PII_VERSION } from "../_shared/image-perceptual-runtime.ts";
@@ -352,7 +352,7 @@ Deno.serve(async (req) => {
       },
       {
         id: "image_text_pii",
-        status: !imagePath ? "not_applicable" : imageOcrScreening.text_pii?.status || "incomplete",
+        status: !imagePath ? "not_applicable" : imagePiiPolicyModuleStatus(imageOcrScreening.text_pii?.status) || "incomplete",
         required: Boolean(imagePath),
         version: imageOcrScreening.text_pii?.version || "image-ocr-text-pii-v1.1.0",
         signals: imageOcrScreening.text_pii?.signals || [],
@@ -360,7 +360,7 @@ Deno.serve(async (req) => {
       },
       {
         id: "image_nontext_pii",
-        status: !imagePath ? "not_applicable" : imagePerceptualScreening.visual_pii?.status || "incomplete",
+        status: !imagePath ? "not_applicable" : imagePiiPolicyModuleStatus(imagePerceptualScreening.visual_pii?.status) || "incomplete",
         required: Boolean(imagePath),
         version: IMAGE_VISUAL_PII_VERSION,
         signals: imagePerceptualScreening.visual_pii?.signals || [],

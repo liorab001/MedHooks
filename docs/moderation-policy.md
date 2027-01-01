@@ -67,3 +67,10 @@ MedHooks is a peer-learning aid, not a clinical reference or medical advice. Che
 
 ## Copyright review
 MedHooks welcomes original mnemonics and independently written study aids. Do not upload scans, screenshots, copied question-bank material, or commercial educational illustrations unless you have permission or a licence that permits the intended sharing. Learning from a textbook or mentioning a commercial resource does not, by itself, make an independently written mnemonic infringing. Moderators may proactively flag, hide, restore or remove content with a recorded reason; a student report is not required. Automated screening is only a signal, not a legal finding. Rights-holder concerns are reviewed by a human, and contributors may be asked for focused clarification or offered reconsideration where appropriate. See the internal implementation contract in `docs/copyright-governance-plan.md` (the public policy remains this page).
+
+
+## Contributor strikes and account restrictions
+
+Moderators may issue a formal contributor strike directly from a post's collapsed **Moderate** menu when the evidence and contributor's history justify it. A strike must reference the exact post and include a reason; the database verifies that the post belongs to the targeted contributor and records the moderator, contributor, source post, reason, timestamp and before/after strike count atomically. Strikes are separate from community reports.
+
+A strike is a recorded enforcement event, not an automatic suspension threshold. MedHooks does not automatically suspend or block a contributor after a fixed number of strikes. A moderator must make any posting restriction as a separate, reasoned decision. Account deletion may detach the target profile reference under the existing privacy lifecycle; the moderation record and source post remain governed by their applicable retention rules.

@@ -258,3 +258,12 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 
 - **Exact bundle comparison:** final live Supabase source was compared against Solo: submit-mnemonic v15 entrypoint + both shared helpers matched; mnemonic-patrol v14 entrypoint + moderation utils + both shared helpers matched; submit-report v26 entrypoint matched; notification worker v3 entrypoint and template matched. No code drift found.
 - **Latest verification:** Tests #916 passed 166/166, health #567 passed, Pages #782 deployed the final branch head. The moderation v1.1 production patrol run #4 succeeded and SQL read-back verified all 27 published rows at engine v1.1.0.
+
+
+## January 1, 2027 — v1.2 operational follow-up
+- Latest baseline commit `878cf835`: Tests #946 passed; health #589 passed.
+- Production functions at start of follow-up: `submit-mnemonic` v17 and `mnemonic-patrol` v16, ACTIVE and JWT-protected; `process-moderation-notifications` v3, ACTIVE and JWT-protected.
+- The previous v1.1 patrol was verified, but v1.2 has not yet been invoked. Last database read-back: 27 published posts, 0 completed image-vision results, 0 completed computed PII results, 0 completed computed spam results.
+- Three moderation notification outbox items were pending; the scheduled delivery workflow had recently returned HTTP 401. The worker auth comparison is being corrected to use the service-role claim from a gateway-verified JWT. No emails were sent during the investigation.
+- Latest source follow-up removes the duplicate Storage image download in patrol. Awaiting CI and production deployment verification.
+- Remaining capability gaps: OCR/text extraction, OCR-derived image PII, dedicated image-safety screening in patrol, medical accuracy agent; no AI visibility actions or contributor sanctions.

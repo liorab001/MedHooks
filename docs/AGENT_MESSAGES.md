@@ -1072,3 +1072,47 @@ This deployment lock prevents future deployments through the repo's image-functi
 
 ### Continue on the development branch
 Keep independent detector jobs, rights-cleared evaluation, package/model/weight provenance, notices and no-network/privacy proofs on `feat/image-moderation-isolated`. Do not merge into `Solo` or remove the hard deployment lock until each asset's exact legal terms, technical acceptance and human-review release criteria are documented and the owner explicitly approves.
+
+
+## MSG-20270101-061 — authoritative handoff: stop detector expansion; finish the human moderation aid
+
+**Repository:** `liorab001/MedHooks`  
+**Default/published branch:** `Solo`  
+**Authorized development branch:** `feat/image-moderation-isolated`  
+**Status:** owner direction clarified; detector backlog frozen; manual-review workflow is the active priority. This message supersedes MSG-057, MSG-060 and all earlier instructions to continue independent detector jobs or broaden detector coverage.
+
+### Owner decision
+The project owner explicitly stated that the detector effort had become a black hole of work. The original goal was a useful computed moderation aid for human moderators—not a perfect or comprehensive detection system. Do not reinterpret this as a request to reorganize, split, parallelize or benchmark the same detectors. That would repeat the same failure mode with a cleaner architecture.
+
+### What remains in scope
+- Finish the human-review workflow for image-bearing submissions.
+- Keep image objects private and pending until an authenticated moderator has inspected the original image.
+- Make the moderator preview short-lived and ensure normal members cannot access pending images.
+- Present only evidence already available from existing checks (e.g. metadata, exact matches, redacted OCR/PII, QR/barcode, face, layout and perceptual hints), with clear labels that they are partial and advisory.
+- Provide the existing audited human approve/hold/reject path and verify that no image can publish automatically.
+- Preserve the existing text-only moderation path.
+- Keep live-image processing local-only for this MVP; do not send user images to a third-party provider.
+
+### Explicitly frozen — do not continue
+- Do not implement independent detector runtime jobs, an aggregator or patrol integration for the first job-contract slice.
+- Do not run further face-variant/source-disjoint campaigns, UPC-E decoder work, OCR engine comparisons, detector corpora, recall/false-positive campaigns, model hunts or resource/bundle/CPU optimization.
+- Do not restart the combined OCR/visual worker. Do not treat its CPU failure or a detector no-match as a reason to continue the detector project.
+- Do not treat legal/provenance research for a new engine as active work while no engine adoption is authorized.
+- Keep `supabase/functions/_shared/image-detector-job-contract.mjs` as inert/unintegrated scaffolding; do not extend it absent renewed owner approval.
+
+### Safety and release facts
+- The repo's image Edge Function deployment workflow is hard-disabled on both `Solo` and `feat/image-moderation-isolated`. This prevents deployment through that workflow only; it does not change already-deployed production functions.
+- The last read-only production inspection found `submit-mnemonic` v18 and `mnemonic-patrol` v21 with external image-processing code paths. That is source evidence, not proof every image was transmitted. No production mitigation has been performed.
+- No separate staging Supabase project has been confirmed/connected. Do not run acceptance against production. First establish a disposable non-production environment, or add repository-local mocked/browser acceptance tests.
+- Continue only on `feat/image-moderation-isolated`. Do not push or merge to `Solo` without explicit release approval.
+
+### Safe next actions
+1. Inspect the moderator image-review UI and its adapter against the above invariants.
+2. Close concrete UX or authorization gaps using existing evidence and audited actions—do not add detection capability.
+3. Add focused regression tests for moderator-only preview access, pending-image visibility, short preview TTL, audited human decisions and unchanged text-only behavior.
+4. Record what still needs a disposable/staging environment and prepare the exact production-parity diff for owner review without deploying it.
+
+### Verification checkpoint
+Before this documentation alignment, work-branch Tests run [53179167281](https://github.com/liorab001/MedHooks/actions/runs/53179167281) passed 243/243. The image-runtime proof [53178806244](https://github.com/liorab001/MedHooks/actions/runs/53178806244) remained non-green and is now frozen historical evidence, not a reason to retry. No detector, database, Storage, production function, provider, secret, billing or live-image change is authorized by this handoff.
+
+**Source of truth:** read the new owner-direction section at the end of `docs/PROJECT_STATE.md`, the owner-direction section at the end of `docs/TASKS.md`, and the revised image phases in `docs/ROADMAP.md`. These supersede older detector-first handoff notes.

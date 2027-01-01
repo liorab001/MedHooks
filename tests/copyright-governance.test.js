@@ -208,9 +208,10 @@ test("embedded PNG copyright metadata creates a redacted advisory review signal"
   new DataView(chunk.buffer).setUint32(0, field.length, false);
   chunk.set(encoder.encode("tEXt"), 4);
   chunk.set(field, 8);
-  const bytes = new Uint8Array(signature.length + chunk.length);
+  const bytes = new Uint8Array(signature.length + chunk.length + 12);
   bytes.set(signature);
   bytes.set(chunk, signature.length);
+  bytes.set(encoder.encode("IEND"), signature.length + chunk.length + 4);
   const metadata = inspectImageCopyrightMetadata(bytes, "image/png");
   assert.equal(metadata.status, "complete");
   assert.equal(metadata.version, "image-metadata-copyright-v1.0.0");
@@ -241,15 +242,22 @@ test("ordinary author metadata is not a copyright signal and unsupported metadat
   new DataView(chunk.buffer).setUint32(0, field.length, false);
   chunk.set(encoder.encode("tEXt"), 4);
   chunk.set(field, 8);
-  const bytes = new Uint8Array(signature.length + chunk.length);
+  const bytes = new Uint8Array(signature.length + chunk.length + 12);
   bytes.set(signature);
   bytes.set(chunk, signature.length);
+  bytes.set(encoder.encode("IEND"), signature.length + chunk.length + 4);
   const ordinary = inspectImageCopyrightMetadata(bytes, "image/png");
   assert.equal(ordinary.status, "complete");
   assert.deepEqual(ordinary.signals, []);
   const unsupported = inspectImageCopyrightMetadata(new Uint8Array([1,2,3]), "image/webp");
   assert.equal(unsupported.status, "incomplete");
   assert.deepEqual(unsupported.signals, []);
+  const truncated = inspectImageCopyrightMetadata(
+    Uint8Array.from([137,80,78,71,13,10,26,10,0,0,0,30,116,69,88,116]),
+    "image/png",
+  );
+  assert.equal(truncated.status, "incomplete");
+  assert.deepEqual(truncated.signals, []);
 });
 
 test("quota-exhausted image vision is paused without preventing deterministic rescreening", async () => {

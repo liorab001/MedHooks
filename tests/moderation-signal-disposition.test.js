@@ -13,7 +13,9 @@ test('signal dispositions are moderator-only, reasoned and bound to the exact cu
   assert.match(migration, /private\.is_moderator\(\)/);
   assert.match(migration, /for update/i);
   assert.match(migration, /content_fingerprint/);
-  assert.ok(migration.includes("^sha256:[0-9a-f]{64}$"));
+  assert.ok(migration.includes('char_length(p_content_fingerprint) <> 71'));
+  assert.ok(migration.includes("left(p_content_fingerprint, 7) <> 'sha256:'"));
+  assert.ok(migration.includes("translate(pg_catalog.substr(p_content_fingerprint, 8), '0123456789abcdef', '') <> ''"));
   assert.match(migration, /engine_version/);
   assert.match(migration, /module_version/);
   assert.match(migration, /signal_category/);

@@ -283,3 +283,13 @@
 - **Files changed:** platform-wide architecture assessment, DEC-028, task statuses/dependencies, project state, roadmap, README/agent instructions, copyright-plan cross-reference, and inter-agent handoff.
 - **Checks:** inspected successful GitHub Actions workflow results for Tests, health checks, and isolated restore drill on baseline commit. No local test run (repository checkout unavailable in this runtime); no new code test was run for this documentation/architecture update. No database or Edge Function write/deploy was performed.
 - **Next safe work:** harden patrol reliability and build a shared module/result contract; then add policy modules incrementally. Do not assume the copyright commit is live. Production migration/function deployment requires explicit owner authorization and post-deployment verification.
+
+
+## 2027-01-01 — Shared moderation result envelope implementation
+- Added `supabase/functions/_shared/moderation-engine.mjs` with a stable module registry and common result envelope. Missing/disabled modules are `not_configured`, not clear; required module failures fail the gate; multiple module signals retain provenance.
+- Integrated safety, image-safety, copyright, and image-geometry states into new submissions and patrol. Added explicit not-configured states for medical accuracy, spam/abuse, privacy/PII, and semantic image-content analysis.
+- Submission publication remains server-authoritative and uses the required-module gate for currently configured required checks; it does not require the future unconfigured modules to operate, but the result clearly records incomplete policy coverage.
+- Fixed patrol handling so unreadable image headers are incomplete/retryable. Engine-version changes trigger re-screening.
+- Added `tests/moderation-engine.test.js`; updated existing patrol fixtures and gate assertions. The first CI test run found one stale assertion for the former inline copyright boolean; corrected it to assert the shared required-module gate and required copyright module.
+- A subsequent commit passed Tests and health workflows; the latest type-consistency follow-up commit `5a5835bf4e8d0eb7b921526e064a19345fa3f97e` had a fresh Tests/health run queued/pending at the time of this journal entry.
+- Production remains unchanged. No migration or function was deployed.

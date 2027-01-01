@@ -1,10 +1,18 @@
 import { Image } from "jsr:@matmen/imagescript@4.6.0";
 import * as jsQRModule from "npm:jsqr@1.4.0";
+import {
+  BarcodeFormat,
+  BinaryBitmap,
+  DecodeHintType,
+  HybridBinarizer,
+  MultiFormatReader,
+  RGBLuminanceSource,
+} from "npm:@zxing/library@0.23.0";
 import { createImagePerceptualFingerprint } from "./image-perceptual-fingerprint.mjs";
+import { buildImageVisualPiiScreening } from "./image-visual-pii-screening.mjs";
 
 export const IMAGE_PERCEPTUAL_RUNTIME_VERSION = "image-perceptual-runtime-v1.1.0";
 export const IMAGE_PERCEPTUAL_ENGINE = "@matmen/imagescript@4.6.0";
-export const IMAGE_VISUAL_PII_VERSION = "image-visual-pii-qr-v1.0.0";
 const decodeQr = ((jsQRModule as any).default || jsQRModule) as (data: Uint8ClampedArray, width: number, height: number, options?: { inversionAttempts?: "dontInvert" | "onlyInvert" | "attemptBoth" | "invertFirst" }) => unknown;
 
 const MAX_IMAGE_BYTES = 3_600_000;
@@ -23,13 +31,45 @@ function incomplete(reason: string, elapsedMs: number | null = null, visualPii: 
       status: "incomplete",
       version: IMAGE_VISUAL_PII_VERSION,
       signals: [],
-      detectors: { qr_code: "incomplete", face_detection: "not_configured", barcode_detection: "not_configured" },
-      raw_payload_retained: false,
-      external_vision_allowed: false,
-      reason: "Local visual-identifier scan did not complete; no-match is not clearance.",
+      ...buildImageVisualPiiScreening({ qr_code: "incomplete", barcode: "incomplete", face_detection: "not_configured" }),
     },
     reason,
   };
+}
+
+function detectGeneralBarcode(bitmap: Uint8Array, width: number, height: number): "detected" | "no_match" | "incomplete" {
+  const reader = new MultiFormatReader();
+  const hints = new Map();
+  hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+    BarcodeFormat.UPC_A,
+    BarcodeFormat.UPC_E,
+    BarcodeFormat.EAN_8,
+    BarcodeFormat.EAN_13,
+    BarcodeFormat.CODE_39,
+    BarcodeFormat.CODE_93,
+    BarcodeFormat.CODE_128,
+    BarcodeFormat.CODABAR,
+    BarcodeFormat.ITF,
+    BarcodeFormat.DATA_MATRIX,
+    BarcodeFormat.AZTEC,
+    BarcodeFormat.PDF_417,
+  ]);
+  hints.set(DecodeHintType.TRY_HARDER, true);
+  reader.setHints(hints);
+  try {
+    const source = new RGBLuminanceSource(new Uint8ClampedArray(bitmap), width, height);
+    const binary = new BinaryBitmap(new HybridBinarizer(source));
+    // The decoded value is intentionally never read, logged, or returned.
+    reader.decode(binary);
+    return "detected";
+  } catch (error) {
+    if (error && typeof error === "object" && (error as { name?: string }).name === "NotFoundException") {
+      return "no_match";
+    }
+    return "incomplete";
+  } finally {
+    reader.reset();
+  }
 }
 
 // Local decode only. The returned sidecar contains compact fingerprints, not pixels.
@@ -74,32 +114,20 @@ export async function inspectImagePerceptualFingerprint(
       qrImage.height,
       { inversionAttempts: "attemptBoth" },
     ));
-    const visualPii = {
-      status: qrDetected ? "blocked" : "incomplete",
-      version: IMAGE_VISUAL_PII_VERSION,
-      signals: qrDetected ? [{
-        category: "qr_code_present",
-        priority: "high",
-        explanation: "A QR code pattern was detected in the image.",
-        evidence: "QR code presence detected locally; encoded payload was discarded and is not retained.",
-        uncertainty: "A QR code may be harmless, but it can encode a patient identifier, URL or other sensitive information. Human review is required.",
-        evidence_source: "local_qr_detector",
-      }] : [],
-      detectors: {
-        qr_code: qrDetected ? "detected" : "no_match",
-        face_detection: "not_configured",
-        barcode_detection: "not_configured",
-      },
-      raw_payload_retained: false,
-      external_vision_allowed: false,
-      reason: qrDetected
-        ? "Potential encoded identifier detected; inspect manually."
-        : "No QR code detected. Face and barcode detection remain unavailable, so this is not a privacy clearance.",
-    };
+    const barcodeStatus = detectGeneralBarcode(
+      new Uint8Array(qrImage.bitmap),
+      qrImage.width,
+      qrImage.height,
+    );
+    const visualPii = buildImageVisualPiiScreening({
+      qr_code: qrDetected ? "detected" : "no_match",
+      barcode: barcodeStatus,
+      face_detection: "not_configured",
+    });
 
     let skipReason: string | null = null;
-    if (qrDetected) {
-      skipReason = "Perceptual matching skipped because a QR code may encode sensitive identifiers.";
+    if (visualPii.status === "blocked") {
+      skipReason = "Perceptual matching skipped because a visual identifier may encode or depict sensitive information.";
     } else if (options.textPiiStatus === "blocked") {
       skipReason = "Perceptual matching skipped because OCR detected possible sensitive text in the image.";
     } else if (options.layoutMetrics?.page_like_candidate === true) {

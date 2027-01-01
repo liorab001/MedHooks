@@ -63,6 +63,8 @@ const checks = [
   ["positive face geometry was not retained", result.positive_raw_face_data_retained === false],
   ["neutral negative remained unverified", result.negative_status === "no_match_unverified"],
   ["raw face geometry was not retained", result.negative_raw_face_data_retained === false],
+  ["Edge CPU and memory limits were not relaxed", result.resource_limits?.cpu_soft_limit_ms === 1500 && result.resource_limits?.cpu_hard_limit_ms === 2000 && result.resource_limits?.memory_limit_mb === 256],
+  ["timing measurements were returned", Number.isFinite(result.timings_ms?.module_import) && Number.isFinite(result.timings_ms?.model_initialization) && Number.isFinite(result.timings_ms?.positive_inference) && Number.isFinite(result.timings_ms?.negative_inference)],
   ["external image vision stayed disabled", result.external_vision_allowed === false],
   ["isolated face proof passed", result.ok === true],
 ];

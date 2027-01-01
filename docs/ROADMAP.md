@@ -383,3 +383,10 @@ This closes the worker-hard-timeout propagation test, not the OCR module's own i
 - Upstream face-detection package metadata confirms peer dependencies on MediaPipe, TFJS WebGL, TFJS converter and TFJS core. The local adapter selects TFJS CPU and explicitly imports the MediaPipe peer shim; actual module graph/bundle size and resource cost still need measurement.
 - Next: get latest-head CI/runtime outputs; diagnose any combined workload non-completion; measure the resolved dependency graph and combined memory/CPU; acquire independent profile-face sources and anatomy hard negatives; complete barcode format/degraded recall matrix and OCR confidence review.
 - Keep the 1.5 s soft / 2 s hard CPU / 256 MB limits unchanged; keep no-match unverified, the visual-PII gate incomplete, external processing disabled and semantic copyright vision blocked.
+
+
+### Face robustness observations from runtime run 169
+
+- First derived-variant matrix: 9/12 detected. The upstream portrait was missed at 90°; the astronaut photo was missed at both 50% and 25% scale. Other tested rotations/scales/central occlusions were detected. All three misses remained no_match_unverified.
+- These are transformations of only two photos, not independent samples or a population recall estimate. The result strengthens the requirement for genuine profile photos and more source-disjoint subjects.
+- The initial barcode generator attempt failed because the package's MultiFormatWriter is QR-only. Replaced it with a separate bwip-js SVG generator; latest runtime rerun is pending.

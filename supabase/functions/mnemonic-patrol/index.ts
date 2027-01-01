@@ -290,7 +290,7 @@ Deno.serve(async (req) => {
     }, 200, headers);
   }
 
-  let selectedEntries;
+  let selectedEntries: Array<{ post: any; reason: string }>;
   if (targetedPostIds) {
     const targetSet = new Set(targetedPostIds);
     const selectedPosts = allPosts.filter((post) => targetSet.has(post.id));

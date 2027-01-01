@@ -145,10 +145,22 @@ export async function inspectImagePerceptualFingerprint(
       qrImage.width,
       qrImage.height,
     );
+    let faceStatus: "detected" | "incomplete" = "incomplete";
+    if (!qrDetected && barcodeStatus !== "detected") {
+      const faceImage = qrImage.clone();
+      const faceScale = Math.min(1, 640 / Math.max(faceImage.width, faceImage.height));
+      if (faceScale < 1) {
+        faceImage.resize({
+          width: Math.max(1, Math.round(faceImage.width * faceScale)),
+          height: Math.max(1, Math.round(faceImage.height * faceScale)),
+        });
+      }
+      faceStatus = detectFacePresence(new Uint8Array(faceImage.bitmap), faceImage.width, faceImage.height);
+    }
     const visualPii = buildImageVisualPiiScreening({
       qr_code: qrDetected ? "detected" : "no_match",
       barcode_detection: barcodeStatus,
-      face_detection: "not_configured",
+      face_detection: faceStatus,
     });
 
     let skipReason: string | null = null;

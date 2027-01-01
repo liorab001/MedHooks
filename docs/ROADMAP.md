@@ -128,6 +128,6 @@ Preserve one contributor licence confirmation and keep routine uploads frictionl
 
 
 ### January 1, 2027 — computed image review increment
-- Added local, bounded PNG/JPEG embedded-rights-metadata screening to the Solo submission and patrol source. Redacted markers are grouped with copyright signals; raw metadata is not persisted. CI passed 185/185, health checks passed, and Pages deployed.
+- Added local, bounded PNG/JPEG embedded-rights-metadata screening to the Solo submission and patrol source. Redacted markers are grouped with copyright signals; raw metadata is not persisted. CI passed 186/186 on the prior implementation commit, health checks passed, and Pages deployed. Further JPEG/EXIF and large-PNG boundary tests are added; the latest test run is pending.
 - The source change is not yet live in Supabase: submit-mnemonic v18 and mnemonic-patrol v21 remain unchanged because the MCP deployment packaging could not resolve repository-root shared imports. Production deployment remains a tracked next step via the repository-aware Supabase CLI workflow.
 - This does not implement OCR, image-derived PII, dedicated image safety, or semantic vision. Cloudflare remains synthetic/public-domain POC only; no live image transmission or paid service is approved.

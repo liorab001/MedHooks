@@ -76,35 +76,37 @@ export function normalizeScreeningText(value) {
     .trim();
 }
 
-function fnv1a32(input, seed = 0x811c9dc5) {
-  let hash = seed >>> 0;
-  for (let i = 0; i < input.length; i += 1) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash >>> 0;
+export async function sha256Hex(value) {
+  const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+  if (!(bytes instanceof Uint8Array)) throw new TypeError("SHA-256 input must be a string or Uint8Array.");
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export function computeContentFingerprint({
+export async function computeContentFingerprint({
   title = "",
   hook = "",
   explanation = "",
   tags = [],
   imagePath = null,
+  imageSha256 = null,
 } = {}) {
   const normalizedTags = Array.isArray(tags)
     ? [...tags].map((tag) => normalizeScreeningText(tag)).filter(Boolean).sort()
     : [];
+  // Prefer a digest of the actual image bytes. The path is retained only as a
+  // fallback identity for legacy callers that have not downloaded media yet.
+  const mediaIdentity = typeof imageSha256 === "string" && /^[a-f0-9]{64}$/i.test(imageSha256)
+    ? `sha256:${imageSha256.toLowerCase()}`
+    : (typeof imagePath === "string" ? `legacy-path:${imagePath.trim()}` : "");
   const canonical = JSON.stringify([
     normalizeScreeningText(title),
     normalizeScreeningText(hook),
     normalizeScreeningText(explanation),
     normalizedTags,
-    typeof imagePath === "string" ? imagePath.trim() : "",
+    mediaIdentity,
   ]);
-  const hi = fnv1a32(canonical, 0x811c9dc5).toString(16).padStart(8, "0");
-  const lo = fnv1a32(canonical + "|medhooks-v1", 0x9e3779b9).toString(16).padStart(8, "0");
-  return `${hi}${lo}`;
+  return `sha256:${await sha256Hex(canonical)}`;
 }
 
 export function buildShingles(text, size = 5) {
@@ -221,7 +223,7 @@ function highestPriority(signals) {
   return "none";
 }
 
-export function evaluateCopyrightScreening({
+export async function evaluateCopyrightScreening({
   postId = null,
   authorId = null,
   title = "",
@@ -229,6 +231,7 @@ export function evaluateCopyrightScreening({
   explanation = "",
   tags = [],
   imagePath = null,
+  imageSha256 = null,
   imageDimensions = null,
   imageBytesLength = null,
   imageMime = null,
@@ -425,18 +428,20 @@ export function evaluateCopyrightScreening({
         ? "Unflagged post selected for periodic human quality-assurance spot check (no risk signal detected)."
         : null);
 
-  const contentFingerprint = computeContentFingerprint({
+  const contentFingerprint = await computeContentFingerprint({
     title,
     hook,
     explanation,
     tags,
     imagePath,
+    imageSha256,
   });
 
   return {
     screening_version: SCREENING_VERSION,
     screened_at: new Date().toISOString(),
     content_fingerprint: contentFingerprint,
+    image_sha256: typeof imageSha256 === "string" ? imageSha256 : null,
     flagged,
     review_priority: reviewPriority,
     summary,
@@ -447,14 +452,18 @@ export function evaluateCopyrightScreening({
   };
 }
 
-export function shouldRescreenPost(post, {
+export async function shouldRescreenPost(post, {
   currentVersion = SCREENING_VERSION,
   force = false,
 } = {}) {
   if (force) return { rescreen: true, reason: "forced" };
-  const categories = post?.ai_moderation_categories && typeof post.ai_moderation_categories === "object"
+  const existingCategories = post?.ai_moderation_categories && typeof post.ai_moderation_categories === "object"
     ? post.ai_moderation_categories
     : {};
+  if (existingCategories.pending_ai_audit_signal?.id) {
+    return { rescreen: true, reason: "pending_audit_signal_retry" };
+  }
+  const categories = existingCategories;
   const safetyStatus = categories.status || "";
   if (!["complete", "patrol_complete"].includes(safetyStatus)) {
     return { rescreen: true, reason: "prior_safety_screen_incomplete" };
@@ -467,12 +476,13 @@ export function shouldRescreenPost(post, {
   if (!previous || typeof previous !== "object") {
     return { rescreen: true, reason: "missing_copyright_screen" };
   }
-  const currentFingerprint = computeContentFingerprint({
+  const currentFingerprint = await computeContentFingerprint({
     title: post?.title,
     hook: post?.hook,
     explanation: post?.explanation,
     tags: post?.tags,
     imagePath: post?.image_path,
+    imageSha256: previous.image_sha256,
   });
   if (previous.content_fingerprint !== currentFingerprint) {
     return { rescreen: true, reason: "content_changed" };
@@ -529,7 +539,7 @@ export function reconcileWithHumanReview(post, newScreening) {
   };
 }
 
-export function selectPatrolBatch(posts, {
+export async function selectPatrolBatch(posts, {
   limit = 60,
   refreshAfterMs = 14 * 24 * 60 * 60 * 1000,
   nowMs = Date.now(),
@@ -540,7 +550,7 @@ export function selectPatrolBatch(posts, {
   const needsPeriodicRefresh = [];
 
   for (const post of posts) {
-    const decision = shouldRescreenPost(post, { force });
+    const decision = await shouldRescreenPost(post, { force });
     const categories = post?.ai_moderation_categories && typeof post.ai_moderation_categories === "object"
       ? post.ai_moderation_categories
       : {};

@@ -1254,17 +1254,7 @@ SOFTWARE.
 MedHooks uses `npm:@zxing/library@0.23.0` for local, bounded detection of common non-QR 1D and 2D barcode formats. The detector discards decoded values immediately and retains only a presence signal. The upstream project describes itself as being in maintenance mode; this is a consciously limited candidate and must be monitored for security/compatibility issues. No browser camera APIs or remote image service are used. Upstream: https://github.com/zxing-js/library. Full upstream licence text: `third_party_licenses/ZXING-APACHE-2.0.txt`.
 
 
-## Vendored cv5rust SeetaFace detector — MIT + BSD-2-Clause
-
-MedHooks vendors the generated `cv5rust` WebAssembly wrapper and binary from `punnerud/cv5rust` (MIT). The binary includes the SeetaFace frontal-face cascade from `rustface@0.1.7` (BSD-2-Clause). The detector runs locally inside the Supabase Edge Runtime, uses bundled code/model bytes only, makes no network requests, and returns only a presence signal; bounding boxes are discarded. The detector's no-match result is deliberately treated as **unverified/incomplete** because this older frontal-face cascade has limited coverage and is not sufficient to clear arbitrary images. Upstream: https://github.com/punnerud/cv5rust and https://github.com/atomashpolskiy/rustface/tree/v0.1.7. Full licence texts: `third_party_licenses/CV5RUST-MIT.txt` and `third_party_licenses/RUSTFACE-BSD-2.0.txt`.
-
-
 ### ZXing transitive dependencies
 
 - `ts-custom-error@3.3.1` — MIT; full text in `third_party_licenses/TS-CUSTOM-ERROR-MIT.txt`.
 - `@zxing/text-encoding@0.9.0` — dual-licensed Unlicense OR Apache-2.0; MedHooks retains the Apache-2.0 licence text in `third_party_licenses/ZXING-TEXT-ENCODING-APACHE-2.0.txt`.
-
-
-## Public-domain face-detector smoke fixture
-
-The isolated Edge Runtime face-presence smoke test uses a small grayscale crop from `skimage.data.astronaut`, sourced from the NASA Great Images database. scikit-image documents that the astronaut sample has no known copyright restrictions and is released into the public domain. The crop is test-only; it is not shipped to users or used as product content. Source: https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.astronaut. NASA source acknowledgement: NASA Great Images database.

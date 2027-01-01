@@ -358,3 +358,15 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Next:** complete reliability fixes and UI signal grouping, then implement specialist policies separately with evaluations and acceptable cost. Production deployment remains owner-authorized only.
 
 - **Verification finalized:** Tests #863 passed 161/161 and health checks #506 passed for `5a5835bf4e8d0eb7b921526e064a19345fa3f97e`.
+
+
+## MSG-20270101-013 — Production copyright screening rollout verified
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Status:** Initial rollout deployed and smoke-tested in production.
+- **Database:** Applied migration recorded as `20270101005138_copyright_moderation_and_screening_triage`. The repository migration file is aligned to the recorded version.
+- **Functions:** `submit-mnemonic` v14, `mnemonic-patrol` v13, `submit-report` v26, `process-moderation-notifications` v3. JWT verification settings preserved.
+- **Patrol:** Run #1 succeeded with 27/27 published posts checked/updated, five QA samples, zero safety/copyright/similarity flags, zero image inspection failures and zero failed writes. Database aggregation confirmed all 27 published rows have copyright and policy screening metadata; no published row was hidden or removed by the patrol.
+- **Reliability:** paginated patrol, SHA-256 media-aware fingerprints and idempotent patrol alert retries are in production.
+- **Medical accuracy:** DEC-029 and `docs/medical-accuracy-triage.md` define a future, evidence-grounded, strictly non-blocking advisory module. The shared engine separates review signals from publication-blocking signals. No medical model/provider is active.

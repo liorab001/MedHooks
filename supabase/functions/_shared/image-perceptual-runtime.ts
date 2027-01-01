@@ -1,13 +1,8 @@
 import { Image } from "jsr:@matmen/imagescript@4.6.0";
 import * as jsQRModule from "npm:jsqr@1.4.0";
-import {
-  BarcodeFormat,
-  BinaryBitmap,
-  DecodeHintType,
-  HybridBinarizer,
-  MultiFormatReader,
-  RGBLuminanceSource,
-} from "npm:@zxing/library@0.23.0";
+import * as ZXingModule from "npm:@zxing/library@0.23.0";
+const ZXing = (ZXingModule as any).default || ZXingModule;
+const { BarcodeFormat, BinaryBitmap, DecodeHintType, HybridBinarizer, MultiFormatReader, RGBLuminanceSource } = ZXing;
 import { createImagePerceptualFingerprint } from "./image-perceptual-fingerprint.mjs";
 import { buildImageVisualPiiScreening, IMAGE_VISUAL_PII_VERSION } from "./image-visual-pii-screening.mjs";
 import { initSync as initFaceWasm, detect_faces } from "./face-detector-wasm.js";

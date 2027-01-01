@@ -375,3 +375,11 @@ This closes the worker-hard-timeout propagation test, not the OCR module's own i
 - Added synthetic generation and local detection tests for all 12 configured non-QR ZXing formats. QR remains separately tested with jsQR. Runtime results are pending and no real-world recall claim is made.
 - Next: verify CI results; acquire the actual LOC profile fixture and additional independent faces; add anatomy/textbook hard negatives; evaluate barcode degraded/realistic conditions; inspect TFJS dependency bloat; investigate OCR confidence and combined runtime headroom.
 - No-match remains unverified, the visual-PII gate remains incomplete, external image processing remains disabled, and semantic copyright vision remains blocked.
+
+
+### January 1, 2027 — combined runtime and dependency audit
+
+- Added a fresh-worker combined OCR + QR/barcode + face-preflight measurement for both existing rights-cleared photos. It records only aggregate statuses, stage/total wall time and available post-run memory; no raw text/pixels/payloads/face geometry are retained. A redacted combined_blocked result indicates worker non-completion but does not, by itself, prove CPU timeout.
+- Upstream face-detection package metadata confirms peer dependencies on MediaPipe, TFJS WebGL, TFJS converter and TFJS core. The local adapter selects TFJS CPU and explicitly imports the MediaPipe peer shim; actual module graph/bundle size and resource cost still need measurement.
+- Next: get latest-head CI/runtime outputs; diagnose any combined workload non-completion; measure the resolved dependency graph and combined memory/CPU; acquire independent profile-face sources and anatomy hard negatives; complete barcode format/degraded recall matrix and OCR confidence review.
+- Keep the 1.5 s soft / 2 s hard CPU / 256 MB limits unchanged; keep no-match unverified, the visual-PII gate incomplete, external processing disabled and semantic copyright vision blocked.

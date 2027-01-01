@@ -640,3 +640,11 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - Commit `bb6d7c2` tightens the Edge Runtime smoke to 1.5s soft / 2s hard CPU. Check that run before claiming hosted-budget suitability. Larger, representative inputs and memory/latency distribution remain to be tested.
 - Safe next work: complete CPU/resource tests; broaden visual-PII coverage and test fixtures; build an evidence-labelled synthetic/public-domain benchmark for page/book scans, commercial educational diagrams, benign originals, modified copies, and difficult negatives; review moderator evidence clarity and acceptance.
 - Do not enable external vision. Do not transmit live user uploads. Cloudflare/OpenAI terms, EEA/privacy and image-derived PII gates remain open. No paid fallback, automatic sanction, legal infringement decision or AI visibility action. Production functions remain v18/v21 unless separately approved and deployed through the guarded workflow.
+
+
+## MSG-20270101-042 — strict CPU-budget runtime smoke passed
+
+- The rerun of the CI-only Supabase Edge Runtime v1.85.0 smoke passed on commit `bb6d7c2`: GitHub Actions run 53149672888, attempt 2.
+- The main worker used 1.5-second soft / 2-second hard CPU limits. Deno type-check, local OCR synthetic MRN/DOB block/redaction, QR-code presence detection with payload discarded, benign image decode/fingerprint generation, and perceptual synthetic regression tests all passed.
+- This is synthetic runtime acceptance, not full-size upload performance or a hosted production invocation. Benchmark representative size tiers, CPU/memory/cold starts, corrupt/animated/timeout cases, and fail-closed behavior before enabling production image screening.
+- Non-text PII remains incomplete: QR presence is supported, faces/general barcodes/visual identifiers are not. No external vision is enabled. Production stays at submit-mnemonic v18 / mnemonic-patrol v21.

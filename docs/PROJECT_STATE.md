@@ -309,3 +309,10 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Quota guard in patrol v21 prevented retrying the image during refresh; no further Responses API usage. Automatic calls remain paused for this unchanged image until explicit targeted retry after owner restores API credits.
 - Temporary push trigger removed; daily patrol is back to schedule/manual dispatch.
 - Latest final CI: Tests #1023 = 183/183, health #667 passed, Pages #881 deployed.
+
+
+## January 1, 2027 — final post-refresh CI and production confirmation
+- Patrol run #3 `53126905203` processed all 27 published posts and updated computed screening to v1.1.0; 27/27 PII and spam checks complete; five QA samples; zero safety/copyright/similarity flags; imageVisionCalls=0. All 27 remain published.
+- The one image-vision result remains incomplete because of OpenAI API quota exhaustion; patrol v21 suppresses automatic retries. No paid calls are triggered automatically.
+- Temporary push trigger removed; daily patrol restored to schedule/manual dispatch.
+- Final branch commit `08f1ce08`: Tests #1030 183/183, health #674 passed, Pages #888 deployed successfully.

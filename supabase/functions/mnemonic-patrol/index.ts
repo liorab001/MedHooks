@@ -366,7 +366,7 @@ Deno.serve(async (req) => {
     let imageBytesLength: number | null = null;
     let imageSha256: string | null = null;
     let imageVisionResult: any = null;
-    let imageMetadataScreening: any = { status: "not_applicable", version: "image-metadata-copyright-v1.0.0", signals: [] };
+    let imageMetadataScreening: any = { status: post.image_path ? "incomplete" : "not_applicable", version: "image-metadata-copyright-v1.0.0", signals: [], ...(post.image_path ? { reason: "Image bytes were unavailable for metadata inspection." } : {}) };
     if (post.image_path) {
       const download = await admin.storage.from("medhooks-images").download(post.image_path);
       if (download.error || !download.data) {

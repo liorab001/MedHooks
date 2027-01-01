@@ -68,6 +68,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
 const pageErrors = [];
 const consoleErrors = [];
 const failedRequests = [];
+const signalRpcResponses = [];
 page.on("pageerror", (error) => pageErrors.push(error.message));
 page.on("console", (message) => {
   if (message.type() === "error") consoleErrors.push(message.text());
@@ -76,6 +77,14 @@ page.on("requestfailed", (request) => failedRequests.push({
   url: request.url(),
   error: request.failure()?.errorText || "unknown",
 }));
+page.on("response", async (response) => {
+  const url = new URL(response.url());
+  if (url.pathname.endsWith("/rpc/record_moderation_signal_disposition")) {
+    let body = "";
+    try { body = (await response.text()).slice(0, 1000); } catch {}
+    signalRpcResponses.push({ status: response.status(), body });
+  }
+});
 
 try {
   await page.route("**/*", async (route) => {
@@ -205,17 +214,38 @@ try {
     page.on("dialog", dialogHandler);
     await outcomeButton.click();
 
-    const outcomeResult = await waitFor(async () => {
-      const dispositions = await rest(
-        "moderation_signal_dispositions?" + signalScope + "&select=disposition,actor_id,reason",
+    let lastOutcomeObservation = null;
+    let outcomeResult;
+    try {
+      outcomeResult = await waitFor(async () => {
+        const dispositions = await rest(
+          "moderation_signal_dispositions?" + signalScope + "&select=disposition,actor_id,reason",
+        );
+        const toastText = await page.locator("#toastMessage").innerText().catch(() => "");
+        lastOutcomeObservation = {
+          dispositions,
+          toastText,
+          promptMessages: [...promptMessages],
+          cardText: await findPostCard().innerText().catch(() => "<card unavailable>"),
+          signalRpcResponses: [...signalRpcResponses],
+        };
+        if (dispositions.length) return { dispositions, toastText };
+        if (/Could not save|Choose a valid|rationale|screening fingerprint|Moderator access is required/i.test(toastText)) {
+          return { dispositions, toastText, rejected: true };
+        }
+        return null;
+      }, "the " + label + " disposition write or a visible rejection");
+    } catch (error) {
+      page.off("dialog", dialogHandler);
+      throw new Error(
+        error.message +
+        "; lastObservation=" + JSON.stringify(lastOutcomeObservation) +
+        "; signalRpcResponses=" + JSON.stringify(signalRpcResponses) +
+        "; pageErrors=" + JSON.stringify(pageErrors) +
+        "; consoleErrors=" + JSON.stringify(consoleErrors) +
+        "; failedRequests=" + JSON.stringify(failedRequests)
       );
-      const toastText = await page.locator("#toastMessage").innerText().catch(() => "");
-      if (dispositions.length) return { dispositions, toastText };
-      if (/Could not save|Choose a valid|rationale|screening fingerprint|Moderator access is required/i.test(toastText)) {
-        return { dispositions, toastText, rejected: true };
-      }
-      return null;
-    }, "the " + label + " disposition write or a visible rejection");
+    }
 
     page.off("dialog", dialogHandler);
     assert.equal(prompts, 2, "Each signal outcome must collect both choice and rationale. Dialogs: " + JSON.stringify(promptMessages));

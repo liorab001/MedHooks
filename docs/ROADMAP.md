@@ -295,3 +295,10 @@ No semantic image provider may receive live user uploads until image-derived PII
 
 
 **Perceptual duplicate research caution (2027-01-01):** an isolated pHash/dHash prototype was tested but failed synthetic validation (unstable crop/resize distances and a same-layout/different-text hard negative). It is not integrated. Exact-byte SHA-256 is the only implemented duplicate match. A better algorithm and benchmark are required before use.
+
+ 
+### M-04 runtime acceptance update — January 1, 2027
+
+The strict synthetic Supabase Edge Runtime proof is now **passed**, superseding the previous pending status: Xberg OCR plus ImageScript/jsQR image checks completed in the official v1.85.0 container with a 1.5-second soft / 2-second hard CPU limit (GitHub Actions run 53149672888, attempt 2). It is a synthetic small-image runtime proof only, not a production deployment or a guarantee for large page scans.
+
+Next: (1) benchmark small/medium/maximum-size synthetic fixtures with CPU/memory and cold/warm timing; (2) add corrupt, malformed, animated and timeout fixtures; (3) implement face and general barcode/visual-identifier screening; (4) broaden the labelled page/illustration/transformed-copy benchmark; (5) improve moderator evidence and obtain owner acceptance. External image vision remains disabled until full image-derived PII, legal/contractual and EEA/privacy gates are approved.

@@ -1080,3 +1080,11 @@
 - Updated `docs/TASKS.md` to distinguish the experimental prototype from production capabilities.
 - Latest branch CI was still queued/running during wrap-up; the final head must be checked before declaring all tests green. A prior completed run showed OCR smoke passed, perceptual smoke failed. Do not report the full runtime proof workflow as passed.
 - Production remains unchanged: `submit-mnemonic` v18 and `mnemonic-patrol` v21. The manual deployment workflow has not been run. No live image was sent externally, no manual patrol, schema migration, secret change, or paid provider call occurred.
+
+ 
+## 2027-01-01 — strict Edge Runtime CPU-budget proof passed
+
+- **Task IDs:** IMAGE-OCR-001, IMAGE-OCR-ENGINE-POC-001, IMAGE-PII-PREFLIGHT-001, IMAGE-PERCEPTUAL-DUPLICATE-001.
+- Reran the isolated Supabase Edge Runtime job from commit `bb6d7c2` (GitHub Actions run 53149672888, attempt 2). The job passed all steps with 1.5-second soft and 2-second hard CPU limits, including synthetic OCR/PII redaction, QR detection with payload suppressed, neutral image decoding/fingerprinting and perceptual regression fixtures.
+- Result supports accepting the package/runtime combination for further bounded evaluation; it does not prove performance on realistic large scans or complete non-text PII coverage.
+- Updated task status and appended project/roadmap/architecture status. Production remains submit-mnemonic v18 / mnemonic-patrol v21; no deploy, patrol, external provider call or live-user-image processing.

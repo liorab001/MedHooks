@@ -732,3 +732,11 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Perceptual pHash/dHash is an isolated experiment only. Validation failed on resize/crop stability and a same-layout/different-text hard negative. It is not wired into moderation; exact SHA-256 remains the only duplicate detector.
 - Production deployment workflow no longer runs the experimental perceptual proof. It still requires regression tests and synthetic OCR proof.
 - Final branch-head CI was pending at wrap-up. Production functions remain submit-mnemonic v18 / mnemonic-patrol v21.
+
+ 
+### Strict Supabase Edge Runtime CPU-budget proof — 2027-01-01
+
+- The isolated Edge Runtime smoke was rerun on commit `bb6d7c2` and passed with `cpuTimeSoftLimitMs: 1500` and `cpuTimeHardLimitMs: 2000`. The job completed Deno checks, synthetic OCR/PII redaction, QR detection/payload suppression, image decode/fingerprint generation, and the synthetic perceptual fixture suite. GitHub Actions run 53149672888 (attempt 2) passed.
+- This establishes that the pinned OCR/image libraries can execute the tested small synthetic workload inside Supabase Edge Runtime v1.85.0 under the configured 2-second CPU ceiling. It does not establish performance for larger/complex user uploads, managed-host cold starts, production throughput or complete privacy coverage.
+- Next acceptance tests: run controlled synthetic size/complexity tiers, measure CPU and peak memory, exercise timeouts/oversized/corrupt formats, and establish fail-closed behavior on every error path. Keep the 2-second ceiling as a regression guard.
+- Production remains untouched: submit-mnemonic v18 / mnemonic-patrol v21. No live uploads, provider calls, patrol run, deployment or user-visible moderation action occurred.

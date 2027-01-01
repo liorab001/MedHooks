@@ -684,3 +684,10 @@ These layers must have independent versioned states. A module that is absent, un
 ### Perceptual fingerprint research status — 2027-01-01
 
 An isolated pHash/dHash experiment was added for research, but it failed validation: dHash was unstable under crop/resize/re-encoding and a same-layout/different-text hard negative produced a near match. The code is not wired into submission or patrol, and no perceptual fingerprint is persisted. Do not use it as moderation evidence. Exact SHA-256 remains the only implemented duplicate-image comparison pending a better evaluated method.
+
+ 
+### Strict Edge Runtime CPU-budget verification — 2027-01-01
+
+The synthetic worker proof now passes inside `supabase/edge-runtime:v1.85.0` with a 1.5-second soft / 2-second hard CPU limit. The successful run covers the pinned Xberg OCR engine on a synthetic PII-bearing PNG, redaction of the recognized MRN/DOB values, local QR-code detection with payload discarded, ImageScript decoding/fingerprint generation on a benign synthetic image, and the perceptual regression fixtures. The rerun is GitHub Actions run 53149672888, attempt 2.
+
+This is evidence of compatibility for the tested synthetic workload—not a hosted production invocation, full-size scan benchmark, complete visual-PII classifier, or clearance to transmit images to a third party. Keep the same CPU ceiling as a regression guard and benchmark larger inputs before production adoption.

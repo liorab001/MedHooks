@@ -3238,8 +3238,11 @@
           // present (for example, when relationship embedding is unavailable).
           // Fall back to the moderator-only direct lookup so the report card
           // still exposes the post and its separate moderation actions.
-          if (report.mnemonics || !report.mnemonic_id) return report;
+          const linkedImagePath = report.mnemonics?.image_path || report.mnemonics?.imageId;
+          if (!report.mnemonic_id || (report.mnemonics && !linkedImagePath)) return report;
           try {
+            // Hydrate image-bearing reports through the moderator-only mapper so
+            // the card receives a short-lived signed preview URL and full sidecars.
             const linkedPost = await cloudApi.getModeratorMnemonic(report.mnemonic_id);
             return { ...report, mnemonics: linkedPost };
           } catch (error) {
@@ -3309,6 +3312,7 @@
               '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[10px] font-bold uppercase tracking-wide text-indigo-700">Reported post</span><span class="text-[10px] font-semibold text-slate-500">' + escapeHtml(postStatusLabel) + '</span></div>' +
               '<p class="text-sm font-semibold text-slate-900">' + escapeHtml(reportedPost.title || 'Untitled mnemonic') + '</p>' +
               '<p class="text-xs leading-relaxed text-slate-600">' + escapeHtml(reportedPost.hook || '') + '</p>' +
+              renderCopyrightScreeningMarkup(reportedPost) +
               (postId && postStatus !== 'removed' ? '<button type="button" onclick="cloudOpenReportedPost(' + htmlJsArg(postId) + ')" class="rounded-lg border border-indigo-200 bg-white px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Open full post</button>' : '<p class="text-xs text-slate-500">The original post is no longer available to open.</p>') +
               '</div>'
             : '<div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">The linked post is unavailable or has already been deleted. Review the report reference below.</div>';

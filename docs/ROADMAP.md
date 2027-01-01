@@ -519,3 +519,23 @@ Use disposable records and separate ordinary-member/moderator accounts on a non-
 `Solo` is configured as the GitHub Pages publishing branch for `https://medhooks.app/`. Patch 3 code and tests are preserved on `moderation-workflow-dev`, which is not wired to Pages deployment. The published branch was restored to pre-task commit `2692d66`; the Pages rollback succeeded. No Patch 3 schema migration, Edge Function, Storage policy, secret, provider, billing or production moderation data change has occurred. Do not push to `Solo` without the owner's explicit approval.
 
 The local-first image workflow remains human-reviewed under DEC-031. OCR/barcode/face work and source-disjoint detector evaluation are separate follow-up work; semantic vision remains deferred P3.
+
+## First live-user milestone — invite-only text-only pilot (2027-01-01)
+
+The next release objective is **not** to finish the image detectors. It is to prove that a small invited cohort can submit and report text content while humans can reliably review failures and signals. Public read-only browsing may continue; this gate controls new contribution traffic.
+
+### Three patches, in order
+
+1. **Patch 4 — `MODERATION-SUBMISSION-VALIDATION-001` (P0).** Make the submission caller validate the exact number and shape of OpenAI Moderations results. A malformed 2xx body must remain incomplete and never publish. Keep the existing fail-closed behavior for HTTP/network failures. Add response-contract regression tests. Do not pursue more historical 429 forensics unless the error recurs: the 27/27 production patrol result demonstrates current Moderations availability, while the two historical 429 records lack a specific provider code.
+2. **Patch 5 — `SMALL-PILOT-STAGING-ACCEPTANCE-001` (P0).** Use local/disposable Supabase and synthetic member/moderator accounts to run browser acceptance of sign-in, text-only submission, report intake/resolution, signal queue/dispositions, audit/RLS/visibility independence, image rejection/hold and disposable account deletion. No production user data, live reports, or live image transfers.
+3. **Patch 6 — `SMALL-PILOT-PRODUCTION-RECONCILE-001` (P0).** After acceptance and separate explicit owner approval, reconcile exact source/deployed hashes, apply the already disposable-validated Patch 2 and Patch 3 migrations, deploy the matching Edge Functions and frontend, and run one disposable text-only production smoke test with read-back. Then invite a small cohort and monitor failed/incomplete screening, pending reviews and reports.
+
+### Scope boundaries for the first cohort
+
+- Text-only contributions. Image upload must be disabled or rejected/held server-side; a hidden UI control is not a security boundary. Do not send image bytes to OpenAI Moderations, Responses, Cloudflare or another external vision provider.
+- OpenAI Moderations is a free safety-classification endpoint, not medical fact-checking or copyright review. The historical 429s were distinct from the Responses API credit-balance rejection; no persistent Moderations outage is evidenced. Do not buy credits or enable a paid provider.
+- A human moderator must be available to review positive, failed, incomplete and reported content. Automated signals never decide copyright infringement, medical accuracy, sanctions or takedowns.
+- Keep OCR/face/barcode/perceptual accuracy research, semantic vision, and medical-accuracy AI out of the three-patch release critical path. Revisit image support as a separate milestone after the manual-review workflow is accepted.
+- Keep `COPYRIGHT-LEGAL-001` open. Obtain qualified Czech/EU counsel review before broader public or institutional promotion; do not imply this limited pilot is legally exempt.
+
+This sequence supersedes detector-first sequencing as the immediate path to the first small live-user cohort. The separate DEC-031 image-enabled track remains valid for any future image-support release.

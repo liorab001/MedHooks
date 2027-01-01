@@ -52,8 +52,35 @@ jobs:
       - name: Validate isolated runtime smoke shell syntax
         run: bash -n scripts/run-edge-runtime-image-smoke.sh
       - name: Run offline BlazeFace inside isolated Supabase Edge Runtime
+        id: face_probe
+        continue-on-error: true
         run: bash scripts/run-edge-runtime-image-smoke.sh --face-only
-      - name: Run OCR and image decode inside Supabase Edge Runtime v1.85.0
+      - name: Run barcode-format matrix inside isolated Supabase Edge Runtime
+        id: barcode_matrix
+        if: always()
+        continue-on-error: true
+        run: bash scripts/run-edge-runtime-image-smoke.sh --barcode-only
+      - name: Run combined OCR and image decode inside Supabase Edge Runtime v1.85.0
+        id: combined_probe
+        if: always()
+        continue-on-error: true
         run: bash scripts/run-edge-runtime-image-smoke.sh
       - name: Run local perceptual fingerprint proof
+        id: perceptual_proof
+        if: always()
+        continue-on-error: true
         run: deno run --node-modules-dir=auto --allow-net --allow-read scripts/image-perceptual-fingerprint-smoke.ts
+      - name: Aggregate image runtime probe outcomes
+        if: always()
+        run: |
+          echo "face_probe=${{ steps.face_probe.outcome }}"
+          echo "barcode_matrix=${{ steps.barcode_matrix.outcome }}"
+          echo "combined_probe=${{ steps.combined_probe.outcome }}"
+          echo "perceptual_proof=${{ steps.perceptual_proof.outcome }}"
+          if [[ "${{ steps.face_probe.outcome }}" != "success" ||
+                "${{ steps.barcode_matrix.outcome }}" != "success" ||
+                "${{ steps.combined_probe.outcome }}" != "success" ||
+                "${{ steps.perceptual_proof.outcome }}" != "success" ]]; then
+            echo "One or more isolated image runtime probes failed; inspect each step's redacted measurements."
+            exit 1
+          fi

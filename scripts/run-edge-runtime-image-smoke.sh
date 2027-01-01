@@ -81,11 +81,12 @@ if (checks.some(([, passed]) => !passed)) process.exit(1);
 
 deno run --node-modules-dir=auto --allow-net --allow-read --allow-write \
   scripts/generate-edge-runtime-stress-fixtures.ts \
-  "$tmpdir/ocr-stress.json" "$tmpdir/visual-stress.json"
+  "$tmpdir/ocr-stress.json" "$tmpdir/ocr-large-stress.json" "$tmpdir/visual-stress.json"
 
-for fixture in ocr-stress visual-stress; do
+for fixture in ocr-stress ocr-large-stress visual-stress; do
   response="$(curl --silent --show-error --max-time 120 \
     --header "Content-Type: application/json" \
+    --header "x-medhooks-force-create: true" \
     --request POST \
     --data-binary @"$tmpdir/$fixture.json" \
     "http://127.0.0.1:$port/image-runtime-stress")"

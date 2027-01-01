@@ -655,3 +655,13 @@ The next implementation sequence is deliberately local-first and privacy-gated:
 5. **Semantic vision evaluation:** benchmark candidate models on synthetic/public-domain or otherwise rights-cleared images only. Include textbook pages, commercial illustrations, copied diagrams, transformed copies, benign originals, licensed/open material, screenshots and hard negatives. Report precision, recall, false-positive rates, missed detections, latency and actual zero-cost limits. No live-user image processing until contractual, EEA/privacy, image-PII and owner-approval gates are all satisfied.
 
 These layers must have independent versioned states. A module that is absent, unsupported, failed, uncertain, or privacy-blocked must not be represented as clear. All outputs remain advisory; publication and sanctions remain human-owned.
+
+
+## 10.5 OCR runtime evaluation and OCR-text PII preflight — 2027-01-01
+
+- A standalone `image-ocr-screening.mjs` adapter now evaluates OCR output using the existing deterministic `detectTextPii` rules. It emits only redacted signal categories/evidence, a bounded character count and a coarse confidence label; it never returns recognized text.
+- The adapter fails closed for OCR failure, empty output, missing/low confidence, or text beyond the configured bound. A detected email, credential, labelled MRN/patient ID, DOB, or patient name returns `blocked`.
+- A clean result is explicitly scoped to `recognized_text_only` and always has `external_vision_allowed: false`. It does not claim that non-text image PII (faces, patient photographs, labels missed by OCR, or other identifying visual content) is absent.
+- OCR runtime selection remains open. Tesseract.js primarily documents browser/Node.js support, while Xberg's WASM binding documents Deno compatibility and Tesseract-WASM but is currently a release candidate. The older Kreuzberg v4 WASM package is MIT-licensed but its LTS notice says active development moved to Xberg and v4 support ends in 2026. Do not add either dependency to production until a pinned Deno/Supabase Edge Runtime smoke test proves package loading, local model availability, bounded execution, and supported PNG/JPEG/WebP behavior.
+- References: https://github.com/xberg-io/xberg/blob/main/crates/xberg-wasm/README.md ; https://github.com/xberg-io/xberg/blob/main/crates/xberg-wasm/package.json ; https://github.com/kreuzberg-dev/kreuzberg-lts/blob/main/crates/kreuzberg-wasm/README.md ; https://github.com/naptha/tesseract.js .
+- No OCR model has run, no image has been processed by this helper, no raw OCR text has been stored, and no external image provider has been called.

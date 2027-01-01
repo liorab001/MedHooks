@@ -1,3 +1,57 @@
+# MedHooks invite-only release contract (binding stop line — 2027-01-01)
+
+This section defines when engineering stops and the project moves to owner-led end-to-end testing and a controlled invite-only launch. It supersedes any vague estimate such as "nearly done." Do not add new launch criteria unless a test below exposes a concrete release-blocking defect.
+
+## Pilot scope is frozen
+
+The first pilot includes text and image submissions by invite-eligible members. Image uploads are not disabled. Every image-bearing post stays private/pending until an audited human moderator approval. Local computed checks are advisory evidence for the moderator, not an automated judge or originality guarantee. Text moderation may continue to use the configured external text-moderation service; local tests must stub it. Image bytes must not be sent to an external vision service in this pilot.
+
+No semantic-vision work, detector recall/accuracy tuning, UPC-E/face completeness, OCR-engine bake-offs, broad performance benchmarks, or feature expansion is part of this release. These are backlog items.
+
+## The four release gates — pass or fail
+
+### Gate 1 — actual backend request path (synthetic local Supabase)
+
+Invoke the real `submit-mnemonic` and `mnemonic-patrol` HTTP handlers against a fresh disposable local Supabase stack, not merely imported scanner modules or source-contract assertions. Use synthetic member/moderator identities and generated fixtures only.
+
+Required cases: text-only submission; benign image; image producing a local positive signal; unsupported/unreadable image; incomplete/abstaining image check; and patrol retry/hold behavior.
+
+Pass only when read-back from the local database proves: the shared computed envelope is persisted with the correct module IDs, statuses, signal provenance and redacted evidence; positive signals remain reviewable; incomplete/unsupported is never treated as clearance; every image post remains private/pending and cannot auto-publish; retries do not lose or duplicate the relevant review state; existing text-only behavior is unchanged; and zero image bytes/data URLs leave the local test environment. Stub the text Moderations call with a loopback-only fake and block other outbound network access.
+
+### Gate 2 — authenticated Storage authorization
+
+Exercise the actual local Supabase Storage HTTP API with separate synthetic identities.
+
+Pass only when: an invite-eligible member can upload to their own path; a second ordinary member and an anonymous visitor cannot read that private object; path traversal/another user's path is rejected; a moderator can obtain and fetch the intended 300-second signed preview; the object is not publicly readable before audited approval; and after approval the normal published-reader path works. Read back the database and Storage state; do not infer this from SQL/source text alone.
+
+### Gate 3 — authenticated human moderator journey
+
+Use a real browser session on the disposable local stack, with separate ordinary-member and moderator accounts. Complete one journey from submission to moderator decision.
+
+Pass only when the moderator can find the computed signal in Manage posts, inspect the redacted evidence/private image preview, record each supported signal outcome (confirmed concern, false positive, corrected, needs follow-up), and perform the relevant audited post actions (approve, hold, reject, hide/remove as applicable). Exercise stale-signal behavior. Resolve a synthetic report and prove that report disposition, computed-signal disposition, post visibility and contributor sanctions remain separate. Verify audit/read-back records and that an image is not public until approval. A source test or API-only test does not substitute for this browser journey.
+
+### Gate 4 — production parity and controlled release
+
+Only after Gates 1–3 pass: prepare a precise production diff for the owner. Reconcile deployed `submit-mnemonic` v18 and `mnemonic-patrol` v21 with the tested Solo behavior, including the old deployed image-transfer code paths. Confirm required migrations are applied, production privacy wording matches actual behavior, and no image-vision transfer is enabled. Existing restore-drill #42 is accepted evidence; do not rerun it unless a new migration or backup-relevant change makes it necessary.
+
+Production deployment, migrations, live patrol, provider/secrets/billing changes, or live data/Storage writes require separate explicit owner approval. After approval, deploy in a controlled order and run a minimal synthetic production smoke using disposable test identities/content: sign-in/invite eligibility, one text submission, one image submission that remains private/pending, moderator preview and audited approval/hold, and read-access checks. Verify deployed function versions and database state. Do not invite the pilot cohort until this smoke and the owner's manual acceptance pass.
+
+## Exit rule — when we stop building
+
+The release-candidate work is DONE when Gates 1, 2 and 3 pass with recorded workflow/test evidence and Gate 4 has an approved, verified production rollout. At that point:
+- freeze the pilot feature scope;
+- hand the owner the exact end-to-end test checklist;
+- the owner performs final practical acceptance;
+- invite a small cohort (initially a handful of trusted users) and monitor actual reports/failures.
+
+After that, only fix a release blocker: unauthorized data/image access, image publication without human approval, broken submission or moderation action, lost/corrupt moderation state, missing required audit trail, privacy behavior contradicting the published notice, or a reproducible crash that prevents the core journey. Everything else becomes a post-launch issue and must not reopen detector research or delay the pilot.
+
+## Bounded work estimate
+
+The planned remaining engineering work is three bounded patches: (1) actual handler integration harness and fixes; (2) authenticated Storage + browser moderator journey and fixes; (3) production parity/release preparation and, only with owner approval, controlled rollout. This is a work estimate, not a promise that tests will pass on the first attempt. A failed gate permits a targeted fix and rerun of that gate; it does not permit broadening the scope. If credentials or browser access prevent a gate, name that exact blocker and stop—do not replace the missing evidence with optimistic status language.
+
+---
+
 # MedHooks task flow — current execution focus (2027-01-01)
 
 Branch: `Solo`  

@@ -97,13 +97,13 @@ Preserve one contributor licence confirmation and keep routine uploads frictionl
 
 
 ### M-04 additional track — AI moderation coverage
-**Status:** Copyright-specific foundation partially implemented in Solo; shared multi-policy architecture and production rollout remain outstanding. See DEC-026, DEC-028, and `docs/ai-moderation-architecture.md`.
+**Status:** Copyright-specific foundation and the first shared multi-policy result envelope are implemented in Solo source; broader policy modules and production rollout remain outstanding. See DEC-026, DEC-028, and `docs/ai-moderation-architecture.md`.
 
 - Existing source has a server-side safety classifier plus a separate copyright heuristic module for new submissions, and a bounded patrol for published content.
 - The latest copyright commit passed Tests, health, and isolated restore GitHub Actions workflows; the deployed Supabase Edge Functions are older and do not include the new copyright helper. The pending copyright migration is not applied in production.
-- Build one shared, versioned orchestration layer with independently stateful safety, copyright, medical-accuracy, spam/abuse, and privacy/PII policy modules.
+- A first shared result-envelope/registry is now integrated in submission and patrol source. Extend it into a complete versioned orchestration layer with independently stateful safety, copyright, medical-accuracy, spam/abuse, and privacy/PII policy modules.
 - Medical accuracy is not provided by OpenAI Moderations. Do not activate a medical fact-checking module without domain-reviewed evaluation, explicit mnemonic-simplification safeguards, and acceptable cost.
 - Separate text/image validation, geometry, OCR, and semantic image inspection; do not claim geometry checks are OCR.
-- Harden patrol pagination, image-failure states, cryptographic/media-aware fingerprints, and retry-safe signal/audit persistence.
+- Unreadable image headers are now recorded as incomplete in Solo. Remaining reliability work: patrol pagination, cryptographic/media-aware fingerprints, and retry-safe signal/audit persistence.
 - AI signals only prioritize human review. Human moderators retain all consequential decisions via DEC-024; reports, AI signals, and human action audits remain distinct.
 - Tasks: MODERATION-SCREEN-RELIABILITY-001, MODERATION-PLATFORM-001, MODERATION-PROD-RECONCILE-001, MEDICAL-TRIAGE-001, SPAM-ABUSE-SCREEN-001, PRIVACY-PII-SCREEN-001, IMAGE-CONTENT-SCREEN-001.

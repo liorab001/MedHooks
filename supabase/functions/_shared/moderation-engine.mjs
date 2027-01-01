@@ -1,0 +1,117 @@
+// Shared moderation-result contract. Policy modules remain independently versioned.
+// This file contains orchestration/normalization only; it does not make moderation decisions.
+export const MODERATION_ENGINE_VERSION = "moderation-engine-v1.0.0";
+
+export const MODERATION_POLICY_IDS = Object.freeze([
+  "safety",
+  "image_safety",
+  "copyright",
+  "medical_accuracy",
+  "spam_abuse",
+  "privacy_pii",
+  "image_geometry",
+  "image_content",
+]);
+
+const VALID_STATES = new Set([
+  "complete",
+  "failed",
+  "incomplete",
+  "not_configured",
+  "not_applicable",
+]);
+
+function normalizeModule(moduleId, raw = {}) {
+  const proposed = typeof raw.status === "string" ? raw.status : "failed";
+  const status = VALID_STATES.has(proposed) ? proposed : "failed";
+  const signals = Array.isArray(raw.signals)
+    ? raw.signals.filter((signal) => signal && typeof signal === "object" && !Array.isArray(signal))
+        .map((signal) => ({ ...signal }))
+    : [];
+
+  return {
+    module_id: moduleId,
+    status,
+    required: raw.required === true,
+    policy_version: typeof raw.version === "string" ? raw.version : null,
+    summary: typeof raw.summary === "string" ? raw.summary : null,
+    signals,
+    failure_reason: status === "failed" || status === "incomplete"
+      ? (typeof raw.failureReason === "string" ? raw.failureReason : "Screening did not complete.")
+      : null,
+  };
+}
+
+/**
+ * Builds a shared multi-policy result envelope.
+ *
+ * Missing modules are explicitly "not_configured", never "clear".
+ * A signal is advisory only and cannot execute a moderation action.
+ */
+export function buildModerationEnvelope({
+  contentFingerprint = null,
+  modules = [],
+  screenedAt = new Date().toISOString(),
+} = {}) {
+  if (!Array.isArray(modules)) {
+    throw new TypeError("Moderation modules must be supplied as an array.");
+  }
+
+  const supplied = new Map();
+  for (const raw of modules) {
+    if (!raw || typeof raw !== "object" || typeof raw.id !== "string" || !MODERATION_POLICY_IDS.includes(raw.id)) {
+      throw new TypeError("Each moderation module must have a recognized string id.");
+    }
+    if (supplied.has(raw.id)) {
+      throw new TypeError(`Duplicate moderation module: ${raw.id}`);
+    }
+    supplied.set(raw.id, raw);
+  }
+
+  const normalized = MODERATION_POLICY_IDS.map((id) => normalizeModule(id, supplied.get(id) || {
+    status: "not_configured",
+    required: false,
+    version: null,
+    summary: "This moderation capability is not configured.",
+  }));
+
+  const moduleMap = Object.fromEntries(normalized.map((module) => [module.module_id, module]));
+  const required = normalized.filter((module) => module.required);
+  const requiredModulesComplete = required.every((module) =>
+    module.status === "complete" || module.status === "not_applicable"
+  );
+  const failedRequiredModules = required
+    .filter((module) => module.status === "failed" || module.status === "incomplete")
+    .map((module) => module.module_id);
+  const reviewRequired = normalized.some((module) => module.signals.length > 0);
+  const unconfiguredModules = normalized
+    .filter((module) => module.status === "not_configured")
+    .map((module) => module.module_id);
+  const allModulesConfigured = unconfiguredModules.length === 0;
+
+  let overallStatus = "complete_clear";
+  if (failedRequiredModules.length) overallStatus = "incomplete";
+  else if (reviewRequired) overallStatus = "review_required";
+  else if (!allModulesConfigured) overallStatus = "partial";
+
+  const signals = normalized.flatMap((module) => module.signals.map((signal) => ({
+    ...signal,
+    module_id: module.module_id,
+    policy_version: module.policy_version,
+  })));
+
+  return {
+    engine_version: MODERATION_ENGINE_VERSION,
+    content_fingerprint: typeof contentFingerprint === "string" ? contentFingerprint : null,
+    screened_at: screenedAt,
+    overall_status: overallStatus,
+    required_modules_complete: requiredModulesComplete,
+    eligible_under_required_gate: requiredModulesComplete && !reviewRequired,
+    review_required: reviewRequired,
+    failed_required_modules: failedRequiredModules,
+    unconfigured_modules: unconfiguredModules,
+    modules: moduleMap,
+    signals,
+    authority_note: "Advisory screening result only. Human moderators retain all consequential moderation decisions.",
+  };
+}

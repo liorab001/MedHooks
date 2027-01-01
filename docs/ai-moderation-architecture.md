@@ -242,3 +242,12 @@ This architecture is an implementation contract and task map. It is not a claim 
 
 
 - **Follow-up efficiency:** shared engine v1.2.0 invalidates prior screening records once so existing posts enter the new image-vision patrol. The selector continues to skip unchanged content using content fingerprints, and it retries missing/incomplete image-vision results; completed image inspections are reused when the SHA-256 media fingerprint is unchanged.
+
+
+## January 1, 2027 — v1.2 current implementation boundary
+- `computed-screening-v1.0.0` is active for deterministic text PII patterns (with redacted evidence) and common promotional/link spam signals. These checks do not call a model.
+- `image-copyright-vision-v1.0.0` is active in patrol source: `gpt-4.1-mini` via Responses API, `store:false`, at most 10 image calls per invocation, completed results cached by actual SHA-256. It classifies likely textbook pages, commercial illustrations and paid-resource screenshots for human review; it is not OCR, not a legal conclusion, and cannot change visibility.
+- The current v1.2.0 engine revision intentionally selects existing posts once for the added capabilities. Production `mnemonic-patrol` v16 is deployed, but the first v1.2 patrol has not yet run; 27 published rows were present and zero v1.2 image/computed results were recorded at last read-back.
+- The patrol source now reuses the already downloaded image bytes for hashing, dimensions and vision input, avoiding a second Storage download per image.
+- The notification worker had a scheduled HTTP 401 due to literal JWT/key-string comparison. New source checks the `service_role` claim only after gateway JWT verification; the internal service key remains server-side for privileged database work.
+- Remaining gaps are OCR extraction and text retention, OCR-derived image PII, dedicated image-safety screening during patrol, and a reviewed/evaluated medical-accuracy module. All AI outputs remain advisory; human moderators alone can change post visibility or issue contributor sanctions.

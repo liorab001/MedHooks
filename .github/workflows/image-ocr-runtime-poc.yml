@@ -15,6 +15,8 @@ on:
       - "supabase/functions/_shared/image-ocr-runtime.ts"
       - "supabase/functions/_shared/image-perceptual-fingerprint.mjs"
       - "supabase/functions/_shared/image-perceptual-runtime.ts"
+      - "supabase/functions/_shared/image-blazeface-runtime.ts"
+      - "supabase/functions/_shared/models/blazeface/full/**"
       - "supabase/functions/_shared/image-visual-pii-screening.mjs"
       - "scripts/image-perceptual-fingerprint-smoke.ts"
       - ".github/workflows/image-ocr-runtime-poc.yml"
@@ -40,11 +42,15 @@ jobs:
           deno-version: v2.x
       - name: Type-check bounded local image screening runtimes
         run: deno check --node-modules-dir=auto supabase/functions/_shared/image-ocr-runtime.ts supabase/functions/_shared/image-perceptual-runtime.ts
+      - name: Type-check offline BlazeFace TFJS runtime
+        run: deno check --node-modules-dir=auto supabase/functions/_shared/image-blazeface-runtime.ts
       - name: Run local synthetic OCR and redaction proof
         run: deno run --node-modules-dir=auto --allow-net --allow-read scripts/image-ocr-runtime-smoke.ts
       - name: Type-check the isolated Edge Runtime smoke worker
         run: deno check --node-modules-dir=auto scripts/edge-runtime-image-smoke/user/index.ts
       - name: Run OCR and image decode inside Supabase Edge Runtime v1.85.0
         run: bash scripts/run-edge-runtime-image-smoke.sh
+      - name: Run offline BlazeFace inside isolated Supabase Edge Runtime
+        run: bash scripts/run-edge-runtime-image-smoke.sh --face-only
       - name: Run local perceptual fingerprint proof
         run: deno run --node-modules-dir=auto --allow-net --allow-read scripts/image-perceptual-fingerprint-smoke.ts

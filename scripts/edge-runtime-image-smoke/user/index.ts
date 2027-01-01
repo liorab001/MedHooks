@@ -15,6 +15,35 @@ Deno.serve(async (request: Request) => {
     return new Response("Method not allowed", { status: 405 });
   }
 
+  if (new URL(request.url).pathname === "/image-runtime-face-smoke") {
+    const { verifyOfflineFaceDetector, inspectImageFacePresence } = await import("../../../supabase/functions/_shared/image-blazeface-runtime.ts");
+    const originalFetch = globalThis.fetch;
+    let networkAttempts = 0;
+    globalThis.fetch = (async (...args: Parameters<typeof fetch>) => {
+      networkAttempts++;
+      throw new Error("Outbound network is disabled during the offline face-model proof.");
+    }) as typeof fetch;
+    try {
+      const ready = await verifyOfflineFaceDetector();
+      // Blank synthetic negative: a no-match is explicitly not privacy clearance.
+      const neutral = new Image(320, 240);
+      neutral.fill(0xffffffff);
+      const negative = await inspectImageFacePresence(new Uint8Array(neutral.bitmap), neutral.width, neutral.height);
+      return Response.json({
+        ok: ready.status === "ready" && ready.backend === "cpu" &&
+          ready.network_model_fetches === 0 && networkAttempts === 0 &&
+          negative.status === "no_match_unverified" && negative.raw_face_data_retained === false,
+        ready,
+        negative_status: negative.status,
+        negative_raw_face_data_retained: negative.raw_face_data_retained,
+        network_attempts: networkAttempts,
+        external_vision_allowed: false,
+      }, { status: ready.status === "ready" && negative.status === "no_match_unverified" && networkAttempts === 0 ? 200 : 500 });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  }
+
   if (new URL(request.url).pathname === "/image-runtime-timeout") {
     // Deliberately exceed the worker CPU budget. The main adapter must catch
     // the isolated-worker termination and return only a fail-closed status.

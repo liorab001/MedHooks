@@ -44,6 +44,30 @@ if [[ "$ready" != "true" ]]; then
   exit 1
 fi
 
+if [[ "${1:-}" == "--face-only" ]]; then
+  response="$(curl --silent --show-error --fail-with-body --max-time 120 \
+    --request POST "http://127.0.0.1:$port/image-runtime-face-smoke")"
+  printf '%s\\n' "$response"
+  printf '%s' "$response" | node --input-type=module -e '
+let raw = "";
+for await (const chunk of process.stdin) raw += chunk;
+const result = JSON.parse(raw);
+const checks = [
+  ["offline BlazeFace model initialized", result.ready?.status === "ready"],
+  ["TFJS CPU backend selected", result.ready?.backend === "cpu"],
+  ["no outbound network was attempted", result.network_attempts === 0],
+  ["model load used no remote model fetch", result.ready?.network_model_fetches === 0],
+  ["neutral negative remained unverified", result.negative_status === "no_match_unverified"],
+  ["raw face geometry was not retained", result.negative_raw_face_data_retained === false],
+  ["external image vision stayed disabled", result.external_vision_allowed === false],
+  ["isolated face proof passed", result.ok === true],
+];
+for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
+if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result)); process.exit(1); }
+'
+  exit 0
+fi
+
 # Run bounded synthetic image size-tier and cold/warm OCR measurements.
 deno run --node-modules-dir=auto --allow-net --allow-read \
   scripts/image-resource-benchmark.ts "http://127.0.0.1:$port"
@@ -63,7 +87,7 @@ const checks = [
   ["raw OCR text was not retained", result.ocr_raw_text_retained === false],
   ["external image vision remains disabled", result.external_vision_allowed === false],
   ["QR presence blocks non-text image clearance", result.non_text_pii_status === "blocked"],
-  ["face detector remains unconfigured until a validated candidate is adopted", result.face_detection_status === "not_configured"],
+  ["face detector negative remains unverified pending recall evaluation", result.face_detection_status === "no_match_unverified"],
   ["general barcode detector completed the neutral image", result.barcode_detection_status === "no_match"],
   ["synthetic Code 128 barcode was detected", result.synthetic_barcode_detected === true],
   ["decoded barcode payload was not returned or retained", result.barcode_payload_absent === true],

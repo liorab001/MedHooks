@@ -1,0 +1,159 @@
+import * as tf from "npm:@tensorflow/tfjs-core@4.22.0";
+import "npm:@tensorflow/tfjs-backend-cpu@4.22.0";
+import * as faceDetection from "npm:@tensorflow-models/face-detection@1.0.3";
+// Required peer dependency. The TFJS runtime is selected below; the MediaPipe
+// runtime is never instantiated and its remote model loader is never used.
+import "npm:@mediapipe/face_detection@0.4.1646425229";
+import { BLAZEFACE_FULL_MODEL_JSON } from "./models/blazeface/full/model-json.mjs";
+import { BLAZEFACE_FULL_WEIGHTS_BASE64 } from "./models/blazeface/full/weights-base64.mjs";
+
+export const IMAGE_FACE_DETECTOR_VERSION = "blazeface-full-tfjs-v1.0.0";
+const EXPECTED_MODEL_SHA256 = "23efcb74f315004e28ae19c19f08cb2cc35837dd6b5f1f18462b54384bec5448";
+const EXPECTED_WEIGHTS_SHA256 = "5c3f885a2fd36cb36a6e8bf96a902d9702d486dc76454536e7c15ba73c4e5b42";
+const EXPECTED_WEIGHTS_BYTES = 1_026_192;
+
+let detectorPromise: Promise<any> | null = null;
+
+function bytesFromBase64(value: string): Uint8Array {
+  const normalized = value.replace(/\s/g, "");
+  const binary = atob(normalized);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function loadDetector() {
+  const modelBytes = new TextEncoder().encode(BLAZEFACE_FULL_MODEL_JSON);
+  if (await sha256Hex(modelBytes) !== EXPECTED_MODEL_SHA256) {
+    throw new Error("Local face model topology checksum mismatch.");
+  }
+
+  const model = JSON.parse(BLAZEFACE_FULL_MODEL_JSON);
+  if (model.format !== "graph-model" ||
+      model.signature?.inputs?.input?.tensorShape?.dim?.[1]?.size !== "192" ||
+      model.signature?.inputs?.input?.tensorShape?.dim?.[2]?.size !== "192" ||
+      model.signature?.outputs?.["Identity:0"]?.tensorShape?.dim?.[1]?.size !== "2304" ||
+      !Array.isArray(model.weightsManifest) || model.weightsManifest.length !== 1 ||
+      model.weightsManifest[0]?.paths?.length !== 1 ||
+      model.weightsManifest[0]?.paths?.[0] !== "group1-shard1of1.bin") {
+    throw new Error("Local face model metadata is unexpected.");
+  }
+
+  const weightBytes = bytesFromBase64(BLAZEFACE_FULL_WEIGHTS_BASE64);
+  if (weightBytes.byteLength !== EXPECTED_WEIGHTS_BYTES ||
+      await sha256Hex(weightBytes) !== EXPECTED_WEIGHTS_SHA256) {
+    throw new Error("Local face model weights checksum mismatch.");
+  }
+
+  if (!await tf.setBackend("cpu")) throw new Error("TensorFlow.js CPU backend unavailable.");
+  await tf.ready();
+  if (tf.getBackend() !== "cpu") throw new Error("TensorFlow.js selected an unexpected backend.");
+
+  const weightData = weightBytes.buffer.slice(
+    weightBytes.byteOffset,
+    weightBytes.byteOffset + weightBytes.byteLength,
+  ) as ArrayBuffer;
+  const localHandler = {
+    load: async () => ({
+      modelTopology: model.modelTopology,
+      weightSpecs: model.weightsManifest.flatMap((group: any) => group.weights),
+      weightData,
+      format: model.format,
+      generatedBy: model.generatedBy,
+      convertedBy: model.convertedBy,
+    }),
+  };
+
+  return await faceDetection.createDetector(
+    faceDetection.SupportedModels.MediaPipeFaceDetector,
+    {
+      runtime: "tfjs",
+      modelType: "full",
+      maxFaces: 1,
+      detectorModelUrl: localHandler,
+    },
+  );
+}
+
+async function getDetector() {
+  if (!detectorPromise) {
+    detectorPromise = loadDetector().catch((error) => {
+      detectorPromise = null;
+      throw error;
+    });
+  }
+  return await detectorPromise;
+}
+
+/**
+ * Detect face presence from an RGBA image buffer. Only a boolean presence
+ * signal escapes; boxes, keypoints, pixels and embeddings are never returned.
+ * A negative is deliberately unverified until independent recall evaluation passes.
+ */
+export async function inspectImageFacePresence(
+  rgba: Uint8Array,
+  width: number,
+  height: number,
+): Promise<{ status: "detected" | "no_match_unverified" | "incomplete"; elapsed_ms: number; raw_face_data_retained: false }> {
+  const started = performance.now();
+  let input: tf.Tensor3D | null = null;
+  try {
+    if (!(rgba instanceof Uint8Array) || !Number.isInteger(width) || !Number.isInteger(height) ||
+        width < 1 || height < 1 || width * height > 1_000_000 ||
+        rgba.byteLength !== width * height * 4) {
+      return { status: "incomplete", elapsed_ms: Math.round(performance.now() - started), raw_face_data_retained: false };
+    }
+    const rgb = new Uint8Array(width * height * 3);
+    for (let source = 0, target = 0; source < rgba.length; source += 4) {
+      rgb[target++] = rgba[source];
+      rgb[target++] = rgba[source + 1];
+      rgb[target++] = rgba[source + 2];
+    }
+    input = tf.tensor3d(rgb, [height, width, 3], "int32");
+    const detector = await getDetector();
+    const faces = await detector.estimateFaces(input);
+    const detected = Array.isArray(faces) && faces.length > 0;
+    // Do not return or retain detector geometry/keypoints.
+    if (Array.isArray(faces)) faces.length = 0;
+    return {
+      status: detected ? "detected" : "no_match_unverified",
+      elapsed_ms: Math.round(performance.now() - started),
+      raw_face_data_retained: false,
+    };
+  } catch {
+    return { status: "incomplete", elapsed_ms: Math.round(performance.now() - started), raw_face_data_retained: false };
+  } finally {
+    input?.dispose();
+  }
+}
+
+/** Synthetic CI hook: initialize and checksum the fully local detector without image input. */
+export async function verifyOfflineFaceDetector() {
+  const started = performance.now();
+  try {
+    await getDetector();
+    return {
+      status: "ready" as const,
+      version: IMAGE_FACE_DETECTOR_VERSION,
+      backend: tf.getBackend(),
+      model_sha256: EXPECTED_MODEL_SHA256,
+      weights_sha256: EXPECTED_WEIGHTS_SHA256,
+      weights_bytes: EXPECTED_WEIGHTS_BYTES,
+      elapsed_ms: Math.round(performance.now() - started),
+      network_model_fetches: 0,
+    };
+  } catch {
+    return {
+      status: "incomplete" as const,
+      version: IMAGE_FACE_DETECTOR_VERSION,
+      backend: tf.getBackend(),
+      elapsed_ms: Math.round(performance.now() - started),
+      network_model_fetches: 0,
+    };
+  }
+}

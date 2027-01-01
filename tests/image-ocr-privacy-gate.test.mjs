@@ -52,3 +52,14 @@ test("visual privacy preflight includes local general barcode detection and keep
   assert.match(visual, /reader[.]decode[(]binary[)]/);
   assert.match(visual, /reader[.]reset[(][)]/);
 });
+
+
+test("face detector is local, bundled and never clears on a no-match", () => {
+  const visual = readFileSync(new URL("../supabase/functions/_shared/image-perceptual-runtime.ts", import.meta.url), "utf8");
+  const wasm = readFileSync(new URL("../supabase/functions/_shared/face-detector-wasm-base64.mjs", import.meta.url), "utf8");
+  assert.match(visual, /face-detector-wasm-base64[.]mjs/);
+  assert.match(visual, /initSync as initFaceWasm/);
+  assert.match(visual, /no_match_unverified/);
+  assert.match(wasm, /FACE_DETECTOR_WASM_BASE64/);
+  assert.doesNotMatch(visual, /face_detection: "no_match"/);
+});

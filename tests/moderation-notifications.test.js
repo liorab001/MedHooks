@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildModerationEmail } from "../supabase/functions/process-moderation-notifications/notification-templates.mjs";
+import { getJwtRoleFromVerifiedToken } from "../supabase/functions/_shared/verified-service-role.mjs";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261231183000_add_moderation_notification_outbox.sql", import.meta.url), "utf8");
 const privacyMigration = readFileSync(new URL("../supabase/migrations/20261231220120_erase_reporter_contact_after_resolution.sql", import.meta.url), "utf8");
@@ -76,7 +77,8 @@ test("migration creates a private-to-browser durable outbox and safe batch claim
 });
 
 test("worker validates a service-role caller, uses Resend idempotency and retries transient failures", () => {
-  assert.match(worker, /authorization !== "Bearer " \+ serviceRoleKey/);
+  assert.match(worker, /getJwtRoleFromVerifiedToken\(bearerToken\) !== "service_role"/);
+  assert.doesNotMatch(worker, /authorization !== "Bearer " \+ serviceRoleKey/);
   assert.match(worker, /Idempotency-Key/);
   assert.match(worker, /claim_moderation_notification_batch/);
   assert.match(worker, /MAX_ATTEMPTS = 20/);
@@ -105,4 +107,14 @@ test("scheduler runs automatically when the existing service-role secret is pres
 test("report intake validates a session but never persists the reporter account ID", () => {
   assert.match(reportFunction, /reporter_user_id: null/);
   assert.doesNotMatch(reportFunction, /reporterUserId = data\.user\.id/);
+});
+
+
+test("notification worker admits only the gateway-verified service_role claim", () => {
+  const servicePayload = Buffer.from(JSON.stringify({ role: "service_role" })).toString("base64url");
+  const userPayload = Buffer.from(JSON.stringify({ role: "authenticated" })).toString("base64url");
+  assert.equal(getJwtRoleFromVerifiedToken("header." + servicePayload + ".signature"), "service_role");
+  assert.equal(getJwtRoleFromVerifiedToken("header." + userPayload + ".signature"), "authenticated");
+  assert.equal(getJwtRoleFromVerifiedToken("not-a-jwt"), "");
+  assert.match(config, /\[functions\.process-moderation-notifications\]\s+verify_jwt = true/);
 });

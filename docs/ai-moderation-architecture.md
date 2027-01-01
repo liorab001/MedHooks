@@ -1,0 +1,211 @@
+# MedHooks AI-Assisted Moderation Architecture
+
+_Last audited: 2027-01-01 UTC. Source branch: `Solo`._
+
+## 1. Purpose and governing principle
+
+MedHooks needs broad, proactive moderation coverage without assuming a large volunteer team. The target architecture is:
+
+**One shared screening infrastructure, multiple specialized policy modules, and humans retaining final decision-making authority.**
+
+Screening is a triage and prioritization system. It is not a legal tribunal, medical authority, contributor sanction engine, or substitute for human judgment.
+
+This document records both the audited implementation and the intended evolution. A feature is not considered operational merely because a policy, task, or source-code implementation exists. The status distinctions below are deliberate.
+
+## 2. Current implementation — verified audit
+
+### 2.1 Submission screening in the Solo source
+
+`supabase/functions/submit-mnemonic/index.ts` currently:
+
+- Authenticates the contributor server-side and validates posting eligibility, content fields, owned image paths, and the single server-enforced CC BY-SA 4.0 confirmation.
+- Calls OpenAI `omni-moderation-latest` for text and eligible attached images. This is a safety-policy classifier, not a medical fact checker or copyright verification service.
+- Runs the local `_shared/copyright-screening.mjs` heuristics.
+- Uses image signatures/dimensions, textual copyright markers, question-bank-like patterns, unusually long prose, explicit scan/copy context, and cross-post phrase overlap as review signals.
+- Holds flagged or incompletely screened submissions for human review; the server controls publication status.
+- Does not issue contributor strikes, suspend/ban accounts, or permanently delete content through AI.
+
+### 2.2 Existing-library patrol in the Solo source
+
+`supabase/functions/mnemonic-patrol/index.ts` currently:
+
+- Supports a moderator-run or scheduled service-role patrol.
+- Selects old, unscreened, changed, version-stale, or periodically due published posts in bounded batches.
+- Re-runs the OpenAI safety moderation endpoint and copyright heuristics.
+- Downloads images and reads MIME/dimension headers; geometry can indicate a possible page scan, but this is **not OCR or semantic image inspection**.
+- Samples a deterministic portion of unflagged posts for human QA.
+- Avoids synthetic community reports and writes AI patrol signals separately from report intake.
+- Retries upstream moderation calls and validates result count/shape.
+
+### 2.3 Copyright implementation limits
+
+The shared helper is currently a copyright-specific policy implementation, not a general policy engine. It produces structured signals, evidence snippets, uncertainty, priority, a version, and a content fingerprint. It intentionally does not treat a mere mention of Sketchy, First Aid, or another resource in an independently written mnemonic as infringement.
+
+It does **not** establish whether a work is legally infringing. Image checks are currently geometry/header heuristics rather than OCR, text extraction, perceptual matching, or full visual analysis.
+
+### 2.4 Other moderation categories
+
+| Category | Audited status |
+|---|---|
+| General harmful-content/safety signals | Present through OpenAI Moderations; not a medical fact checker |
+| Copyright/IP | Copyright-specific heuristics implemented in Solo source; production rollout not verified |
+| Medical accuracy | Not implemented as an AI policy module |
+| Spam | No dedicated content-spam policy module; submission throttling is not content classification |
+| Harassment/inappropriate content | Some safety signals come from the general safety classifier; no separately evaluated MedHooks policy module |
+| Privacy/PII | No dedicated text or image PII screening module |
+| Image OCR/semantic copyright or PII inspection | Not implemented |
+
+## 3. Source-versus-production boundary
+
+The latest audited source commit is:
+
+- `43880cc81ce8ccfa2d698386466d179ce17075fa`
+- [Copyright implementation commit](https://github.com/liorab001/MedHooks/commit/43880cc81ce8ccfa2d698386466d179ce17075fa)
+
+GitHub Actions reported successful **Tests**, **MedHooks health checks**, and **Isolated MedHooks restore drill** workflows for that commit.
+
+The live Supabase project was independently inspected read-only:
+
+- Live `submit-mnemonic` is ACTIVE v13. Its deployed source does not import the new shared copyright helper and differs from the Solo source.
+- Live `mnemonic-patrol` is ACTIVE v12. Its deployed source does not import the shared copyright helper and differs from the Solo source.
+- Live migration history ends at `20270101001314_add_audited_manual_contributor_strikes`. Repository migration `20270101001500_copyright_moderation_and_screening_triage.sql` is not applied in production.
+- In the 33 existing mnemonic rows inspected, no row had the new `copyright_screening` metadata object.
+
+Therefore, the latest copyright implementation is **present in Solo source and CI-tested, but not verified live in production**. Do not describe the copyright screening pipeline or related database/UI additions as operational for live users until an explicitly authorized deployment and post-deployment verification are complete.
+
+No production function, migration, post, report, or contributor record was changed during this audit.
+
+## 4. Target architecture
+
+### 4.1 Shared pipeline, independent policy modules
+
+Create a small shared orchestration layer. Policy modules should be independently versioned and return the same result envelope. The orchestrator owns scheduling, input normalization, fingerprints, result aggregation, retries, deduplication, and observability; each policy owns its own detection logic.
+
+Proposed conceptual result envelope:
+
+```json
+{
+  "engine_version": "moderation-engine-v1",
+  "content_fingerprint": "<sha256>",
+  "screened_at": "<timestamp>",
+  "overall_status": "complete | partial | failed | needs_rescreen",
+  "modules": {
+    "safety": { "status": "complete", "policy_version": "<version>", "signals": [] },
+    "copyright": { "status": "complete", "policy_version": "<version>", "signals": [] },
+    "medical_accuracy": { "status": "not_configured", "policy_version": null, "signals": [] },
+    "spam_abuse": { "status": "not_configured", "policy_version": null, "signals": [] },
+    "privacy_pii": { "status": "not_configured", "policy_version": null, "signals": [] }
+  }
+}
+```
+
+This is a design shape, not a claim that the current database already stores it. A module that is disabled, unsupported, or failed must never be represented as "clear". Multiple modules may return signals for the same post.
+
+A common signal should carry, where applicable:
+- Stable category and policy-module identifiers.
+- Priority/severity for human review, not a legal or medical verdict.
+- Concise explanation and minimal evidence location/excerpt.
+- Confidence or uncertainty, with explicit "unknown" where a score is not meaningful.
+- Module and rules/model version.
+- Content fingerprint and observation time.
+
+Do not force every issue into a single label or overwrite one category's result with another.
+
+### 4.2 Screening lifecycle
+
+1. **Input snapshot:** validate the submission server-side and create a canonical snapshot of relevant text, tags, and media identity.
+2. **Fingerprint:** use a cryptographic content fingerprint. The current two-part 32-bit FNV fingerprint is a cache hint, not a collision-resistant content identity; it also fingerprints image paths rather than image bytes. Replace it before relying on it for durable deduplication.
+3. **Policy execution:** run inexpensive deterministic modules first and invoke external model checks only where applicable and approved.
+4. **Aggregation:** retain each module's independent state, version, signals, and failure reason. A failed or unsupported module is not a clean result.
+5. **Publication gate:** preserve the existing server-authoritative safeguards. Define clearly which checks are required for an automatic publish decision. Never let a module issue a sanction.
+6. **Persistence:** keep screening results/signals separate in meaning and access control from community reports and human moderation decisions. Consider a private-schema screening-run/signal store if JSON metadata becomes insufficient; any new exposed table requires RLS and explicit minimal grants.
+7. **Human queue:** show moderators the post, category, evidence, uncertainty, policy version, and retry state. Moderator actions must use the existing DEC-024 atomic audit RPC.
+8. **Patrol:** use resumable bounded batches and checkpoints. Re-screen when content/media fingerprint or policy version changes and at a documented refresh interval. Deduplicate unchanged alerts.
+9. **Quality assurance:** deterministically sample unflagged content and measure false positives and missed detections for each module independently.
+
+### 4.3 Policy-module responsibilities
+
+**Safety / harmful content**
+- Keep the existing OpenAI Moderations integration as a safety module only.
+- Map its safety categories to useful moderator-facing signals without claiming it verifies truth, ownership, or privacy.
+- Preserve exact result-count validation and failure handling.
+
+**Copyright / IP**
+- Keep the current deterministic module as the first specialized policy.
+- Improve visual detection only with a tested, appropriately authorized approach.
+- Preserve the rule that resource mentions and shared medical facts are not copying by themselves.
+- Human reviewers, not AI, decide rights and legal complaints.
+
+**Medical accuracy**
+- This is a distinct, high-risk policy module and is not supplied by OpenAI Moderations.
+- A future module must distinguish acceptable mnemonic compression from incomplete explanations, genuine factual errors, and potentially dangerous misconceptions.
+- It must cite or identify the relevant proposition and explain uncertainty; it must not silently rewrite the post.
+- Do not activate it as a medical fact checker until a suitable knowledge/evaluation method, domain review, false-positive controls, and zero-cost or owner-approved cost model exist. Where no reliable check is available, show "not configured" rather than inventing confidence.
+
+**Spam / abuse**
+- Reuse existing rate limits and the safety classifier where appropriate, but do not confuse posting throttles with content-spam detection.
+- Add deterministic, privacy-preserving signals and carefully tested content-pattern analysis. Do not introduce invasive behavioral tracking.
+
+**Privacy / PII**
+- Start with conservative text checks for clearly exposed contact details, credentials/secrets, and patient-identifiable information.
+- Never include the raw discovered secret or sensitive identifier in logs or broad moderator-visible evidence; redact/minimize evidence.
+- Image PII screening requires actual OCR/visual extraction and must report unsupported/unreadable states honestly.
+
+**Image inspection**
+- Separate file validation, geometry heuristics, safety image moderation, OCR, and semantic visual analysis as different capabilities.
+- A successful MIME/dimension read does not mean an image's content was screened.
+- Record distinct image states such as not present, safety-screened, OCR-screened, geometry-only, unsupported, unreadable, and failed.
+
+## 5. Human authority and records
+
+AI signals are not community reports and not human moderation actions.
+
+- Do not write fake community report rows or synthetic reporter identities.
+- Do not let AI issue strikes, warnings, suspensions, bans, or permanent deletions.
+- Human hide/remove/restore/flag/strike actions must remain human-triggered, reasoned, and auditable through DEC-024 and the separate manual-strike decision.
+- A human false-positive dismissal is not proof the post can never be flagged again. Preserve the prior human decision for unchanged content and allow materially new signals or policy versions to return to review.
+- Keep case/report disposition separate from post visibility.
+
+The current patrol records `ai_patrol_flag` events in `moderation_actions`. Before expanding to multiple modules, assess whether automated screening observations should move to a dedicated private signal table so that the human-action audit ledger and automated observations remain semantically distinct. Do not silently change existing audit semantics.
+
+## 6. Reliability issues identified in the current Solo source
+
+These should be fixed and regression-tested before describing the patrol as a dependable long-term coverage system:
+
+1. **500-row selection ceiling:** `mnemonic-patrol` reads at most 500 published posts. A larger library can leave rows beyond that window unvisited. Add keyset pagination/checkpoints rather than relying on a fixed first page.
+2. **Unreadable image state:** patrol distinguishes `unavailable` and `unreadable_headers`, but currently marks the patrol incomplete only for `unavailable`. An unreadable image must not be recorded as fully inspected.
+3. **Fingerprint quality:** current FNV-based fingerprint is non-cryptographic and uses the storage path instead of image bytes/content. Use SHA-256 over canonical text/tags and stable media digest/version; do not log private Storage paths.
+4. **Audit retry semantics:** patrol updates screening metadata before writing a newly required audit signal. If the metadata update succeeds but the audit insert fails, a later run may consider the post up to date and fail to recreate the missing alert. Make signal persistence idempotent and retry-safe, or commit metadata plus signal atomically.
+5. **Module state:** one shared top-level status currently mixes the safety and copyright work. Introduce independent module statuses so a successful safety result cannot imply a successful copyright/image/PII result.
+6. **Current image inspection claims:** do not label geometry/header inspection as OCR or semantic visual inspection.
+
+## 7. Cost and privacy
+
+- Keep the project at zero additional cost unless the owner explicitly approves spending.
+- The current Moderations endpoint is the only AI classifier verified in this source audit; do not assume a general-purpose medical reasoning API is free.
+- Prefer deterministic checks when reliable, cache unchanged results, batch patrol work, and expose counts/failure rates without collecting extra user data.
+- Keep all API secrets server-side.
+- Preserve DEC-022 identity-detached recovery, temporary report-contact rules, and the privacy architecture. Screening must not introduce author/account linkage into anonymous recovery, raw IP retention, browsing tracking, or unnecessary personal-data stores.
+- Avoid retaining raw sensitive PII in screening evidence. Store only what a human reviewer needs.
+
+## 8. Implementation sequence
+
+1. **Reconcile the deployment boundary:** after explicit owner authorization, apply the exact pending forward migration and deploy the exact Solo source for `submit-mnemonic` and `mnemonic-patrol`, including the shared helper; compare deployed source to Git afterward. Run controlled tests with disposable fixtures only. Until then, production remains on the older implementation.
+2. **Harden the current pipeline:** fix pagination, image failure states, cryptographic media-aware fingerprints, and idempotent audit retries. Add regression tests.
+3. **Introduce the shared engine contract:** unify module registry, versioning, per-module state, shared signals, dedupe, retry, and private storage without breaking the existing contributor flow or moderator UI.
+4. **Integrate current modules:** safety and copyright first; preserve backwards-compatible UI/data fields during transition.
+5. **Add specialist modules incrementally:** spam/abuse and text privacy checks can be evaluated separately. Image OCR/PII requires a verified implementation. Medical accuracy remains gated on a reliable evaluation method, review, and approved cost.
+6. **Measure quality:** create positive, negative, and ambiguous synthetic sets for each category and sample unflagged production content only through a privacy-preserving process.
+7. **Expand moderator UX:** show grouped category-specific signals and evidence, but only human decisions can change visibility or contributor status.
+
+## 9. Verified boundaries and outstanding acceptance
+
+- Solo source commit `43880cc81ce8ccfa2d698386466d179ce17075fa`: Tests, health, and isolated restore workflows succeeded.
+- The new copyright migration is not applied to production.
+- Live Edge Functions do not match the newer Solo screening source.
+- No Pages deployment for the copyright commit was confirmed in the workflow results inspected.
+- No authenticated live browser acceptance of the copyright moderator interface was performed.
+- No OCR, PII, spam, or medical-accuracy policy module is operational.
+- No provider calls, production content changes, production DDL, or Edge Function deployments were made in this audit.
+
+This architecture is an implementation contract and task map. It is not a claim of legal compliance, medical verification, or completed production rollout.

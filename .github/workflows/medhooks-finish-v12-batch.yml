@@ -1,0 +1,52 @@
+name: MedHooks finish v1.2 no-image batch
+
+on:
+  push:
+    branches: [Solo]
+    paths:
+      - .github/workflows/medhooks-finish-v12-batch.yml
+
+permissions: {}
+
+jobs:
+  patrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PATROL_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - name: Validate service-role key and run bounded batch
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${PATROL_KEY}" ]]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY is not configured."
+            exit 1
+          fi
+          echo "::add-mask::${PATROL_KEY}"
+          TOKEN_ROLE="$(python3 - <<'PY'
+          import base64
+          import json
+          import os
+          try:
+              token = os.environ["PATROL_KEY"]
+              parts = token.split(".")
+              if len(parts) != 3:
+                  raise ValueError("not a JWT")
+              payload = parts[1] + "=" * (-len(parts[1]) % 4)
+              claims = json.loads(base64.urlsafe_b64decode(payload))
+              print(claims.get("role", ""))
+          except Exception:
+              print("")
+          PY
+          )"
+          if [[ "${TOKEN_ROLE}" != "service_role" ]]; then
+            echo "::error::PATROL_KEY must be a service_role JWT."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 120 \
+            --request POST "https://nyfmtjewncporixcowcf.supabase.co/functions/v1/mnemonic-patrol" \
+            --header "Authorization: Bearer ${PATROL_KEY}" \
+            --header "apikey: ${PATROL_KEY}" \
+            --header "Content-Type: application/json" \
+            --data '{"postIds":["18389fe2-49aa-449b-bcb0-da8b9e436d76","1f3c2040-4a43-4202-973a-168996eb03f6","4c1e7df9-414e-47fa-a4be-f38104eda88f","56a404cb-6629-4d5b-93fd-238101b83005","f047e20c-98b5-4dc3-8cc4-1bf1c281c6b2","47f7348e-804a-4c1a-bef0-d44a8672f342","cebefb8e-203f-4280-b045-8a83c08086f1"]}'

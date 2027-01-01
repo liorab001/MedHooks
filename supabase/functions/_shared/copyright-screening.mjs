@@ -229,9 +229,11 @@ export function inspectImageCopyrightMetadata(bytes, mime) {
   if (mime === "image/png") {
     if (limit < 8 || String.fromCharCode(...bytes.subarray(0, 8)) !== "\x89PNG\r\n\x1a\n") return incomplete("PNG signature is invalid.");
     let offset = 8;
+    let metadataBoundaryReached = false;
+    let malformedChunk = false;
     while (offset + 12 <= limit && fields.length < 64) {
       const length = new DataView(bytes.buffer, bytes.byteOffset + offset, 4).getUint32(0, false);
-      if (length > limit - offset - 12) break;
+      if (length > limit - offset - 12) { malformedChunk = true; break; }
       const type = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
       if (type === "tEXt") {
         const data = bytes.subarray(offset + 8, offset + 8 + length);
@@ -242,16 +244,18 @@ export function inspectImageCopyrightMetadata(bytes, mime) {
         }
       }
       offset += length + 12;
-      if (type === "IEND") break;
+      if (type === "IDAT" || type === "IEND") { metadataBoundaryReached = true; break; }
     }
+    if (malformedChunk || !metadataBoundaryReached) return incomplete("PNG metadata chunks are truncated or exceed the local inspection bound.");
   } else if (mime === "image/jpeg") {
     if (limit < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return incomplete("JPEG signature is invalid.");
     let offset = 2;
+    let jpegImageDataReached = false;
     while (offset + 4 <= limit && fields.length < 64) {
       if (bytes[offset] !== 0xff) { offset += 1; continue; }
       while (offset < limit && bytes[offset] === 0xff) offset += 1;
       const marker = bytes[offset++];
-      if (marker === 0xda || marker === 0xd9) break;
+      if (marker === 0xda || marker === 0xd9) { jpegImageDataReached = true; break; }
       if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
       if (offset + 2 > limit) break;
       const length = (bytes[offset] << 8) | bytes[offset + 1];
@@ -285,6 +289,7 @@ export function inspectImageCopyrightMetadata(bytes, mime) {
       }
       offset += length;
     }
+    if (!jpegImageDataReached) return incomplete("JPEG metadata segments are truncated or exceed the local inspection bound.");
   } else {
     return incomplete("Metadata parser supports PNG and JPEG only; WebP metadata is not inspected.");
   }

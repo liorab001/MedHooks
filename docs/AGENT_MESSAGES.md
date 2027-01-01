@@ -745,3 +745,12 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - Latest face-proof wall-time observations: cold request 873 ms total (93 ms module import, 24 ms model init, 675 ms first positive inference); warm NASA positive 671 ms. Post-run heap ~37.4 MB, external ~28.6 MB, RSS unavailable. Limits unchanged at 1.5s soft / 2s hard CPU and 256MB memory.
 - No production Edge Function deployment, live image processing, external vision/provider call, migration, secret/billing change, paid service or moderation action.
 - Next: broaden rights-cleared positives and hard negatives (profile, rotated, small/distant, occluded faces, textbook/diagram contexts), report recall/false positives, assess package peer-dependency bloat. Keep no-match unverified, overall image-PII incomplete, and semantic copyright vision blocked.
+
+
+## MSG-20270101-051 — BlazeFace 1024px square boundary fixed and CI-verified
+
+- Continue on Solo. The production caller downsizes face images so the longest edge is at most 1024 px. The detector previously rejected a square 1024×1024 input because its guard was 1,000,000 pixels; the guard now accepts exactly 1024×1024 (1,048,576 pixels).
+- The isolated Edge Runtime v1.85.0 proof [53162151636](https://github.com/liorab001/MedHooks/actions/runs/53162151636) passed after the negative fixture was expanded to 1024×1024. The two existing rights-cleared positives still detect, the neutral negative remains no_match_unverified, no outbound network requests occurred, and no face geometry was retained.
+- Tests [53162232439](https://github.com/liorab001/MedHooks/actions/runs/53162232439) passed 224/224; health [53162232369](https://github.com/liorab001/MedHooks/actions/runs/53162232369) and Pages [53162231130](https://github.com/liorab001/MedHooks/actions/runs/53162231130) passed.
+- This is only an input-boundary correction. Do not treat it as broad face-PII acceptance. Still needed: rights-cleared profile/rotated/small/distant/occluded positives; diagram/textbook and diverse hard negatives; measured per-stratum recall and false-positive rates; multi-format barcode recall; OCR confidence/coverage; TFJS peer-dependency reduction review; and combined full-pipeline resource validation.
+- **Must not:** trust face no-match; enable external image processing; send live images to a provider; deploy production image functions; run live patrol; pay for a fallback; or let AI take moderation actions. Keep the image-PII gate incomplete and semantic copyright vision blocked.

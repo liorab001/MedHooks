@@ -203,3 +203,13 @@
 - **Files:** updated copyright plan, TASKS, DECISIONS (DEC-026), PROJECT_STATE, README, AGENTS; roadmap update follows in this session.
 - **Checks:** documentation-only. No application tests, CI, deployment, database, production content, or AI provider calls were made.
 - **Remaining:** implementation task COPYRIGHT-SCREEN-COVERAGE-001 is planned, not implemented. Inspect current moderation pipeline and pending-review flow before design; do not add paid services without owner approval.
+
+
+## 2027-01-01 — One-click moderator browse patrol
+- **Agent:** ChatGPT engineering session
+- **Task:** MODERATION-PATROL-UX-001
+- **Request:** Let moderators flag a problematic post from its browse card while remaining in the current tag patrol; make flagged posts easy to find in Manage posts.
+- **Implementation:** Added a moderator-only one-click browse-card flag. It uses the predefined audit reason “Flagged during moderator browsing patrol for later review.” and the existing atomic moderation RPC with `report_id = NULL`. It does not open the reason modal, navigate away, refresh cloud content, rerender Browse, or change tag/scroll state. Managed-post results sort flagged entries first, then by update time.
+- **Files:** `MedHooks - Community Mnemonics Hub Prototype.html`, `tests/moderation-direct-actions.test.js`, `README.md`, `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/AGENT_LOG.md`, `docs/AGENT_MESSAGES.md`.
+- **Verification:** Regression test added. CI, Pages deployment, and live browser interaction have not yet been verified at log time.
+- **Safety:** No production post/report data or database schema was changed; the existing audited flag RPC is reused.

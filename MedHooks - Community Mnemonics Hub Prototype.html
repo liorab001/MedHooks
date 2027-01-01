@@ -2532,6 +2532,44 @@
       }
     }
 
+    async function cloudQuickFlagPost(id, button) {
+      if (!cloudMode || !cloudUser || state.role !== 'moderator') {
+        showToast('Moderator sign-in is required.');
+        return;
+      }
+      const post = state.mnemonics.find(item => item.id === id);
+      if (!post || post.moderatorFlagged || button?.disabled) return;
+      const previousLabel = button?.textContent || 'Flag for review';
+      if (button) { button.disabled = true; button.textContent = 'Flagging…'; }
+      // A one-click patrol flag uses a clear, predefined audit reason so the
+      // moderator can keep browsing without opening a reason modal.
+      const patrolReason = 'Flagged during moderator browsing patrol for later review.';
+      try {
+        await cloudApi.moderateMnemonic(id, 'flag', patrolReason, cloudUser, null);
+        post.moderatorFlagged = true;
+        post.moderatorFlagReason = patrolReason;
+        post.moderatorFlaggedAt = new Date().toISOString();
+        const managedPost = cloudModeratorPosts.find(item => item.id === id);
+        if (managedPost) {
+          managedPost.moderatorFlagged = true;
+          managedPost.moderatorFlagReason = patrolReason;
+          managedPost.moderatorFlaggedAt = post.moderatorFlaggedAt;
+        }
+        if (button) {
+          button.textContent = 'Flagged ✓';
+          button.title = 'Added to the top of Manage posts for later review';
+          button.classList.add('text-amber-900');
+        }
+        // Deliberately do not refreshCloudContent() or renderBrowse(): either
+        // would reset the active tag patrol and/or the user's scroll position.
+        showToast('Flagged — added to the top of Manage posts. Keep browsing.');
+      } catch (error) {
+        console.error('Quick moderator flag failed:', error);
+        if (button) { button.disabled = false; button.textContent = previousLabel; }
+        showToast(error.message || 'Could not flag this post.');
+      }
+    }
+
     async function cloudOpenReportedPost(id) {
       try {
         const post = await cloudApi.getModeratorMnemonic(id);
@@ -2575,7 +2613,13 @@
         return [post.title, post.hook, post.explanation, post.author, ...(post.tags || [])]
           .join(' ').toLowerCase().includes(query);
       });
-      if (!filtered.length) {
+      // Internal moderator flags always rise to the top, independent of status
+      // or the active search query, so patrol findings are easy to revisit.
+      const prioritized = [...filtered].sort((a, b) =>
+        Number(Boolean(b.moderatorFlagged)) - Number(Boolean(a.moderatorFlagged)) ||
+        new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()
+      );
+      if (!prioritized.length) {
         panel.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No posts match this search.</div>';
         return;
       }
@@ -5028,7 +5072,7 @@
                   Anki
                 </button>
                 ${isOwner ? `<button type="button" onclick="openEditPost(${htmlJsArg(m.id)}, 'browse')" class="text-[11px] font-semibold text-teal-600 dark:text-teal-400 hover:underline transition">Edit</button>` : ''}
-                <button type="button" onclick="openReportModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-rose-500 transition">
+                \${cloudMode && cloudUser && state.role === 'moderator' && !m.isDemo ? \`<button type="button" onclick="event.stopPropagation(); cloudQuickFlagPost(\${htmlJsArg(m.id)}, this)" title="Flag for moderator follow-up without leaving this tag or scroll position" class="text-[11px] font-semibold text-amber-700 hover:text-amber-900 transition">\${m.moderatorFlagged ? 'Flagged ✓' : 'Flag for review'}</button>\` : ''}\n                <button type="button" onclick="openReportModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-rose-500 transition">
                   Report
                 </button>
                 <button type="button" onclick="toggleUpvote(${htmlJsArg(m.id)})" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-semibold transition active:scale-[0.93] ${

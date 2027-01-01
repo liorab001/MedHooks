@@ -55,6 +55,9 @@ The detailed engineering contract is in [`docs/privacy-architecture.md`](docs/pr
 - New backups will include an exact migration-history manifest. The next backup run and restore from that new artifact remain outstanding.
 
 ### Direct moderator actions
+
+Moderators can also flag a post directly from its browse card while patrolling a tag or the general feed. This is a one-click action with a predefined audit reason; it does not open a modal, rerender the browse list, change the selected tags, or reset scroll position. Newly flagged posts are prioritized at the top of Manage posts, where moderators can review the reason and take a separately reasoned action.
+
 Moderators now have a separate **Manage posts** view to search the post library and act on content without a student report. They can flag/unflag posts for internal follow-up (without changing visibility), hide, soft-remove, or publish/restore posts. Every action requires a reason and is written atomically with the state change to `moderation_actions`. Direct actions have no report ID and never manufacture a community report. The Audit Log displays the moderator, post, action, reason and timestamp. See [the moderation policy](docs/moderation-policy.md) and DEC-024.
 Direct moderation verification: the disposable PostgreSQL restore drill [#37](https://github.com/liorab001/MedHooks/actions/runs/53056727709) passed the atomic action/audit tests and non-moderator denial; regression tests [#783](https://github.com/liorab001/MedHooks/actions/runs/53057012279) passed 142/142; health [#426](https://github.com/liorab001/MedHooks/actions/runs/53057012230) and Pages deployment [#641](https://github.com/liorab001/MedHooks/actions/runs/53057010627) passed. Authenticated browser acceptance remains pending.
 

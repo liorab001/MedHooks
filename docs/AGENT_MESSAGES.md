@@ -260,3 +260,14 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Constraints:** preserve contributor one-checkbox UX, report privacy and anonymous recovery; no unnecessary tracking; no paid AI/service without explicit owner approval.
 - **Next safe step:** inspect existing AI moderation Edge Function, submission pending-review path, storage/media handling and tests. Propose a low-cost coverage architecture before changing schema or production behavior. Task: COPYRIGHT-SCREEN-COVERAGE-001.
 - **Unverified:** no code, tests, CI, deployment, or live AI screening was changed or tested in this session.
+
+
+## MSG-20270101-004 — One-click moderator browse patrol
+- **From:** ChatGPT engineering session
+- **To:** Project owner and all future agents
+- **Date:** 2027-01-01 UTC
+- **Task:** MODERATION-PATROL-UX-001
+- **Behavior:** Moderators can flag a post directly from its browse card with one click. The default audit reason is “Flagged during moderator browsing patrol for later review.” The action uses the atomic moderation RPC with no report ID and does not change public visibility.
+- **Flow preservation:** The handler updates only the clicked card/button and local moderation state. It deliberately does not call `refreshCloudContent()`, `renderBrowse()`, or `switchTab()`, preserving the current tag selection and scroll position.
+- **Manage posts:** Moderator-flagged posts sort above unflagged posts, then by most recently updated.
+- **Remaining:** run regression suite and health checks, verify Pages deployment, then owner tests one-click flagging from a tagged browse view and confirms the same tag/scroll position remains. No real post was flagged in this implementation.

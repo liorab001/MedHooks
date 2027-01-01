@@ -174,3 +174,10 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - AI provides explainable risk categories, evidence, uncertainty and review priority. Human moderators retain all consequential decisions; AI flags are not proof, final copyright findings, strikes, bans, or permanent removals.
 - Evaluation must measure false positives and missed detections, including sampled unflagged content. Screening must be cost-conscious, retryable, privacy-preserving, and integrated with DEC-024 audit actions.
 - New task: COPYRIGHT-SCREEN-COVERAGE-001. No implementation or production behavior changed in this documentation update.
+
+
+### Moderator browse-patrol workflow — 2027-01-01
+- Added a moderator-only one-click **Flag for review** action to each normal browse card. It uses a predefined audit reason, calls the existing atomic moderation RPC with a null report ID, and leaves the post visible.
+- The quick action updates only local card/button state after success; it deliberately does not reload cloud content or rerender Browse, preserving the selected tag filters and scroll position.
+- Manage posts now sorts moderator-flagged posts before unflagged posts, then by most recently updated. The existing flagged filter and audit log remain available.
+- Task: `MODERATION-PATROL-UX-001`. Regression coverage added; CI and Pages deployment are the next verification steps. Live authenticated browser acceptance remains owner-dependent.

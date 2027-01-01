@@ -1116,3 +1116,12 @@ Run #35 [failed](https://github.com/liorab001/MedHooks/actions/runs/53194230105)
 **Retry:** run [#36](https://github.com/liorab001/MedHooks/actions/runs/53194654448) is in progress. The test suite after the runner change [#1749](https://github.com/liorab001/MedHooks/actions/runs/53194654542) and health [#1347](https://github.com/liorab001/MedHooks/actions/runs/53194654469) succeeded. Do not mark disposable DB validation complete until #36 passes.
 
 Next step remains: inspect #36, fix only bounded disposable-runner/SQL failures, then do moderator/ordinary-member browser acceptance and the separate local-first image review checks. No detector work restart and no production deployment/migration.
+
+
+## MSG-20270101-065 — current runner fix and verification #38
+
+Run #37 failed again at the legacy sample seed because `public.profiles` still lacked the fixed author. The file-deferral workaround and the Auth-only preamble are discarded. The current disposable runner commit `24fa426e925c2e4d9e2fa2edc0605af85c6b4092` temporarily prepends an idempotent Auth user plus explicit profile and role rows to the legacy sample migration inside the ephemeral Actions checkout. It then performs the standard full local `supabase db reset --local --no-seed`. The original migration is restored with an EXIT trap. The migration itself is unmodified in Git; production is not involved.
+
+Retry #38: https://github.com/liorab001/MedHooks/actions/runs/53195169243 (in progress). Tests #1758 and health #1356 pass. Do not claim SQL integration success until #38 passes.
+
+After #38, only authenticated browser/staging acceptance remains for the main human path: use distinct ordinary-member/moderator accounts and disposable posts/reports; verify four signal outcomes and required rationales, stale content/version rejection/reopening, report/post separation, audit/privacy lifecycle, and the separate local-first image signed-preview/approval/hold/reject. Do not touch the owner's live pending report or production; do not resume detector accuracy work as a blocker.

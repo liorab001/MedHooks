@@ -29,7 +29,7 @@ Deno.serve(async (request: Request) => {
       import("../../../supabase/functions/_shared/image-perceptual-runtime.ts"),
       import("../../../supabase/functions/_shared/copyright-screening.mjs"),
       import("../../../supabase/functions/_shared/computed-screening.mjs"),
-    ]);
+    ]) as [any, any, any, any, any];
 
     const imageMime = copyright.detectImageMime(positiveBytes);
     const dimensions = copyright.readImageDimensions(positiveBytes, imageMime);

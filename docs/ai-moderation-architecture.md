@@ -679,3 +679,8 @@ These layers must have independent versioned states. A module that is absent, un
 - Added `THIRD_PARTY_NOTICES.md` with Xberg, xberg-tesseract, Tesseract and Leptonica notices.
 - Verification on branch head `5dcc9e79208fffbb93689ef8580b01de0b9aae14`: **208/208 Node tests passed**, synthetic Deno OCR POC passed, MedHooks health checks passed, and Pages build/deployment passed.
 - Production remains unchanged: `submit-mnemonic` v18 and `mnemonic-patrol` v21. The manual guarded deployment workflow has not been run. No live user image was sent to any external vision provider; no manual patrol, schema migration, secret change or paid call occurred.
+
+
+### Perceptual fingerprint research status — 2027-01-01
+
+An isolated pHash/dHash experiment was added for research, but it failed validation: dHash was unstable under crop/resize/re-encoding and a same-layout/different-text hard negative produced a near match. The code is not wired into submission or patrol, and no perceptual fingerprint is persisted. Do not use it as moderation evidence. Exact SHA-256 remains the only implemented duplicate-image comparison pending a better evaluated method.

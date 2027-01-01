@@ -5,10 +5,12 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildModerationEnvelope } from "../_shared/moderation-engine.mjs";
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
 import { inspectImageOcr, IMAGE_OCR_RUNTIME_VERSION } from "../_shared/image-ocr-runtime.ts";
+import { inspectImagePerceptualFingerprint, IMAGE_PERCEPTUAL_RUNTIME_VERSION } from "../_shared/image-perceptual-runtime.ts";
 import {
   SCREENING_VERSION,
   detectImageMime,
   evaluateCopyrightScreening,
+  findPerceptualDuplicateSignals,
   inspectImageCopyrightMetadata,
   readImageDimensions,
   sha256Hex,
@@ -187,6 +189,8 @@ Deno.serve(async (req) => {
   let imageBytesLength: number | null = null;
   let imageSha256: string | null = null;
   let imageOcrScreening: any = { status: imagePath ? "incomplete" : "not_applicable", extraction_status: imagePath ? "incomplete" : "not_applicable", version: IMAGE_OCR_RUNTIME_VERSION, text_pii: { status: imagePath ? "incomplete" : "not_applicable", signals: [], external_vision_allowed: false }, copyright_signals: [], raw_text_retained: false, external_vision_allowed: false };
+  let imagePerceptualScreening: any = { status: imagePath ? "incomplete" : "not_applicable", version: IMAGE_PERCEPTUAL_RUNTIME_VERSION, fingerprint: null, raw_pixels_retained: false };
+  let imagePerceptualSignals: any[] = [];
   let imageMetadataScreening: any = { status: imagePath ? "incomplete" : "not_applicable", version: "image-metadata-copyright-v1.0.0", signals: [], ...(imagePath ? { reason: "Image bytes were unavailable for metadata inspection." } : {}) };
   if (imagePath) {
     const download = await admin.storage.from("medhooks-images").download(imagePath);
@@ -209,6 +213,18 @@ Deno.serve(async (req) => {
           return json({ error: "Images must be 12 megapixels or smaller. Resize the image and upload it again." }, 413, corsHeaders);
         }
         imageOcrScreening = await inspectImageOcr(fileBytes, imageMime, imageDimensions);
+        imagePerceptualScreening = await inspectImagePerceptualFingerprint(fileBytes, imageMime, {
+          layoutMetrics: imageOcrScreening.layout_metrics,
+          dimensions: imageDimensions,
+        });
+        imagePerceptualSignals = findPerceptualDuplicateSignals({
+          fingerprint: imagePerceptualScreening.fingerprint,
+          imageSha256,
+          authorId: user.id,
+          postId: editingId,
+          candidates: similarityCandidates,
+          currentLayoutMetrics: imageOcrScreening.layout_metrics,
+        });
       }
       // Privacy-first boundary: image bytes are not sent to OpenAI Moderations or
       // any external vision provider until a complete image-derived PII exclusion
@@ -245,6 +261,7 @@ Deno.serve(async (req) => {
     imageMime,
     imageMetadataSignals: imageMetadataScreening.signals,
     imageOcrSignals: [...(imageOcrScreening.copyright_signals || []), ...(imageOcrScreening.layout_signals || [])],
+    imagePerceptualSignals,
     candidates: similarityCandidates,
     enableUnflaggedSampling: false,
   });
@@ -355,6 +372,14 @@ Deno.serve(async (req) => {
         summary: imagePath ? "Page-like layout is assessed with conservative OCR text and geometry heuristics; pixel-level illustration analysis is not yet available." : null,
       },
       {
+        id: "image_perceptual_duplicate",
+        status: !imagePath ? "not_applicable" : imagePerceptualScreening.status || "incomplete",
+        required: false,
+        version: IMAGE_PERCEPTUAL_RUNTIME_VERSION,
+        signals: imagePerceptualSignals,
+        summary: imagePath ? "Local multi-crop perceptual fingerprints compare non-page-like images across contributors; similarity is advisory." : null,
+      },
+      {
         id: "copyright",
         status: "complete",
         required: true,
@@ -387,7 +412,7 @@ Deno.serve(async (req) => {
         status: imagePath ? "incomplete" : "not_applicable",
         required: false,
         version: IMAGE_OCR_RUNTIME_VERSION,
-        signals: [...(imageOcrScreening.copyright_signals || []), ...(imageOcrScreening.layout_signals || [])],
+        signals: [...(imageOcrScreening.copyright_signals || []), ...(imageOcrScreening.layout_signals || []), ...imagePerceptualSignals],
         summary: imagePath ? "Local OCR is advisory; external image-content inspection remains blocked pending complete image-derived PII exclusion." : null,
       },
     ],
@@ -421,6 +446,7 @@ Deno.serve(async (req) => {
       image_dimensions: imageDimensions,
       image_metadata_screening: imageMetadataScreening,
       image_ocr_screening: imageOcrScreening,
+      image_perceptual_fingerprint: imagePerceptualScreening,
       copyright_screening: copyrightScreening,
       policy_screening: policyScreening,
       computed_screening: computedScreening,

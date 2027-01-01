@@ -3156,7 +3156,7 @@
         const policySignals = getPostPolicySignals(post);
         const incompleteModules = getPostIncompletePolicyModules(post);
         if (status === 'flagged' && !post.moderatorFlagged) return false;
-        if (status === 'copyright_risk' && !post.copyrightRiskFlagged) return false;
+        if (status === 'copyright_risk' && !hasUnresolvedCopyrightSignal(post)) return false;
         if (status === 'review_signals' && !hasPostAutomatedReviewSignal(post)) return false;
         if (status === 'screening_incomplete' && !incompleteModules.length) return false;
         if (status === 'qa_sample' && !isQaSample) return false;
@@ -3168,9 +3168,12 @@
         const signalSearchText = policySignals.flatMap(signal => [
           signal.module_id, signal.category, signal.priority, signal.explanation, signal.evidence, signal.proposition, signal.uncertainty
         ]).filter(Boolean);
+        const dispositionSearchText = (Array.isArray(post.signalDispositions) ? post.signalDispositions : [])
+          .flatMap(disposition => [disposition.outcome, disposition.reason, disposition.module_id, disposition.signal_category])
+          .filter(Boolean);
         const incompleteSearchText = incompleteModules.map(module => module.module_id || module.status);
         return [post.title, post.hook, post.explanation, post.author, post.copyrightRiskReason || '',
-          ...signalSearchText, ...incompleteSearchText, ...(post.tags || [])]
+          ...signalSearchText, ...dispositionSearchText, ...incompleteSearchText, ...(post.tags || [])]
           .join(' ').toLowerCase().includes(query);
       });
       // Human flags take precedence, followed by fresh automated signals, legacy
@@ -3178,7 +3181,7 @@
       const prioritized = [...filtered].sort((a, b) =>
         Number(Boolean(b.moderatorFlagged)) - Number(Boolean(a.moderatorFlagged)) ||
         Number(hasPostAutomatedReviewSignal(b)) - Number(hasPostAutomatedReviewSignal(a)) ||
-        Number(Boolean(b.copyrightRiskFlagged)) - Number(Boolean(a.copyrightRiskFlagged)) ||
+        Number(hasUnresolvedCopyrightSignal(b)) - Number(hasUnresolvedCopyrightSignal(a)) ||
         getPostSignalPriority(b) - getPostSignalPriority(a) ||
         Number(Boolean(getPostIncompletePolicyModules(b).length)) - Number(Boolean(getPostIncompletePolicyModules(a).length)) ||
         new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()

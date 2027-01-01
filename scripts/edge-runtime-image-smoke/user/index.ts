@@ -1,4 +1,5 @@
 import { Image } from "jsr:@matmen/imagescript@4.6.0";
+import { PUBLIC_DOMAIN_FACE_FIXTURE_BASE64 } from "../fixtures/astronaut-face-public-domain.mjs";
 import * as qrcodeModule from "npm:qrcode-generator@2.0.4";
 const qrcode = ((qrcodeModule as any).default || qrcodeModule) as (typeNumber: number, errorCorrectionLevel: string) => any;
 import { inspectImageOcr } from "../../../supabase/functions/_shared/image-ocr-runtime.ts";

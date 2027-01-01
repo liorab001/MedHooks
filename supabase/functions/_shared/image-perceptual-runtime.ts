@@ -148,17 +148,15 @@ export async function inspectImagePerceptualFingerprint(
       qrImage.height,
     );
     let faceStatus: "detected" | "no_match_unverified" | "incomplete" = "incomplete";
-    if (!qrDetected && barcodeStatus !== "detected") {
-      const faceImage = qrImage.clone();
-      const faceScale = Math.min(1, 640 / Math.max(faceImage.width, faceImage.height));
-      if (faceScale < 1) {
-        faceImage.resize({
-          width: Math.max(1, Math.round(faceImage.width * faceScale)),
-          height: Math.max(1, Math.round(faceImage.height * faceScale)),
-        });
-      }
-      faceStatus = detectFacePresence(new Uint8Array(faceImage.bitmap), faceImage.width, faceImage.height);
+    const faceImage = qrImage.clone();
+    const faceScale = Math.min(1, 640 / Math.max(faceImage.width, faceImage.height));
+    if (faceScale < 1) {
+      faceImage.resize({
+        width: Math.max(1, Math.round(faceImage.width * faceScale)),
+        height: Math.max(1, Math.round(faceImage.height * faceScale)),
+      });
     }
+    faceStatus = detectFacePresence(new Uint8Array(faceImage.bitmap), faceImage.width, faceImage.height);
     const visualPii = buildImageVisualPiiScreening({
       qr_code: qrDetected ? "detected" : "no_match",
       barcode_detection: barcodeStatus,

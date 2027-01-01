@@ -21,15 +21,16 @@ const specifications = [
 
 const fixtures: Record<string, string> = {};
 for (const specification of specifications) {
-  const svg = generator.toSVG({
+  const options: Record<string, unknown> = {
     bcid: specification.bcid,
     text: specification.text,
     scale: 3,
-    height: "height" in specification ? specification.height : undefined,
     includetext: false,
     paddingwidth: 8,
     paddingheight: 8,
-  });
+  };
+  if ("height" in specification) options.height = specification.height;
+  const svg = generator.toSVG(options);
   const dimensions = /viewBox="0 0 ([0-9]+) ([0-9]+)"/.exec(svg);
   if (!dimensions) throw new Error(`Missing SVG viewBox for ${specification.format}`);
   const width = Number(dimensions[1]);

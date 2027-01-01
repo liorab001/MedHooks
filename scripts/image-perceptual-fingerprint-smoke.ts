@@ -1,0 +1,50 @@
+import { Image } from "jsr:@matmen/imagescript@4.6.0";
+import { inspectImagePerceptualFingerprint } from "../supabase/functions/_shared/image-perceptual-runtime.ts";
+import { compareImagePerceptualFingerprints } from "../supabase/functions/_shared/image-perceptual-fingerprint.mjs";
+
+function makePattern(variant = 0) {
+  const image = new Image(320, 240);
+  image.fill(0xffffffff);
+  const shapes = variant === 0
+    ? [
+      [20, 20, 140, 18, 0x172554ff], [20, 52, 270, 8, 0x111827ff],
+      [20, 76, 110, 50, 0x0f766eff], [150, 76, 140, 50, 0x1d4ed8ff],
+      [20, 145, 260, 10, 0x111827ff], [20, 170, 190, 10, 0x111827ff],
+      [235, 165, 55, 55, 0xb45309ff], [20, 205, 110, 12, 0x111827ff],
+    ]
+    : [
+      [10, 10, 90, 70, 0x7f1d1dff], [120, 10, 180, 30, 0x166534ff],
+      [10, 100, 300, 12, 0x111827ff], [10, 125, 70, 80, 0x6b21a8ff],
+      [100, 145, 210, 45, 0x0e7490ff], [15, 220, 280, 8, 0x111827ff],
+    ];
+  for (const [x, y, width, height, color] of shapes) {
+    for (let py = y; py < y + height; py++) {
+      for (let px = x; px < x + width; px++) image.setPixelAt(px, py, color);
+    }
+  }
+  return image;
+}
+
+const original = makePattern(0);
+const originalBytes = await original.encodePNG();
+const resizedBytes = await original.clone().resize({ width: 640, height: 480 }).encodeJPEG({ quality: 82 });
+const croppedBytes = await original.extract(32, 24, 256, 192).encodeWebP({ quality: 80 });
+const negativeBytes = await makePattern(1).encodePNG();
+
+const [base, resized, cropped, negative] = await Promise.all([
+  inspectImagePerceptualFingerprint(originalBytes, "image/png"),
+  inspectImagePerceptualFingerprint(resizedBytes, "image/jpeg"),
+  inspectImagePerceptualFingerprint(croppedBytes, "image/webp"),
+  inspectImagePerceptualFingerprint(negativeBytes, "image/png"),
+]);
+for (const [name, result] of [["base", base], ["resized", resized], ["cropped", cropped], ["negative", negative]]) {
+  if (result.status !== "complete" || !result.fingerprint) throw new Error(`Fingerprint failed for ${name} fixture.`);
+  if (result.raw_pixels_retained !== false) throw new Error("Raw pixels must not be retained.");
+}
+const resizeMatch = compareImagePerceptualFingerprints(base.fingerprint, resized.fingerprint);
+const cropMatch = compareImagePerceptualFingerprints(base.fingerprint, cropped.fingerprint);
+const negativeMatch = compareImagePerceptualFingerprints(base.fingerprint, negative.fingerprint);
+if (!resizeMatch.match) throw new Error("Resize/re-encode variant was not matched.");
+if (!cropMatch.match) throw new Error("Center-crop/re-encode variant was not matched.");
+if (negativeMatch.match) throw new Error("Visually different negative fixture was incorrectly matched.");
+console.log("Synthetic perceptual fingerprint POC passed: resize, re-encode and center-crop matched; hard negative rejected.");

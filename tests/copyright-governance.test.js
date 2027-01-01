@@ -10,6 +10,7 @@ import {
   sha256Hex,
   detectImageMime,
   evaluateCopyrightScreening,
+  inspectImageCopyrightMetadata,
   readImageDimensions,
   reconcileWithHumanReview,
   selectPatrolBatch,
@@ -196,6 +197,59 @@ test("synthetic evaluation set: obvious infringements and high-risk reproduction
   });
   assert.equal(textbookProse.flagged, true);
   assert.ok(textbookProse.signals.some((s) => s.category === "long_verbatim_textbook_prose"));
+});
+
+
+test("embedded PNG copyright metadata creates a redacted advisory review signal", async () => {
+  const signature = Uint8Array.from([137,80,78,71,13,10,26,10]);
+  const encoder = new TextEncoder();
+  const field = encoder.encode("Copyright\\0© 2024 Elsevier. All rights reserved.");
+  const chunk = new Uint8Array(12 + field.length);
+  new DataView(chunk.buffer).setUint32(0, field.length, false);
+  chunk.set(encoder.encode("tEXt"), 4);
+  chunk.set(field, 8);
+  const bytes = new Uint8Array(signature.length + chunk.length);
+  bytes.set(signature);
+  bytes.set(chunk, signature.length);
+  const metadata = inspectImageCopyrightMetadata(bytes, "image/png");
+  assert.equal(metadata.status, "complete");
+  assert.equal(metadata.version, "image-metadata-copyright-v1.0.0");
+  assert.equal(metadata.fields_read, 1);
+  assert.equal(metadata.signals.length, 1);
+  assert.equal(metadata.signals[0].category, "image_embedded_copyright_metadata");
+  assert.match(metadata.signals[0].evidence, /Copyright: copyright notice detected/);
+  assert.doesNotMatch(JSON.stringify(metadata), /Elsevier|2024/);
+
+  const screening = await evaluateCopyrightScreening({
+    title: "Original nephron sketch",
+    hook: "A student-created summary",
+    explanation: "Original wording.",
+    imagePath: "user-1/image.png",
+    imageDimensions: { width: 900, height: 900 },
+    imageMetadataSignals: metadata.signals,
+  });
+  assert.equal(screening.flagged, true);
+  assert.ok(screening.signals.some((signal) => signal.category === "image_embedded_copyright_metadata"));
+  assert.match(screening.authority_note, /human moderators retain/i);
+});
+
+test("ordinary author metadata is not a copyright signal and unsupported metadata stays incomplete", () => {
+  const signature = Uint8Array.from([137,80,78,71,13,10,26,10]);
+  const encoder = new TextEncoder();
+  const field = encoder.encode("Author\\0Student");
+  const chunk = new Uint8Array(12 + field.length);
+  new DataView(chunk.buffer).setUint32(0, field.length, false);
+  chunk.set(encoder.encode("tEXt"), 4);
+  chunk.set(field, 8);
+  const bytes = new Uint8Array(signature.length + chunk.length);
+  bytes.set(signature);
+  bytes.set(chunk, signature.length);
+  const ordinary = inspectImageCopyrightMetadata(bytes, "image/png");
+  assert.equal(ordinary.status, "complete");
+  assert.deepEqual(ordinary.signals, []);
+  const unsupported = inspectImageCopyrightMetadata(new Uint8Array([1,2,3]), "image/webp");
+  assert.equal(unsupported.status, "incomplete");
+  assert.deepEqual(unsupported.signals, []);
 });
 
 test("quota-exhausted image vision is paused without preventing deterministic rescreening", async () => {

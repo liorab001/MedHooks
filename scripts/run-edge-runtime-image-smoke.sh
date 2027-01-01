@@ -162,6 +162,9 @@ if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result));
     echo "Barcode-format matrix had $barcode_failures failed formats."
     exit 1
   fi
+  exit 0
+fi
+
 # Measure OCR + full visual-PII preflight together in a fresh worker for each
 # rights-cleared photograph. A hard CPU timeout is a recorded fail-closed result,
 # not a reason to relax the worker's existing limits.

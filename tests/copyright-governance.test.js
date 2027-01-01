@@ -585,7 +585,9 @@ test("DEC-031 keeps all image submissions in audited human review and disables t
   assert.doesNotMatch(submitMnemonic, /type:\s*["']image_url["']/);
   assert.match(patrolFunction, /const EXTERNAL_IMAGE_VISION_ENABLED = false/);
   assert.match(patrolFunction, /image_privacy_retry_requested/);
-  assert.match(cloud, /createSignedUrl\(row\.image_path, 3600\)/);
+  assert.match(cloud, /const rawStatus = row\.status \|\| 'published';/);
+  assert.match(cloud, /createSignedUrl\(\s*row\.image_path,\s*getImagePreviewSignedUrlTtlSeconds\(rawStatus\)\s*\)/);
+  assert.match(read("../backend/image-preview-policy.mjs"), /status === "published"[\s\S]*?PUBLISHED_IMAGE_SIGNED_URL_TTL_SECONDS[\s\S]*?PRIVATE_IMAGE_SIGNED_URL_TTL_SECONDS/);
   assert.match(cloud, /moderate_mnemonic_with_audit/);
   assert.match(imageStorageBootstrapMigration, /insert into storage\.buckets[\s\S]*?values/);
   assert.match(imageStorageMigration, /Published mnemonic images and owners may read/);

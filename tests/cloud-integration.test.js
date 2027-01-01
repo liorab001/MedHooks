@@ -338,7 +338,7 @@ test('main inline application script and cloud adapter are syntactically valid J
   const match = html.match(/<script>\s*(const \{ normalizeTagKey \}[\s\S]*?)<\/script>/);
   assert.ok(match, 'main inline script should be present');
   assert.doesNotThrow(() => new Function(match[1]));
-  const moduleSource = cloud.replace(/^import .+;\s*/m, '');
+  const moduleSource = cloud.replace(/^import .+;\s*/gm, '');
   assert.doesNotThrow(() => new Function(moduleSource));
 });
 

@@ -202,3 +202,6 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Root cause: `handleCardClick` ignored buttons, links and form controls but did not explicitly exclude the `summary` / moderator `details` disclosure subtree. The browse card could therefore interpret a disclosure click as a card-open action.
 - Corrected by marking the moderator disclosure with `data-moderator-post-actions` and explicitly returning from `handleCardClick` for clicks inside that disclosure or on a `summary`. Event propagation protection remains in place. Added a regression assertion.
 - The focused-detail menu remains unchanged. This is a Browse interaction fix only; no moderation data or database behavior is changed.
+
+
+- Verification update for moderator browse disclosure correction, commit `3a32e4bbf937a3873144e0aaacf40b1ab4d9f8ad`: [Tests #838](https://github.com/liorab001/MedHooks/actions/runs/53062269220) passed 146/146; [health #481](https://github.com/liorab001/MedHooks/actions/runs/53062269298) passed; [Pages #696](https://github.com/liorab001/MedHooks/actions/runs/53062268270) deployed successfully. Authenticated browser acceptance remains the final confirmation of the user's reported interaction.

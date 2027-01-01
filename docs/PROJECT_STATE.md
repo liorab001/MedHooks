@@ -183,3 +183,11 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Task: `MODERATION-PATROL-UX-001`. Regression coverage added; CI and Pages deployment are the next verification steps. Live authenticated browser acceptance remains owner-dependent.
 
 - Verification update: regression workflow [Tests #811](https://github.com/liorab001/MedHooks/actions/runs/53059509485) passed; [health checks #454](https://github.com/liorab001/MedHooks/actions/runs/53059509430) passed; [GitHub Pages deployment #669](https://github.com/liorab001/MedHooks/actions/runs/53059508369) succeeded. Browser acceptance is still required to confirm tag/scroll preservation in the authenticated moderator session.
+
+
+### Collapsible post-level moderator menu and contributor strikes — 2027-01-01
+- Added a collapsed moderator-only **Moderate** menu to browse cards and opened post details, with flag, clear flag, hide, remove, restore and contributor strike actions. The existing card click continues to open the post; the menu stops event propagation.
+- Added persistent manual contributor strikes to `moderation_actions` via `target_user_id` and `issue_member_strike_with_audit`. The RPC validates moderator role, source post ownership and reason, and records the strike count atomically. It does not automatically suspend or block an account.
+- Fixed the Manage posts renderer to actually render its flagged-first `prioritized` list (it had computed that order but rendered the unsorted list).
+- Production schema migration `20270101001000_add_audited_manual_contributor_strikes` applied and function/grant metadata verified: SECURITY INVOKER, anon execute denied, authenticated execute granted.
+- Remaining verification: CI, health, Pages deployment, plus authenticated browser acceptance for browse-card and detail menus. No contributor strike or post action has been issued against a real account.

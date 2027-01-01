@@ -99,10 +99,10 @@ Preserve one contributor licence confirmation and keep routine uploads frictionl
 ### M-04 additional track — AI moderation coverage
 **Status:** Copyright-specific foundation and the first shared multi-policy result envelope are implemented in Solo source; broader policy modules and production rollout remain outstanding. See DEC-026, DEC-028, and `docs/ai-moderation-architecture.md`.
 
-- Existing source has a server-side safety classifier plus a separate copyright heuristic module for new submissions, and a bounded patrol for published content.
-- The latest copyright commit passed Tests, health, and isolated restore GitHub Actions workflows; the deployed Supabase Edge Functions are older and do not include the new copyright helper. The pending copyright migration is not applied in production.
+- Production now has server-side safety plus copyright screening on new submissions and a paginated, retry-safe daily patrol for published content. Initial rollout checked all 27 published posts.
+- Production migration `20270101005138` and Edge Functions (`submit-mnemonic` v14, `mnemonic-patrol` v13, `submit-report` v26, notification worker v3) are deployed. Initial patrol #1 checked 27/27, sampled five unflagged posts, and produced zero flags.
 - A first shared result-envelope/registry is now integrated in submission and patrol source. Extend it into a complete versioned orchestration layer with independently stateful safety, copyright, medical-accuracy, spam/abuse, and privacy/PII policy modules.
-- Medical accuracy is not provided by OpenAI Moderations. Do not activate a medical fact-checking module without domain-reviewed evaluation, explicit mnemonic-simplification safeguards, and acceptable cost.
+- Medical accuracy is not provided by OpenAI Moderations. The dedicated design is in `docs/medical-accuracy-triage.md` (DEC-029): only material errors/dangerous misconceptions/materially misleading omissions, with references and uncertainty; advisory only and never blocks visibility. Do not activate until provider, sources, privacy/cost and domain evaluation are approved.
 - Separate text/image validation, geometry, OCR, and semantic image inspection; do not claim geometry checks are OCR.
 - Unreadable image headers are now recorded as incomplete in Solo. Remaining reliability work: patrol pagination, cryptographic/media-aware fingerprints, and retry-safe signal/audit persistence.
 - AI signals only prioritize human review. Human moderators retain all consequential decisions via DEC-024; reports, AI signals, and human action audits remain distinct.

@@ -94,6 +94,7 @@ Deno.serve(async (request: Request) => {
         dimensions: { width, height },
         layoutMetrics: null,
         textPiiStatus: "incomplete",
+      skipFaceDetection: true,
       });
       fingerprintElapsedMs = Math.round(performance.now() - started);
       expectedResult = stressFingerprint.status === "complete" &&
@@ -156,6 +157,7 @@ Deno.serve(async (request: Request) => {
       },
       layoutMetrics: { page_like_candidate: false },
       textPiiStatus: ocr.text_pii?.status ?? null,
+      skipFaceDetection: true,
     },
   );
 
@@ -176,6 +178,7 @@ Deno.serve(async (request: Request) => {
       dimensions: { width: 160, height: 120 },
       layoutMetrics: { page_like_candidate: false },
       textPiiStatus: "complete",
+      skipFaceDetection: true,
     },
   );
 
@@ -202,6 +205,7 @@ Deno.serve(async (request: Request) => {
     dimensions: { width: qrSize, height: qrSize },
     layoutMetrics: { page_like_candidate: false },
     textPiiStatus: "incomplete",
+      skipFaceDetection: true,
   });
 
   // Synthetic Code 128 barcode; only presence may escape the detector.
@@ -227,6 +231,7 @@ Deno.serve(async (request: Request) => {
     dimensions: { width: 990, height: 120 },
     layoutMetrics: { page_like_candidate: false },
     textPiiStatus: "incomplete",
+      skipFaceDetection: true,
   });
 
   // Explicit fail-closed regression fixtures. These are deliberately malformed,
@@ -238,6 +243,7 @@ Deno.serve(async (request: Request) => {
     dimensions: failureDimensions,
     layoutMetrics: null,
     textPiiStatus: "incomplete",
+      skipFaceDetection: true,
   });
 
   // GIF/animated files are intentionally unsupported by the current bounded
@@ -248,6 +254,7 @@ Deno.serve(async (request: Request) => {
     dimensions: failureDimensions,
     layoutMetrics: null,
     textPiiStatus: "incomplete",
+      skipFaceDetection: true,
   });
 
   // This deliberately exceeds the configured 3.6 MB byte bound. It must be
@@ -258,6 +265,7 @@ Deno.serve(async (request: Request) => {
     dimensions: failureDimensions,
     layoutMetrics: null,
     textPiiStatus: "incomplete",
+      skipFaceDetection: true,
   });
 
   const failClosedChecks = {

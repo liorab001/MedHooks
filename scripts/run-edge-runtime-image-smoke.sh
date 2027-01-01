@@ -152,15 +152,15 @@ for source in portrait astronaut; do
 let raw = "";
 for await (const chunk of process.stdin) raw += chunk;
 const result = JSON.parse(raw);
-if (result.timeout_blocked === true) {
+if (result.combined_blocked === true) {
   const checks = [
-    ["combined OCR/visual workload failed closed at the CPU guard", result.ok === true],
+    ["combined OCR/visual workload failed closed after worker non-completion", result.ok === true],
     ["timeout returned no OCR text", result.raw_text_retained === false],
     ["timeout returned no face geometry", result.raw_face_data_retained === false],
     ["timeout kept external image vision disabled", result.external_vision_allowed === false],
   ];
   for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
-  console.log("MEASURED_COMBINED_PIPELINE " + JSON.stringify({ timeout_blocked: true, reason: result.reason }));
+  console.log("MEASURED_COMBINED_PIPELINE " + JSON.stringify({ combined_blocked: true, reason: result.reason }));
   if (checks.some(([, passed]) => !passed)) process.exit(1);
 } else {
   const checks = [

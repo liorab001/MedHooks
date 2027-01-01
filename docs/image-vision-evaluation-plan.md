@@ -236,3 +236,42 @@ The next corpus increment should add genuine profile positives and educational-d
 - Keep source-disjoint evaluation: no transformed variant of a training/development fixture may appear in the held-out acceptance set.
 - Profile positives must be reported separately from frontal positives. Diagram negatives must be reported separately from ordinary blank/background negatives. Record every miss and false positive; do not infer general recall from transformed variants of the two existing photographs.
 - The current session's binary-download path could not retrieve the Library of Congress image bytes, so neither candidate was bundled or tested here. Continue with the existing two-positive/negative POC and keep face no-match unverified until the expanded corpus is evaluated.
+
+
+## 17. Face robustness and barcode-format matrix harness — 2027-01-01
+
+A CI-only extension has been added to the isolated Supabase Edge Runtime smoke worker. Its execution results are pending at the time of this documentation update.
+
+### Face robustness probes
+
+The existing two rights-cleared photograph fixtures (the upstream TFJS portrait and the NASA/scikit-image astronaut photograph) are each evaluated through deterministic derivatives:
+
+- 15°, 45° and 90° rotations;
+- 50% and 25% scaling, centered in a 1024×1024 neutral canvas to simulate smaller/distant subjects;
+- a central horizontal occlusion band.
+
+Each case runs as an individual Edge Runtime request to avoid combining multiple expensive inferences under one worker CPU budget. The output contains only fixture source ID, transformation label, presence status, elapsed wall time and dimensions. Face boxes/keypoints/pixels are not returned; outbound fetch is blocked and external image vision remains disabled.
+
+**Interpretation constraint:** these are correlated transformations of two existing source photographs. They test selected robustness failure modes but do not add independent people or establish population-level recall. A genuine profile photograph and more independent subjects are still required. The documented Library of Congress profile candidate has not yet been acquired or evaluated.
+
+### General barcode-format matrix
+
+The isolated worker now generates local synthetic barcodes with the pinned ZXing writer and sends the generated pixels through the actual local image-screening path. The matrix covers:
+
+- UPC-A, UPC-E, EAN-8, EAN-13;
+- Code 39, Code 93, Code 128;
+- Codabar and ITF;
+- Data Matrix, Aztec and PDF417.
+
+Each format is exercised in a separate request. The test asserts a presence-only barcode_present signal, no decoded payload in serialized output, no retained payload, no outbound network attempt and external image vision disabled. QR remains separately covered by the jsQR synthetic proof.
+
+**Interpretation constraint:** generated clean symbols establish synthetic format support only. They do not measure real-world recall under print quality, blur, rotation, perspective, glare, damage, occlusion, low resolution or clutter. Add rights-cleared or self-generated degraded examples and neutral hard negatives before making recall claims.
+
+### Remaining gates
+
+- Acquire and hash the actual Library of Congress profile image; verify its visual content and rights notice before adding it as a fixture.
+- Add more independent frontal/profile subjects and independently created textbook/anatomy diagram hard negatives.
+- Record per-source/per-stratum detections, misses and false positives. Do not count transformations as independent samples.
+- Review TFJS peer-dependency/runtime footprint and combined OCR + face + barcode resource use under the unchanged 1.5 s soft / 2 s hard CPU and 256 MB worker limits.
+- OCR confidence/coverage remains unresolved; no-match remains incomplete.
+- Keep the image-derived PII gate incomplete and semantic copyright vision blocked until the complete evaluation and privacy/contractual gates pass.

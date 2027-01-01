@@ -1,6 +1,10 @@
 name: Daily MedHooks AI Patrol
 
 on:
+  push:
+    branches: [Solo]
+    paths:
+      - ".github/workflows/daily-medhooks-ai-patrol.yml"
   schedule:
     - cron: "15 4 * * *"
   workflow_dispatch:

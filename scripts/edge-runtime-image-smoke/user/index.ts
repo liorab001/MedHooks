@@ -269,16 +269,16 @@ Deno.serve(async (request: Request) => {
         ok: detected && result.visual_pii?.status === "blocked" &&
           !serialized.includes(specification.value) &&
           result.visual_pii?.raw_payload_retained === false &&
-          networkAttempts === 0,
+          result.visual_pii?.external_vision_allowed === false && networkAttempts === 0,
         format: formatName,
         status: result.visual_pii?.detectors?.barcode_detection ?? "incomplete",
         signal_present: detected,
         payload_absent: !serialized.includes(specification.value),
         raw_payload_retained: result.visual_pii?.raw_payload_retained ?? null,
         network_attempts: networkAttempts,
-        external_vision_allowed: result.visual_pii?.external_vision_allowed === false,
+        external_vision_disabled: result.visual_pii?.external_vision_allowed === false,
       }, { status: detected && result.visual_pii?.status === "blocked" &&
-        !serialized.includes(specification.value) && networkAttempts === 0 ? 200 : 500 });
+        !serialized.includes(specification.value) && result.visual_pii?.external_vision_allowed === false && networkAttempts === 0 ? 200 : 500 });
     } finally {
       globalThis.fetch = originalFetch;
     }

@@ -221,3 +221,13 @@ Record durable product and engineering decisions here. Each entry should include
 - Build feedback/evaluation for false positives and missed detections, including sampled unflagged content; do not blindly train or change production policy from individual moderator actions. Version screening logic and deduplicate repeat alerts.
 - Screening should include image and text signals where feasible, remain cost-conscious, retry visibly on service failure, and preserve the privacy requirements in docs/privacy-architecture.md. No paid service or recurring cost without explicit owner approval.
 - Canonical details: docs/copyright-governance-plan.md, section 5A. This decision authorizes design/implementation planning, not production behavior changes or paid service adoption.
+
+
+## DEC-027 — Collapsible post-level moderator actions and manual contributor strikes
+**Status:** Accepted — 2027-01-01
+
+- Moderator actions are available from a collapsed **Moderate** menu on both browse cards and opened post details. This preserves a clean student UI while allowing moderators to act in context.
+- One-click flagging remains a non-punitive internal review marker; it does not hide content, create a report, or interrupt the current tag patrol.
+- A formal contributor strike is a separate, reasoned, human-issued action tied to the exact post and its verified author account. The strike and its audit details are committed atomically.
+- Strikes do not automatically suspend or block accounts at a numeric threshold. Any posting restriction requires a separate explicit moderator decision.
+- AI screening may never issue strikes or account restrictions.

@@ -38,7 +38,7 @@ Deno.serve(async (request: Request) => {
     let extractionNetworkAttempts = 0;
     let extractionStatus = "not_run";
     let textPiiStatus = "incomplete";
-    let rawTextRetained = false;
+    let rawTextRetained = true;
 
     try {
       const importStarted = performance.now();
@@ -79,10 +79,11 @@ Deno.serve(async (request: Request) => {
         external_vision_allowed: ocr.external_vision_allowed === true,
       });
     } catch {
-      extractionNetworkAttempts = Math.max(
-        extractionNetworkAttempts,
-        attemptedFetchTargets.length - moduleImportNetworkAttempts,
-      );
+      if (moduleImportMs === null) {
+        moduleImportNetworkAttempts = attemptedFetchTargets.length;
+      } else {
+        extractionNetworkAttempts = attemptedFetchTargets.length - moduleImportNetworkAttempts;
+      }
       return Response.json({
         ok: false,
         reason: "OCR-only diagnostic did not complete.",

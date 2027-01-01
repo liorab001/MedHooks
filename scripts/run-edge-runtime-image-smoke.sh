@@ -53,7 +53,7 @@ if [[ "${1:-}" == "--ocr-only" ]]; then
   ocr_response="$(curl --silent --show-error --max-time 120 \
     --header "x-medhooks-force-create: true" \
     --request POST "http://127.0.0.1:$port/image-runtime-ocr-only-smoke")"
-  printf '%s\\n' "$ocr_response"
+  printf '%s\n' "$ocr_response"
   printf '%s' "$ocr_response" | node --input-type=module -e '
 let raw = "";
 for await (const chunk of process.stdin) raw += chunk;

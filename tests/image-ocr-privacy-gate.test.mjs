@@ -107,6 +107,7 @@ test("Edge Runtime isolates OCR WASM initialization from other image detectors",
   assert.match(worker, /raw_text_retained: rawTextRetained/);
   assert.match(adapter, /pathname !== "\/image-runtime-ocr-only-smoke"/);
   assert.match(runner, /--ocr-only/);
+  assert.match(runner, /printf '%s\\n'/);
   assert.match(runner, /MEASURED_OCR_ONLY/);
   assert.match(runner, /result\.module_import_network_attempts === 0/);
   assert.match(runner, /result\.extraction_network_attempts === 0/);

@@ -503,6 +503,8 @@ The immediate release objective is to finish the moderator's human decision path
 **Implemented on Solo; Tests #53180760081 passed 242/242 and health #53180759997 passed; authenticated browser acceptance pending.** Manage posts now filters posts with automated review signals and posts whose configured checks failed or remained incomplete. Its search matches module/category/priority, redacted explanation/evidence, uncertainty and incomplete module names. Results prioritize explicit human flags, computed review signals, signal priority and incomplete checks. `not_configured` is not mislabelled as a failure. No screening rules or publication decisions changed.
 
 ### Patch 2 — reasoned, atomic report resolution
+**Implemented on Solo; awaiting disposable PostgreSQL and CI validation.** The moderator supplies an 8–1000 character rationale. A moderator-only SECURITY INVOKER RPC locks the pending case, records the actor/reason/before-after audit event and changes report status in one transaction. The existing resolution trigger continues notification enqueueing and reporter-contact/free-text erasure. Audit failure rolls the entire transaction back; report resolution never changes post visibility.
+
 
 Require a moderator-entered reason for dismissed, action-taken and duplicate outcomes. Persist the status change and audit record atomically; preserve the existing database-triggered notification outbox, reporter-contact erasure, privacy retention and separation from post visibility.
 

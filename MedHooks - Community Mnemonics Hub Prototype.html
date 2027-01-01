@@ -2837,6 +2837,39 @@
       pendingCloudModeration = null;
     }
 
+    async function cloudRecordModerationSignalDisposition(postId, signalIndex, outcome) {
+      const outcomeLabels = {
+        confirmed_concern: 'confirmed concern',
+        false_positive: 'false positive',
+        corrected: 'corrected',
+        needs_follow_up: 'needs follow-up'
+      };
+      const post = cloudModeratorPosts.find(item => item.id === postId);
+      const signal = post ? getPostPolicySignals(post)[Number(signalIndex)] : null;
+      if (!post || !signal || !outcomeLabels[outcome]) {
+        showToast('This signal is no longer available. Refresh the moderator queue.');
+        return;
+      }
+      const reason = window.prompt('Why are you recording this ' + outcomeLabels[outcome] + ' outcome?\\nEnter a moderator rationale (8–1000 characters).');
+      if (reason === null) {
+        showToast('Signal disposition cancelled.');
+        return;
+      }
+      if (reason.trim().length < 8 || reason.trim().length > 1000) {
+        showToast('Enter a signal-disposition rationale between 8 and 1000 characters.');
+        return;
+      }
+      try {
+        await cloudApi.recordModerationSignalDisposition(postId, post, signal, outcome, reason, cloudUser);
+        await renderCloudModeratorContent();
+        await renderCloudModeratorAudit();
+        showToast('Human signal outcome recorded. Post visibility and contributor access were not changed.');
+      } catch (error) {
+        console.error('Signal disposition failed:', error);
+        showToast(error.message || 'Could not record this signal outcome. Refresh the moderator queue.');
+      }
+    }
+
     async function cloudModeratePost(id, action, reportId = null) {
       openCloudModerationModal(id, action, reportId);
     }

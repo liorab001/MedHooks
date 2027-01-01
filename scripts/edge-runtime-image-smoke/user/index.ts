@@ -158,6 +158,68 @@ Deno.serve(async (request: Request) => {
     textPiiStatus: "incomplete",
   });
 
+  // Explicit fail-closed regression fixtures. These are deliberately malformed,
+  // unsupported-format, or over-limit synthetic bytes; none contains user data.
+  const malformedPng = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0x00, 0x00, 0x00]);
+  const failureDimensions = { width: 160, height: 120 };
+  const corruptOcr = await inspectImageOcr(malformedPng, "image/png", failureDimensions);
+  const corruptVisual = await inspectImagePerceptualFingerprint(malformedPng, "image/png", {
+    dimensions: failureDimensions,
+    layoutMetrics: null,
+    textPiiStatus: "incomplete",
+  });
+
+  // GIF/animated files are intentionally unsupported by the current bounded
+  // pipeline. The MIME gate must abstain before trying to decode or fingerprint.
+  const gifHeader = new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]);
+  const gifOcr = await inspectImageOcr(gifHeader, "image/gif", failureDimensions);
+  const gifVisual = await inspectImagePerceptualFingerprint(gifHeader, "image/gif", {
+    dimensions: failureDimensions,
+    layoutMetrics: null,
+    textPiiStatus: "incomplete",
+  });
+
+  // This deliberately exceeds the configured 3.6 MB byte bound. It must be
+  // rejected before any decoder or OCR engine sees the content.
+  const oversizedBytes = new Uint8Array(3_600_001);
+  const oversizedOcr = await inspectImageOcr(oversizedBytes, "image/png", failureDimensions);
+  const oversizedVisual = await inspectImagePerceptualFingerprint(oversizedBytes, "image/png", {
+    dimensions: failureDimensions,
+    layoutMetrics: null,
+    textPiiStatus: "incomplete",
+  });
+
+  const failClosedChecks = {
+    corrupt_png_ocr_abstains:
+      corruptOcr.extraction_status === "incomplete" &&
+      corruptOcr.raw_text_retained === false &&
+      corruptOcr.external_vision_allowed === false,
+    corrupt_png_visual_abstains:
+      corruptVisual.status === "incomplete" &&
+      corruptVisual.fingerprint === null &&
+      corruptVisual.raw_pixels_retained === false &&
+      corruptVisual.visual_pii?.external_vision_allowed === false,
+    unsupported_gif_ocr_abstains:
+      gifOcr.extraction_status === "incomplete" &&
+      gifOcr.raw_text_retained === false &&
+      gifOcr.external_vision_allowed === false,
+    unsupported_gif_visual_abstains:
+      gifVisual.status === "incomplete" &&
+      gifVisual.fingerprint === null &&
+      gifVisual.raw_pixels_retained === false &&
+      gifVisual.visual_pii?.external_vision_allowed === false,
+    oversized_ocr_abstains:
+      oversizedOcr.extraction_status === "incomplete" &&
+      oversizedOcr.raw_text_retained === false &&
+      oversizedOcr.external_vision_allowed === false,
+    oversized_visual_abstains:
+      oversizedVisual.status === "incomplete" &&
+      oversizedVisual.fingerprint === null &&
+      oversizedVisual.raw_pixels_retained === false &&
+      oversizedVisual.visual_pii?.external_vision_allowed === false,
+  };
+  const failClosedChecksPassed = Object.values(failClosedChecks).every(Boolean);
+
   const containsRawFixtureValues =
     /TEST123456|1985-04-12/.test(JSON.stringify(ocr));
   const ok =
@@ -177,7 +239,8 @@ Deno.serve(async (request: Request) => {
     neutralFingerprint.fingerprint.hashes.length > 0 &&
     qrScan.visual_pii?.status === "blocked" &&
     qrScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "qr_code_present") &&
-    !JSON.stringify(qrScan).includes("DEMO-CODE-12345");
+    !JSON.stringify(qrScan).includes("DEMO-CODE-12345") &&
+    failClosedChecksPassed;
 
   // Return only aggregate statuses and signal categories; never OCR text or raw hashes.
   const safeResult = {
@@ -204,6 +267,8 @@ Deno.serve(async (request: Request) => {
     qr_detected: qrScan.visual_pii?.status === "blocked",
     qr_payload_absent: !JSON.stringify(qrScan).includes("DEMO-CODE-12345"),
     raw_fixture_values_absent: !containsRawFixtureValues,
+    fail_closed_checks_passed: failClosedChecksPassed,
+    fail_closed_checks: failClosedChecks,
   };
   return Response.json(safeResult, { status: ok ? 200 : 500 });
 });

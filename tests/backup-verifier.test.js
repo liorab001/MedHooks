@@ -92,3 +92,23 @@ test('encrypted backup verifier accepts valid archive and rejects a tampered HMA
     rmSync(temp, { recursive: true, force: true });
   }
 });
+
+
+test("Storage listing classifier treats metadata-bearing rows as objects even without optional IDs", async () => {
+  const { isStorageDirectoryEntry } = await import("../scripts/storage-list-utils.mjs");
+  assert.equal(isStorageDirectoryEntry({ name: "user-folder", id: null }), true);
+  assert.equal(isStorageDirectoryEntry({ name: "user-folder" }), true);
+  assert.equal(isStorageDirectoryEntry({
+    name: "sample.webp",
+    metadata: { mimetype: "image/webp", size: 128 },
+  }), false);
+  assert.equal(isStorageDirectoryEntry({
+    name: "sample.webp",
+    id: "object-id",
+  }), false);
+  assert.equal(isStorageDirectoryEntry({
+    name: "sample.webp",
+    id: null,
+    metadata: { mimetype: "image/webp", size: 128 },
+  }), false);
+});

@@ -8,6 +8,7 @@ import {
   SCREENING_VERSION,
   detectImageMime,
   evaluateCopyrightScreening,
+  inspectImageCopyrightMetadata,
   readImageDimensions,
   sha256Hex,
 } from "../_shared/copyright-screening.mjs";
@@ -184,6 +185,7 @@ Deno.serve(async (req) => {
   let imageDimensions: { width: number; height: number } | null = null;
   let imageBytesLength: number | null = null;
   let imageSha256: string | null = null;
+  let imageMetadataScreening: any = { status: "not_applicable", version: "image-metadata-copyright-v1.0.0", signals: [] };
   if (imagePath) {
     const download = await admin.storage.from("medhooks-images").download(imagePath);
     if (download.error || !download.data) {
@@ -197,6 +199,7 @@ Deno.serve(async (req) => {
         return json({ error: "The uploaded image is not a valid PNG, JPEG or WebP file." }, 400, corsHeaders);
       } else {
         imageDimensions = readImageDimensions(fileBytes, imageMime);
+        imageMetadataScreening = inspectImageCopyrightMetadata(fileBytes, imageMime);
         if (!imageDimensions) {
           return json({ error: "The image dimensions could not be verified. Please re-save the image and upload it again." }, 400, corsHeaders);
         }
@@ -238,6 +241,7 @@ Deno.serve(async (req) => {
     imageDimensions,
     imageBytesLength,
     imageMime,
+    imageMetadataSignals: imageMetadataScreening.signals,
     candidates: similarityCandidates,
     enableUnflaggedSampling: false,
   });
@@ -379,6 +383,7 @@ Deno.serve(async (req) => {
       results_processed: resultsProcessed,
       image_status: imageStatus,
       image_dimensions: imageDimensions,
+      image_metadata_screening: imageMetadataScreening,
       copyright_screening: copyrightScreening,
       policy_screening: policyScreening,
       computed_screening: computedScreening,

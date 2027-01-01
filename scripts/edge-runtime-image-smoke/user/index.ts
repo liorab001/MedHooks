@@ -178,7 +178,7 @@ Deno.serve(async (request: Request) => {
 
   // Synthetic Code 128 barcode; only presence may escape the detector.
   const barcodeText = "MEDHOOKS-BARCODE-TEST-123";
-  const barcodeMatrix = new MultiFormatWriter().encode(barcodeText, BarcodeFormat.CODE_128, 640, 180);
+  const barcodeMatrix = new MultiFormatWriter().encode(barcodeText, BarcodeFormat.CODE_128, 640, 180, new Map());
   const barcodeImage = new Image(barcodeMatrix.getWidth(), barcodeMatrix.getHeight());
   barcodeImage.fill(0xffffffff);
   for (let y = 0; y < barcodeMatrix.getHeight(); y++) {

@@ -275,6 +275,9 @@ Deno.serve(async (request: Request) => {
     qrScan.visual_pii?.status === "blocked" &&
     qrScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "qr_code_present") &&
     !JSON.stringify(qrScan).includes("DEMO-CODE-12345") &&
+    barcodeScan.visual_pii.status === "blocked" &&
+    barcodeScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "barcode_present") &&
+    !JSON.stringify(barcodeScan).includes(barcodeText) &&
     failClosedChecksPassed;
 
   // Return only aggregate statuses and signal categories; never OCR text or raw hashes.
@@ -290,7 +293,9 @@ Deno.serve(async (request: Request) => {
     ocr_raw_text_retained: ocr.raw_text_retained,
     non_text_pii_status: qrScan.visual_pii?.status ?? "incomplete",
     face_detection_status: qrScan.visual_pii?.detectors?.face_detection ?? "not_configured",
-    barcode_detection_status: qrScan.visual_pii?.detectors?.barcode_detection ?? "not_configured",
+    barcode_detection_status: qrScan.visual_pii.detectors.barcode_detection,
+    synthetic_barcode_detected: barcodeScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "barcode_present"),
+    barcode_payload_absent: !JSON.stringify(barcodeScan).includes(barcodeText),
     external_vision_allowed: ocr.external_vision_allowed,
     pii_positive_fingerprint_skipped:
       fingerprintSkippedForPii.status === "incomplete" &&

@@ -691,3 +691,13 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - Latest synthetic OCR: 1.56 MP PII fixture completed in 470 ms and 5.04 MP in 979 ms; both detected and blocked the synthetic identifier/DOB. The 5.62 MP visual and up-to-6MP visual fingerprint tiers passed. Treat all timings as wall time; do not describe them as CPU time.
 - The harness enforces 1.5s soft / 2s hard CPU and 256MB memory. It does not expose direct CPU-time or peak RSS measurement; only post-run heap/external snapshots are available.
 - Face detection and general barcode detection remain not configured. Perceptual matching remains advisory/experimental and needs a broad labelled, source-disjoint benchmark. External image vision stays disabled; production remains submit-mnemonic v18 / mnemonic-patrol v21. No deploy, migration, provider call or live-image processing occurred.
+
+## MSG-20270101-046 — image-derived PII checkpoint: barcode works; face remains open
+
+- Continue on branch `Solo`; `docs/TASKS.md` and `docs/image-vision-evaluation-plan.md` remain the source of truth.
+- `@zxing/library@0.23.0` is integrated for non-QR 1D/2D barcode formats, alongside jsQR. The isolated Edge Runtime proof [53155046761](https://github.com/liorab001/MedHooks/actions/runs/53155046761) detected a synthetic Code 128 barcode and confirmed that decoded payloads are not returned or retained. QR detection/payload suppression also passed.
+- **Do not restore SeetaFace/cv5rust.** It failed a rights-cleared public-domain frontal-face fixture and caused the combined smoke to exceed the soft CPU limit. Its runtime integration, WASM/model assets and licence files were removed. Face detection remains `not_configured`; the visual-PII gate must remain incomplete.
+- Next face candidate is MediaPipe BlazeFace sparse full-range via `@tensorflow-models/face-detection` TFJS runtime. It is research-only until the Apache-2.0 model JSON and weights are bundled locally through an IOHandler, all remote fetches/telemetry are disabled, and positive/negative recall is measured on rights-cleared textbook, diagram and photograph fixtures. Do not send images to TFHub/Kaggle at runtime.
+- Runtime proof passed: 6MP visual fingerprint wall time 267 ms; 5.04MP OCR stress 756 ms; 5.62MP visual stress 236 ms; synthetic hard-timeout propagation blocked as expected. Wall times are not direct CPU measurements.
+- Current head `01b4d834b1bb9b6476a70881b306e90731bfd596`: health checks passed 4/4; Tests run 53155260715 and Pages run 53155259432 were pending when this message was written.
+- No production Edge Function deployment, live upload processing, external vision call, schema migration or patrol run occurred.

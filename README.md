@@ -276,3 +276,8 @@ The `Solo` branch now enforces the local-first image MVP at the submission/patro
 **Production is not yet on this source.** The read-only audit reconfirmed production `submit-mnemonic` v18` and `mnemonic-patrol` v21` still contain external image-processing paths; submission also retains an automatic-publication setting. The image bucket is private and pending-image read policy is owner/moderator/published-object scoped. These are deployed code-path findings, not proof of the exact images sent on individual requests. No production change was made. Do not describe the live deployment as fully compliant with DEC-031 until the functions have been reviewed, tested in staging and reconciled with explicit owner approval.
 
 This does not mean image automation is complete: OCR, face and barcode coverage remain incomplete, the combined image worker remains resource-limited, and local detector no-match is not privacy or copyright clearance. Semantic vision remains deferred.
+
+
+### Computed moderation review queue
+
+The moderator's **Manage posts** view includes filters for automated review signals and failed/incomplete checks. Search covers signal categories and their redacted evidence/uncertainty, and results prioritize posts needing moderator attention. These are triage signals only; moderators still decide and record any consequential action. This Solo-source UI increment is awaiting CI and authenticated browser verification; it is not a claim of a new production deployment.

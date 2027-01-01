@@ -410,3 +410,15 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Vision:** Responses API + gpt-4.1-mini, store=false; advisory only. Patrol only at present; it has not yet been invoked with v16. Do not claim existing library scan completed.
 - **Verification:** GitHub Tests #942 passed 173/173; health #585 passed. Pages #800 was pending. DB still showed 27 published posts with zero new computed/vision module results at last read-back.
 - **Known remaining work:** first live patrol and actual model response verification; consider submission-time vision triage; avoid duplicate download in patrol; OCR extraction as a separately persisted artifact; broader synthetic/real-world false-positive evaluation; medical accuracy remains inactive.
+
+
+## MSG-20270101-018 — v1.2 verification and operational follow-up
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Branch:** `Solo`
+- **CI baseline:** Tests #946 and health #589 passed on commit `878cf835`.
+- **Fixes in this handoff:** notification delivery now authorizes the gateway-verified `service_role` JWT claim instead of requiring a brittle string-equal copy of the key; scheduler validates the secret role; patrol reuses one downloaded image byte array for hashing, geometry and vision.
+- **Safety:** JWT verification stays enabled. No DB/schema/RLS change. AI remains advisory only and cannot hide/remove/strike/ban. No email was sent during investigation; 3 outbox events were pending at read-back.
+- **Next verification gates:** run tests/health, deploy notification worker and patrol, invoke one bounded v1.2 patrol via a one-off Actions workflow, inspect module statuses/flags and confirm all 27 posts remain published absent a human moderation action. Let the existing scheduler retry pending notifications and verify provider acceptance/idempotency.
+- **Not implemented:** OCR extraction, OCR-derived image PII, patrol image safety model, medical accuracy agent. Do not describe image vision as OCR or medical verification.

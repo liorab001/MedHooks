@@ -181,15 +181,15 @@ Deno.serve(async (request: Request) => {
         ocr.external_vision_allowed === false &&
         visual.visual_pii?.external_vision_allowed === false &&
         networkAttempts === 0;
+      const faceStatus = visual.visual_pii?.detectors?.face_detection ?? "incomplete";
+      const completed = ["detected", "no_match_unverified", "not_run_after_other_blocking_signal"].includes(faceStatus);
       return Response.json({
-        ok: safe && ["detected", "no_match_unverified", "not_run_after_other_blocking_signal", "incomplete"].includes(
-          visual.visual_pii?.detectors?.face_detection,
-        ),
+        ok: safe && completed,
         source: sourceId,
         dimensions,
         ocr_extraction_status: ocr.extraction_status,
         text_pii_status: ocr.text_pii?.status ?? "incomplete",
-        face_status: visual.visual_pii?.detectors?.face_detection ?? "incomplete",
+        face_status: faceStatus,
         barcode_status: visual.visual_pii?.detectors?.barcode_detection ?? "incomplete",
         qr_status: visual.visual_pii?.detectors?.qr_code ?? "incomplete",
         ocr_wall_ms: ocrWallMs,

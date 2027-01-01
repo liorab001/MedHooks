@@ -350,3 +350,9 @@ This closes the worker-hard-timeout propagation test, not the OCR module's own i
 - Face detection remains unconfigured. SeetaFace/cv5rust is rejected and removed. The next candidate is `@tensorflow-models/face-detection@1.0.3` using TFJS full-range sparse and a locally bundled GraphModel through IOHandler.
 - Do not use remote model loading or MediaPipe Tasks Vision metrics. The correct TFJS GraphModel topology/weights are not yet bundled; model acquisition, provenance/checksum verification, offline runtime proof and independent face recall/false-positive evaluation remain open.
 - No external image vision or production deployment until image-derived PII coverage and all privacy/contractual/EEA/owner gates are satisfied.
+
+
+### January 1, 2027 — offline BlazeFace proof milestone
+- The local BlazeFace TFJS POC is now implemented and passed isolated Edge Runtime v1.85.0 proof 53159528053: one rights-cleared portrait positive matched expected box/keypoints, blank negative remained `no_match_unverified`, and the no-network test recorded zero outbound attempts.
+- The existing 1.5s soft / 2s hard CPU and 256MB memory limits were unchanged. Single-run wall time: 968ms total (105ms module import, 28ms model initialization, 752ms positive inference). Post-run heap ~38.1MB, external ~30.0MB; RSS unavailable.
+- This is not broad face-PII validation. Continue with rights-cleared profile/rotated/small/distant/occluded positives, textbook/diagram contexts and diverse hard negatives. No-match stays unverified and the visual-PII gate remains incomplete. No production deployment or external image processing.

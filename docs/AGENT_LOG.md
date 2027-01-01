@@ -1295,3 +1295,16 @@
 - **Commits:** implementation `58a997cdf392acdf55bbb89b563735e3dcca84ec`; test assertion correction `19cd49bfcfa6df3c888f3f786459f7cec82f56a3`. Documentation update follows separately.
 - **Not changed:** no production Edge Function deployment, live patrol, database migration, Storage policy, secret/provider/billing setting, user upload, live image transfer, moderation decision or account sanction.
 - **Still open:** staging moderator/browser acceptance and production reconciliation; independent bounded OCR/face/barcode/perceptual jobs; source-disjoint evaluation. Face/barcode/OCR/combined-resource limitations documented above remain unchanged. Semantic vision remains deferred.
+
+
+## 2027-01-01 18:26 UTC — computed moderation signal discovery in Manage posts
+
+- **Branch/repository:** `Solo`, `liorab001/MedHooks`.
+- **Task:** `MODERATION-SIGNAL-QUEUE-001` (new stable task in `docs/TASKS.md`).
+- **Implementation:** Manage posts now has dedicated filters for automated policy review signals and failed/incomplete checks. Search includes policy module, signal category, priority, explanation, evidence, proposition, uncertainty and incomplete module names. Sorting promotes explicit moderator flags, computed review signals, signal priority and incomplete checks before ordinary recency. The incomplete filter intentionally excludes modules that are merely `not_configured`.
+- **Source commit:** `5ef422e5c7566b85433f94e4292298f21d1ea930`.
+- **Regression coverage commit:** `7cc212721bd64a9f8f582853268439e43c625040`; the static regression verifies the filters, evidence search and priority ordering.
+- **Documentation:** updated `TASKS.md`, `PROJECT_STATE.md`, `ROADMAP.md`, `ai-moderation-architecture.md` and README. The immediate roadmap is now human moderation completion: signal discovery, reasoned/atomic report resolution, then durable per-signal human disposition. Detector-engineering tasks remain separate and do not gate this track.
+- **Verification status:** GitHub Actions results for the source/test commits still need to be inspected. Authenticated browser acceptance remains pending; no browser test is claimed.
+- **Not changed:** no screening rules, detector behavior, database migration, production Edge Function, Storage policy, secret/provider/billing setting, live patrol, image transfer, report, post visibility or contributor sanction was changed.
+- **Next patch:** replace report resolution's generic audit reason with a required moderator rationale, and make report status plus audit record atomic while preserving notification enqueueing and reporter-contact erasure. Following that, implement version/fingerprint-scoped human dispositions for computed signals.

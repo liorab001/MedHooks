@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildModerationEnvelope, deterministicAuditUuid } from "../_shared/moderation-engine.mjs";
+import { buildComputedScreening } from "../_shared/computed-screening.mjs";
 import {
   buildModerationInputs,
   validateModerationResults,
@@ -344,6 +345,7 @@ Deno.serve(async (req) => {
       }
     }
 
+    const computedScreening = buildComputedScreening(post);
     const copyrightScreening = await evaluateCopyrightScreening({
       postId: post.id,
       authorId: post.author_id,
@@ -420,6 +422,20 @@ Deno.serve(async (req) => {
           failureReason: post.image_path && imageStatus !== "geometry_checked" ? `Image inspection status: ${imageStatus}` : null,
         },
         {
+          id: "privacy_pii",
+          status: "complete",
+          required: false,
+          version: computedScreening.version,
+          signals: computedScreening.privacy_pii.signals,
+        },
+        {
+          id: "spam_abuse",
+          status: "complete",
+          required: false,
+          version: computedScreening.version,
+          signals: computedScreening.spam_abuse.signals,
+        },
+        {
           id: "image_content",
           status: post.image_path ? "not_configured" : "not_applicable",
           required: false,
@@ -487,6 +503,7 @@ Deno.serve(async (req) => {
           suppressed_by_prior_human_clearance: reconciliation.suppressedByHumanClearance,
         },
         policy_screening: policyScreening,
+        computed_screening: computedScreening,
         pending_ai_audit_signal: pendingAuditSignal,
       },
       copyright_risk_flagged: effectiveCopyrightFlag,

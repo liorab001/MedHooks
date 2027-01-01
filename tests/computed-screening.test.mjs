@@ -25,3 +25,21 @@ test("ordinary medical mnemonic text is not flagged", () => {
   assert.deepEqual(result.privacy_pii.signals, []);
   assert.deepEqual(result.spam_abuse.signals, []);
 });
+
+
+test("PII detector catches explicitly labelled patient identifiers, DOB and patient names without retaining values", () => {
+  const sensitiveValues = ["MRN: HOSP-839201", "DOB: 1985-04-12", "Patient name: Jane Example"];
+  const signals = detectTextPii(sensitiveValues.join("\\n"));
+  assert.deepEqual(
+    signals.map(signal => signal.category).sort(),
+    ["possible_patient_date_of_birth", "possible_patient_identifier", "possible_patient_name"],
+  );
+  const serialized = JSON.stringify(signals);
+  for (const value of sensitiveValues) assert.equal(serialized.includes(value), false);
+  assert.ok(signals.every(signal => /redact/i.test(signal.evidence)));
+});
+
+test("clinical PII detector does not infer identity from ordinary case-vignette wording", () => {
+  const signals = detectTextPii("A 54-year-old patient presents with chest pain. The differential includes PE and MI.");
+  assert.deepEqual(signals, []);
+});

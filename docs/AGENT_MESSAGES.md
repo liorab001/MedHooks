@@ -485,3 +485,17 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Quota:** v21 guard avoids automatic retry for unchanged quota-blocked image; explicit targeted retry after quota restoration.
 - **CI/Pages:** final commit `08f1ce08`; Tests #1030 183/183, health #674, Pages #888 all succeeded.
 - **Owner action:** none required for routine MedHooks operation. Semantic copyright image vision will remain incomplete until the OpenAI API project's available credits are restored; no additional key or paid calls have been initiated.
+
+## MSG-20270101-024 — interrupted-session audit and task-state reconciliation
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Branch:** `Solo`
+- **Finding:** the preceding agent's production and clinical PII work was fully represented in the latest journal before this follow-up. The main gaps were stale task/roadmap/README status text, not an unreported unfinished deployment.
+- **Verified production state:** moderation engine v1.2.0 and computed screening v1.1.0 cover all 27 published posts; deterministic PII/spam checks are 27/27 complete; all 27 remain published; zero safety/copyright/similarity flags were reported in the latest patrol. The one image-vision result remains `incomplete` from OpenAI API quota exhaustion; no retry was made.
+- **Verified operations:** backup #2 `53125659310` and isolated restore #42 `53125978203` passed (9/9); migration history is 31/31. Notification worker v4 accepted all three existing report-resolution messages via Resend (provider acceptance only).
+- **Documentation updated:** TASKS, ROADMAP and README now reflect the latest evidence; old “restore pending”, “notification setup blocked”, and stale function/test versions were corrected. The task reconciliation journal is in `docs/AGENT_LOG.md`.
+- **CI boundary:** prior source baseline `08f1ce08` passed Tests 183/183, health #674, Pages #888. Documentation commits made after that baseline; check GitHub Actions on current `Solo` head before declaring the final head green.
+- **Still owner-dependent / blocked:** authenticate in the deployed site to accept-test browse-card and focused-view **Moderate** menus, Manage posts flag/unflag/hide/restore/remove and audit log, and copyright review. Use disposable test data; do not touch the owner's actual pending report. Account deletion must be tested only with a disposable non-admin Google account.
+- **Do not repeat:** no new API key, paid credit, external OCR service, or Responses vision request until owner explicitly restores/approves available API budget. Do not retry the quota-blocked unchanged image automatically. No destructive production data tests and no automated AI moderation actions.
+- **Safe next implementation:** continue with zero-cost test/evaluation and reliability work for deterministic screening, or prepare a design/evaluation plan for OCR and image-safety options. Keep OCR/image PII, patrol image safety and medical-accuracy modules clearly `not_configured` until independently evaluated and approved. Czech/EU counsel review remains external.

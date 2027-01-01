@@ -77,3 +77,11 @@ Before ending a session:
 - Treat AI as broad screening/triage capacity: cover every new submission and plan periodic re-screening of existing content. Provide explainable signals and prioritize human review.
 - AI flags are not proof or moderation actions. Never let AI make final copyright findings, decide formal legal notices, issue strikes, suspend/ban contributors, or permanently delete content. Human moderators own consequential decisions through the DEC-024 audit path.
 - Evaluate both false positives and missed detections; include sampled unflagged content, deduplicate alerts, and version screening logic. Do not blindly learn from moderator actions or add paid AI services without explicit owner approval.
+
+
+## Moderator browse actions and contributor strikes
+- Browse cards and opened post details must expose the same collapsed, moderator-only **Moderate** menu. Keep it out of ordinary student views and demo posts.
+- Keep routine patrol lightweight: **Flag for review** is the one-click internal marker; it must not change visibility, create a community report, rerender Browse, or reset the selected tag/scroll position.
+- Hide, remove, restore and clear-flag actions require a reason and use the atomic audited moderation RPC.
+- Contributor strikes require a linked author account, exact source-post ownership validation, a reason, and one atomic audit record. Never issue strikes from AI signals alone.
+- Strikes are manual records, not an automatic threshold: do not automatically suspend/block a contributor after a fixed count. Any posting restriction is a separate human moderator decision.

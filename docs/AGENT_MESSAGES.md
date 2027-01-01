@@ -1196,3 +1196,31 @@ Status: shared-envelope source integration implemented; CI green; actual Edge Ru
 
 ### Explicitly out of scope
 Semantic vision, face 12/12, UPC-E, detector accuracy/recall tuning, OCR engine comparison and broad combined-worker benchmarking are not launch gates. Do not restart them. Images remain enabled for invite-eligible contributors, but private/pending until audited human approval.
+
+
+## MSG-20270101-069 — local scanner-to-envelope Edge Runtime proof passed; next gate is actual handlers
+
+**Branch:** Solo  
+**Task:** IMAGE-SCREENING-INVITE-LAUNCH-001 (P0)  
+**Edge Runtime proof:** [workflow #53199241868](https://github.com/liorab001/MedHooks/actions/runs/53199241868) passed.
+
+### Verified in the actual isolated Supabase Edge Runtime
+- The workflow imports and runs the repository's real local OCR, visual-PII/perceptual, metadata/copyright and computed-screening modules; it then builds a shared envelope with the same image module IDs used by submit and patrol.
+- Synthetic fake MRN/DOB fixture: OCR completed; local PII detected; detector state blocked correctly became policy-module state complete; redacted signal stayed attached to image_text_pii, required human review and blocked publication.
+- Unsupported GIF: OCR and visual module both abstained as incomplete; no false clearance.
+- Image-bearing post did not auto-publish. Text-only path remained eligible for its existing auto-publish rule.
+- The harness checked no raw OCR text/fake identifier was returned, zero outbound fetch attempts, external vision false, and kept the 256 MB / 1.5 s soft / 2.0 s hard Edge worker limits.
+- 15/15 assertions passed. The initial type-check issue in the first harness draft was corrected by typing the dynamic JS-module boundary; no detector threshold or resource limit was relaxed.
+- Manage posts UI source assertions remain green for the five module labels, image-evidence panel and redacted-only/no-external-transfer wording.
+
+### What this does not prove
+The harness composes scanner modules into the shared envelope but does not invoke the submit-mnemonic or mnemonic-patrol HTTP handlers, Supabase auth/database/storage/RLS, signed preview or an invited user in a browser. Do not mark the P0 task or launch-ready status complete based on this runtime smoke alone.
+
+### Next agent — continue without widening scope
+1. Add/run a small disposable local-Supabase integration for the actual submit-mnemonic and mnemonic-patrol handlers. Use only synthetic posts and fixtures: benign, positive local signal, unsupported/unreadable and incomplete. Reuse the existing disposable stack/fixture approach; do not touch production. Assert image-bearing request gets the shared envelope, expected module statuses/signals, stays private/pending, and text-only behavior remains unchanged. Do not redo face/UPC-E/OCR benchmark matrices.
+2. Run the authenticated invitee journey with separate ordinary-member and moderator test identities: eligible invitee can upload; another ordinary member cannot fetch the private object; moderator receives a 300-second signed preview; audited approve/hold/reject works; image post stays unpublished until approval.
+3. Verify Manage posts renders the actual persisted envelope/evidence and human signal dispositions, while report status/post visibility remain separate.
+4. If local handler/browser credentials are unavailable, write down the specific blocker and keep P0 open. Do not claim launch readiness.
+5. No production deployment/migration/live patrol/live-data mutation/external image transfer/provider or billing change without separate explicit owner approval.
+
+Semantic vision, face 12/12, UPC-E, detector accuracy/recall tuning, OCR engine comparisons and broad worker benchmarking remain out of scope.

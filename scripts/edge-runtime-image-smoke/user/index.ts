@@ -10,24 +10,6 @@ const piiImageBytes = Uint8Array.from(
   (char) => char.charCodeAt(0),
 );
 
-function drawEllipse(image: Image, cx: number, cy: number, rx: number, ry: number, color: number) {
-  for (let y = Math.max(0, cy - ry); y <= Math.min(image.height - 1, cy + ry); y++) {
-    for (let x = Math.max(0, cx - rx); x <= Math.min(image.width - 1, cx + rx); x++) {
-      const dx = (x - cx) / rx;
-      const dy = (y - cy) / ry;
-      if (dx * dx + dy * dy <= 1) image.setPixelAt(x, y, color);
-    }
-  }
-}
-
-function drawLine(image: Image, x1: number, y1: number, x2: number, y2: number, color: number, thickness = 3) {
-  const steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1), 1);
-  for (let step = 0; step <= steps; step++) {
-    const x = Math.round(x1 + (x2 - x1) * step / steps);
-    const y = Math.round(y1 + (y2 - y1) * step / steps);
-    drawEllipse(image, x, y, thickness, thickness, color);
-  }
-}
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
@@ -168,29 +150,10 @@ Deno.serve(async (request: Request) => {
     },
   );
 
-  // Rights-cleared synthetic frontal face for a positive-only detector proof.
-  const syntheticFace = new Image(320, 320);
-  syntheticFace.fill(0xf4f4f4ff);
-  const hair = 0x33251fff;
-  const skin = 0xd8a879ff;
-  const dark = 0x241914ff;
-  drawEllipse(syntheticFace, 160, 148, 112, 132, hair);
-  drawEllipse(syntheticFace, 160, 169, 86, 116, skin);
-  drawEllipse(syntheticFace, 73, 177, 19, 30, skin);
-  drawEllipse(syntheticFace, 247, 177, 19, 30, skin);
-  drawEllipse(syntheticFace, 127, 145, 15, 10, 0xfafafaff);
-  drawEllipse(syntheticFace, 193, 145, 15, 10, 0xfafafaff);
-  drawEllipse(syntheticFace, 127, 145, 5, 8, dark);
-  drawEllipse(syntheticFace, 193, 145, 5, 8, dark);
-  drawLine(syntheticFace, 108, 126, 145, 123, dark, 4);
-  drawLine(syntheticFace, 175, 123, 212, 126, dark, 4);
-  drawLine(syntheticFace, 160, 149, 151, 190, 0x9b6949ff, 4);
-  drawLine(syntheticFace, 151, 190, 168, 193, 0x9b6949ff, 3);
-  drawEllipse(syntheticFace, 160, 222, 29, 11, 0x8e3039ff);
-  drawLine(syntheticFace, 133, 220, 187, 220, dark, 2);
-  const syntheticFacePng = await syntheticFace.encodePNG();
-  const faceScan = await inspectImagePerceptualFingerprint(syntheticFacePng, "image/png", {
-    dimensions: { width: 320, height: 320 },
+  // Public-domain NASA astronaut sample crop; only used as a detector-positive fixture.
+  const publicDomainFaceBytes = Uint8Array.from(atob(PUBLIC_DOMAIN_FACE_FIXTURE_BASE64), (char) => char.charCodeAt(0));
+  const faceScan = await inspectImagePerceptualFingerprint(publicDomainFaceBytes, "image/jpeg", {
+    dimensions: { width: 160, height: 200 },
     layoutMetrics: { page_like_candidate: false },
     textPiiStatus: "incomplete",
   });
@@ -350,7 +313,7 @@ Deno.serve(async (request: Request) => {
     barcode_detection_status: qrScan.visual_pii.detectors.barcode_detection,
     synthetic_barcode_detected: barcodeScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "barcode_present"),
     barcode_payload_absent: !JSON.stringify(barcodeScan).includes(barcodeText),
-    synthetic_face_detected: faceScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "face_detected"),
+    public_domain_face_detected: faceScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "face_detected"),
     face_data_absent: faceScan.visual_pii.raw_face_data_retained === false && !JSON.stringify(faceScan).includes("bbox"),
     external_vision_allowed: ocr.external_vision_allowed,
     pii_positive_fingerprint_skipped:

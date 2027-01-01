@@ -540,36 +540,15 @@ async function main() {
     assert.ok(typeof retryAudit[0].after_state.retry_requested_at === "string");
     assertNoRawImageData(afterPatrol);
 
-    let browserApproval = null;
-    if (process.env.MODERATION_BROWSER_STATE_FILE) {
-      // The primary synthetic member already used its five-attempt/minute
-      // quota for the handler cases above. Use a distinct synthetic account
-      // for the sixth browser-only fixture rather than weakening the throttle.
-      const approvalMember = await createSyntheticUser("approval-member", "member");
-      const browserApprovalPath = await uploadImage(approvalMember, benignBytes);
-      const browserApprovalSubmit = await submitMnemonic(approvalMember, "browser-approve-image", browserApprovalPath);
-      assert.equal(browserApprovalSubmit.response.status, 200,
-        "The browser approval fixture must be accepted as a normal image submission.");
-      assert.equal(browserApprovalSubmit.result.status, "pending_review",
-        "The browser approval fixture must remain private/pending before moderator action.");
-      const browserApprovalPost = await loadPost(browserApprovalSubmit.result.id);
-      assert.equal(browserApprovalPost.status, "pending_review");
-      assert.equal(browserApprovalPost.published_at, null);
-      await assertStorageDenied(
-        browserApprovalPath,
-        SUPABASE_ANON_KEY,
-        "An anonymous visitor before browser-mediated approval",
-      );
-      browserApproval = {
-        id: browserApprovalPost.id,
-        title: browserApprovalSubmit.title,
-        imagePath: browserApprovalPath,
-      };
-    }
+    // Give Playwright a separate synthetic ordinary member. Its image is
+    // created through the real browser file picker and upload form.
+    const browserMember = process.env.MODERATION_BROWSER_STATE_FILE
+      ? await createSyntheticUser("approval-member", "member")
+      : null;
 
     assert.equal(imagePayloadAttempts, 0, "The loopback Moderations stub must never receive image payloads.");
-    assert.equal(moderationRequests.length, process.env.MODERATION_BROWSER_STATE_FILE ? 6 : 5,
-      "Expected text-only moderation calls for accepted submissions and one patrol run.");
+    assert.equal(moderationRequests.length, 5,
+      "Expected text-only moderation calls for four accepted submissions and one patrol run.");
     assert.ok(moderatorPreview.ttlSeconds >= 295 && moderatorPreview.ttlSeconds <= 305);
     assert.ok(moderationRequests.every((item) =>
       item.model === "omni-moderation-latest" && item.textOnly && !item.hasImageMaterial
@@ -591,9 +570,8 @@ async function main() {
         contentFingerprint: positivePost.ai_moderation_categories?.policy_screening?.content_fingerprint,
         engineVersion: positivePost.ai_moderation_categories?.policy_screening?.engine_version,
         positiveSignal: positivePost.ai_moderation_categories?.policy_screening?.signals?.[0] || null,
-        approvalPostId: browserApproval.id,
-        approvalPostTitle: browserApproval.title,
-        approvalImagePath: browserApproval.imagePath,
+        approvalMemberId: browserMember.id,
+        approvalMemberSession: browserMember.authSession,
         reportId: report.id,
         reportPostId: textOnlyPost.id,
         reportPostTitle: textOnlySubmit.title,
@@ -607,7 +585,7 @@ async function main() {
 
     console.log(
       "[moderation-handler-integration] passed: actual submit/patrol HTTP handlers, positive/benign/incomplete image submissions, " +
-      "unsupported image rejection, text-only publication regression, pending browser-approval fixture when enabled, private Storage owner/member/anonymous authorization, " +
+      "unsupported image rejection, text-only publication regression, dedicated ordinary-member browser identity when enabled, private Storage owner/member/anonymous authorization, " +
       "300-second moderator signed-preview fetch, audited human approval, published-reader access, targeted patrol persistence, " +
       "pending-image retry refusal, audited targeted retry state, and zero image payloads to the loopback Moderations stub.",
     );

@@ -5,6 +5,11 @@ import { extname, resolve, sep } from "node:path";
 const ROOT = process.cwd();
 const PORT = Number(process.env.MEDHOOKS_BROWSER_PORT || 8000);
 const SUPABASE_UPSTREAM = "http://127.0.0.1:54321";
+// The synthetic member browser submits through the actual local Edge Function;
+// Auth, REST and Storage continue through the same-origin Supabase proxy.
+const LOCAL_FUNCTION_UPSTREAMS = new Map([
+  ["/functions/v1/submit-mnemonic", "http://127.0.0.1:8781"],
+]);
 const API_PREFIXES = [
   "/auth/v1",
   "/rest/v1",
@@ -46,7 +51,8 @@ function createForwardHeaders(incoming) {
 }
 
 async function proxyApi(request, response, url) {
-  const target = new URL(url.pathname + url.search, SUPABASE_UPSTREAM);
+  const upstreamBase = LOCAL_FUNCTION_UPSTREAMS.get(url.pathname) || SUPABASE_UPSTREAM;
+  const target = new URL(url.pathname + url.search, upstreamBase);
   const method = request.method || "GET";
   const hasBody = !["GET", "HEAD"].includes(method);
   try {

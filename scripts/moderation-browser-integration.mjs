@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
+import { runMemberBrowserSubmission } from "./moderation-browser-member-journey.mjs";
 
 const statePath = process.argv[2];
 if (!statePath) throw new Error("Pass the ephemeral browser-state JSON path.");
 const state = JSON.parse(readFileSync(statePath, "utf8"));
 
-for (const key of ["supabaseUrl", "anonKey", "serviceRoleKey", "moderatorSession", "positivePostId", "positivePostTitle", "contentFingerprint", "engineVersion", "positiveSignal", "approvalPostId", "approvalPostTitle", "approvalImagePath", "reportId", "reportPostId"]) {
+for (const key of ["supabaseUrl", "anonKey", "serviceRoleKey", "moderatorSession", "positivePostId", "positivePostTitle", "contentFingerprint", "engineVersion", "positiveSignal", "approvalMemberId", "approvalMemberSession", "reportId", "reportPostId"]) {
   if (!state[key]) throw new Error("Browser acceptance state is missing " + key + ".");
 }
 assert.match(state.supabaseUrl, /^http:\/\/127\.0\.0\.1:54321$/,
@@ -385,16 +386,34 @@ try {
   assert.equal(removeActions[0].before_state.status, "hidden");
   assert.equal(removeActions[0].after_state.status, "removed");
 
-  const approvalCard = results.locator("article").filter({ hasText: state.approvalPostTitle }).first();
+  // This post is created in a separate ordinary-member browser context by
+  // selecting a synthetic image in the actual contributor form.
+  const memberBrowserSubmission = await runMemberBrowserSubmission({ browser, state, rest, waitFor });
+  const approvalPost = memberBrowserSubmission.post;
+  const memberBrowserTitle = approvalPost.title;
+  await page.locator("#modTabContent").click();
+  await waitFor(async () => (await results.innerText()).includes(memberBrowserTitle),
+    "the real member-browser image post in Manage posts");
+  const approvalCard = results.locator("article").filter({ hasText: memberBrowserTitle }).first();
   await approvalCard.waitFor({ state: "visible" });
   const approvalBefore = await rest(
-    "mnemonics?id=eq." + encodeURIComponent(state.approvalPostId) +
+    "mnemonics?id=eq." + encodeURIComponent(approvalPost.id) +
     "&select=id,status,moderation_reviewed_by,image_path",
   );
   assert.equal(approvalBefore.length, 1);
   assert.equal(approvalBefore[0].status, "pending_review",
-    "A newly submitted image must still be pending before the moderator acts.");
-  const approvalStoragePath = state.approvalImagePath.split("/").map(encodeURIComponent).join("/");
+    "A member-browser image must still be pending before the moderator acts.");
+  const memberPreview = approvalCard.locator('img[alt="Attached image for moderator inspection"]');
+  await memberPreview.waitFor({ state: "visible" });
+  const memberPreviewInfo = await memberPreview.evaluate((img) => ({
+    src: img.currentSrc || img.src,
+    width: img.naturalWidth,
+    height: img.naturalHeight,
+  }));
+  assert.match(memberPreviewInfo.src, /^http:\/\/127\.0\.0\.1:8000\/storage\/v1\/object\/sign\//);
+  assert.ok(memberPreviewInfo.width > 0 && memberPreviewInfo.height > 0,
+    "The moderator must inspect the exact image uploaded through the member browser.");
+  const approvalStoragePath = approvalPost.image_path.split("/").map(encodeURIComponent).join("/");
   const privateApprovalRead = await fetch(
     state.supabaseUrl + "/storage/v1/object/authenticated/medhooks-images/" + approvalStoragePath,
     { headers: { apikey: state.anonKey, Authorization: "Bearer " + state.anonKey } },
@@ -411,7 +430,7 @@ try {
 
   const approvedByBrowser = await waitFor(async () => {
     const rows = await rest(
-      "mnemonics?id=eq." + encodeURIComponent(state.approvalPostId) +
+      "mnemonics?id=eq." + encodeURIComponent(approvalPost.id) +
       "&select=id,status,moderation_reviewed_by,image_path",
     );
     return rows[0]?.status === "published" && rows[0]?.moderation_reviewed_by === state.moderatorId
@@ -421,7 +440,7 @@ try {
   assert.equal(approvedByBrowser[0].status, "published");
   assert.equal(approvedByBrowser[0].moderation_reviewed_by, state.moderatorId);
   const browserPublishAudit = await rest(
-    "moderation_actions?mnemonic_id=eq." + encodeURIComponent(state.approvalPostId) +
+    "moderation_actions?mnemonic_id=eq." + encodeURIComponent(approvalPost.id) +
     "&action_type=eq.mnemonic_publish&select=actor_id,report_id,reason,before_state,after_state",
   );
   assert.equal(browserPublishAudit.length, 1);
@@ -509,6 +528,12 @@ try {
   assert.equal(finalDisposition[0].disposition, "corrected",
     "Report resolution must not alter the separate computed-signal disposition.");
   assert.equal(finalDisposition[0].actor_id, state.moderatorId);
+  const memberPostAfterReport = await rest(
+    "mnemonics?id=eq." + encodeURIComponent(approvalPost.id) + "&select=status,moderation_reviewed_by",
+  );
+  assert.equal(memberPostAfterReport[0].status, "published",
+    "Report resolution must not reverse the separate member-browser image approval.");
+  assert.equal(memberPostAfterReport[0].moderation_reviewed_by, state.moderatorId);
 
   assert.deepEqual(pageErrors, [], "The moderator browser journey should not produce uncaught page errors.");
   assert.deepEqual(consoleErrors, [], "The moderator browser journey should not emit browser console errors.");
@@ -516,8 +541,8 @@ try {
 
   console.log(
     "[moderation-browser-integration] passed: authenticated moderator session, Manage posts computed signal and private preview, " +
-    "all four human outcomes, stale-signal rejection, audited hide/remove and approve/publish actions, published-reader image access, separate report dismissal, " +
-    "reporter-contact erasure, and independent post/signal/report states.",
+    "all four human outcomes, stale-signal rejection, audited hide/remove, real member-browser file picker and submit, " +
+    "moderator approval/private-to-public image access, separate report dismissal and contact erasure, and independent post/signal/report states.",
   );
 } finally {
   await browser.close();

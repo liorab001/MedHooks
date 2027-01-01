@@ -14,6 +14,14 @@ const handlerHarness = readFileSync(
   new URL("../scripts/moderation-handler-integration.mjs", import.meta.url),
   "utf8",
 );
+const browserServer = readFileSync(
+  new URL("../scripts/moderation-browser-server.mjs", import.meta.url),
+  "utf8",
+);
+const memberJourney = readFileSync(
+  new URL("../scripts/moderation-browser-member-journey.mjs", import.meta.url),
+  "utf8",
+);
 
 test("moderator image preview allows HTTPS and loopback-only HTTP test URLs", () => {
   assert.ok(html.includes("/^https:\\/\\//i.test(post.imageData)"));
@@ -42,19 +50,32 @@ test("browser acceptance waits for the current signal outcome rather than an old
 });
 
 
-test('browser acceptance approves a pending image through audited Manage posts action', () => {
-  assert.ok(browserJourney.includes("state.approvalPostId"));
+test('member browser uses the actual file picker, form and local submit Edge Function', () => {
+  assert.ok(handlerHarness.includes('createSyntheticUser("approval-member", "member")'));
+  assert.ok(handlerHarness.includes("approvalMemberSession: browserMember.authSession"));
+  assert.ok(memberJourney.includes('page.locator("#mediaInput").setInputFiles'));
+  assert.ok(memberJourney.includes('page.locator("#legalCheckbox").check()'));
+  assert.ok(memberJourney.includes('page.locator("#submitMnemonicBtn").click()'));
+  assert.ok(memberJourney.includes('memberBrowserPost.status, "pending_review"'));
+  assert.ok(memberJourney.includes("memberOwnRead.ok"));
+  assert.ok(memberJourney.includes("!privateMemberRead.ok"));
+  assert.ok(memberJourney.includes("browserImagePayloadAttempts, 0"));
+  assert.ok(memberJourney.includes("browserModerationRequests.every((item) => item.textOnly && !item.hasImageMaterial)"));
+});
+
+test('same-origin browser proxy routes only submit-mnemonic to the disposable Edge Function', () => {
+  assert.ok(browserServer.includes('["/functions/v1/submit-mnemonic", "http://127.0.0.1:8781"]'));
+  assert.ok(browserServer.includes("LOCAL_FUNCTION_UPSTREAMS.get(url.pathname) || SUPABASE_UPSTREAM"));
+  assert.ok(!browserServer.includes("8782"));
+});
+
+test('moderator approves the exact post created through the member browser session', () => {
+  assert.ok(browserJourney.includes("runMemberBrowserSubmission({ browser, state, rest, waitFor })"));
+  assert.ok(browserJourney.includes("memberBrowserSubmission.post"));
+  assert.ok(browserJourney.includes("state.approvalMemberId"));
   assert.ok(browserJourney.includes('getByRole("button", { name: "Approve & publish" })'));
   assert.ok(browserJourney.includes("action_type=eq.mnemonic_publish"));
   assert.ok(browserJourney.includes("/storage/v1/object/authenticated/medhooks-images/"));
-  assert.ok(browserJourney.includes("privateApprovalRead.ok"));
-  assert.ok(browserJourney.includes("publicApprovalRead.ok"));
-});
-
-test('browser approval fixture uses its own synthetic member instead of bypassing submission throttling', () => {
-  assert.ok(handlerHarness.includes('createSyntheticUser("approval-member", "member")'));
-  assert.ok(handlerHarness.includes('uploadImage(approvalMember, benignBytes)'));
-  assert.ok(handlerHarness.includes('submitMnemonic(approvalMember, "browser-approve-image", browserApprovalPath)'));
 });
 
 

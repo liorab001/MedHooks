@@ -921,30 +921,32 @@ The read-only production audit is complete; production has **not** been reconcil
 The image-derived PII gate remains incomplete; face evidence is still 9/12 correlated derivatives from two source photos, the synthetic barcode matrix is 11/12 with UPC-E unresolved, OCR clean no-match remains incomplete, and the combined image worker has exceeded CPU limits. Semantic vision stays deferred (P3).
 
 
-## Human moderation workflow — implementation priority update (January 1, 2027)
+## Human moderation workflow — current implementation state (January 1, 2027)
 
-### Patch 2 implementation checkpoint — reasoned atomic report resolution
-- Implemented on Solo in migration `20270101020000_atomic_reasoned_report_resolution.sql`. New `public.resolve_report_with_audit(uuid,text,text)` is SECURITY INVOKER, locks the exact pending report, checks active moderator/admin access, requires a trimmed 8–1000 character rationale, inserts an actor/report/post-linked before/after audit row, and changes only the report status.
-- The RPC update invokes the existing AFTER UPDATE notification/contact-erasure trigger. These effects and audit/status writes share one PostgreSQL transaction; any failure rolls all of them back.
-- Browser report-resolution handler now prompts for the moderator rationale; cancellation/invalid length causes no server call. Cloud adapter calls only the RPC.
-- Synthetic PostgreSQL integration verifies invalid-reason rejection, moderator audit attribution and rationale, notification enqueue, contact/free-text erasure, post visibility independence, and non-moderator rejection. An injected audit CHECK failure proves report status/contact/outbox remain unchanged. The entire test stays inside an outer rollback transaction.
-- Added separate synthetic-only disposable migration-validation workflow; unlike restore-drill it does not download, decrypt, or restore any production backup and has no production credentials.
-- No production migration, deployment, report, post, Storage, secret or billing change has occurred. CI and disposable PostgreSQL results are pending.
+### Patch 1 — computed signal discovery
+- Manage posts filters unresolved automated review signals and failed/incomplete configured checks, searches structured signal evidence and prioritizes human/computed review work.
+- Regression tests passed; authenticated browser acceptance remains pending.
 
-### Patch 2 implementation checkpoint — reasoned atomic report resolution
-- Implemented on Solo in migration `20270101020000_atomic_reasoned_report_resolution.sql`. New `public.resolve_report_with_audit(uuid,text,text)` is SECURITY INVOKER, locks the exact pending report, checks active moderator/admin access, requires a trimmed 8–1000 character rationale, inserts an actor/report/post-linked before/after audit row, and changes only the report status.
-- The RPC update invokes the existing AFTER UPDATE notification/contact-erasure trigger. These effects and audit/status writes share one PostgreSQL transaction; any failure rolls all of them back.
-- Browser report-resolution handler now prompts for the moderator rationale; cancellation/invalid length causes no server call. Cloud adapter calls only the RPC.
-- Synthetic PostgreSQL integration now verifies invalid-reason rejection, moderator audit attribution and rationale, notification enqueue, contact/free-text erasure, post visibility independence, and non-moderator rejection. An injected audit CHECK failure proves report status/contact/outbox remain unchanged. The entire test stays inside the restore-drill's outer rollback transaction.
-- Added a separate synthetic-only disposable migration-validation workflow; unlike restore-drill it does not download, decrypt, or restore any production backup and has no production credentials.
-- No production migration, deployment, report, post, Storage, secret or billing change has occurred. Wait for the new disposable workflow and CI results before claiming acceptance.
+### Patch 2 — MODERATION-REPORT-RESOLUTION-001
+- Implemented in `20270101020000_atomic_reasoned_report_resolution.sql` as `public.resolve_report_with_audit(uuid,text,text)`.
+- Moderator-only SECURITY INVOKER RPC locks the exact pending report, requires an 8–1000 character human rationale, writes an actor/report/post-linked audit event and changes only report status.
+- Existing AFTER UPDATE trigger keeps notification enqueue and reporter-contact/free-text erasure in the same transaction. Non-moderators are denied; an injected audit failure proves rollback; report resolution does not change post visibility.
+- Disposable migration/integration run `53185764835` passed; Tests `53185764816` passed 243/243. Not applied to production.
 
+### Patch 3 — MODERATION-SIGNAL-DISPOSITION-001
+- Implemented on `moderation-workflow-dev` in `20270101200000_moderation_signal_disposition_001.sql`, with adapter and moderator UI integration.
+- Reuses `moderation_actions` as `signal_disposition`; no separate decision table. Writes require an active moderator and trimmed 8–1000 character rationale; outcomes are confirmed concern, false positive, corrected and needs follow-up.
+- Exact scope is content fingerprint + engine version + module ID + module policy version + signal category. Fingerprints match the actual producer's canonical `sha256:<64 lowercase hex>` format.
+- Current read RPC exposes only latest decisions matching current screening signals. Unchanged reviewed signals stay closed; `needs_follow_up` remains active; changed content, engine or module policy version reopens. Post visibility, publication and contributor permissions are not changed.
+- Standalone source tests passed in GitHub Actions run `53188755173`. Disposable PostgreSQL replay `53188755156` is the latest run to inspect; it was still running when this state note was written. Do not mark Patch 3 database-validated until that run passes.
 
-The next implementation patches are now centered on making existing computed signals usable and closing the human decision-record path, not improving detector accuracy.
+### Development / publishing boundary — important
+- `Solo` is not a safe feature-development branch: GitHub Pages automatically publishes it to `https://medhooks.app/`.
+- During this task, an intermediate development head was briefly published. This was disclosed, preserved on `moderation-workflow-dev`, and the publishing branch was restored to pre-task commit `2692d66`. GitHub Pages rollback to that commit completed successfully.
+- Continue all moderation development on `moderation-workflow-dev`; its test and disposable-migration workflows now run against that branch and it has no Pages deployment workflow. Do not push or force-update `Solo` without explicit owner approval.
+- No Patch 3 database migration, Edge Function, Storage, secret, provider, billing or moderation-data change was applied to production.
 
-- **Implemented on Solo:** Manage posts now has dedicated filters for automated policy review signals and failed/incomplete checks. Search also matches policy module, signal category, priority, explanation, evidence, proposition, uncertainty and incomplete module names. Sorting promotes moderator flags, computed review signals and higher signal priority before ordinary recency. The incomplete filter deliberately excludes modules that are merely `not_configured`.
-- **CI verified; authenticated browser acceptance pending:** Tests [#53180760081](https://github.com/liorab001/MedHooks/actions/runs/53180760081) passed 242/242; health [#53180759997](https://github.com/liorab001/MedHooks/actions/runs/53180759997) passed. Implementation commit `5ef422e5c7566b85433f94e4292298f21d1ea930`; regression coverage commit `7cc212721bd64a9f8f582853268439e43c625040`. Automated Actions and authenticated moderator browser verification remain separate gates.
-- **Next patch:** make report resolution require a human rationale and atomically persist report disposition plus its audit event, without weakening the existing notification outbox or reporter-contact erasure.
-- **Following patch:** add durable human disposition for computed signals, keyed to the exact content fingerprint and policy/module versions. A human false-positive decision must not be overwritten by patrol of unchanged content; a material content or policy change must be eligible for review again.
-- **Still a separate acceptance gate:** verify the complete path in an authenticated moderator browser using disposable posts/reports only. Do not change the owner's live pending report.
-- Image detectors, new OCR/barcode/face engines, and semantic vision are not prerequisites for these human-workflow patches. Keep semantic vision deferred and do not restart the combined detector loop. Production functions, database, Storage, secrets, provider calls and billing remain untouched unless separately approved.
+### Remaining acceptance
+- Authenticated browser verification with disposable test posts and separate moderator/ordinary-member accounts is pending. Do not alter the owner's live pending report.
+- Verify report resolution, signal outcomes, stale-version reopening, stable false-positive suppression, moderator-only access and no visibility/sanction side effects.
+- Detector work remains deferred. Do not restart OCR/vision accuracy loops as a prerequisite for completing human moderation.

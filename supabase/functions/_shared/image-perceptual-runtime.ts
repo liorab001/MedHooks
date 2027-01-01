@@ -45,7 +45,7 @@ function detectFacePresence(bitmap: Uint8Array, width: number, height: number): 
       const wasmBytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) wasmBytes[i] = binary.charCodeAt(i);
       try {
-        initFaceWasm(wasmBytes);
+        initFaceWasm({ module: wasmBytes });
         faceDetectorInitialized = true;
       } catch {
         faceDetectorInitializationFailed = true;

@@ -69,7 +69,7 @@ test('moderation policy distinguishes moderator-originated actions from communit
 
 
 test('moderator can flag a browse card in one click without interrupting the active tag patrol', () => {
-  assert.match(html, /cloudQuickFlagPost\(\$\{htmlJsArg\(m\.id\)\}, this\)/);
+  assert.match(html, /renderModeratorPostActions\(m, 'card'\)/);
   assert.match(html, /Flagged during moderator browsing patrol for later review/);
   assert.match(html, /Added to the top of Manage posts/);
   const quickFlag = html.slice(html.indexOf('async function cloudQuickFlagPost'), html.indexOf('async function cloudOpenReportedPost'));

@@ -71,7 +71,7 @@ jobs:
       - name: Download latest encrypted backup artifact from Solo
         shell: bash
         env:
-          INPUT_RUN_ID: "53124007417"
+          INPUT_RUN_ID: ${{ inputs.backup_run_id }}
         run: |
           set -euo pipefail
           RUN_ID="${INPUT_RUN_ID}"

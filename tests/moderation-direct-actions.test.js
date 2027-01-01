@@ -230,7 +230,7 @@ test('Manage posts exposes audited approval for pending submissions', () => {
     html.indexOf('function renderCloudModeratorContentResults'),
     html.indexOf('async function renderCloudModeratorContent'),
   );
-  assert.ok(managedRenderer.includes("const approvePendingBtn = post.status === 'pending_review'"));
+  assert.ok(managedRenderer.includes("const approvePendingBtn = post.status === 'pending'"));
   assert.ok(managedRenderer.includes("approvePendingBtn +"));
   assert.ok(managedRenderer.includes("Approve & publish"));
   assert.ok(managedRenderer.includes("htmlJsArg(post.id) + ', \\'publish\\')"));
@@ -240,4 +240,15 @@ test('Manage posts exposes audited approval for pending submissions', () => {
     html.indexOf('let activeModeratorActionsMenu'),
   );
   assert.match(confirmAction, /cloudApi\.moderateMnemonic\(pending\.id, pending\.action, reason, cloudUser, pending\.reportId\)/);
+});
+
+
+test('moderator library status normalization keeps pending-image approval reachable', () => {
+  assert.ok(cloud.includes("if (status === 'pending_review') return 'pending'"));
+  const managedRenderer = html.slice(
+    html.indexOf('function renderCloudModeratorContentResults'),
+    html.indexOf('async function renderCloudModeratorContent'),
+  );
+  assert.ok(managedRenderer.includes("const approvePendingBtn = post.status === 'pending'"));
+  assert.ok(managedRenderer.includes('approvePendingBtn +'));
 });

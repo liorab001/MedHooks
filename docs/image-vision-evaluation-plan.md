@@ -213,3 +213,26 @@ Upstream source inspection established a viable offline loading interface, but *
 - **Existing baseline regression:** the OCR/QR/ZXing/fingerprint synthetic runtime proof also passed after separating face inference into its own workload. Its non-face benchmark explicitly skips face detection; production callers do not set that test-only opt-out.
 - **Dependency note:** Deno's npm resolver materializes the upstream face-detection package's declared WebGL and MediaPipe peer dependencies (and older transitive build utilities), although this POC explicitly selects TFJS CPU and never instantiates the MediaPipe runtime. Evaluate a narrower TFJS-only vendored path or dependency trimming before production adoption.
 - **Status:** local source POC works on two positive photographs (one with expected geometry) and one blank negative. It is not a validated general face-PII detector. Next evaluate multiple rights-cleared frontal/profile/rotated/small/distant/occluded faces, textbook and diagram contexts, and diverse hard negatives; report recall, false positives and misses. Keep no-match unverified and the overall image-PII gate incomplete until the acceptance thresholds are met. No production function was deployed; no live upload or external vision provider was used.
+
+
+## 16. Candidate rights-cleared evaluation sources — 2027-01-01
+
+The next corpus increment should add genuine profile positives and educational-diagram hard negatives. The following sources have been identified and their rights statements checked, but their image bytes have **not** yet been added to the repository or evaluated by BlazeFace.
+
+### Profile-face positive candidate
+
+- Library of Congress / Wikimedia Commons: [Young woman, facing right, head-and-shoulders profile portrait, LCCN 2004676318](https://commons.wikimedia.org/wiki/File:Young_woman,_facing_right,_head-and-shoulders_profile_portrait_LCCN2004676318.jpg).
+- The Commons file page identifies it as a 1900 Library of Congress photograph, states "No known restrictions on publication", and marks it public domain in the United States and source country. The page also identifies the Library of Congress download endpoint: https://cdn.loc.gov/service/pnp/cph/3f00000/3f06000/3f06000/3f06088v.jpg.
+- Use only after downloading the exact source file, verifying its dimensions and SHA-256, recording the rights page and download URL in a fixture notice, and checking the visual content. This is a profile-positive candidate, not an already-tested fixture.
+
+### Educational-diagram hard-negative candidate
+
+- Official OpenStax [Anatomy and Physiology 2e preface and licensing statement](https://openstax.org/books/anatomy-and-physiology-2e/pages/preface) describes its art as simplified educational line illustrations and states that the book's content and images use CC BY-NC-SA 4.0. The official licence permits non-commercial reuse with attribution and ShareAlike; the same page also says the book may not be ingested into LLMs or generative-AI offerings for training without prior written permission.
+- Select a small number of pages containing head/neck anatomy diagrams, textbook page layouts and labelled schematic figures as local detector hard negatives. Preserve the required OpenStax attribution/licence in each fixture notice. This is deterministic detector evaluation, not model training; do not send these materials to an LLM or external vision provider.
+
+### Acquisition and acceptance requirements
+
+- Do not mark either candidate as part of the benchmark until the actual fixture bytes, provenance, applicable licence, checksum and expected label have been independently recorded.
+- Keep source-disjoint evaluation: no transformed variant of a training/development fixture may appear in the held-out acceptance set.
+- Profile positives must be reported separately from frontal positives. Diagram negatives must be reported separately from ordinary blank/background negatives. Record every miss and false positive; do not infer general recall from transformed variants of the two existing photographs.
+- The current session's binary-download path could not retrieve the Library of Congress image bytes, so neither candidate was bundled or tested here. Continue with the existing two-positive/negative POC and keep face no-match unverified until the expanded corpus is evaluated.

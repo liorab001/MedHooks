@@ -176,6 +176,23 @@ Deno.serve(async (request: Request) => {
     textPiiStatus: "incomplete",
   });
 
+  // Synthetic Code 128 barcode; only presence may escape the detector.
+  const barcodeText = "MEDHOOKS-BARCODE-TEST-123";
+  const barcodeMatrix = new MultiFormatWriter().encode(barcodeText, BarcodeFormat.CODE_128, 640, 180);
+  const barcodeImage = new Image(barcodeMatrix.getWidth(), barcodeMatrix.getHeight());
+  barcodeImage.fill(0xffffffff);
+  for (let y = 0; y < barcodeMatrix.getHeight(); y++) {
+    for (let x = 0; x < barcodeMatrix.getWidth(); x++) {
+      if (barcodeMatrix.get(x, y)) barcodeImage.setPixelAt(x, y, 0x000000ff);
+    }
+  }
+  const barcodeBytes = await barcodeImage.encodePNG();
+  const barcodeScan = await inspectImagePerceptualFingerprint(barcodeBytes, "image/png", {
+    dimensions: { width: barcodeMatrix.getWidth(), height: barcodeMatrix.getHeight() },
+    layoutMetrics: { page_like_candidate: false },
+    textPiiStatus: "incomplete",
+  });
+
   // Explicit fail-closed regression fixtures. These are deliberately malformed,
   // unsupported-format, or over-limit synthetic bytes; none contains user data.
   const malformedPng = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0x00, 0x00, 0x00]);

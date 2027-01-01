@@ -10,6 +10,10 @@ const browserJourney = readFileSync(
   new URL("../scripts/moderation-browser-integration.mjs", import.meta.url),
   "utf8",
 );
+const handlerHarness = readFileSync(
+  new URL("../scripts/moderation-handler-integration.mjs", import.meta.url),
+  "utf8",
+);
 
 test("moderator image preview allows HTTPS and loopback-only HTTP test URLs", () => {
   assert.ok(html.includes("/^https:\\/\\//i.test(post.imageData)"));
@@ -45,4 +49,10 @@ test('browser acceptance approves a pending image through audited Manage posts a
   assert.ok(browserJourney.includes("/storage/v1/object/authenticated/medhooks-images/"));
   assert.ok(browserJourney.includes("privateApprovalRead.ok"));
   assert.ok(browserJourney.includes("publicApprovalRead.ok"));
+});
+
+test('browser approval fixture uses its own synthetic member instead of bypassing submission throttling', () => {
+  assert.ok(handlerHarness.includes('createSyntheticUser("approval-member", "member")'));
+  assert.ok(handlerHarness.includes('uploadImage(approvalMember, benignBytes)'));
+  assert.ok(handlerHarness.includes('submitMnemonic(approvalMember, "browser-approve-image", browserApprovalPath)'));
 });

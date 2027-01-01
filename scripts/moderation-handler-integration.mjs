@@ -542,8 +542,12 @@ async function main() {
 
     let browserApproval = null;
     if (process.env.MODERATION_BROWSER_STATE_FILE) {
-      const browserApprovalPath = await uploadImage(member, benignBytes);
-      const browserApprovalSubmit = await submitMnemonic(member, "browser-approve-image", browserApprovalPath);
+      // The primary synthetic member already used its five-attempt/minute
+      // quota for the handler cases above. Use a distinct synthetic account
+      // for the sixth browser-only fixture rather than weakening the throttle.
+      const approvalMember = await createSyntheticUser("approval-member", "member");
+      const browserApprovalPath = await uploadImage(approvalMember, benignBytes);
+      const browserApprovalSubmit = await submitMnemonic(approvalMember, "browser-approve-image", browserApprovalPath);
       assert.equal(browserApprovalSubmit.response.status, 200,
         "The browser approval fixture must be accepted as a normal image submission.");
       assert.equal(browserApprovalSubmit.result.status, "pending_review",

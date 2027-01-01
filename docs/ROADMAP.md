@@ -390,3 +390,8 @@ This closes the worker-hard-timeout propagation test, not the OCR module's own i
 - First derived-variant matrix: 9/12 detected. The upstream portrait was missed at 90°; the astronaut photo was missed at both 50% and 25% scale. Other tested rotations/scales/central occlusions were detected. All three misses remained no_match_unverified.
 - These are transformations of only two photos, not independent samples or a population recall estimate. The result strengthens the requirement for genuine profile photos and more source-disjoint subjects.
 - The initial barcode generator attempt failed because the package's MultiFormatWriter is QR-only. Replaced it with a separate bwip-js PNG generator; latest runtime rerun is pending.
+
+
+### TFJS dependency audit
+
+CI resolver logs show the current face-detection 1.0.3 graph initializes MediaPipe face_detection, TFJS WebGL and converter peers, and brings deprecated transitive inflight 1.0.6, rimraf 3.0.2 and glob 7.2.3. A possible lighter candidate is @tensorflow-models/blazeface 0.1.0 (Apache-2.0), whose peer set is only TFJS converter/core. It defaults to a different 128×128 model and decoder, so it is not a drop-in replacement. Do not switch until source-disjoint face accuracy can be compared.

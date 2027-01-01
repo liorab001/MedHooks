@@ -5,6 +5,7 @@ on:
     branches: ["Solo"]
     paths:
       - "scripts/image-ocr-runtime-smoke.ts"
+      - "scripts/image-resource-benchmark.ts"
       - "scripts/fixtures/synthetic-ocr-pii-image.mjs"
       - "scripts/edge-runtime-image-smoke/**"
       - "scripts/run-edge-runtime-image-smoke.sh"

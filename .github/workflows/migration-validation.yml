@@ -8,6 +8,14 @@ on:
       - "supabase/migrations/**"
       - "scripts/privacy-postgres-integration.sql"
       - "scripts/run-migration-validation.sh"
+      - "supabase/functions/submit-mnemonic/**"
+      - "supabase/functions/mnemonic-patrol/**"
+      - "supabase/functions/_shared/moderation-test-config.mjs"
+      - "scripts/moderation-handler-integration.mjs"
+      - "scripts/run-moderation-handler-integration.sh"
+      - "tests/moderation-test-config.test.mjs"
+      - "tests/fixtures/synthetic-benign-text-image.mjs"
+      - "tests/fixtures/synthetic-ocr-pii-image.mjs"
       - ".github/workflows/migration-validation.yml"
 
 permissions:
@@ -20,7 +28,7 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       GOOGLE_CLIENT_ID: local-migration-validation-placeholder
       GOOGLE_CLIENT_SECRET: local-migration-validation-placeholder
@@ -32,6 +40,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
 
       - name: Install PostgreSQL client
         run: |

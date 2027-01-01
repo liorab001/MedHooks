@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getLocalHandlerServeOptions, resolveOpenAIModerationsEndpoint } from "../_shared/moderation-test-config.mjs";
 import { buildModerationEnvelope, deterministicAuditUuid, imagePiiPolicyModuleStatus } from "../_shared/moderation-engine.mjs";
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
 import { isExternalImageVisionAllowed } from "../_shared/image-ocr-screening.mjs";
@@ -23,6 +24,11 @@ import {
   selectPatrolBatch,
   sha256Hex,
 } from "../_shared/copyright-screening.mjs";
+
+const moderationEndpoint = resolveOpenAIModerationsEndpoint({
+  supabaseUrl: Deno.env.get("SUPABASE_URL") || "",
+  override: Deno.env.get("OPENAI_MODERATIONS_URL"),
+});
 
 const allowedOrigins = new Set([
   "https://medhooks.netlify.app",
@@ -68,7 +74,7 @@ async function requestModerationBatch(inputs: string[], batchNumber: number) {
     let response: Response;
 
     try {
-      response = await fetch("https://api.openai.com/v1/moderations", {
+      response = await fetch(moderationEndpoint, {
         method: "POST",
         headers: {
           Authorization: "Bearer " + Deno.env.get("OPENAI_API_KEY"),
@@ -213,7 +219,10 @@ async function requestModerationBatch(inputs: string[], batchNumber: number) {
   };
 }
 
-Deno.serve(async (req) => {
+Deno.serve(getLocalHandlerServeOptions({
+  supabaseUrl: Deno.env.get("SUPABASE_URL") || "",
+  testPort: Deno.env.get("MEDHOOKS_LOCAL_TEST_PORT"),
+}), async (req) => {
   const headers = cors(req), origin = req.headers.get("Origin") || "";
   if (req.method === "OPTIONS") {
     if (origin && !allowedOrigins.has(origin)) return json({ error: "Origin not allowed" }, 403, headers);

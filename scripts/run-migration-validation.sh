@@ -62,3 +62,7 @@ if [[ -z "$DB_URL" ]]; then
 fi
 
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/privacy-postgres-integration.sql
+
+# Execute the actual HTTP handlers, authenticated Storage flow, and moderator action
+# against this same disposable stack. The runner refuses all non-loopback backends.
+bash scripts/run-moderation-handler-integration.sh

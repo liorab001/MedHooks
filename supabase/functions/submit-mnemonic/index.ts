@@ -2,6 +2,7 @@
 // The browser may upload an image to its own user folder, but it cannot decide
 // whether a mnemonic is published or claim that AI/copyright screening passed.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getLocalHandlerServeOptions, resolveOpenAIModerationsEndpoint } from "../_shared/moderation-test-config.mjs";
 import { buildModerationEnvelope, imagePiiPolicyModuleStatus, shouldAutoPublishSubmission } from "../_shared/moderation-engine.mjs";
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
 import { inspectImageOcr, IMAGE_OCR_RUNTIME_VERSION } from "../_shared/image-ocr-runtime.ts";
@@ -15,6 +16,11 @@ import {
   readImageDimensions,
   sha256Hex,
 } from "../_shared/copyright-screening.mjs";
+
+const moderationEndpoint = resolveOpenAIModerationsEndpoint({
+  supabaseUrl: Deno.env.get("SUPABASE_URL") || "",
+  override: Deno.env.get("OPENAI_MODERATIONS_URL"),
+});
 
 const allowedOrigins = new Set([
   "https://medhooks.netlify.app",
@@ -64,7 +70,10 @@ type SubmissionBody = {
   licenseAccepted?: unknown;
 };
 
-Deno.serve(async (req) => {
+Deno.serve(getLocalHandlerServeOptions({
+  supabaseUrl: Deno.env.get("SUPABASE_URL") || "",
+  testPort: Deno.env.get("MEDHOOKS_LOCAL_TEST_PORT"),
+}), async (req) => {
   const corsHeaders = corsHeadersFor(req);
   const origin = req.headers.get("Origin") || "";
   if (req.method === "OPTIONS") {
@@ -275,7 +284,7 @@ Deno.serve(async (req) => {
   const scores: Record<string, number> = {};
   let resultsProcessed = 0;
   try {
-    const response = await fetch("https://api.openai.com/v1/moderations", {
+    const response = await fetch(moderationEndpoint, {
       method: "POST",
       headers: { Authorization: `Bearer ${openAiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ model: "omni-moderation-latest", input: inputs }),

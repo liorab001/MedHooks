@@ -13,6 +13,13 @@ export function shouldAutoPublishSubmission({ imagePath = null, safetyClear = fa
 export const MODERATION_POLICY_IDS = Object.freeze([
   "safety",
   "image_safety",
+  // Local image modules are first-class policy modules, not caller-only metadata.
+  // Keep their independent states/versions/signals visible to Manage posts.
+  "image_ocr",
+  "image_text_pii",
+  "image_nontext_pii",
+  "image_layout",
+  "image_perceptual_duplicate",
   "copyright",
   "medical_accuracy",
   "spam_abuse",

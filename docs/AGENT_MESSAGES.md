@@ -280,3 +280,14 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Task:** MODERATION-PATROL-UX-001
 - **Verification:** Tests #811 passed, health checks #454 passed, and GitHub Pages deployment #669 succeeded for commit `4cd2820b7f32fa9fc81a418453cd09dfd5358352`.
 - **Remaining:** authenticated owner browser acceptance. Verify a browse-card flag while filtering a specific tag, confirm the tag/scroll position does not change, then open Manage posts and confirm the flagged item is at the top. Do not use a real student's post for destructive follow-up actions.
+
+
+## MSG-20270101-006 — Contextual moderation menu and manual strikes
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Task:** MODERATION-CONTEXT-MENU-001
+- **Design:** Browse cards and opened post details expose a collapsed moderator-only **Moderate** menu. Flag remains one click and does not interrupt Browse; other post actions require reasons. Contributor strike is also available from the source post and requires a reason.
+- **Strike safety:** Strike is a persistent audit event linked to the exact contributor and source post. It does not automatically block or suspend. AI cannot issue strikes. The policy and DEC-027 document this.
+- **Production schema:** Migration applied; RPC security/grants verified. No actual user or post moderation actions were executed.
+- **Next:** Verify tests, health, Pages deployment; then owner checks the menu from both the card and opened detail. Use a disposable contributor/post to exercise strike flow if desired.

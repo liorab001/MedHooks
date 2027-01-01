@@ -101,7 +101,7 @@ DECLARE
   v_disposition_count bigint;
   v_disposition_outcome text;
   v_disposition_result jsonb;
-  v_hash text := repeat('a', 64);
+  v_hash text := 'sha256:' || repeat('a', 64);
   v_token uuid;
   v_report uuid;
   v_outbox_recipient text;
@@ -520,7 +520,7 @@ BEGIN
   v_rejected := false;
   BEGIN
     PERFORM public.record_moderation_signal_disposition(
-      v_post, repeat('b', 64), 'moderation-engine-v1.2.0', 'copyright',
+      v_post, 'sha256:' || repeat('b', 64), 'moderation-engine-v1.2.0', 'copyright',
       'synthetic-copyright-v1', 'copyright_image_metadata_marker',
       'false_positive', 'Synthetic stale fingerprint test'
     );
@@ -635,7 +635,7 @@ BEGIN
   SET ai_moderation_categories = pg_catalog.jsonb_set(
     ai_moderation_categories,
     '{policy_screening,content_fingerprint}',
-    pg_catalog.to_jsonb(repeat('b', 64)),
+    pg_catalog.to_jsonb('sha256:' || repeat('b', 64)),
     false
   )
   WHERE id = v_post;

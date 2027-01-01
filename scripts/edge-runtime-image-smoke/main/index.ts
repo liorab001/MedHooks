@@ -57,12 +57,22 @@ Deno.serve(async (request: Request) => {
   } catch {
     // A timeout probe is considered blocked only when the worker actually ran
     // long enough to hit the CPU guard; fast setup failures must fail the test.
-    if ((pathname === "/image-runtime-timeout" || pathname === "/image-runtime-combined-face-smoke") &&
-        performance.now() - workerStarted >= 1_000) {
+    if (pathname === "/image-runtime-timeout" && performance.now() - workerStarted >= 1_000) {
       return Response.json({
         ok: true,
         timeout_blocked: true,
         reason: "Synthetic worker did not complete under the configured CPU budget.",
+        external_vision_allowed: false,
+        raw_payload_retained: false,
+        raw_text_retained: false,
+        raw_face_data_retained: false,
+      });
+    }
+    if (pathname === "/image-runtime-combined-face-smoke" && performance.now() - workerStarted >= 1_000) {
+      return Response.json({
+        ok: true,
+        combined_blocked: true,
+        reason: "Combined worker did not return; CPU-budget termination or another runtime failure may have occurred.",
         external_vision_allowed: false,
         raw_payload_retained: false,
         raw_text_retained: false,

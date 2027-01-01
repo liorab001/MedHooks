@@ -388,3 +388,51 @@ On commit `52a8259293b3eb69ddaeaadbbe8f455e554ef08f`:
 3. Acquire the actual Library of Congress profile-photo bytes only through an auditable source; verify image content, licence/right statement, dimensions and SHA-256 before fixture admission. Add more source-disjoint positives and independently created diagram/textbook hard negatives.
 4. Continue OCR confidence/coverage work; no-confidence results remain incomplete.
 5. Keep external image processing disabled, semantic copyright vision blocked and all production functions untouched.
+
+
+## 21. Revised plan: local-first human-reviewed MVP (DEC-031)
+
+The earlier sections remain the historical technical evaluation record. This section supersedes their "next work" ordering.
+
+### 21.1 Do not hold the image MVP hostage to automated clearance
+
+The first controlled image-enabled release will not send user images to a third-party vision/AI provider. Images remain in private Storage, and image-bearing posts/attachments remain pending until a human moderator inspects the original image and approves them through the audited moderation workflow. Local detector output is supporting evidence only. A no-match, including OCR/face/barcode no-match, does not establish that an image is free of PII or copyrighted material.
+
+This changes the release gate: complete automated image-derived PII coverage is still required before any future external image transfer, but it is not a prerequisite for a manual-review-only release. The product-level safeguard is private storage plus human review, not a false claim of perfect automated detection.
+
+### 21.2 Stop repeating unchanged work
+
+A privacy-gated incomplete image must reach a stable held state, such as `held_for_manual_image_review`. Patrol should not rerun an unchanged image on every cycle when the image SHA-256, detector versions and policy/config are unchanged. Re-run only on changed bytes, changed detector/policy/config version, or explicit authorized retry. Keep an audit trail for explicit retries and preserve fail-closed behavior.
+
+### 21.3 Bounded detector jobs
+
+The monolithic OCR + QR/barcode + face worker has exceeded Supabase Edge CPU limits. Prototype independently invoked, bounded local jobs with results keyed by image SHA-256 plus detector/version/config. An aggregator should distinguish `complete`, `positive`, `incomplete`, `failed`, `not_configured`, and `held_for_manual_review`. Do not infer completion from worker termination or a timeout. The hosted platform documents 2 seconds maximum CPU per worker and 256 MB memory; separate calls each retain those constraints. See https://supabase.com/docs/guides/functions/limits.
+
+### 21.4 Candidate engine policy
+
+**Barcode — preferred replacement POC: `zxing-wasm/reader`.** It advertises Deno support and UPC-E plus the formats in the current test matrix. Its package combines MIT-licensed wrapper code, Apache-2.0 ZXing-C++/bridge code and BSD-3-Clause Zint code. All three are permissive, but all applicable notices must be retained. The README documents CDN-backed WASM resolution by default; override it and provide local WASM bytes so no user's image or runtime request hits a CDN. See https://github.com/Sec-ant/zxing-wasm and the exact local asset configuration in its README. Never return/log decoded text; retain presence and format only. It is a candidate until the pinned build passes the same Deno/Supabase Edge suite.
+
+**OCR — compare `tesseract.js@7` with Xberg; do not replace by assumption.** Tesseract.js is Apache-2.0 and its v7 package/core and language-data licensing are permissive, with Apache-2.0 notices required. Its API exposes confidence and bounding-box fields that may solve the current Xberg confidence/element-data limitation. Its official support is browser and Node.js; Supabase Edge/Deno compatibility is not established by that claim. Worker, WASM and traineddata must be self-hosted, pinned and proven to run with zero outbound requests. Audit the exact lock graph, core and language-data notices before adoption. See https://github.com/naptha/tesseract.js and https://github.com/naptha/tesseract.js-core.
+
+**Face — retain current local TFJS path until measured otherwise.** The TensorFlow.js models source code is Apache-2.0. That does not automatically establish the licensing/provenance of each separately bundled model checkpoint or weight file. Verify the exact JSON/weight artifacts and provenance. Do not switch to a new face model just to reduce package count; first measure the current dependency graph, cold start, accuracy on independent source images and resource footprint.
+
+**Existing OCR baseline — Xberg.** Keep pinned `@xberg-io/xberg-wasm@1.5.5` as the baseline. Its upstream repository is MIT, but retain the existing Tesseract OCR Apache-2.0 and binding notices already recorded in `THIRD_PARTY_NOTICES.md`. No upgrade without a renewed full transitive/notice audit.
+
+### 21.5 Candidates not selected
+
+- `@undecaf/zbar-wasm` is LGPL-2.1; not selected for this distribution without a separate copyleft review.
+- Scribe.js / `scribe.js-ocr` is AGPL-3.0; not selected for this project without explicit owner/legal approval.
+- OpenCV Zoo YuNet is not selected until exact model-weight and training-data redistribution terms are established.
+- The older standalone `@tensorflow-models/blazeface@0.1.0` is not a planned switch; it is not a drop-in replacement for the current full-range detector and offers no demonstrated acceptance advantage.
+
+### 21.6 Fixed evidence, no endless benchmark expansion
+
+Use one frozen, source-disjoint corpus based only on synthetic, public-domain, CC-permitted and explicitly permissioned items. Group all derivatives under the original source. Include independent face subjects; realistic profile/rotation/distance/occlusion cases; synthetic text PII; a complete barcode matrix including UPC-E; page-like documents; independent student diagrams and commercially styled but independently created hard negatives; benign originals; and licensed/public-domain material. Record rights basis, source, dimensions, hash and labels. Never scrape or redistribute actual commercial textbook pages or proprietary educational illustrations as test data.
+
+Set thresholds before evaluation. Report per-module precision/recall, false-positive rates, abstention, confidence calibration where available, cold/warm CPU and memory in the hosted runtime. Once a component passes its predeclared target, freeze its version and fixtures. Only reopen for a reproducible failure, security defect or material change. Clean synthetic symbol success must not be described as real-world recall.
+
+### 21.7 Explicit go/no-go boundaries
+
+- **Manual image MVP:** possible after private storage, moderator-only inspection, human approval, audited decisions, production/source reconciliation and the no-progress retry fix are verified. No semantic AI is required.
+- **External image processing:** prohibited until all PII preflight modules are validated for the intended purpose, provider terms permit the specific moderation of possibly infringing content, EEA/privacy/legal-basis obligations are resolved, owner approves and no-cost constraints are proved.
+- **Semantic copyright vision:** optional P3. It is not the next step. No candidate is selected and no live user image is authorized for model evaluation.

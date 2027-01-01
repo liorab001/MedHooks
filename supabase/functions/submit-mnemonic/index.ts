@@ -4,6 +4,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildModerationEnvelope } from "../_shared/moderation-engine.mjs";
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
+import { inspectImageOcr, IMAGE_OCR_RUNTIME_VERSION } from "../_shared/image-ocr-runtime.ts";
 import {
   SCREENING_VERSION,
   detectImageMime,
@@ -185,6 +186,7 @@ Deno.serve(async (req) => {
   let imageDimensions: { width: number; height: number } | null = null;
   let imageBytesLength: number | null = null;
   let imageSha256: string | null = null;
+  let imageOcrScreening: any = { status: imagePath ? "incomplete" : "not_applicable", extraction_status: imagePath ? "incomplete" : "not_applicable", version: IMAGE_OCR_RUNTIME_VERSION, text_pii: { status: imagePath ? "incomplete" : "not_applicable", signals: [], external_vision_allowed: false }, copyright_signals: [], raw_text_retained: false, external_vision_allowed: false };
   let imageMetadataScreening: any = { status: imagePath ? "incomplete" : "not_applicable", version: "image-metadata-copyright-v1.0.0", signals: [], ...(imagePath ? { reason: "Image bytes were unavailable for metadata inspection." } : {}) };
   if (imagePath) {
     const download = await admin.storage.from("medhooks-images").download(imagePath);
@@ -206,16 +208,16 @@ Deno.serve(async (req) => {
         if (imageDimensions.width * imageDimensions.height > 12_000_000) {
           return json({ error: "Images must be 12 megapixels or smaller. Resize the image and upload it again." }, 413, corsHeaders);
         }
+        imageOcrScreening = await inspectImageOcr(fileBytes, imageMime, imageDimensions);
       }
-      if (imageMime && fileBytes.byteLength > 3_600_000) {
-        imageStatus = "skipped_size_limit";
-      } else if (imageMime) {
-        inputs.push({
-          type: "image_url",
-          image_url: { url: `data:${imageMime};base64,${bytesToBase64(fileBytes)}` }
-        });
-        imageStatus = "screened";
-      }
+      // Privacy-first boundary: image bytes are not sent to OpenAI Moderations or
+      // any external vision provider until a complete image-derived PII exclusion
+      // strategy is available. OCR currently detects positives but cannot clear.
+      imageStatus = imageBytesLength !== null && imageBytesLength > 3_600_000
+        ? "skipped_size_limit"
+        : imageOcrScreening.text_pii?.status === "blocked"
+          ? "pii_detected_local"
+          : "privacy_preflight_incomplete";
     }
   }
 
@@ -242,6 +244,7 @@ Deno.serve(async (req) => {
     imageBytesLength,
     imageMime,
     imageMetadataSignals: imageMetadataScreening.signals,
+    imageOcrSignals: imageOcrScreening.copyright_signals,
     candidates: similarityCandidates,
     enableUnflaggedSampling: false,
   });
@@ -315,10 +318,25 @@ Deno.serve(async (req) => {
       },
       {
         id: "image_safety",
-        status: !imagePath ? "not_applicable" : imageStatus === "screened" ? "complete" : "incomplete",
+        status: !imagePath ? "not_applicable" : "incomplete",
         required: Boolean(imagePath),
-        version: "omni-moderation-latest",
-        failureReason: imagePath && imageStatus !== "screened" ? `Attached image safety screen status: ${imageStatus}` : null,
+        version: "image-safety-privacy-gate-v1",
+        failureReason: imagePath ? "Image was not sent to an external safety/vision provider because image-derived PII exclusion is not complete." : null,
+      },
+      {
+        id: "image_ocr",
+        status: !imagePath ? "not_applicable" : imageOcrScreening.extraction_status || "incomplete",
+        required: false,
+        version: IMAGE_OCR_RUNTIME_VERSION,
+        summary: imagePath ? "Visible image text was extracted locally; raw OCR text is not retained." : null,
+      },
+      {
+        id: "image_text_pii",
+        status: !imagePath ? "not_applicable" : imageOcrScreening.text_pii?.status || "incomplete",
+        required: Boolean(imagePath),
+        version: imageOcrScreening.text_pii?.version || "image-ocr-text-pii-v1.0.0",
+        signals: imageOcrScreening.text_pii?.signals || [],
+        failureReason: imagePath ? imageOcrScreening.text_pii?.reason || "Image-derived PII screening is incomplete." : null,
       },
       {
         id: "copyright",
@@ -350,9 +368,11 @@ Deno.serve(async (req) => {
       },
       {
         id: "image_content",
-        status: imagePath ? "not_configured" : "not_applicable",
+        status: imagePath ? "incomplete" : "not_applicable",
         required: false,
-        summary: imagePath ? "OCR and semantic image-content inspection are not configured." : null,
+        version: IMAGE_OCR_RUNTIME_VERSION,
+        signals: imageOcrScreening.copyright_signals || [],
+        summary: imagePath ? "Local OCR is advisory; external image-content inspection remains blocked pending complete image-derived PII exclusion." : null,
       },
     ],
   });
@@ -384,6 +404,7 @@ Deno.serve(async (req) => {
       image_status: imageStatus,
       image_dimensions: imageDimensions,
       image_metadata_screening: imageMetadataScreening,
+      image_ocr_screening: imageOcrScreening,
       copyright_screening: copyrightScreening,
       policy_screening: policyScreening,
       computed_screening: computedScreening,

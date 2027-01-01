@@ -358,7 +358,7 @@ async function publishSyntheticImageForPatrol(moderator, postId) {
   assert.equal(result.status, "published", "The authenticated moderator RPC did not publish the synthetic post.");
 }
 
-async function patrolSyntheticImage(moderator, postId) {
+async function requestPatrol(moderator, postId) {
   const response = await fetch(PATROL_URL, {
     method: "POST",
     headers: {
@@ -368,6 +368,11 @@ async function patrolSyntheticImage(moderator, postId) {
     body: JSON.stringify({ postIds: [postId], limit: 1 }),
   });
   const result = await readJson(response, "mnemonic-patrol HTTP handler");
+  return { response, result };
+}
+
+async function patrolSyntheticImage(moderator, postId) {
+  const { response, result } = await requestPatrol(moderator, postId);
   assert.ok(response.ok, "mnemonic-patrol failed with HTTP " + response.status + ".");
   return result;
 }
@@ -429,6 +434,19 @@ async function main() {
       "A positive local OCR finding must create a redacted human-review signal.");
     assert.equal(positivePost.ai_moderation_categories.image_status, "pii_detected_local");
     assertNoRawImageData(positivePost);
+
+    // Explicit targeted retry is not a way to bypass the human publication gate.
+    const pendingRetry = await requestPatrol(moderator, positivePost.id);
+    assert.equal(pendingRetry.response.status, 404,
+      "A targeted image retry must refuse a post that is still pending human approval.");
+    assert.match(String(pendingRetry.result.error || ""), /not currently published/i);
+    const positiveAfterRejectedRetry = await loadPost(positivePost.id);
+    assert.equal(positiveAfterRejectedRetry.status, "pending_review");
+    assert.equal(positiveAfterRejectedRetry.published_at, null,
+      "A rejected pending-image retry must not change publication state.");
+    const rejectedRetryAudit = await loadActions(positivePost.id, "image_privacy_retry_requested");
+    assert.equal(rejectedRetryAudit.length, 0,
+      "A pending-image retry rejected before patrol must not create a retry audit event.");
 
     const benignBytes = Buffer.from(SYNTHETIC_BENIGN_TEXT_IMAGE.base64, "base64");
     const benignPath = await uploadImage(member, benignBytes);
@@ -504,6 +522,15 @@ async function main() {
     assert.equal(afterPatrol.ai_moderation_categories.image_content_screening.status, "incomplete",
       "The external image-vision module must remain explicitly incomplete.");
     assert.equal(afterPatrol.ai_moderation_categories.image_content_screening.blocked_by_privacy_gate, true);
+    const retryState = afterPatrol.ai_moderation_categories.image_content_screening.retry_state;
+    assert.equal(typeof retryState, "string");
+    assert.ok(retryState.length > 0,
+      "A targeted retry must preserve an explicit manual-review retry state; no-match is not clearance.");
+    const retryAudit = await loadActions(benignPost.id, "image_privacy_retry_requested");
+    assert.equal(retryAudit.length, 1, "The allowed targeted image retry must create exactly one audit row.");
+    assert.equal(retryAudit[0].actor_id, moderator.id);
+    assert.equal(retryAudit[0].after_state.retry_kind, "targeted");
+    assert.ok(typeof retryAudit[0].after_state.retry_requested_at === "string");
     assertNoRawImageData(afterPatrol);
 
     assert.equal(imagePayloadAttempts, 0, "The loopback Moderations stub must never receive image payloads.");
@@ -545,7 +572,7 @@ async function main() {
       "[moderation-handler-integration] passed: actual submit/patrol HTTP handlers, positive/benign/incomplete image submissions, " +
       "unsupported image rejection, text-only publication regression, private Storage owner/member/anonymous authorization, " +
       "300-second moderator signed-preview fetch, audited human approval, published-reader access, targeted patrol persistence, " +
-      "and zero image payloads to the loopback Moderations stub.",
+      "pending-image retry refusal, audited targeted retry state, and zero image payloads to the loopback Moderations stub.",
     );
   } finally {
     await new Promise((resolve) => moderationStub.close(resolve));

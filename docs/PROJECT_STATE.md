@@ -1028,3 +1028,30 @@ The current `moderation-engine.mjs` registry lists `safety`, `image_safety`, `co
 - A completed detector research programme or semantic commercial-illustration classifier. Keep known limitations explicit and route unresolved cases to the human reviewer.
 
 **Current status:** task scope is accepted and documented; image-bearing shared-envelope integration and end-to-end invite-only upload acceptance are not yet verified. No production deployment/migration, live user upload, external image transfer, secret/provider/billing change, or live post/report mutation was made in this session.
+
+
+## Current authoritative handoff — January 1, 2027 (based on `3d2de306dbf69ba2222e345a40525e24b8d9f5be` plus this follow-up test patch)
+
+### Implemented
+- Image module ID registry/contract mismatch is resolved on Solo; five image modules are accepted by the shared envelope and positive local text-PII remains a redacted human-review signal.
+- Actual `submit-mnemonic` and `mnemonic-patrol` HTTP handler integration runs in disposable local Supabase using synthetic contributor, second-member and moderator accounts, generated fixtures, a loopback-only fake text moderation endpoint, and Deno networking limited to loopback.
+- Handler coverage: positive/benign/incomplete image submissions, unsupported signature rejection, text-only auto-publication regression, persisted shared envelope/module status, redaction of raw OCR/pixel/face/QR/barcode data, no image material passed to the Moderations stub, real audited image approval, targeted patrol invocation, no visibility drift, and explicit privacy-gated incomplete image-vision state.
+- Storage HTTP coverage previously passed: owner access, second-member/anonymous denial while pending, foreign-folder upload/path and traversal rejection, moderator 300-second signed preview fetch, no public image before approval, and public read after audited approval.
+- Playwright browser integration is now wired to the same disposable stack. It injects a synthetic moderator session into localStorage, opens Manage posts, checks redacted computed evidence and signed private image preview, records all four human signal outcomes with database read-back, checks stale-signal rejection, performs audited Keep hidden from the Manage posts queue, and resolves a synthetic report while checking reporter contact erasure, audit rows and separation of report/signal/post states.
+- This follow-up patch makes two narrow corrections: (a) the browser test now invokes Keep hidden from the Manage posts panel, not the Reports panel; (b) actual patrol integration proves targeted retry against a still-pending image is rejected without changing visibility or adding retry audit, and reads back the successful published-image targeted retry audit and explicit privacy-gated retry state.
+
+### Evidence and gate status
+- Prior source suite on parent snapshot: Tests [#53210280368](https://github.com/liorab001/MedHooks/actions/runs/53210280368) passed; health [#53210280480](https://github.com/liorab001/MedHooks/actions/runs/53210280480) passed.
+- Prior actual handler/Storage disposable run: [#53209154796](https://github.com/liorab001/MedHooks/actions/runs/53209154796) passed. It did not include the new pending-retry/read-back additions or Playwright integration.
+- Browser run [#53210280492](https://github.com/liorab001/MedHooks/actions/runs/53210280492) was still in progress and has not been accepted as evidence. The first browser script draft had a wrong panel selector; this patch fixes it. A new push should trigger a fresh run; record its exact result before closing a gate.
+- **Gate 1:** close only after new disposable run proves pending-image targeted-patrol rejection, unchanged pending state/no retry audit, allowed published-image retry with exactly one actor-attributed retry audit row, and persistent explicit incomplete/manual-review state.
+- **Gate 2:** prior handler/Storage run passed; rerun after this patch to ensure no regression.
+- **Gate 3:** close only after the updated Playwright run passes. Important limitation: it is a moderator browser session; synthetic contribution/upload is currently created through the handler/Storage API harness, not the contributor-facing form. Add member-browser upload only if this gate's acceptance criteria require browser-level proof of the invitee file picker; do not pretend the current moderator-only session covers it.
+- **Gate 4:** not started and not authorized. The prior read-only production audit found image transfer code paths in deployed submit v18 and patrol v21. Keep public privacy wording conservative. No deploy/migration/live patrol/live-data/Storage/provider/secrets/billing or external image transfer without separate explicit owner approval.
+
+### Next agent — do exactly this
+1. Inspect the new commit CI. If the migration-validation run fails, use the failing log, fix only the concrete issue, and rerun. Do not restart handler or detector investigations already proven.
+2. If the Playwright run passes, review whether a contributor-facing browser upload step is necessary to fully satisfy Gate 3. If yes, add a second browser context/page seeded with the synthetic member session; fill `#inputTitle`, contenteditable hook/explanation editors, tags, `#mediaInput`, `#legalCheckbox`, and submit via `#submitMnemonicBtn`, then confirm the post is pending and image stays private. Do not add password login to shipped UI.
+3. Proceed to a production parity diff only after Gates 1–3 pass. Present the diff and risks to the owner; do not deploy without a separate explicit approval.
+
+**Scope remains frozen:** invite-eligible members retain text and image uploads; image-bearing posts remain private/pending until audited human approval; local computed results are advisory; external image vision stays disabled; configured text moderation is allowed in production and stubbed in local tests. No face/UPC-E/semantic vision/detector accuracy loop.

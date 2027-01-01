@@ -1427,3 +1427,14 @@
 - Important environment correction: `.github/workflows/migration-validation.yml` is the clean local Supabase pattern for synthetic testing; `.github/workflows/restore-drill.yml` restores an encrypted production backup and is for restore verification, not synthetic user journeys.
 - No application code, SQL migration, workflow, provider setting, secret, billing, production deployment, patrol, live data or Storage object was changed. No new tests were run in this documentation-only update. P0 status remains open.
 
+
+
+## 2027-01-01 — bounded moderation handler retry and browser harness correction
+
+- On Solo, parent baseline `3d2de306dbf69ba2222e345a40525e24b8d9f5be`.
+- Existing handler/Storage integration passed in disposable run #53209154796. Existing Playwright browser harness covered moderator computed evidence/private preview, all four signal dispositions, stale-signal rejection, a hide action and separate report resolution.
+- Corrected the browser test to use the pending post card in Manage posts for Keep hidden; the Reports panel is used only for the report-resolution flow.
+- Added real HTTP assertions that targeted retry refuses a pending image (HTTP 404; status remains pending/unpublished; no retry audit row) and that an allowed targeted retry against the approved synthetic image creates exactly one moderator-attributed `image_privacy_retry_requested` audit row with `retry_kind=targeted`; the resulting image-vision state remains explicitly incomplete and privacy-gated.
+- New disposable workflow run is required. Previous browser acceptance run #53210280492 was in progress and should not be claimed as passed.
+- No production code, migrations, live content/report/Storage, provider, Secrets or billing were changed. No external image transfer occurred.
+- Remaining: verify new CI; then optionally add contributor-side browser upload if required for Gate 3; only then prepare production parity diff for owner approval.

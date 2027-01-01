@@ -1295,3 +1295,16 @@ This message supersedes earlier handoffs wherever they leave room for open-ended
 **Estimate:** three bounded engineering patches are planned: actual handlers; authenticated Storage/browser journey; production parity and controlled release. This is not a guarantee of first-pass success. If browser credentials or environment access block a gate, state the precise blocker; do not substitute source assertions or optimistic percentages.
 
 No production deployment, migration, live patrol, live-data change, external image transfer, provider/secrets/billing change is authorized by this handoff. Those still require separate explicit owner approval.
+
+
+## MSG-20270101-073 — handler retry and browser harness corrections queued for verification
+
+- **Branch baseline:** `Solo` / `3d2de306dbf69ba2222e345a40525e24b8d9f5be`; this message is append-only and is the current instruction for the next agent.
+- Actual handler + Storage HTTP run [#53209154796](https://github.com/liorab001/MedHooks/actions/runs/53209154796) passed on the parent code: real submit/patrol HTTP calls, local positive/benign/incomplete/unsupported images, text-only regression, redacted shared envelope, loopback-only Moderations stub/no image payload, owner/member/anonymous Storage authorization, foreign path/traversal rejection, 300-second moderator signed-preview fetch, audited approval and public read only after approval.
+- Playwright Chromium integration now exists in `scripts/moderation-browser-integration.mjs`, invoked from `scripts/run-moderation-handler-integration.sh` during the disposable migration workflow. It exercises moderator sign-in, Manage posts evidence/private preview, all four reasoned signal outcomes, stale-signal rejection, audited hide, report resolution/contact erasure and separation of reports/signals/visibility. Its run [#53210280492](https://github.com/liorab001/MedHooks/actions/runs/53210280492) was still running and is not evidence of success.
+- This patch fixes a browser-test error: Keep hidden must be clicked on the pending post card in Manage posts, not inside the Reports panel. The existing handler helper already returns generated titles; no title-return change is required.
+- This patch also closes the remaining handler retry assertion gap: a targeted retry of a pending image must return 404, leave it pending/unpublished and create no retry audit; a permitted published image retry must create exactly one actor-attributed `image_privacy_retry_requested` audit with `retry_kind=targeted`, and preserve explicit privacy-gated incomplete retry state.
+- **Next:** wait for this commit's Tests/health/disposable migration workflow. If pass, review the Playwright assertions and decide whether Gate 3 needs a separate contributor browser file-upload step (the current browser is moderator-only; member upload is currently exercised via Storage/handler HTTP APIs). If fail, make one targeted correction from the log.
+- **Gate status:** Gate 2 passed on prior run; Gate 1 pending the new retry assertions; Gate 3 pending Playwright result; Gate 4 remains production parity/owner approval. No production change was performed or authorized.
+- Never touch the owner's account, pending report, live posts or Storage. Do not deploy, migrate production, trigger live patrol, transfer images externally or change providers/Secrets/billing.
+

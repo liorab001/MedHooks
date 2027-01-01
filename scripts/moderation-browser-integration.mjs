@@ -220,14 +220,8 @@ try {
     "A stale signal must not overwrite the previously recorded human disposition.");
   assert.equal(stillCorrected[0].content_fingerprint, oldFingerprint);
 
-  await page.locator("#modTabReports").click();
-  const reportPanel = page.locator("#modPanelReports");
-  await waitFor(async () =>
-    (await reportPanel.innerText()).includes("Synthetic-only browser acceptance report"),
-  "the synthetic pending report in the human queue");
-
-  const pendingPostCard = reportPanel.locator("article").filter({ hasText: state.positivePostTitle }).first();
-  await pendingPostCard.getByRole("button", { name: "Keep hidden" }).click();
+  postCard = findPostCard();
+  await postCard.getByRole("button", { name: "Keep hidden" }).click();
   await page.locator("#moderationActionModal").waitFor({ state: "visible" });
   await page.locator("#moderationActionReason").fill(
     "Synthetic browser review keeps this positive image signal private pending follow-up.",
@@ -252,6 +246,12 @@ try {
     "A direct post visibility action must not silently resolve or claim the report.");
   assert.equal(hideActions[0].before_state.status, "pending_review");
   assert.equal(hideActions[0].after_state.status, "hidden");
+
+  await page.locator("#modTabReports").click();
+  const reportPanel = page.locator("#modPanelReports");
+  await waitFor(async () =>
+    (await reportPanel.innerText()).includes("Synthetic-only browser acceptance report"),
+  "the synthetic pending report in the human queue");
 
   const reportCard = reportPanel.locator("article").filter({ hasText: "Synthetic-only browser acceptance report" }).first();
   let reportPrompts = 0;

@@ -21,5 +21,5 @@ test("image-runtime evaluation may run on isolated feature branches without a de
   assert.doesNotMatch(imagePocWorkflow, /supabase functions deploy/);
   assert.equal(pagesDomain, "medhooks.app");
   assert.match(agentPolicy, /feat\/image-moderation-isolated/);
-  assert.match(agentPolicy, /Do not push routine work to/);
+  assert.match(agentPolicy, /do not push routine work to/i);
 });

@@ -256,7 +256,7 @@ Each case runs as an individual Edge Runtime request to avoid combining multiple
 
 ### General barcode-format matrix
 
-The isolated worker now generates local synthetic barcodes with the pinned ZXing writer and sends the generated pixels through the actual local image-screening path. The matrix covers:
+A CI-only fixture generator uses bwip-js 4.11.4 (MIT) to create synthetic barcode SVGs outside the Edge Runtime; the isolated worker renders those SVGs locally and sends the resulting pixels through the actual local image-screening path. The generator is independent of the ZXing decoder and is not imported by the deployed application. The matrix covers:
 
 - UPC-A, UPC-E, EAN-8, EAN-13;
 - Code 39, Code 93, Code 128;

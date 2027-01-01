@@ -11,7 +11,8 @@ import { isImageVisionQuotaBlocked } from "./image-copyright-vision.mjs";
 // - Mere mention of a textbook or commercial study resource in an independently written
 //   mnemonic is NOT itself a copyright risk signal.
 
-export const SCREENING_VERSION = "copyright-triage-v1.0.0";
+export const SCREENING_VERSION = "copyright-triage-v1.1.0";
+export const IMAGE_METADATA_SCREENING_VERSION = "image-metadata-copyright-v1.0.0";
 
 const COMMERCIAL_RESOURCES = [
   { name: "Sketchy", pattern: /\bsketchy(?:\s*(?:micro|pharm|path|medical))?\b/i, visual: true },
@@ -214,6 +215,103 @@ export function readImageDimensions(bytes, mime) {
   return null;
 }
 
+
+export function inspectImageCopyrightMetadata(bytes, mime) {
+  const incomplete = (reason) => ({ status: "incomplete", version: IMAGE_METADATA_SCREENING_VERSION, format: mime || null, fields_read: 0, signals: [], reason });
+  if (!(bytes instanceof Uint8Array) || !mime) return incomplete("Image bytes or supported MIME type unavailable.");
+  const limit = Math.min(bytes.length, 256 * 1024);
+  const fields = [];
+  const decode = (value) => new TextDecoder("utf-8", { fatal: false }).decode(value)
+    .replace(/\u0000/g, " ").replace(/[\u0001-\u0008\u000b\u000c\u000e-\u001f]/g, " ")
+    .replace(/\s+/g, " ").trim().slice(0, 2048);
+  const addField = (label, value) => { const text = decode(value); if (text) fields.push({ label, text }); };
+
+  if (mime === "image/png") {
+    if (limit < 8 || String.fromCharCode(...bytes.subarray(0, 8)) !== "\x89PNG\r\n\x1a\n") return incomplete("PNG signature is invalid.");
+    let offset = 8;
+    while (offset + 12 <= limit && fields.length < 64) {
+      const length = new DataView(bytes.buffer, bytes.byteOffset + offset, 4).getUint32(0, false);
+      if (length > limit - offset - 12) break;
+      const type = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
+      if (type === "tEXt") {
+        const data = bytes.subarray(offset + 8, offset + 8 + length);
+        const separator = data.indexOf(0);
+        if (separator > 0) {
+          const key = decode(data.subarray(0, separator)).toLowerCase();
+          if (["copyright", "author", "description", "source", "title", "comment", "license", "creator"].includes(key)) addField("PNG " + key, data.subarray(separator + 1));
+        }
+      }
+      offset += length + 12;
+      if (type === "IEND") break;
+    }
+  } else if (mime === "image/jpeg") {
+    if (limit < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return incomplete("JPEG signature is invalid.");
+    let offset = 2;
+    while (offset + 4 <= limit && fields.length < 64) {
+      if (bytes[offset] !== 0xff) { offset += 1; continue; }
+      while (offset < limit && bytes[offset] === 0xff) offset += 1;
+      const marker = bytes[offset++];
+      if (marker === 0xda || marker === 0xd9) break;
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (offset + 2 > limit) break;
+      const length = (bytes[offset] << 8) | bytes[offset + 1];
+      if (length < 2 || offset + length > limit) break;
+      const data = bytes.subarray(offset + 2, offset + length);
+      if (marker === 0xfe) addField("JPEG comment", data);
+      if (marker === 0xe1 && data.length > 14 && String.fromCharCode(...data.subarray(0, 6)) === "Exif\u0000\u0000") {
+        const tiff = data.subarray(6);
+        const endian = String.fromCharCode(tiff[0], tiff[1]);
+        if ((endian === "II" || endian === "MM") && tiff.length >= 8) {
+          const view = new DataView(tiff.buffer, tiff.byteOffset, tiff.byteLength);
+          const little = endian === "II";
+          const u16 = (p) => p + 2 <= tiff.length ? view.getUint16(p, little) : 0;
+          const u32 = (p) => p + 4 <= tiff.length ? view.getUint32(p, little) : 0;
+          const ifd = u32(4);
+          if (ifd + 2 <= tiff.length) {
+            const count = Math.min(u16(ifd), 128);
+            for (let i = 0; i < count; i += 1) {
+              const entry = ifd + 2 + i * 12;
+              if (entry + 12 > tiff.length) break;
+              const tag = u16(entry), type = u16(entry + 2), items = u32(entry + 4);
+              if (![0x010e, 0x013b, 0x8298].includes(tag) || type !== 2 || items < 1 || items > 2048) continue;
+              const valueOffset = items <= 4 ? entry + 8 : u32(entry + 8);
+              if (valueOffset + items <= tiff.length) {
+                const label = tag === 0x8298 ? "EXIF Copyright" : tag === 0x013b ? "EXIF Artist" : "EXIF ImageDescription";
+                addField(label, tiff.subarray(valueOffset, valueOffset + items));
+              }
+            }
+          }
+        }
+      }
+      offset += length;
+    }
+  } else {
+    return incomplete("Metadata parser supports PNG and JPEG only; WebP metadata is not inspected.");
+  }
+
+  const markers = [
+    { label: "copyright notice", pattern: /(?:©|\(c\)\s*(?:19|20)\d{2}|\bcopyright\b)/i },
+    { label: "all-rights-reserved notice", pattern: /\ball\s+rights\s+reserved\b|\bdo\s+not\s+(?:copy|reproduce|distribute)\b/i },
+    { label: "publisher or source credit", pattern: /\b(?:reproduced?\s+from|courtesy\s+of|published\s+by|isbn\s*[:#-]?)/i },
+    { label: "proprietary watermark", pattern: /\bproprietary\s+(?:material|content|illustration)\b/i },
+  ];
+  const signals = [];
+  for (const field of fields) {
+    const marker = markers.find((candidate) => candidate.pattern.test(field.text));
+    if (!marker) continue;
+    signals.push({
+      category: "image_embedded_copyright_metadata",
+      priority: "medium",
+      explanation: "Embedded image metadata contains an explicit copyright, rights-reservation, publisher-credit, or proprietary-material marker.",
+      evidence: field.label + ": " + marker.label + " detected; raw metadata value withheld.",
+      uncertainty: "Metadata can be stale, user-added, or unrelated to the visible pixels. Verify the image and licence manually; this is not a copyright finding.",
+      evidence_source: "embedded_image_metadata",
+    });
+    break;
+  }
+  return { status: "complete", version: IMAGE_METADATA_SCREENING_VERSION, format: mime, fields_read: fields.length, signals };
+}
+
 function excerptAround(text, matchIndex, matchLength, radius = 48) {
   const clean = stripPlainText(text);
   const start = Math.max(0, matchIndex - radius);
@@ -248,6 +346,7 @@ export async function evaluateCopyrightScreening({
   imageDimensions = null,
   imageBytesLength = null,
   imageMime = null,
+  imageMetadataSignals = [],
   candidates = [],
   enableUnflaggedSampling = false,
   alreadyHumanReviewed = false,
@@ -395,7 +494,14 @@ export async function evaluateCopyrightScreening({
     }
   }
 
-  // 6. Cross-contributor phrase-shingle overlap.
+  // 6. Local embedded metadata markers; raw metadata is never persisted.
+  if (Array.isArray(imageMetadataSignals)) {
+    for (const signal of imageMetadataSignals.slice(0, 4)) {
+      if (signal && signal.category === "image_embedded_copyright_metadata") signals.push({ ...signal });
+    }
+  }
+
+  // 7. Cross-contributor phrase-shingle overlap.
   if (Array.isArray(candidates) && candidates.length > 0) {
     const sourceShingles = buildShingles(plainCombined);
     let bestMatch = null;

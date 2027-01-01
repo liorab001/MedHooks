@@ -216,6 +216,7 @@ Deno.serve(async (req) => {
         imagePerceptualScreening = await inspectImagePerceptualFingerprint(fileBytes, imageMime, {
           layoutMetrics: imageOcrScreening.layout_metrics,
           dimensions: imageDimensions,
+          textPiiStatus: imageOcrScreening.text_pii?.status,
         });
         imagePerceptualSignals = findPerceptualDuplicateSignals({
           fingerprint: imagePerceptualScreening.fingerprint,

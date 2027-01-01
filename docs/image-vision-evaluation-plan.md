@@ -1,5 +1,8 @@
 # MedHooks image-vision evaluation plan
 
+> **FROZEN / HISTORICAL REFERENCE — 2027-01-01.** The project owner has decided to stop detector expansion. This document records prior evaluation baselines and design history; it is **not** an active task list. Do not execute its benchmark, model-comparison, corpus-expansion or detector-acceptance proposals unless a specific human-moderation blocker is identified and the owner explicitly reopens a narrowly scoped task. The current product path is manual review of every image-bearing post, supported only by existing advisory evidence. A detector no-match is never clearance.
+
+
 **Status:** design only. No semantic vision model is selected, approved, or connected to live uploads.  
 **Owner:** MedHooks project maintainers / human moderation team.  
 **Last updated:** 2027-01-01.

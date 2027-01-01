@@ -5,6 +5,9 @@ on:
     branches: ["Solo"]
     paths:
       - "scripts/image-ocr-runtime-smoke.ts"
+      - "scripts/fixtures/synthetic-ocr-pii-image.mjs"
+      - "scripts/edge-runtime-image-smoke/**"
+      - "scripts/run-edge-runtime-image-smoke.sh"
       - "supabase/functions/_shared/image-ocr-screening.mjs"
       - "supabase/functions/_shared/image-ocr-runtime.ts"
       - "supabase/functions/_shared/image-perceptual-fingerprint.mjs"
@@ -23,7 +26,7 @@ concurrency:
 jobs:
   synthetic-ocr:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,5 +38,9 @@ jobs:
         run: deno check --node-modules-dir=auto supabase/functions/_shared/image-ocr-runtime.ts supabase/functions/_shared/image-perceptual-runtime.ts
       - name: Run local synthetic OCR and redaction proof
         run: deno run --node-modules-dir=auto --allow-net --allow-read scripts/image-ocr-runtime-smoke.ts
+      - name: Type-check the isolated Edge Runtime smoke worker
+        run: deno check --node-modules-dir=auto scripts/edge-runtime-image-smoke/user/index.ts
+      - name: Run OCR and image decode inside Supabase Edge Runtime v1.85.0
+        run: bash scripts/run-edge-runtime-image-smoke.sh
       - name: Run local perceptual fingerprint proof
         run: deno run --node-modules-dir=auto --allow-net --allow-read scripts/image-perceptual-fingerprint-smoke.ts

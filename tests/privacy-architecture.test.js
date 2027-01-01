@@ -22,6 +22,19 @@ function between(source, start, end) {
   return source.slice(from, to);
 }
 
+test("privacy notice accurately states that only mnemonic text is sent to OpenAI Moderations", () => {
+  const submit = read("../supabase/functions/submit-mnemonic/index.ts");
+  const patrol = read("../supabase/functions/mnemonic-patrol/index.ts");
+  assert.match(prototype, /OpenAI's Moderation API receives the mnemonic title, hook and explanation for text safety screening/);
+  assert.match(prototype, /Uploaded image bytes are processed by MedHooks' local image-screening pipeline and are not sent to OpenAI or another external vision provider/);
+  assert.match(submit, /const inputs: Array<Record<string, unknown>> = \[\{ type: "text", text: moderationText \}\]/);
+  assert.match(submit, /body: JSON\.stringify\(\{ model: "omni-moderation-latest", input: inputs \}\)/);
+  assert.match(submit, /image bytes are not sent to OpenAI Moderations or/);
+  assert.match(patrol, /never send user images to OpenAI, Cloudflare or another external/);
+  assert.doesNotMatch(submit, /image_url|input_image/);
+  assert.doesNotMatch(patrol, /image_url|input_image/);
+});
+
 test("recovery tables persist only opaque token/hash and exact post mapping, with no identity columns", () => {
   const tokenTable = between(recovery, "create table if not exists public.anonymous_post_recovery_tokens", ");");
   const itemTable = between(recovery, "create table if not exists public.anonymous_post_recovery_items", ");");

@@ -1438,3 +1438,12 @@
 - New disposable workflow run is required. Previous browser acceptance run #53210280492 was in progress and should not be claimed as passed.
 - No production code, migrations, live content/report/Storage, provider, Secrets or billing were changed. No external image transfer occurred.
 - Remaining: verify new CI; then optionally add contributor-side browser upload if required for Gate 3; only then prepare production parity diff for owner approval.
+
+
+## 2027-01-01 — direct moderation button selector aligned to Manage posts UI
+
+- Reviewed `renderCloudModeratorContentResults`: Manage posts library labels the direct post action `Hide`; the Reports queue owns the different `Keep hidden` action. The Playwright test had been moved to the Manage posts panel but retained the Reports label, so that assertion would fail.
+- Updated the browser test to click `Hide` from the Manage posts post card before changing to Reports for report resolution.
+- Added a static regression test preventing the browser test from confusing the Manage posts and Reports controls.
+- This is test/docs-only; no production app, migration, live data, Storage, provider, Secrets or billing was changed.
+- CI on preceding head: tests #53210941003 259/259; health #53210941016; disposable workflow #53210940972 was still in progress. A new disposable run is required for verification.

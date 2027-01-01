@@ -6,8 +6,21 @@ const html = readFileSync(
   new URL("../MedHooks - Community Mnemonics Hub Prototype.html", import.meta.url),
   "utf8",
 );
+const browserJourney = readFileSync(
+  new URL("../scripts/moderation-browser-integration.mjs", import.meta.url),
+  "utf8",
+);
 
 test("moderator image preview allows HTTPS and loopback-only HTTP test URLs", () => {
   assert.ok(html.includes("/^https:\\/\\//i.test(post.imageData)"));
   assert.ok(html.includes("^http:\\/\\/(?:127\\.0\\.0\\.1|localhost|\\[::1\\])"));
+});
+
+test("browser acceptance performs direct Hide in Manage posts, then resolves the separate report", () => {
+  const hideAction = browserJourney.indexOf('getByRole("button", { name: "Hide" })');
+  const reportsTab = browserJourney.indexOf('page.locator("#modTabReports").click()');
+  assert.ok(hideAction >= 0, "The browser journey must exercise the direct Manage posts Hide action.");
+  assert.ok(reportsTab > hideAction, "The direct Hide action must occur before switching to Reports.");
+  assert.ok(!browserJourney.includes('getByRole("button", { name: "Keep hidden" })'),
+    "Keep hidden belongs to the Reports queue and is not a Manage posts library action.");
 });

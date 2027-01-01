@@ -1308,3 +1308,12 @@ No production deployment, migration, live patrol, live-data change, external ima
 - **Gate status:** Gate 2 passed on prior run; Gate 1 pending the new retry assertions; Gate 3 pending Playwright result; Gate 4 remains production parity/owner approval. No production change was performed or authorized.
 - Never touch the owner's account, pending report, live posts or Storage. Do not deploy, migrate production, trigger live patrol, transfer images externally or change providers/Secrets/billing.
 
+
+
+## MSG-20270101-074 — align direct post action with actual Manage posts control
+
+- Latest prior branch head: `160d8cdc82e4617eb30462e82c9bac6ae1ce99d4`. A previous commit already fixed the browser session's missing GoTrue `expires_at`; current CI before this patch: Tests #53210941003 passed 259/259 and health #53210941016 passed. Disposable workflow #53210940972 was still running and is not yet a pass.
+- Confirmed in the HTML source: Manage posts library uses `Hide`; `Keep hidden` exists in the Reports queue. This patch updates the Playwright moderator journey to click `Hide` on the pending post's Manage posts card, then separately switches to Reports and dismisses the synthetic report. It also adds a source test that preserves this control distinction.
+- Gate 1 retry guard/read-back assertions remain in the handler integration patch: pending targeted retry must return 404, preserve pending/unpublished state and create no retry audit; approved published-image targeted retry must create exactly one moderator-attributed `image_privacy_retry_requested` row with `retry_kind=targeted` and preserve incomplete/privacy-gated status.
+- **Next:** inspect CI triggered by this commit; require Tests + health + disposable migration/handler/Storage/Playwright to pass. If Playwright still fails, use its first failed assertion/log only. If it passes, consider adding contributor-side browser upload because the browser acceptance currently signs in as moderator only; handler/Storage API already tests member upload.
+- Do not use production accounts/data/reports/Storage, do not deploy, migrate production, run live patrol, change Secrets/providers/billing or send images externally. Gate 4 still requires separate owner approval.

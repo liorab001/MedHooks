@@ -254,7 +254,7 @@ try {
   assert.equal(stillCorrected[0].content_fingerprint, oldFingerprint);
 
   postCard = findPostCard();
-  await postCard.getByRole("button", { name: "Keep hidden" }).click();
+  await postCard.getByRole("button", { name: "Hide" }).click();
   await page.locator("#moderationActionModal").waitFor({ state: "visible" });
   await page.locator("#moderationActionReason").fill(
     "Synthetic browser review keeps this positive image signal private pending follow-up.",
@@ -266,7 +266,7 @@ try {
       "mnemonics?id=eq." + encodeURIComponent(state.positivePostId) + "&select=status",
     );
     return rows[0]?.status === "hidden" ? rows : null;
-  }, "the audited Keep hidden post action");
+  }, "the audited Manage posts Hide action");
   assert.equal(postRows[0].status, "hidden");
 
   const hideActions = await rest(

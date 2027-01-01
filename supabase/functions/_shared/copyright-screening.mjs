@@ -345,6 +345,49 @@ function highestPriority(signals) {
   return "none";
 }
 
+
+export function findPerceptualDuplicateSignals({
+  fingerprint = null,
+  imageSha256 = null,
+  authorId = null,
+  postId = null,
+  candidates = [],
+  currentLayoutMetrics = null,
+} = {}) {
+  if (fingerprint?.status !== "complete" ||
+      fingerprint?.version !== IMAGE_PERCEPTUAL_FINGERPRINT_VERSION ||
+      currentLayoutMetrics?.page_like_candidate === true ||
+      !Array.isArray(candidates)) return [];
+
+  const signals = [];
+  for (const candidate of candidates.slice(0, 150)) {
+    if (!candidate?.id || candidate.id === postId || !candidate.author_id || candidate.author_id === authorId) continue;
+    const categories = candidate.ai_moderation_categories || {};
+    const previousSidecar = categories.image_perceptual_fingerprint;
+    const previousFingerprint = previousSidecar?.fingerprint;
+    if (previousSidecar?.status !== "complete" || previousFingerprint?.status !== "complete") continue;
+    if (categories.image_ocr_screening?.layout_metrics?.page_like_candidate === true) continue;
+
+    const previousSha = categories.image_content_screening?.image_sha256 || null;
+    if (imageSha256 && previousSha && imageSha256 === previousSha) continue;
+
+    const comparison = compareImagePerceptualFingerprints(fingerprint, previousFingerprint);
+    if (!comparison.match) continue;
+    signals.push({
+      category: "cross_post_perceptual_image_similarity",
+      priority: "medium",
+      matching_post_id: candidate.id,
+      explanation: "Local perceptual fingerprints suggest a resized, cropped, or re-encoded image may reuse visual material from another contributor.",
+      evidence: `Multi-crop pHash/dHash similarity: pHash distance ${comparison.best.p_hash_distance}/64; dHash distance ${comparison.best.d_hash_distance}/4096; matched ${comparison.best.source_region} against ${comparison.best.candidate_region}.`,
+      uncertainty: "Perceptual similarity is not proof of copying. Similar diagrams, templates, page layouts, openly licensed images or permissioned reuse can match. A human moderator must inspect both images and verify rights.",
+      evidence_source: "local_perceptual_fingerprint",
+      fingerprint_version: IMAGE_PERCEPTUAL_FINGERPRINT_VERSION,
+    });
+    if (signals.length >= 3) break;
+  }
+  return signals;
+}
+
 export async function evaluateCopyrightScreening({
   postId = null,
   authorId = null,
@@ -359,6 +402,7 @@ export async function evaluateCopyrightScreening({
   imageMime = null,
   imageMetadataSignals = [],
   imageOcrSignals = [],
+  imagePerceptualSignals = [],
   candidates = [],
   enableUnflaggedSampling = false,
   alreadyHumanReviewed = false,
@@ -533,6 +577,22 @@ export async function evaluateCopyrightScreening({
         evidence: "A redacted OCR rights-marker category was detected; recognized text is not retained.",
         uncertainty: "OCR may misread text and a rights marker does not establish infringement. A human moderator must inspect the image and verify licence/permission.",
         evidence_source: "local_ocr_text",
+      });
+    }
+  }
+
+  // 6c. Local perceptual similarity. This is a conservative clue, not proof.
+  if (Array.isArray(imagePerceptualSignals)) {
+    for (const signal of imagePerceptualSignals.slice(0, 3)) {
+      if (!signal || signal.category !== "cross_post_perceptual_image_similarity" || !signal.matching_post_id) continue;
+      signals.push({
+        category: signal.category,
+        priority: "medium",
+        matching_post_id: signal.matching_post_id,
+        explanation: "Local perceptual fingerprints suggest a transformed image may reuse visual material from another contributor.",
+        evidence: typeof signal.evidence === "string" ? signal.evidence : "Perceptual image similarity detected; exact image hashes are withheld.",
+        uncertainty: "Similarity is not proof of copying. Human moderator must inspect both images and verify licence/permission.",
+        evidence_source: "local_perceptual_fingerprint",
       });
     }
   }

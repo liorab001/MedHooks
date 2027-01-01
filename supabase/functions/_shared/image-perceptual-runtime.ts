@@ -132,9 +132,13 @@ export async function inspectImagePerceptualFingerprint(
       qrImage.height,
     );
     let faceStatus = "incomplete";
-    // Once another detector has already blocked the image, additional face inference
-    // cannot change the privacy decision and would waste the strict Edge CPU budget.
-    if (options.textPiiStatus === "blocked" || qrDetected || barcodeStatus === "detected") {
+    if (options.skipFaceDetection === true) {
+      // Only isolated non-face benchmark fixtures may opt out. Production callers
+      // use the default path, and a skipped detector never contributes clearance.
+      faceStatus = "not_configured";
+    } else if (options.textPiiStatus === "blocked" || qrDetected || barcodeStatus === "detected") {
+      // A prior positive already blocks the image; additional inference cannot
+      // change the decision and would waste the strict Edge CPU budget.
       faceStatus = "not_run_after_other_blocking_signal";
     } else {
       try {

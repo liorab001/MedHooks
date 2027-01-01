@@ -401,3 +401,12 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Production:** submit-mnemonic v16, mnemonic-patrol v15 ACTIVE; verify_jwt true. No DB migration; uses existing JSONB.
 - **Tests:** computed + mocked vision tests added. Tests run #934 success after computed module. Confirm the latest run after image vision integration before relying on its test result.
 - **Next:** invoke v15 patrol and verify actual provider behavior/DB state; improve patrol skip-unchanged to compare content/media fingerprints; remove duplicate image download; implement separate OCR extraction and image PII; test false positives/false negatives. No AI action changes post visibility or sanctions contributors.
+
+
+## MSG-20270101-017 — Final v1.2 image-vision rollout state
+- **Live functions:** submit-mnemonic v17 and mnemonic-patrol v16 ACTIVE, JWT verification enabled.
+- **Engine:** v1.2.0. Existing records will be selected once for new image-content capability; patrol caps vision calls at 10 per invocation and caches completed image result by actual SHA-256. Incomplete/deferred records remain eligible for retry.
+- **Computed screening:** PII pattern and spam phrase/link checks integrated into submission and patrol, with redacted evidence and no model calls.
+- **Vision:** Responses API + gpt-4.1-mini, store=false; advisory only. Patrol only at present; it has not yet been invoked with v16. Do not claim existing library scan completed.
+- **Verification:** GitHub Tests #942 passed 173/173; health #585 passed. Pages #800 was pending. DB still showed 27 published posts with zero new computed/vision module results at last read-back.
+- **Known remaining work:** first live patrol and actual model response verification; consider submission-time vision triage; avoid duplicate download in patrol; OCR extraction as a separately persisted artifact; broader synthetic/real-world false-positive evaluation; medical accuracy remains inactive.

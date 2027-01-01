@@ -2,6 +2,7 @@
 // The browser may upload an image to its own user folder, but it cannot decide
 // whether a mnemonic is published or claim that AI/copyright screening passed.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { buildModerationEnvelope } from "../_shared/moderation-engine.mjs";
 import {
   SCREENING_VERSION,
   detectImageMime,
@@ -274,7 +275,63 @@ Deno.serve(async (req) => {
   const autoPublishEnabled = true;
   const imageSafeToPublish = imageStatus === "no_image" || imageStatus === "screened";
   const safetyClear = moderationStatus === "complete" && !flagged && imageSafeToPublish;
-  const autoPublish = autoPublishEnabled && safetyClear && !copyrightScreening.flagged;
+  const safetySignals = flagged
+    ? Object.entries(categories).filter(([, active]) => Boolean(active)).map(([category]) => ({
+        category: `safety_${category}`,
+        priority: "human_review",
+        explanation: `OpenAI Moderations returned a positive ${category} safety signal.`,
+        evidence: `Moderation category: ${category}; score: ${Number(scores[category] || 0).toFixed(4)}`,
+        uncertainty: "Automated safety triage only; a human moderator must assess context.",
+      }))
+    : [];
+  if (flagged && safetySignals.length === 0) {
+    safetySignals.push({
+      category: "safety_unspecified",
+      priority: "human_review",
+      explanation: "OpenAI Moderations flagged the submission without a named category.",
+      uncertainty: "Automated safety triage only; a human moderator must assess context.",
+    });
+  }
+  const policyScreening = buildModerationEnvelope({
+    contentFingerprint: copyrightScreening.content_fingerprint,
+    modules: [
+      {
+        id: "safety",
+        status: moderationStatus === "complete" ? "complete" : "failed",
+        required: true,
+        version: "omni-moderation-latest",
+        signals: safetySignals,
+      },
+      {
+        id: "image_safety",
+        status: !imagePath ? "not_applicable" : imageStatus === "screened" ? "complete" : "incomplete",
+        required: Boolean(imagePath),
+        version: "omni-moderation-latest",
+        failureReason: imagePath && imageStatus !== "screened" ? `Attached image safety screen status: ${imageStatus}` : null,
+      },
+      {
+        id: "copyright",
+        status: "complete",
+        required: true,
+        version: SCREENING_VERSION,
+        signals: copyrightScreening.signals,
+        summary: copyrightScreening.summary,
+      },
+      {
+        id: "image_geometry",
+        status: !imagePath ? "not_applicable" : imageDimensions ? "complete" : "incomplete",
+        required: Boolean(imagePath),
+        version: "image-header-geometry-v1",
+      },
+      {
+        id: "image_content",
+        status: imagePath ? "not_configured" : "not_applicable",
+        required: false,
+        summary: imagePath ? "OCR and semantic image-content inspection are not configured." : null,
+      },
+    ],
+  });
+  const autoPublish = autoPublishEnabled && safetyClear && policyScreening.eligible_under_required_gate;
   const status = autoPublish ? "published" : "pending_review";
   const now = new Date().toISOString();
   const values = {
@@ -302,6 +359,7 @@ Deno.serve(async (req) => {
       image_status: imageStatus,
       image_dimensions: imageDimensions,
       copyright_screening: copyrightScreening,
+      policy_screening: policyScreening,
     },
     published_at: autoPublish ? now : null,
     moderation_reviewed_at: null,
@@ -365,6 +423,7 @@ Deno.serve(async (req) => {
     aiModerationFlagged: flagged,
     copyrightRiskFlagged: copyrightScreening.flagged,
     aiModerationCategories: values.ai_moderation_categories,
+    policyScreening,
     // DEC-025 / Plan §4.4: neutral, non-accusatory contributor review explanation.
     note: autoPublish
       ? "Published automatically after successful safety screening."

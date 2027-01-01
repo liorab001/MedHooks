@@ -11,7 +11,7 @@ import { isImageVisionQuotaBlocked } from "./image-copyright-vision.mjs";
 // - Mere mention of a textbook or commercial study resource in an independently written
 //   mnemonic is NOT itself a copyright risk signal.
 
-export const SCREENING_VERSION = "copyright-triage-v1.1.0";
+export const SCREENING_VERSION = "copyright-triage-v1.2.0";
 export const IMAGE_METADATA_SCREENING_VERSION = "image-metadata-copyright-v1.0.0";
 
 const COMMERCIAL_RESOURCES = [
@@ -512,7 +512,30 @@ export async function evaluateCopyrightScreening({
     }
   }
 
-  // 7. Cross-contributor phrase-shingle overlap.
+  // 7. Exact cross-contributor image-byte reuse. A match is a duplicate clue,
+  // not a copyright conclusion; lawful shared/licensed images are possible.
+  if (typeof imageSha256 === "string" && /^[a-f0-9]{64}$/i.test(imageSha256) && Array.isArray(candidates)) {
+    const duplicate = candidates.find((candidate) =>
+      candidate &&
+      (!postId || candidate.id !== postId) &&
+      (!authorId || !candidate.author_id || candidate.author_id !== authorId) &&
+      candidate.image_path &&
+      candidate.ai_moderation_categories?.copyright_screening?.image_sha256 === imageSha256
+    );
+    if (duplicate) {
+      signals.push({
+        category: "cross_post_exact_image_duplicate",
+        priority: "medium",
+        explanation: "The attached image bytes exactly match an image already used in another contributor's post.",
+        evidence: "SHA-256 exact image-byte match with post " + duplicate.id,
+        uncertainty: "Exact byte equality proves reuse, not infringement. The image may be openly licensed, permissioned, or legitimately shared; inspect both posts and their licensing context.",
+        similar_post_id: duplicate.id,
+        evidence_source: "local_sha256_exact_match",
+      });
+    }
+  }
+
+  // 8. Cross-contributor phrase-shingle overlap.
   if (Array.isArray(candidates) && candidates.length > 0) {
     const sourceShingles = buildShingles(plainCombined);
     let bestMatch = null;

@@ -1042,3 +1042,18 @@ Do not implement semantic vision next. It is an optional post-MVP experiment and
 
 ### Important gap found for next patch
 The current browser adapter's report resolver updates the report row and then inserts an audit row as separate requests, and it records the generic reason `Moderator report resolution`. This does not capture why a human dismissed, acted on, or marked a report duplicate, and the two writes are not atomic. Fix this through a moderator-authorized database RPC/transaction, preserving the existing resolution-triggered notification outbox and reporter-contact erasure. Do not solve this by joining report disposition to post visibility or by weakening privacy policies.
+
+
+## MSG-20270101-060 — CI verification and next-step execution note
+
+**Task:** `MODERATION-SIGNAL-QUEUE-001`  
+**Status:** Implemented on `Solo`; CI verified; authenticated browser acceptance pending.
+
+- Tests run [53180760081](https://github.com/liorab001/MedHooks/actions/runs/53180760081): **242/242 passed**.
+- Health run [53180759997](https://github.com/liorab001/MedHooks/actions/runs/53180759997): success.
+- The Manage posts filters/search/priority behavior is committed and covered by regression tests. `not_configured` modules are not included in the failed/incomplete bucket.
+- No production code, database schema, Storage, secrets, provider, billing, or live moderation data was changed.
+- The read-only live Supabase migration inventory currently matches repo history through `20270101005138`.
+- Next code task remains `MODERATION-REPORT-RESOLUTION-001`: require moderator-supplied rationale and move report status + audit insertion into one moderator-authorized RPC transaction. Preserve the existing AFTER UPDATE notification enqueue and reporter-contact erasure triggers. Add a disposable Postgres integration test proving required reason, actor/report linkage, before/after status, notification outbox, reporter data erasure, post visibility independence, and rejection of non-moderators.
+- Do not apply a migration or call production DDL. Create/generate the migration in a local or disposable development environment using the Supabase CLI, validate it there, and only then continue. Do not hand-apply the new function to production.
+- Following task: `MODERATION-SIGNAL-DISPOSITION-001`, with decisions scoped to content fingerprint and policy/module versions. Detector tuning remains off the human-workflow critical path; semantic vision remains deferred P3.

@@ -1474,3 +1474,13 @@
 - Run #53213472931: handler/Storage checks passed; first moderator-browser `needs_follow_up` outcome persisted using the page-scoped prompt adapter. The test failed on second outcome because any pre-existing row in the same scope satisfied the poll before the `confirmed_concern` update.
 - Updated the browser poll to require the current requested disposition and exact rationale. Stale-signal and report-resolution prompt inputs now use the same test-only prompt queue.
 - Source tests #53213472943 passed 261/261; health #53213472928 passed. New disposable run required; Gate 3 remains open.
+
+## 2027-01-02 — pending-image approval surfaced in Manage posts
+
+- Branch: `Solo`; implementation commits include `d5910f3487789379659e8b2f81755eba674e2f5b`, `b294a496bda78a7bc81d97d383e9389098498fcd`, and `410170f4b6aac9c1cc1fb45ddc5303a2cebb59c8`.
+- Task IDs: MODERATION-LIVE-ACCEPTANCE-001, IMAGE-SCREENING-INVITE-LAUNCH-001, MODERATION-PENDING-IMAGE-APPROVAL-001, MODERATION-MEMBER-BROWSER-ACCEPTANCE-001, MODERATION-REMOVE-BROWSER-ACCEPTANCE-001.
+- Added the missing `Approve & publish` control for pending posts in Manage posts. It uses the existing reason modal and atomic moderator RPC; the UI status is `pending`, normalized from source `pending_review`.
+- Extended Playwright with a separate synthetic image for approval. The test verifies private access before approval, real UI/modal/RPC, actor and before/after audit, and public reader access afterward.
+- The first extra fixture reused the primary synthetic member after its five allowed attempts and was correctly rejected with HTTP 429. No production throttle change was made. Commit `410170f` gives the approval fixture its own synthetic member.
+- Tests #53214808453 passed 266/266; health #53214808494 passed. Pages #53214807274 and disposable #53214808433 were still pending.
+- No migration or production operation was performed. Remaining: terminal disposable run, separate ordinary-member browser upload/file-picker journey, browser Remove action, then read-only production parity review and explicit owner approval.

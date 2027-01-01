@@ -1124,3 +1124,23 @@ Scope remains frozen: local computed results advisory, human review required; no
 - The second iteration failed because the browser polling predicate treated any exact-scope row as current. It saw the prior `needs_follow_up` row while the test expected `confirmed_concern`. There was no evidence of an application/RPC error; the check itself was too permissive.
 - This patch requires both the current disposition and the current rationale before the poll returns. It also makes stale-signal and report-resolution prompt inputs deterministic on the same isolated page; the actual handlers, RPCs, audit rows, database checks and UI refresh remain real.
 - Tests #53213472943 passed 261/261; health #53213472928 passed. Fresh disposable CI must verify this patch. Gate 1/2 remain passed; Gate 3 is still open pending the complete browser run.
+
+## Current authoritative handoff — 2027-01-02 (Solo / 410170f4b6aac9c1cc1fb45ddc5303a2cebb59c8)
+
+### Implementation
+- Manage posts now displays `Approve & publish` for posts whose mapped UI status is `pending` (the database/source value `pending_review` is normalized by the cloud adapter). The action reuses the existing reason modal and atomic audited `moderate_mnemonic_with_audit` path.
+- Playwright acceptance seeds a separate synthetic image submission for the approval path. It checks private Storage denial before approval, the real Manage posts action, moderator attribution and before/after audit state, and published-reader access afterward.
+- The approval fixture now uses a dedicated synthetic `approval-member`. Reusing the main test member exceeded the real five-submission-attempts-per-minute limit and correctly returned 429; the throttle must remain unchanged.
+
+### Evidence
+- Current code head: `410170f4b6aac9c1cc1fb45ddc5303a2cebb59c8`.
+- Tests #53214808453 passed **266/266**; health #53214808494 passed.
+- Pages #53214807274 and disposable migration/handler/Storage/Playwright #53214808433 were still running when this handoff was written.
+- The preceding disposable run #53214404072 failed before the browser step on the extra approval fixture's 429. It did not establish an application or moderator-RPC failure. The new fixture uses its own synthetic member and is being verified in #53214808433.
+
+### Gate state and next actions
+- Gate 1/2 previously passed in disposable #53213472931: actual submit/patrol HTTP handlers, image pending gate, Storage ACL, private moderator preview, audited approval, published-reader access, targeted patrol and retry guard.
+- Gate 3 remains open. The current rerun exercises all four signal dispositions, stale rejection, Hide, pending-image approval and separate report resolution. It does not yet test the contributor file picker in a member browser session or the actual Remove click in the browser.
+- After #53214808433 passes, add those two bounded browser checks; do not reopen image detector scope.
+- Gate 4 is not started/authorized. Production submit v18 and patrol v21 were previously found to retain image-transfer code paths. The Solo implementation is not production parity. Any deployment, production migration, live patrol/data/Storage change, secret/provider/billing action or external image transfer requires separate explicit owner approval.
+- Scope remains frozen: image modules are advisory, all image-bearing posts remain private/pending until human approval, no-match/incomplete is never clearance, and external image vision stays disabled.

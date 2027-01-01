@@ -1356,3 +1356,11 @@ No production deployment, migration, live patrol, live-data change, external ima
 - Failure was in the next test loop: it treated the existing first row as proof the requested `confirmed_concern` write had completed. The test now waits for both requested disposition and matching rationale before accepting readback.
 - Stale-signal and separate report-resolution prompt inputs now use the same test-only prompt adapter, preventing sequential native prompt flakiness. No data is directly inserted by the browser test.
 - Source tests #53213472943 passed 261/261; health #53213472928 passed. Check new disposable CI. Gate 1/2 pass; Gate 3 open until all browser steps complete.
+
+## MSG-20270102-083 — pending image approval control and throttle-safe fixture
+
+- Current `Solo` head: `410170f4b6aac9c1cc1fb45ddc5303a2cebb59c8`.
+- Manage posts now shows `Approve & publish` for UI-normalized `pending` posts (the source `pending_review` status is mapped by the cloud adapter). It reuses the existing reason modal and atomic audited `moderate_mnemonic_with_audit` RPC.
+- The Playwright harness creates a separate synthetic image submission to prove private access before approval and published-reader access afterward. The first attempt reused the primary synthetic user after five prior submission attempts and was correctly rejected by the real 5/minute throttle. The throttle was not weakened; `410170f` creates a dedicated synthetic `approval-member`.
+- Tests #53214808453 passed 266/266; health #53214808494 passed. Pages #53214807274 and disposable #53214808433 were still pending; inspect both before claiming this patch verified.
+- Next: if disposable run passes, add a second browser context for the synthetic ordinary member and exercise the real upload/file-picker form; then add the audited Remove browser action if still uncovered. Do not touch detector scope or production functions/data/Storage/secrets/providers/billing. Gate 4 requires separate owner approval.

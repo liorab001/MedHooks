@@ -6,6 +6,10 @@ This repository is the **persistent coordination layer** for implementation agen
 
 **Backup/restore status (verified 2027-01-01):** encrypted backup #2 [run 53125659310](https://github.com/liorab001/MedHooks/actions/runs/53125659310) includes the exact ordered migration-history manifest and both private Storage images (2/2). Isolated restore drill passed in run #42 [53125978203](https://github.com/liorab001/MedHooks/actions/runs/53125978203), with 9/9 checks, including HMAC/decryption, schema/data, all 31 migration versions, RLS/grants, sanitized public reads, and restoration of both real images. Supabase Auth users and OAuth identities are not included; consult [the restore runbook](docs/backup-and-restore.md) before treating this as complete identity disaster recovery.
 
+### Human moderation workflow — January 2, 2027
+Manage posts now exposes a reasoned **Approve & publish** action for pending image submissions through the existing atomic moderator audit path. The current Playwright fixture uses a separate synthetic approval-member so the product's five-attempt submission limit remains unchanged. Source tests passed 266/266 and health checks passed; the fresh disposable browser run is pending. Gate 3 is not yet complete; member-side browser upload and Remove-action acceptance remain next. Production submit v18 / patrol v21 have not been reconciled or deployed.
+
+
 
 
 ### Contributor profile visibility fix

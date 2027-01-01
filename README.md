@@ -96,3 +96,7 @@ The v1.2 patrol has processed 20 of 27 published posts; all 27 remain published,
 
 ### January 1, 2027 — final v1.2 coverage
 All 27 published posts have been processed by v1.2 deterministic/safety screening. Deterministic PII and spam checks are complete for 27/27; all 27 remain published and no safety/copyright flags were raised. The single image-bearing post was sent to copyright vision but the OpenAI Responses API returned HTTP 401 (`invalid_request_error`), so its result remains incomplete—not cleared. Verify the Supabase `OPENAI_API_KEY` has Responses API and `gpt-4.1-mini` access before retrying. All three queued report-resolution emails were accepted by Resend. See [the agent log](docs/AGENT_LOG.md) and [task register](docs/TASKS.md).
+
+
+### January 1, 2027 — moderation and recovery status
+MedHooks v1.2 deterministic/safety screening covers all 27 currently published posts; deterministic PII and spam checks are complete. Clinical PII rules also detect explicitly labelled MRN/patient IDs, DOB and patient names with redacted evidence only. Semantic image copyright vision remains advisory and incomplete for the one image because the OpenAI API project has exhausted its credit balance; patrol no longer repeats calls automatically. A fresh encrypted backup captured both private image objects (2/2) and passed an isolated 9/9 restore drill. All 31 production migration versions now match the checked-in immutable migration files. OCR/image-derived PII, dedicated image-safety and medical-accuracy triage remain future work.

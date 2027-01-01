@@ -4,30 +4,23 @@ set -euo pipefail
 export GOOGLE_CLIENT_ID="${GOOGLE_CLIENT_ID:-local-migration-validation-placeholder}"
 export GOOGLE_CLIENT_SECRET="${GOOGLE_CLIENT_SECRET:-local-migration-validation-placeholder}"
 
-FIXTURE_MIGRATION="supabase/migrations/20261231091310_add_demo_flag_and_expand_sample_library.sql"
-MIGRATION_BACKUP="$(mktemp)"
-cp "$FIXTURE_MIGRATION" "$MIGRATION_BACKUP"
+# This timestamp sorts after the initial schema/policy migrations and immediately
+# before the legacy demo seed that expects this fixed local author identity.
+FIXTURE_MIGRATION="supabase/migrations/20261231091259_disposable_demo_author_fixture.sql"
+if [[ -e "$FIXTURE_MIGRATION" ]]; then
+  echo "Disposable demo author fixture path already exists; refusing to overwrite it." >&2
+  exit 1
+fi
 
-restore_fixture_migration() {
-  if [[ -f "$MIGRATION_BACKUP" ]]; then
-    cp "$MIGRATION_BACKUP" "$FIXTURE_MIGRATION"
-    rm -f "$MIGRATION_BACKUP"
-  fi
-}
 cleanup() {
-  restore_fixture_migration
+  rm -f "$FIXTURE_MIGRATION"
   supabase stop --no-backup || true
 }
 trap cleanup EXIT
 
-supabase start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit
-
-# The legacy demo seed uses a fixed author UUID but assumes a matching Auth
-# identity already exists. In this disposable checkout only, prepend a minimal
-# Auth fixture to that seed migration. The existing on_auth_user_created trigger
-# creates its profile/role; explicit idempotent inserts cover clean-stack differences. Restore the exact tracked migration on every exit.
-MIGRATION_WITH_FIXTURE="$(mktemp)"
-cat > "$MIGRATION_WITH_FIXTURE" <<'SQL'
+cat > "$FIXTURE_MIGRATION" <<'SQL'
+-- This migration exists only inside the isolated CI checkout.
+-- The legacy sample seed uses a fixed author UUID; keep it valid locally.
 INSERT INTO auth.users (
   id, instance_id, aud, role, email, encrypted_password,
   email_confirmed_at, created_at, updated_at,
@@ -44,8 +37,7 @@ INSERT INTO auth.users (
 )
 ON CONFLICT (id) DO NOTHING;
 
--- Be explicit as the seed author is referenced through profiles.author_id.
--- This is idempotent and only runs against the clean disposable local database.
+-- Explicit, idempotent rows make the fixture independent of Auth-trigger state.
 INSERT INTO public.profiles (id, display_name)
 VALUES (
   'ca133287-c011-4714-840f-955de130020e',
@@ -57,11 +49,10 @@ INSERT INTO public.user_roles (user_id)
 VALUES ('ca133287-c011-4714-840f-955de130020e')
 ON CONFLICT (user_id) DO NOTHING;
 SQL
-cat "$FIXTURE_MIGRATION" >> "$MIGRATION_WITH_FIXTURE"
-cat "$MIGRATION_WITH_FIXTURE" > "$FIXTURE_MIGRATION"
-rm -f "$MIGRATION_WITH_FIXTURE"
 
-# Replay the complete checked-in migration chain in the disposable local stack.
+supabase start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit
+
+# Replay every checked-in migration plus the temporary fixture in timestamp order.
 supabase db reset --local --no-seed
 STATUS_ENV="$(supabase status -o env)"
 DB_URL="$(printf '%s\n' "$STATUS_ENV" | sed -n 's/^DB_URL="\?\([^"]*\)"\?$/\1/p' | head -n 1)"

@@ -125,7 +125,7 @@ const checks = [
   ["barcode format was detected", result.ok === true && result.status === "detected" && result.signal_present === true],
   ["decoded payload was absent", result.payload_absent === true && result.raw_payload_retained === false],
   ["no outbound network was attempted", result.network_attempts === 0],
-  ["external image vision stayed disabled", result.external_vision_allowed === true],
+  ["external image vision stayed disabled", result.external_vision_disabled === true],
 ];
 for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
 console.log("MEASURED_BARCODE_FORMAT " + JSON.stringify({

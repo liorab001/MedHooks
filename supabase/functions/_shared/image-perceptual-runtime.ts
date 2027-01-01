@@ -39,6 +39,30 @@ function incomplete(reason: string, elapsedMs: number | null = null, visualPii: 
   };
 }
 
+let faceDetectorInitialized = false;
+let faceDetectorInitializationFailed = false;
+
+function detectFacePresence(bitmap: Uint8Array, width: number, height: number): "detected" | "incomplete" {
+  try {
+    if (!faceDetectorInitialized) {
+      if (faceDetectorInitializationFailed) return "incomplete";
+      const binary = atob(FACE_DETECTOR_WASM_BASE64);
+      const wasmBytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) wasmBytes[i] = binary.charCodeAt(i);
+      try {
+        initFaceWasm(wasmBytes);
+        faceDetectorInitialized = true;
+      } catch {
+        faceDetectorInitializationFailed = true;
+        return "incomplete";
+      }
+    }
+    const boxes = detect_faces(bitmap, width, height);
+    return boxes.length >= 4 ? "detected" : "incomplete";
+  } catch {
+    return "incomplete";
+  }
+}
 function detectGeneralBarcode(bitmap: Uint8Array, width: number, height: number): "detected" | "no_match" | "incomplete" {
   const reader = new MultiFormatReader();
   const hints = new Map();

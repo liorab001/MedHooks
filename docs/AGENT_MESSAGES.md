@@ -509,3 +509,13 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Health:** run `53127504153` passed.
 - **Pages:** deployment `53127503028` succeeded.
 - **Correction:** an earlier docs-only run failed because README wording no longer matched the explicit restore-status regex in `tests/agent-collaboration.test.js`. README now says “restore drill passed” while retaining backup #2 / restore #42 links. The failed run is superseded; no application code or production behavior changed.
+
+## MSG-20270101-026 — OpenAI quota investigation correction
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Finding:** production metadata contains exactly one failed Responses API copyright-vision attempt on 2027-01-01 10:40:21 UTC (`credit_balance_exhausted`, `insufficient_quota`, request `req_848cbae7434345169b11731546582b17`). A second stored image has no vision result. No successful Responses image result was found in the inspected records.
+- **Important correction:** earlier note saying “zero Responses image calls” must not be interpreted as zero attempts. Correct statement: no successful Responses image call was recorded in the latest completed patrol; one rejected attempt is stored.
+- **Separate errors:** two OpenAI Moderations requests at 01:01:45 and 01:01:54 returned 429 `invalid_request_error` / “Too Many Requests”; these are not evidence of exhausted credits.
+- **Usage screenshot:** project Usage chart displays 0 tokens for Dec 26–Jan 1. This does not reveal prepaid credit balance or guarantee it is the paying organization/project. Before any billing action, verify the selected organization, project/API key association, Organization analytics, filters, Spend and Billing credit grants.
+- **Safety:** no retries, credits, limit changes, code changes or deployments were performed. Deterministic PII/clinical-identifier/spam checks remain local, zero-token operations.

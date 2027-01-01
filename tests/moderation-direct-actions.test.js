@@ -72,7 +72,7 @@ test('moderator can flag a browse card in one click without interrupting the act
   assert.match(html, /Flagged during moderator browsing patrol for later review/);
   assert.match(html, /Added to the top of Manage posts/);
   const quickFlag = html.slice(html.indexOf('async function cloudQuickFlagPost'), html.indexOf('async function cloudOpenReportedPost'));
-  assert.match(quickFlag, /moderateMnemonic\(id, 'flag',[\\s\\S]*?, null\)/);
+  assert.match(quickFlag, /moderateMnemonic\(id, 'flag',[\s\S]*?, null\)/);
   assert.doesNotMatch(quickFlag, /refreshCloudContent\(|renderBrowse\(|switchTab\(/);
   const managedRenderer = html.slice(html.indexOf('function renderCloudModeratorContentResults'), html.indexOf('async function renderCloudModeratorContent'));
   assert.match(managedRenderer, /Number\(Boolean\(b\.moderatorFlagged\)\) - Number\(Boolean\(a\.moderatorFlagged\)\)/);

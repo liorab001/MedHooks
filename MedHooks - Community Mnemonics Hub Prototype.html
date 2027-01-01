@@ -5072,7 +5072,8 @@
                   Anki
                 </button>
                 ${isOwner ? `<button type="button" onclick="openEditPost(${htmlJsArg(m.id)}, 'browse')" class="text-[11px] font-semibold text-teal-600 dark:text-teal-400 hover:underline transition">Edit</button>` : ''}
-                \${cloudMode && cloudUser && state.role === 'moderator' && !m.isDemo ? \`<button type="button" onclick="event.stopPropagation(); cloudQuickFlagPost(\${htmlJsArg(m.id)}, this)" title="Flag for moderator follow-up without leaving this tag or scroll position" class="text-[11px] font-semibold text-amber-700 hover:text-amber-900 transition">\${m.moderatorFlagged ? 'Flagged ✓' : 'Flag for review'}</button>\` : ''}\n                <button type="button" onclick="openReportModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-rose-500 transition">
+                ${cloudMode && cloudUser && state.role === 'moderator' && !m.isDemo ? `<button type="button" onclick="event.stopPropagation(); cloudQuickFlagPost(${htmlJsArg(m.id)}, this)" title="Flag for moderator follow-up without leaving this tag or scroll position" class="text-[11px] font-semibold text-amber-700 hover:text-amber-900 transition">${m.moderatorFlagged ? 'Flagged ✓' : 'Flag for review'}</button>` : ''}
+                <button type="button" onclick="openReportModal(${htmlJsArg(m.id)})" class="text-[11px] font-medium text-slate-400 hover:text-rose-500 transition">
                   Report
                 </button>
                 <button type="button" onclick="toggleUpvote(${htmlJsArg(m.id)})" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-semibold transition active:scale-[0.93] ${

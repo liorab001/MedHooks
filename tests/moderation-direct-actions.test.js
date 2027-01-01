@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const migration = readFileSync(new URL('../supabase/migrations/20261231233354_moderator_direct_actions_and_atomic_audit.sql', import.meta.url), 'utf8');
-const strikeMigration = readFileSync(new URL('../supabase/migrations/20270101001000_add_audited_manual_contributor_strikes.sql', import.meta.url), 'utf8');
+const strikeMigration = readFileSync(new URL('../supabase/migrations/20270101001314_add_audited_manual_contributor_strikes.sql', import.meta.url), 'utf8');
 const cloud = readFileSync(new URL('../backend/supabase-client.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../MedHooks - Community Mnemonics Hub Prototype.html', import.meta.url), 'utf8');
 const integration = readFileSync(new URL('../scripts/privacy-postgres-integration.sql', import.meta.url), 'utf8');

@@ -5,12 +5,10 @@ const ZXing = (ZXingModule as any).default || ZXingModule;
 const { BarcodeFormat, BinaryBitmap, DecodeHintType, HybridBinarizer, MultiFormatReader, RGBLuminanceSource } = ZXing;
 import { createImagePerceptualFingerprint } from "./image-perceptual-fingerprint.mjs";
 import { buildImageVisualPiiScreening, IMAGE_VISUAL_PII_VERSION } from "./image-visual-pii-screening.mjs";
-import { initSync as initFaceWasm, detect_faces } from "./face-detector-wasm.js";
-import { FACE_DETECTOR_WASM_BASE64 } from "./face-detector-wasm-base64.mjs";
 export { IMAGE_VISUAL_PII_VERSION };
 
-export const IMAGE_PERCEPTUAL_RUNTIME_VERSION = "image-perceptual-runtime-v1.3.0";
-export const IMAGE_PERCEPTUAL_ENGINE = "@matmen/imagescript@4.6.0 + jsqr@1.4.0 + @zxing/library@0.23.0 + cv5rust-seetaface-wasm";
+export const IMAGE_PERCEPTUAL_RUNTIME_VERSION = "image-perceptual-runtime-v1.4.0";
+export const IMAGE_PERCEPTUAL_ENGINE = "@matmen/imagescript@4.6.0 + jsqr@1.4.0 + @zxing/library@0.23.0";
 const decodeQr = ((jsQRModule as any).default || jsQRModule) as (data: Uint8ClampedArray, width: number, height: number, options?: { inversionAttempts?: "dontInvert" | "onlyInvert" | "attemptBoth" | "invertFirst" }) => unknown;
 
 const MAX_IMAGE_BYTES = 3_600_000;
@@ -34,30 +32,6 @@ function incomplete(reason: string, elapsedMs: number | null = null, visualPii: 
   };
 }
 
-let faceDetectorInitialized = false;
-let faceDetectorInitializationFailed = false;
-
-function detectFacePresence(bitmap: Uint8Array, width: number, height: number): "detected" | "no_match_unverified" | "incomplete" {
-  try {
-    if (!faceDetectorInitialized) {
-      if (faceDetectorInitializationFailed) return "incomplete";
-      const binary = atob(FACE_DETECTOR_WASM_BASE64);
-      const wasmBytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) wasmBytes[i] = binary.charCodeAt(i);
-      try {
-        initFaceWasm({ module: wasmBytes });
-        faceDetectorInitialized = true;
-      } catch {
-        faceDetectorInitializationFailed = true;
-        return "incomplete";
-      }
-    }
-    const boxes = detect_faces(bitmap, width, height);
-    return boxes.length >= 4 ? "detected" : "no_match_unverified";
-  } catch {
-    return "incomplete";
-  }
-}
 function detectGeneralBarcode(bitmap: Uint8Array, width: number, height: number): "detected" | "no_match" | "incomplete" {
   const reader = new MultiFormatReader();
   const hints = new Map();
@@ -157,16 +131,7 @@ export async function inspectImagePerceptualFingerprint(
       qrImage.width,
       qrImage.height,
     );
-    let faceStatus: "detected" | "no_match_unverified" | "incomplete" = "incomplete";
-    const faceImage = qrImage.clone();
-    const faceScale = Math.min(1, 320 / Math.max(faceImage.width, faceImage.height));
-    if (faceScale < 1) {
-      faceImage.resize({
-        width: Math.max(1, Math.round(faceImage.width * faceScale)),
-        height: Math.max(1, Math.round(faceImage.height * faceScale)),
-      });
-    }
-    faceStatus = detectFacePresence(new Uint8Array(faceImage.bitmap), faceImage.width, faceImage.height);
+    const faceStatus = "not_configured";
     const visualPii = buildImageVisualPiiScreening({
       qr_code: qrDetected ? "detected" : "no_match",
       barcode_detection: barcodeStatus,

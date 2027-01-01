@@ -296,7 +296,7 @@ Deno.serve(async (request: Request) => {
     const formatName = url.searchParams.get("format") || "";
     const specifications: Record<string, { value: string; width: number; height: number }> = {
       UPC_A: { value: "042100005264", width: 640, height: 160 },
-      UPC_E: { value: "04252614", width: 640, height: 160 },
+      UPC_E: { value: "01234565", width: 640, height: 160 },
       EAN_8: { value: "96385074", width: 640, height: 160 },
       EAN_13: { value: "5901234123457", width: 640, height: 160 },
       CODE_39: { value: "MEDHOOKS123", width: 640, height: 160 },

@@ -1,5 +1,6 @@
 import { Image } from "jsr:@matmen/imagescript@4.6.0";
-import qrcode from "npm:qrcode-generator@2.0.4";
+import * as qrcodeModule from "npm:qrcode-generator@2.0.4";
+const qrcode = ((qrcodeModule as any).default || qrcodeModule) as (typeNumber: number, errorCorrectionLevel: string) => any;
 import { inspectImageOcr } from "../../../supabase/functions/_shared/image-ocr-runtime.ts";
 import { inspectImagePerceptualFingerprint } from "../../../supabase/functions/_shared/image-perceptual-runtime.ts";
 import { SYNTHETIC_OCR_PII_IMAGE } from "../../../tests/fixtures/synthetic-ocr-pii-image.mjs";

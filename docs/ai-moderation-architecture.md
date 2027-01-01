@@ -696,3 +696,10 @@ This is evidence of compatibility for the tested synthetic workload—not a host
 ### Fail-closed timeout propagation proof — 2027-01-01
 
 The isolated Edge Runtime CI harness now deliberately exceeds the 2-second hard CPU budget in a synthetic worker. Edge Runtime terminates it and the parent adapter returns a redacted timeout_blocked status; it does not treat the absence of a worker result as image clearance. Corrupt PNG, unsupported GIF MIME/header and over-limit image bytes also return incomplete/blocked states with raw content withheld. This verifies parent-level hard-timeout propagation, not an OCR-library internal timeout. Valid animated-GIF decoding remains unsupported and untested beyond the MIME/header abstention path.
+
+
+## Local image-derived PII detector status — 2027-01-01
+- OCR-derived text PII, QR presence and general barcode positive signals are local/advisory preflight checks. Decoded QR/barcode payloads are discarded.
+- An offline BlazeFace TFJS POC is now integrated in source and has passed one rights-cleared portrait positive plus a blank negative in isolated Supabase Edge Runtime v1.85.0 with outbound fetch blocked. It returns only a presence status; boxes/keypoints are discarded.
+- A face no-match is `no_match_unverified`, not a clean result. The detector has not passed broad recall/false-positive evaluation across profile, rotated, small/distant, occluded, diagram/textbook and hard-negative images. The overall image-derived PII gate remains incomplete.
+- No production function was deployed, no live upload was processed and no external image provider received an image. Semantic image vision remains blocked.

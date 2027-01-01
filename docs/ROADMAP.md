@@ -292,3 +292,6 @@ No semantic image provider may receive live user uploads until image-derived PII
 **Still outstanding:** verify the OCR runtime in the hosted Supabase Edge Runtime; implement reliable non-text PII detection (including faces/visual identifiers); improve pixel-level textbook/illustration layout recognition; implement crop/resize/re-encode perceptual matching; evaluate semantic vision only on synthetic/public-domain benchmark data after legal/privacy/EEA and explicit owner approval.
 
 **Important behavior:** image-bearing submissions are held for human review because the non-text PII and image-safety gates remain incomplete. No image is sent to OpenAI or another external vision provider.
+
+
+**Perceptual duplicate research caution (2027-01-01):** an isolated pHash/dHash prototype was tested but failed synthetic validation (unstable crop/resize distances and a same-layout/different-text hard negative). It is not integrated. Exact-byte SHA-256 is the only implemented duplicate match. A better algorithm and benchmark are required before use.

@@ -221,7 +221,7 @@ Deno.serve(async (req) => {
 
   // Load recent community mnemonics for zero-cost cross-contributor phrase-overlap triage.
   const candidateLookup = await admin.from("mnemonics")
-    .select("id,author_id,title,hook,explanation")
+    .select("id,author_id,title,hook,explanation,image_path,ai_moderation_categories")
     .in("status", ["published", "pending_review"])
     .order("created_at", { ascending: false })
     .limit(150);

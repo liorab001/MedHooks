@@ -32,3 +32,12 @@ test("perceptual matching runs only after candidate posts are loaded", () => {
   assert.ok(candidatesAt >= 0 && submissionMatchAt > candidatesAt);
   assert.ok(patrolCandidatesAt >= 0 && patrolMatchAt > patrolCandidatesAt);
 });
+
+test("submission and patrol use the local QR scan as partial non-text PII evidence", () => {
+  assert.match(submission, /imageOcrScreening\.non_text_pii = imagePerceptualScreening\.visual_pii/);
+  assert.match(submission, /imagePerceptualScreening\.visual_pii\?\.status/);
+  assert.match(submission, /image_visual_pii: imagePerceptualScreening\.visual_pii/);
+  assert.match(patrol, /imageOcrScreening\.non_text_pii = imagePerceptualScreening\.visual_pii/);
+  assert.match(patrol, /imagePerceptualScreening\.visual_pii\?\.status/);
+  assert.match(patrol, /image_visual_pii: imagePerceptualScreening\.visual_pii/);
+});

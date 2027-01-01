@@ -1,4 +1,5 @@
 import test from "node:test";
+import { MODERATION_ENGINE_VERSION } from "../supabase/functions/_shared/moderation-engine.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
@@ -219,6 +220,7 @@ test("versioned rescreening, human-clearance deduplication, patrol batching, and
     copyright_risk_flagged: false,
     ai_moderation_categories: {
       status: "patrol_complete",
+      policy_screening: { engine_version: MODERATION_ENGINE_VERSION },
       copyright_screening: {
         screening_version: SCREENING_VERSION,
         screened_at: new Date().toISOString(),

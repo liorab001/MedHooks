@@ -230,3 +230,15 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 
 
 - **Final verification:** commit `5a5835bf4e8d0eb7b921526e064a19345fa3f97e` passed [Tests #863](https://github.com/liorab001/MedHooks/actions/runs/53063573439) (161/161) and [health checks #506](https://github.com/liorab001/MedHooks/actions/runs/53063573462). These are repository CI/health results, not production deployment or browser acceptance.
+
+
+## 2027-01-01 — Production moderation rollout and initial patrol
+
+- Applied the copyright moderation migration. Supabase recorded it as `20270101005138_copyright_moderation_and_screening_triage`; the repository migration file was renamed to match that applied version.
+- Deployed and verified ACTIVE Edge Functions: `submit-mnemonic` v14 (JWT required), `mnemonic-patrol` v13 (JWT required), `submit-report` v26 (JWT optional at gateway; endpoint retains its own validation), and `process-moderation-notifications` v3 (JWT required).
+- Deployed bundles include `_shared/moderation-engine.mjs` and `_shared/copyright-screening.mjs` where needed. Notification template and report intake source match Solo.
+- Migration security read-back: `moderate_mnemonic_with_audit` is SECURITY INVOKER, has empty search_path, denies EXECUTE to anon and grants EXECUTE to authenticated; copyright review index exists.
+- Initial production patrol [run #1](https://github.com/liorab001/MedHooks/actions/runs/53065127840) succeeded. It checked/updated 27/27 published posts, sampled five unflagged posts for QA, and returned zero safety, copyright or similarity flags, zero image inspection failures, and zero failed writes.
+- Read-only database aggregation confirms: 27 published / 6 removed; 27/27 published rows have both `copyright_screening` and `policy_screening`; five QA samples; zero published copyright flags; zero published safety flags.
+- The one-off rollout workflow was deleted after the smoke test. The recurring daily patrol workflow remains.
+- Follow-up: shared engine v1.1 separates `review_required` from publication blocking so medical accuracy can remain advisory/non-blocking. Its latest CI verification and production redeployment are tracked separately.

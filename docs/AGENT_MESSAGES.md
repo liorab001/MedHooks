@@ -1373,3 +1373,16 @@ No production deployment, migration, live patrol, live-data change, external ima
 - Commit d02e37c logs this stale conflict as a warning and whitelists exactly one browser-generated HTTP 500 message after verifying stale rejection. All unrelated page/console errors and failed requests still fail acceptance.
 - Tests #53215520634 passed 268/268; health #53215520569 and Pages #53215519430 passed. Disposable #53215520586 is running; inspect terminal result before any Gate 3 claim.
 - Next: if green, complete a separate member browser upload/file-picker session and add a real Manage posts Remove click with reason/audit/read-back. No detector work or production operations.
+
+
+## MSG-20270102-084 — current handoff for next moderation agents
+- **Owner instruction:** update taskflow and handoff first; the owner will use other agents for the next implementation patch. This update is documentation-only. Do not start a code patch from this handoff session.
+- **Solo head:** d02e37c51d11b2701e006fa9ff2c109f3184bd64.
+- **Verified CI:** Tests #53215520634 passed 268/268; health #53215520569 passed; GitHub Pages build/deploy #53215519430 passed.
+- **Not yet verified:** disposable Supabase/handler/Storage/Playwright workflow #53215520586 was in progress at handoff time. Check its terminal result and logs first. No current-head end-to-end gate may be declared passed while it is running.
+- **Latest concrete patch:** stale-signal SQLSTATE 40001 conflict is now handled as an expected warning/toast rather than console.error. Browser harness allows only the exact generic failed-resource 500 line for this deliberate stale-write conflict; other console errors remain failures.
+- **Moderator browser coverage already in harness:** computed signal queue/evidence and private preview; all four reasoned signal dispositions; stale-signal rejection; audited Hide; pending image approval with reason, actor/audit and private-before/public-after verification; separate report resolution.
+- **Next bounded patches:** (1) inspect #53215520586; if red, fix only its first concrete failure; (2) add a separate synthetic ordinary-member browser session and exercise actual file picker/upload UI; (3) add audited Remove browser action and verify audit/read-back; confirm Hold/Reject are proven by real UI before closing Gate 3; (4) rerun disposable acceptance; (5) prepare read-only production parity diff.
+- **Gate status:** Gate 1/2 current-head disposable proof pending terminal result; Gate 3 remains open for browser coverage/verification; Gate 4 remains read-only review plus explicit owner approval before any production operation.
+- **Scope guardrails:** images stay enabled and private/pending until audited human approval; computed checks are advisory only; no external image vision; no auto-sanctions; synthetic fixtures only; no semantic-vision/detector benchmarking loop. Production deploy/migration/live patrol/data/Storage writes/provider/secrets/billing changes remain unauthorized without separate explicit owner approval.
+- A push to Solo automatically triggers GitHub Pages deployment to medhooks.app; account for this side effect in future commits.

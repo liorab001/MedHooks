@@ -1494,3 +1494,12 @@
 - Commit d02e37c logs stale conflicts as warnings and explicitly whitelists exactly one expected browser-generated HTTP 500 resource message after asserting the stale toast. Unrelated console errors and failed requests remain fatal.
 - Tests #53215520634 passed 268/268; health #53215520569 and Pages #53215519430 passed. Fresh disposable #53215520586 was pending at handoff time.
 - Next: verify current disposable run. Then add separate ordinary-member browser file-picker submit and actual audited Remove click. No production or database changes were made.
+
+
+## 2027-01-02 — computed moderation handoff refreshed for next agents
+- Owner requested that taskflow and handoff be updated now; next implementation patch is delegated to other agents. This commit is documentation-only.
+- Solo head reviewed: d02e37c51d11b2701e006fa9ff2c109f3184bd64.
+- Tests #53215520634 passed 268/268; health #53215520569 passed; GitHub Pages build/deploy #53215519430 passed.
+- Full disposable validation #53215520586 was still in progress at the time of writing. Do not close current-head Gate 1/2/3 until terminal result is confirmed.
+- Handoff now names remaining bounded work: finish current disposable run; member-browser real file-picker upload; audited Remove browser action; verify Hold/Reject UI evidence; then read-only production parity review. No detector research loop.
+- No application code, SQL, production functions, live data/Storage, provider, secrets or billing were changed.

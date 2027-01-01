@@ -1,3 +1,39 @@
+# Current execution handoff — 2027-01-02 (supersedes stale checkpoints below)
+
+**Current Solo head at handoff:** `d02e37c51d11b2701e006fa9ff2c109f3184bd64`.
+
+This is a documentation checkpoint only. The owner has asked that the next implementation patch be handled by other agents. Do not start another code patch in this session.
+
+## Latest verified state
+- Regression suite: **268/268 passed**, workflow [#53215520634](https://github.com/liorab001/MedHooks/actions/runs/53215520634).
+- Public app/Supabase/backup health checks: **passed**, workflow [#53215520569](https://github.com/liorab001/MedHooks/actions/runs/53215520569).
+- GitHub Pages build and deploy for this head: **passed**, workflow [#53215519430](https://github.com/liorab001/MedHooks/actions/runs/53215519430). This is the GitHub Pages path; do not imply Netlify deployed.
+- Full disposable Supabase + actual handler + authenticated Storage + Playwright moderator journey: workflow [#53215520586](https://github.com/liorab001/MedHooks/actions/runs/53215520586) was **still in progress** at this documentation update. Its job had not yet reached terminal status. Do not mark Gate 1 or Gate 3 passed based on this run until its final result and logs are checked.
+- The latest browser-harness patch distinguishes the expected stale-signal HTTP 500 conflict response from unexpected browser console errors. SQLSTATE 40001 / “Screening changed; refresh…” is surfaced as a warning/toast; the harness explicitly allows only the matching generic failed-resource console line for that expected conflict. Other console errors remain failures.
+
+## Release gates — current status
+1. **Gate 1 — actual backend request path:** handler integration is in the current disposable run; latest terminal result still pending. Prior runs proved substantial handler, retry, and persistence coverage, but do not use prior snapshots to close the current-head gate.
+2. **Gate 2 — authenticated Storage authorization:** actual HTTP checks are included in the disposable run; require its terminal success for current-head evidence. Coverage includes own upload, cross-member/anonymous denial, moderator signed preview, private-before-approval and public-after-audited-approval.
+3. **Gate 3 — authenticated human moderator journey:** still open. Browser harness covers moderator login, Manage posts computed evidence/private preview, all four reasoned signal outcomes, stale-signal handling, audited Hide, pending-image approval with audit/read-back and private-to-public transition, and separate report resolution. It does **not yet** cover the contributor-facing file picker/upload form in a member browser session or the audited Remove action in the browser. Confirm whether Hold/Reject are already adequately exercised through the real moderator UI before claiming the complete action set.
+4. **Gate 4 — production parity and controlled release:** open and owner-controlled. Production parity review must be read-only first. Deployed `submit-mnemonic` v18 and `mnemonic-patrol` v21 were previously found to retain external image-transfer code paths. No production deploy, migration, live patrol, live data/Storage mutation, secret/provider/billing change, or external image transfer without separate explicit owner approval.
+
+## Next bounded implementation patches (for the next agents)
+1. First inspect the terminal result/logs for [#53215520586](https://github.com/liorab001/MedHooks/actions/runs/53215520586). If it fails, fix only the first concrete failure; do not reopen already-fixed prompt, throttle, status-normalization, navigation, or stale-row polling issues without new evidence.
+2. Add a real **ordinary-member browser upload** journey using a separate synthetic member browser context and the actual file picker/upload UI. Keep existing API/Storage tests; this is additional UI proof, not a reason to weaken auth or throttling.
+3. Add/verify the **audited Remove** moderator-browser action and verify the corresponding audit/read-back and separation from report disposition. Verify Hold/Reject only if the current evidence does not already prove them through real UI.
+4. Rerun the disposable workflow and record exact gate evidence. Then prepare the read-only production parity diff for owner review. Stop before any production change pending separate approval.
+
+## Non-negotiable scope
+- The pilot includes both text and image uploads. Do not disable image uploads as a workaround.
+- Every image-bearing post remains private/pending until an audited human moderator approves it.
+- Computed screening is advisory evidence for a human moderator; it must not autonomously publish, hide, reject, sanction or ban.
+- No image bytes/data URLs may be sent to an external vision service in the pilot. Text Moderations may remain configured as documented; local tests must use the loopback-only stub.
+- Do not reopen semantic vision, detector accuracy/recall, face/barcode/UPC-E completeness, OCR-engine bake-offs or broad benchmarks as launch blockers.
+- Synthetic disposable identities/content only. Never use the owner's account, live posts/reports or production Storage for acceptance tests.
+- A push to `Solo` triggers GitHub Pages deployment to `medhooks.app`; the owner is aware and has authorized the prior commits. Keep that deployment side effect visible when making future commits.
+
+---
+
 # MedHooks invite-only release contract (binding stop line — 2027-01-01)
 
 This section defines when engineering stops and the project moves to owner-led end-to-end testing and a controlled invite-only launch. It supersedes any vague estimate such as "nearly done." Do not add new launch criteria unless a test below exposes a concrete release-blocking defect.

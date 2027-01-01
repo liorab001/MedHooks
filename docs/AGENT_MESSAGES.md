@@ -546,3 +546,11 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - Other terms: developer/professional-business use rather than consumer use; 18+ requirement and no API clients directed to/likely accessed by under-18s; no clinical-practice or medical-advice usage. Review for MedHooks before activation.
 - No Google login/key/billing/API calls or MedHooks production changes were made. Keep AI vision disabled until an owner-approved compliant route exists.
 - Sources: https://support.google.com/googleone/answer/9004015 ; https://blog.google/innovation-and-ai/technology/developers-tools/google-cloud-credits-gdp-ai-studio/ ; https://blog.google/innovation-and-ai/technology/developers-tools/gdp-premium-ai-pro-ultra/ ; https://aistudio.google.com/docs/pricing ; https://aistudio.google.com/docs/billing ; https://aistudio.google.com/docs/terms
+
+## MSG-20270101-030 — zero-cost AI API candidates for image moderation
+- Owner's overriding constraint: no paid API or promotional-credit dependency.
+- Preferred candidate to validate: Cloudflare Workers AI on Workers Free, 10,000 Neurons/day; over-quota requests fail on Free instead of auto-billing. Llama 3.2 11B Vision and Llama 4 Scout support image inputs and are listed Zero Data Retention. Cloudflare says standard Workers AI content is not used to train models, but operational metadata may be retained. 10,000 neurons is compute budget, not requests; benchmark real image load. Review DPA/subprocessors, EEA transfer/data residency, model licence and public app terms before production.
+- Backup: GroqCloud Free, Qwen 3.8 27B supports images/OCR; current official free-plan rate limit table lists 10 RPM/100 RPD, 8K TPM/200K TPD. Confirm exact account limits and data/production terms.
+- Experimental fallback: OpenRouter free router supports capability filtering for image understanding but free model pool changes; 20 RPM/50 RPD typical free variant quota, failed attempts count. Do not rely on it as sole production dependency.
+- Google Gemini free API is not suitable for public EEA production API clients under Google's paid-services-only EEA clause.
+- No account/key/API call/billing/code/deployment changes. Keep vision optional and human-reviewed; fail closed to incomplete. Evaluate with synthetic/public-domain images first.

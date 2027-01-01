@@ -1247,3 +1247,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+
+## @zxing/library 0.23.0 — Apache License 2.0
+
+MedHooks uses `npm:@zxing/library@0.23.0` for local, bounded detection of common non-QR 1D and 2D barcode formats. The detector discards decoded values immediately and retains only a presence signal. The upstream project describes itself as being in maintenance mode; this is a consciously limited candidate and must be monitored for security/compatibility issues. No browser camera APIs or remote image service are used. Upstream: https://github.com/zxing-js/library. Full upstream licence text: `third_party_licenses/ZXING-APACHE-2.0.txt`.

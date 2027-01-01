@@ -305,3 +305,14 @@
 - Implemented fixed portal dropdown for moderator menu; grouped per-module reviewer signal rendering; engine v1.1 explicitly separates review-required from publication-blocking signals so future medical accuracy triage can be non-blocking.
 - Added DEC-029 and `docs/medical-accuracy-triage.md`. This policy is not active: no model/provider selected, no source corpus and no medically evaluated classifier deployed. It must remain not_configured until the activation gates are met.
 - A CI test run exposed an obsolete migration path reference after aligning the filename to the live version; the failing test was corrected to reference `20270101005138`. Final post-fix CI and latest engine deployment are pending.
+
+
+## 2027-01-01 — Moderation engine v1.1 production rollout verified
+- **Code:** Shared engine moderation-engine-v1.1.0 includes separate review_required and publication_blocked_by_signals fields; future medical modules can explicitly opt out of blocking via blocksPublicationOnSignal=false.
+- **Production:** deployed submit-mnemonic v15 and mnemonic-patrol v14 with shared v1.1.0 helper. Both remain JWT-protected. submit-report v26 and process-moderation-notifications v3 remain active. Applied migration remains 20270101005138.
+- **Patrol:** successful v1.1.0 smoke run #4: 27/27 published posts re-screened, five unflagged QA samples, zero safety/copyright/similarity flags, no image inspection failures and no failed writes. An overlapping second trigger completed 25/27 without errors; final database read-back confirms all 27 published rows at v1.1.0.
+- **Database:** all 27 published posts have policy_screening.engine_version = moderation-engine-v1.1.0; zero published safety/copyright flags; all 27 remain published.
+- **Tests:** Isolated full regression run #2 passed 166/166. Health #557 and Pages #772 passed. The normal Tests #916 run was queued/cancelled by subsequent push events; isolated npm test run is the verified regression result.
+- **Cleanup:** deleted temporary moderation-validation and moderation-rollout workflows. The daily patrol schedule remains.
+- **Medical accuracy:** DEC-029 and docs/medical-accuracy-triage.md define a future, evidence-grounded, non-blocking signal module. No medical model/provider/corpus was selected or activated. No paid provider/API call was made.
+- **UI:** dropdown portal and per-policy signal renderer are committed and Pages-deployed. Authenticated browser visual acceptance is still owner-dependent. No human moderation action or AI visibility change was performed in this rollout.

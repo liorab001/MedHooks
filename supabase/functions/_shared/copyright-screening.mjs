@@ -483,6 +483,13 @@ export async function shouldRescreenPost(post, {
   if (!policyScreening || policyScreening.engine_version !== MODERATION_ENGINE_VERSION) {
     return { rescreen: true, reason: "moderation_engine_version_updated" };
   }
+  const imageScreen = categories.image_content_screening;
+  if (post?.image_path && (!imageScreen || imageScreen.version !== "image-copyright-vision-v1.0.0" || imageScreen.status !== "complete")) {
+    return { rescreen: true, reason: "image_vision_incomplete_or_outdated" };
+  }
+  if (post?.image_path && imageScreen?.image_sha256 && categories.image_content_screening?.image_sha256 !== imageScreen.image_sha256) {
+    return { rescreen: true, reason: "image_media_changed" };
+  }
   const previous = categories.copyright_screening;
   if (!previous || typeof previous !== "object") {
     return { rescreen: true, reason: "missing_copyright_screen" };

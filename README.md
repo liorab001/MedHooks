@@ -72,6 +72,13 @@ AI is intended to compensate for MedHooks' limited moderator capacity by screeni
 
 Manage posts now shows each computed review signal with its module/category, priority and available explanation/evidence/uncertainty. A moderator can record a reasoned outcome — confirmed concern, false positive, corrected, or needs follow-up. The decision is tied to the exact content fingerprint and engine/module/policy versions. False-positive/corrected closes only that exact signal version in the computed review queue; confirmed concerns and follow-ups remain visible, and changed content or screening versions can return to review. These records are separate from automated observations, community reports and post actions: a signal disposition never hides, removes, publishes or strikes a post. This implementation is on `Solo`; source regression tests passed 244/244, health checks passed, and disposable migration/PostgreSQL integration passed. Authenticated browser/staging acceptance remains pending.
 
+### First invite-only launch: image upload and local flagging
+
+Image upload is a required part of the first small invite-only release and must remain available to invite-eligible contributors. The launch baseline is local, deterministic image scanning integrated into the shared computed `policy_screening` envelope and Manage posts review queue — not semantic AI. The required scope includes file/header/dimension validation, bounded rights metadata, local OCR with redacted-only PII/copyright signals, page-like/layout heuristics, exact-byte reuse and advisory perceptual similarity where runtime-safe. Incomplete or ambiguous checks remain visible for human review; no-match never grants clearance. Uploaded images remain private and pending until an authenticated moderator has inspected and approved them. User images are not sent to an external vision provider in this MVP.
+
+**Prelaunch task:** `IMAGE-SCREENING-INVITE-LAUNCH-001` (P0). The current shared moderation-engine registry may not recognize every image-module ID supplied by submission and patrol; reconcile and test this contract before allowing invite-only image uploads. Face/UPC-E perfection and semantic vision are explicitly out of scope.
+
+
 
 ### Contextual moderator controls
 Moderators can open a collapsed **Moderate** menu directly on browse cards and inside opened post details. Routine flagging stays one-click and non-punitive; hide/remove/restore and clear-flag require an audited reason. A moderator may issue a formal contributor strike from the post that prompted it. Strikes are manual audit events and do not automatically suspend or block accounts. See DEC-027 and the moderation policy.

@@ -277,6 +277,12 @@ A CI-only fixture generator uses bwip-js 4.11.4 (MIT) to create synthetic barcod
 
 Each format is exercised in a separate request. The test asserts a presence-only barcode_present signal, no decoded payload in serialized output, no retained payload, no outbound network attempt and external image vision disabled. QR remains separately covered by the jsQR synthetic proof.
 
+### First observed barcode-format matrix result
+
+The barcode-only stage of isolated runtime workflow run 196 passed all 12 clean synthetic formats: UPC-A/E, EAN-8/13, Code 39/93/128, Codabar, ITF, Data Matrix, Aztec and PDF417. Fixtures were generated independently with bwip-js PNGs, then passed through the actual ZXing screening path in a fresh worker per format. The runner verified presence-only detection, no expected payload in the returned JSON, no retained payload, zero outbound network and external image vision disabled.
+
+This is a positive synthetic-format smoke result, not a real-world recall benchmark. Degraded scale/rotation/blur/glare/damage/perspective and neutral hard negatives remain untested. QR is separately tested with jsQR.
+
 **Interpretation constraint:** generated clean symbols establish synthetic format support only. They do not measure real-world recall under print quality, blur, rotation, perspective, glare, damage, occlusion, low resolution or clutter. Add rights-cleared or self-generated degraded examples and neutral hard negatives before making recall claims.
 
 ### Remaining gates

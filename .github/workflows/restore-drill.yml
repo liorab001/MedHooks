@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   restore-drill:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'ops: run restore drill against verified backup'
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'run restore drill now'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # NOTE: Production SUPABASE_DB_URL and SUPABASE_SERVICE_ROLE_KEY are intentionally

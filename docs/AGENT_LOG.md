@@ -312,7 +312,15 @@
 - **Production:** deployed submit-mnemonic v15 and mnemonic-patrol v14 with shared v1.1.0 helper. Both remain JWT-protected. submit-report v26 and process-moderation-notifications v3 remain active. Applied migration remains 20270101005138.
 - **Patrol:** successful v1.1.0 smoke run #4: 27/27 published posts re-screened, five unflagged QA samples, zero safety/copyright/similarity flags, no image inspection failures and no failed writes. An overlapping second trigger completed 25/27 without errors; final database read-back confirms all 27 published rows at v1.1.0.
 - **Database:** all 27 published posts have policy_screening.engine_version = moderation-engine-v1.1.0; zero published safety/copyright flags; all 27 remain published.
-- **Tests:** Isolated full regression run #2 passed 166/166. Health #557 and Pages #772 passed. The normal Tests #916 run was queued/cancelled by subsequent push events; isolated npm test run is the verified regression result.
+- **Tests:** Isolated full regression run #2 passed 166/166. Health #557 and Pages #772 passed. The normal GitHub Tests #916 run subsequently passed 166/166. Health #559 and Pages #774 passed for the code/cleanup commit; final documentation head health #567 and Pages #782 also passed.
 - **Cleanup:** deleted temporary moderation-validation and moderation-rollout workflows. The daily patrol schedule remains.
 - **Medical accuracy:** DEC-029 and docs/medical-accuracy-triage.md define a future, evidence-grounded, non-blocking signal module. No medical model/provider/corpus was selected or activated. No paid provider/API call was made.
 - **UI:** dropdown portal and per-policy signal renderer are committed and Pages-deployed. Authenticated browser visual acceptance is still owner-dependent. No human moderation action or AI visibility change was performed in this rollout.
+
+
+## 2027-01-01 — Final production source parity and CI verification
+- Read back all active Supabase function files and compared them with current Solo source byte-for-byte.
+- Exact matches: submit-mnemonic v15 (entrypoint + moderation-engine + copyright-screening); mnemonic-patrol v14 (entrypoint + moderation-utils + moderation-engine + copyright-screening); submit-report v26; process-moderation-notifications v3 (entrypoint + notification template).
+- Production database verification: migration 20270101005138 applied; 27 published posts, all 27 policy_screening engine_version moderation-engine-v1.1.0; zero published safety flags, zero copyright flags; five unflagged QA samples; all 27 remain published.
+- Tests #916 passed 166/166. Health #567 passed and Pages #782 succeeded for the final documentation head. Earlier v1.1 validation run #2 also passed 166/166.
+- The two temporary one-off workflows have been deleted. Recurring daily patrol remains.

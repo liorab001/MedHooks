@@ -269,3 +269,17 @@
 - **Health:** [Run #481](https://github.com/liorab001/MedHooks/actions/runs/53062269298) completed successfully.
 - **Deployment:** [Pages run #696](https://github.com/liorab001/MedHooks/actions/runs/53062268270) completed successfully for commit `3a32e4bbf937a3873144e0aaacf40b1ab4d9f8ad`.
 - **Remaining:** owner confirms in authenticated Browse view that clicking **Moderate** expands the menu without opening the focused post. No post/report/strike action was executed by the agent.
+
+
+## 2027-01-01 — Platform-wide AI moderation architecture audit
+- **Agent:** ChatGPT engineering session.
+- **Branch:** `Solo`.
+- **Baseline source commit:** `43880cc81ce8ccfa2d698386466d179ce17075fa`.
+- **Documentation commit preceding this journal entry:** `25e58784697e066a9cc286192602391eb82074f7`.
+- **Scope:** Read-only audit of Solo screening source, tests, migration, docs, deployed Supabase Edge Function source, live migration history, live table metadata, and aggregate screening metadata.
+- **Findings:** Solo contains a safety screen plus a separate copyright heuristic module for submissions and a bounded patrol for existing published posts. The copyright commit's Tests, health, and isolated restore workflows succeeded. The architecture is not yet a shared multi-policy system; medical accuracy, dedicated spam, dedicated privacy/PII, and OCR/semantic image screening are not operational.
+- **Production discrepancy:** Supabase `submit-mnemonic` v13 and `mnemonic-patrol` v12 differ from current Solo source and do not load the new shared copyright module. Live migration history ends at `20270101001314`; repository migration `20270101001500` is not applied. Read-only aggregate query found no `copyright_screening` metadata on the 33 existing rows. No production rollout was made.
+- **Reliability findings:** patrol is limited to the first 500 published rows; unreadable image headers can be marked complete; content fingerprint is non-cryptographic and uses image path rather than bytes; metadata can be committed before a separate AI audit-signal insert fails.
+- **Files changed:** platform-wide architecture assessment, DEC-028, task statuses/dependencies, project state, roadmap, README/agent instructions, copyright-plan cross-reference, and inter-agent handoff.
+- **Checks:** inspected successful GitHub Actions workflow results for Tests, health checks, and isolated restore drill on baseline commit. No local test run (repository checkout unavailable in this runtime); no new code test was run for this documentation/architecture update. No database or Edge Function write/deploy was performed.
+- **Next safe work:** harden patrol reliability and build a shared module/result contract; then add policy modules incrementally. Do not assume the copyright commit is live. Production migration/function deployment requires explicit owner authorization and post-deployment verification.

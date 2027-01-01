@@ -50,3 +50,5 @@ jobs:
             -H "Content-Type: application/json" \
             --max-time 540 \
             --data '{"limit":60}'
+
+# Trigger the one-off v1.1 production re-screen.

@@ -122,5 +122,7 @@ test("isolated Edge Runtime measures combined OCR and visual PII under unchanged
   assert.match(adapter, /pathname !== "\/image-runtime-combined-face-smoke"/);
   assert.match(adapter, /pathname === "\/image-runtime-combined-face-smoke"/);
   assert.match(runner, /MEASURED_COMBINED_PIPELINE/);
+  assert.match(runner, /result\.combined_blocked === true/);
+  assert.match(adapter, /combined_blocked: true/);
   assert.match(runner, /cpu_hard_limit_ms === 2000/);
 });

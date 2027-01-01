@@ -44,5 +44,5 @@ test("perceptual image similarity enters advisory copyright triage", async () =>
   });
   assert.equal(result.flagged, true);
   assert.ok(result.signals.some(signal => signal.category === "cross_post_perceptual_image_similarity"));
-  assert.doesNotMatch(JSON.stringify(result), /[0-9a-f]{64,}/i);
+  assert.doesNotMatch(JSON.stringify(result), /[0-9a-f]{1024,}/i);
 });

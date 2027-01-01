@@ -422,3 +422,16 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Safety:** JWT verification stays enabled. No DB/schema/RLS change. AI remains advisory only and cannot hide/remove/strike/ban. No email was sent during investigation; 3 outbox events were pending at read-back.
 - **Next verification gates:** run tests/health, deploy notification worker and patrol, invoke one bounded v1.2 patrol via a one-off Actions workflow, inspect module statuses/flags and confirm all 27 posts remain published absent a human moderation action. Let the existing scheduler retry pending notifications and verify provider acceptance/idempotency.
 - **Not implemented:** OCR extraction, OCR-derived image PII, patrol image safety model, medical accuracy agent. Do not describe image vision as OCR or medical verification.
+
+
+## MSG-20270101-019 — v1.2 production verification and outstanding provider gate
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Branch:** `Solo`
+- **Production:** `mnemonic-patrol` v19 and `process-moderation-notifications` v4 active; JWT verification remains enabled.
+- **Patrol:** 20/27 published posts have v1.2 engine + computed-screening metadata. All 27 remain published; zero safety/copyright flags. One image-vision request received HTTP 401 / `invalid_request_error`; persisted as incomplete, never clear. A targeted one-post retry option (1–10 distinct published UUIDs) is deployed to avoid wasting calls on no-image posts.
+- **Email:** all three queued report-resolution notifications accepted by Resend; outbox 3 sent / 0 pending / 0 failed. Provider acceptance is not inbox receipt.
+- **Provider gate:** no one read or changed the Supabase `OPENAI_API_KEY`. Before spending further image-vision calls, verify that this OpenAI project key has permission to use Responses API and `gpt-4.1-mini`. Do not log or persist the raw provider message or any key.
+- **Next:** ordinary daily patrol should process seven remaining published items; after the owner confirms the Responses API permission, targeted retry the known image UUID rather than forcing a broad rescan.
+- **Boundary:** image vision remains advisory and not yet operational for that image. No AI action may hide/remove/strike/ban. No OCR, OCR-derived image PII, image safety or medical accuracy module is active.

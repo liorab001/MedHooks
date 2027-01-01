@@ -131,6 +131,7 @@ export const IMAGE_OCR_LAYOUT_VERSION = "image-ocr-layout-v1.0.0";
 
 // Conservative text/geometry heuristic for page-like educational material.
 // This does not inspect pixels or illustrations and a negative result is not clearance.
+/** @param {{ status?: string, text?: string, dimensions?: { width: number, height: number } | null }} [options] */
 export function inspectOcrTextForLayout({ status = "incomplete", text = "", dimensions = null } = {}) {
   if (status !== "complete" || typeof text !== "string" || !text.trim() ||
       text.length > 12000 || !dimensions ||

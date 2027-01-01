@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { buildModerationEnvelope, deterministicAuditUuid } from "../_shared/moderation-engine.mjs";
+import { buildModerationEnvelope, deterministicAuditUuid, imagePiiPolicyModuleStatus } from "../_shared/moderation-engine.mjs";
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
 import { isExternalImageVisionAllowed } from "../_shared/image-ocr-screening.mjs";
 import { inspectImageOcr, IMAGE_OCR_RUNTIME_VERSION } from "../_shared/image-ocr-runtime.ts";
@@ -572,7 +572,7 @@ Deno.serve(async (req) => {
         },
         {
           id: "image_text_pii",
-          status: !post.image_path ? "not_applicable" : imageOcrScreening.text_pii?.status || "incomplete",
+          status: !post.image_path ? "not_applicable" : imagePiiPolicyModuleStatus(imageOcrScreening.text_pii?.status) || "incomplete",
           required: Boolean(post.image_path),
           version: imageOcrScreening.text_pii?.version || "image-ocr-text-pii-v1.1.0",
           signals: imageOcrScreening.text_pii?.signals || [],
@@ -580,7 +580,7 @@ Deno.serve(async (req) => {
         },
         {
           id: "image_nontext_pii",
-          status: !post.image_path ? "not_applicable" : imagePerceptualScreening.visual_pii?.status || "incomplete",
+          status: !post.image_path ? "not_applicable" : imagePiiPolicyModuleStatus(imagePerceptualScreening.visual_pii?.status) || "incomplete",
           required: Boolean(post.image_path),
           version: IMAGE_VISUAL_PII_VERSION,
           signals: imagePerceptualScreening.visual_pii?.signals || [],

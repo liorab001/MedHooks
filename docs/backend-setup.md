@@ -93,6 +93,6 @@ Supabase Free projects do not include automatic database backups. MedHooks now u
 Production rollout verified:
 - Migration: `20270101005138_copyright_moderation_and_screening_triage`.
 - Active Edge Functions: `submit-mnemonic` v14, `mnemonic-patrol` v13, `submit-report` v26, `process-moderation-notifications` v3.
-- The initial patrol smoke run checked 27 of 27 published posts, sampled five unflagged posts for QA, and returned no safety/copyright flags or failed writes.
+- The initial patrol and v1.1 re-screen both completed successfully. Production `submit-mnemonic` v15 and `mnemonic-patrol` v14 use shared moderation engine v1.1.0. Read-only SQL verified all 27 published posts carry v1.1 metadata and remain published, with zero safety/copyright flags.
 - Moderator RPC remains SECURITY INVOKER with empty `search_path`; anon execute is denied and authenticated execute is granted.
 - The daily patrol schedule remains enabled. Do not remove the service-role secret or expose it in browser code.

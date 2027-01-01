@@ -2,6 +2,14 @@
 // This file contains orchestration/normalization only; it does not make moderation decisions.
 export const MODERATION_ENGINE_VERSION = "moderation-engine-v1.2.0";
 
+// DEC-031: only text-only submissions may use the automatic publication path.
+// An image always requires an authenticated human moderator to inspect and approve it,
+// even if every advisory detector happens to return a clean/complete result.
+export function shouldAutoPublishSubmission({ imagePath = null, safetyClear = false, policyScreening = null } = {}) {
+  const hasImage = typeof imagePath === "string" && imagePath.trim().length > 0;
+  return !hasImage && safetyClear === true && policyScreening?.eligible_under_required_gate === true;
+}
+
 export const MODERATION_POLICY_IDS = Object.freeze([
   "safety",
   "image_safety",

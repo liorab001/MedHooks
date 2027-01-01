@@ -14,6 +14,10 @@ import { compareImagePerceptualFingerprints, IMAGE_PERCEPTUAL_FINGERPRINT_VERSIO
 
 export const SCREENING_VERSION = "copyright-triage-v1.2.0";
 export const IMAGE_METADATA_SCREENING_VERSION = "image-metadata-copyright-v1.0.0";
+// Composite version for the local image-derived PII gate. Bump this whenever any
+// OCR, face, QR/barcode, model, preprocessing, threshold or privacy-policy input changes.
+export const IMAGE_PRIVACY_GATE_VERSION = "image-derived-pii-gate-v1.0.0";
+export const IMAGE_MANUAL_REVIEW_RETRY_STATE = "held_for_manual_image_review";
 
 const COMMERCIAL_RESOURCES = [
   { name: "Sketchy", pattern: /\bsketchy(?:\s*(?:micro|pharm|path|medical))?\b/i, visual: true },
@@ -721,12 +725,23 @@ export async function shouldRescreenPost(post, {
     isImageVisionQuotaBlocked(imageScreen) &&
     imageScreen?.image_sha256 &&
     imageScreen.image_sha256 === previous?.image_sha256;
-  if (post?.image_path && !quotaBlockedForSameImage &&
+  const imageMediaChanged = Boolean(post?.image_path && imageScreen?.image_sha256 &&
+    previous?.image_sha256 && imageScreen.image_sha256 !== previous.image_sha256);
+  if (imageMediaChanged) {
+    return { rescreen: true, reason: "image_media_changed" };
+  }
+  const privacyHeldForSameImage = Boolean(
+    post?.image_path &&
+    imageScreen?.status === "incomplete" &&
+    imageScreen?.blocked_by_privacy_gate === true &&
+    imageScreen?.retry_state === IMAGE_MANUAL_REVIEW_RETRY_STATE &&
+    imageScreen?.privacy_gate_version === IMAGE_PRIVACY_GATE_VERSION &&
+    typeof imageScreen?.image_sha256 === "string" && imageScreen.image_sha256.length === 64 &&
+    imageScreen.image_sha256 === previous?.image_sha256
+  );
+  if (post?.image_path && !quotaBlockedForSameImage && !privacyHeldForSameImage &&
       (!imageScreen || imageScreen.version !== "image-copyright-vision-v1.0.0" || imageScreen.status !== "complete")) {
     return { rescreen: true, reason: "image_vision_incomplete_or_outdated" };
-  }
-  if (post?.image_path && imageScreen?.image_sha256 && imageScreen.image_sha256 !== previous?.image_sha256) {
-    return { rescreen: true, reason: "image_media_changed" };
   }
   if (!previous || typeof previous !== "object") {
     return { rescreen: true, reason: "missing_copyright_screen" };
@@ -744,6 +759,9 @@ export async function shouldRescreenPost(post, {
   }
   if (previous.screening_version !== currentVersion) {
     return { rescreen: true, reason: "screening_version_updated" };
+  }
+  if (privacyHeldForSameImage) {
+    return { rescreen: false, reason: "image_privacy_held_for_manual_review", contentFingerprint: currentFingerprint };
   }
   if (quotaBlockedForSameImage) {
     return { rescreen: false, reason: "image_vision_quota_blocked", contentFingerprint: currentFingerprint };
@@ -824,6 +842,11 @@ export async function selectPatrolBatch(posts, {
     } else if (decision.reason === "image_vision_quota_blocked") {
       // Do not turn an exhausted provider quota into a recurring scheduled API call.
       // An explicit targeted retry or force=true is required after quota is restored.
+      continue;
+    } else if (decision.reason === "image_privacy_held_for_manual_review") {
+      // The exact same image is already waiting for a human moderator. Do not spend
+      // another patrol cycle on it, even when the periodic refresh interval expires.
+      // A new image/detector-policy version or an authorized explicit retry reopens it.
       continue;
     } else if (!lastScreenedMs || nowMs - lastScreenedMs >= refreshAfterMs) {
       needsPeriodicRefresh.push({ post, sortTime, reason: "periodic_refresh" });

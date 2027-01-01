@@ -1,11 +1,13 @@
 import test from "node:test";
-import { MODERATION_ENGINE_VERSION } from "../supabase/functions/_shared/moderation-engine.mjs";
+import { MODERATION_ENGINE_VERSION, shouldAutoPublishSubmission } from "../supabase/functions/_shared/moderation-engine.mjs";
 import { COMPUTED_SCREENING_VERSION } from "../supabase/functions/_shared/computed-screening.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { deterministicAuditUuid } from "../supabase/functions/_shared/moderation-engine.mjs";
 import {
   SCREENING_VERSION,
+  IMAGE_MANUAL_REVIEW_RETRY_STATE,
+  IMAGE_PRIVACY_GATE_VERSION,
   computeContentFingerprint,
   sha256Hex,
   detectImageMime,
@@ -26,6 +28,7 @@ const patrolFunction = read("../supabase/functions/mnemonic-patrol/index.ts");
 const submitReport = read("../supabase/functions/submit-report/index.ts");
 const forwardMigration = read("../supabase/migrations/20270101005138_copyright_moderation_and_screening_triage.sql");
 const contentLicense = read("../CONTENT-LICENSE.md");
+const imageStorageMigration = read("../supabase/migrations/20261230225856_harden_rls_and_published_images.sql");
 
 test("synthetic evaluation set: permitted original mnemonics, ABCDE acronyms, open-license notes, and mere resource mentions are NOT flagged", async () => {
   const permittedCases = [
@@ -570,6 +573,81 @@ test("patrol and submission functions respect AI authority boundary and do not m
   assert.doesNotMatch(patrolFunction, /from\("user_roles"\)[^;]*\.(?:update|insert|upsert|delete)\(/, "AI patrol must never suspend or block accounts");
   assert.match(patrolFunction, /selectPatrolBatch/);
   assert.match(patrolFunction, /reconcileWithHumanReview/);
+});
+
+test("DEC-031 keeps all image submissions in audited human review and disables third-party image vision", () => {
+  const clearPolicy = { eligible_under_required_gate: true };
+  assert.equal(shouldAutoPublishSubmission({ imagePath: "member/image.webp", safetyClear: true, policyScreening: clearPolicy }), false);
+  assert.equal(shouldAutoPublishSubmission({ imagePath: null, safetyClear: true, policyScreening: clearPolicy }), true);
+  assert.equal(shouldAutoPublishSubmission({ imagePath: null, safetyClear: false, policyScreening: clearPolicy }), false);
+  assert.match(submitMnemonic, /shouldAutoPublishSubmission\(\{ imagePath, safetyClear, policyScreening \}\)/);
+  assert.doesNotMatch(submitMnemonic, /type:\s*["']image_url["']/);
+  assert.match(patrolFunction, /const EXTERNAL_IMAGE_VISION_ENABLED = false/);
+  assert.match(patrolFunction, /image_privacy_retry_requested/);
+  assert.match(cloud, /createSignedUrl\(row\.image_path, 3600\)/);
+  assert.match(cloud, /moderate_mnemonic_with_audit/);
+  assert.match(imageStorageMigration, /insert into storage\.buckets[\s\S]*?values/);
+  assert.match(imageStorageMigration, /Published mnemonic images and owners may read/);
+  assert.match(imageStorageMigration, /private\.is_moderator/);
+  assert.match(imageStorageMigration, /m\.status/);
+});
+
+test("unchanged privacy-gated images stay held; content, hash, version or moderator retry reopens patrol", async () => {
+  const imageSha = "a".repeat(64);
+  const post = {
+    id: "00000000-0000-4000-8000-000000000650",
+    title: "ACE inhibitors",
+    hook: "Cough and hyperkalemia",
+    explanation: "A short original mnemonic.",
+    tags: ["pharmacology"],
+    image_path: "member/image.webp",
+  };
+  const fingerprint = await computeContentFingerprint({
+    title: post.title, hook: post.hook, explanation: post.explanation, tags: post.tags,
+    imagePath: post.image_path, imageSha256: imageSha,
+  });
+  post.ai_moderation_categories = {
+    status: "patrol_complete",
+    policy_screening: { engine_version: MODERATION_ENGINE_VERSION },
+    computed_screening: { version: COMPUTED_SCREENING_VERSION },
+    copyright_screening: {
+      screening_version: SCREENING_VERSION,
+      screened_at: new Date().toISOString(),
+      content_fingerprint: fingerprint,
+      image_sha256: imageSha,
+      flagged: false,
+      signals: [],
+    },
+    image_content_screening: {
+      status: "incomplete",
+      version: "image-copyright-vision-v1.0.0",
+      image_sha256: imageSha,
+      blocked_by_privacy_gate: true,
+      retry_state: IMAGE_MANUAL_REVIEW_RETRY_STATE,
+      privacy_gate_version: IMAGE_PRIVACY_GATE_VERSION,
+    },
+  };
+  const held = await shouldRescreenPost(post);
+  assert.equal(held.rescreen, false);
+  assert.equal(held.reason, "image_privacy_held_for_manual_review");
+  const oldPostBatch = await selectPatrolBatch([post], { nowMs: Date.now() + 30 * 24 * 60 * 60 * 1000 });
+  assert.deepEqual(oldPostBatch, [], "a held image must not re-enter periodic refresh");
+  assert.equal((await shouldRescreenPost(post, { force: true })).reason, "forced");
+  assert.equal((await shouldRescreenPost({
+    ...post,
+    ai_moderation_categories: {
+      ...post.ai_moderation_categories,
+      image_content_screening: { ...post.ai_moderation_categories.image_content_screening, privacy_gate_version: "old-gate-version" },
+    },
+  })).rescreen, true, "a privacy-gate version change must reopen the image");
+  assert.equal((await shouldRescreenPost({
+    ...post,
+    ai_moderation_categories: {
+      ...post.ai_moderation_categories,
+      image_content_screening: { ...post.ai_moderation_categories.image_content_screening, image_sha256: "b".repeat(64) },
+    },
+  })).reason, "image_media_changed");
+  assert.equal((await shouldRescreenPost({ ...post, explanation: "Updated student explanation." })).reason, "content_changed");
 });
 
 test("rights-holder intake distinguishes rights-holders from community flags and preserves privacy boundaries", () => {

@@ -2,7 +2,7 @@
 // The browser may upload an image to its own user folder, but it cannot decide
 // whether a mnemonic is published or claim that AI/copyright screening passed.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { buildModerationEnvelope } from "../_shared/moderation-engine.mjs";
+import { buildModerationEnvelope, shouldAutoPublishSubmission } from "../_shared/moderation-engine.mjs";
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
 import { inspectImageOcr, IMAGE_OCR_RUNTIME_VERSION } from "../_shared/image-ocr-runtime.ts";
 import { inspectImagePerceptualFingerprint, IMAGE_PERCEPTUAL_RUNTIME_VERSION, IMAGE_VISUAL_PII_VERSION } from "../_shared/image-perceptual-runtime.ts";
@@ -302,9 +302,9 @@ Deno.serve(async (req) => {
     console.error("OpenAI moderation request failed", error instanceof Error ? error.message : "unknown error");
   }
 
-  // User-approved automatic publication policy: publish only after a complete,
-  // unflagged safety screen, unflagged copyright triage screen, and a successful
-  // screen of every attached image. AI flags are triage signals only, not verdicts.
+  // DEC-031: automatic publication is limited to fully screened text-only posts.
+  // Every image-bearing post stays pending until an authenticated human moderator
+  // inspects the signed image preview and approves it through the audited workflow.
   const autoPublishEnabled = true;
   const imageSafeToPublish = imageStatus === "no_image" || imageStatus === "screened";
   const safetyClear = moderationStatus === "complete" && !flagged && imageSafeToPublish;
@@ -420,7 +420,7 @@ Deno.serve(async (req) => {
       },
     ],
   });
-  const autoPublish = autoPublishEnabled && safetyClear && policyScreening.eligible_under_required_gate;
+  const autoPublish = autoPublishEnabled && shouldAutoPublishSubmission({ imagePath, safetyClear, policyScreening });
   const status = autoPublish ? "published" : "pending_review";
   const now = new Date().toISOString();
   const values = {

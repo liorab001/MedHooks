@@ -12,6 +12,8 @@ import {
 } from "./moderation-utils.mjs";
 import {
   SCREENING_VERSION,
+  IMAGE_MANUAL_REVIEW_RETRY_STATE,
+  IMAGE_PRIVACY_GATE_VERSION,
   detectImageMime,
   evaluateCopyrightScreening,
   findPerceptualDuplicateSignals,
@@ -30,6 +32,10 @@ const allowedOrigins = new Set([
   "http://127.0.0.1:8000",
   "http://localhost:8000",
 ]);
+
+// DEC-031 manual-review MVP: no user image is sent to any external vision provider.
+// Re-enabling requires a new owner-approved decision and a separately validated privacy gate.
+const EXTERNAL_IMAGE_VISION_ENABLED = false;
 
 function cors(req: Request) {
   const origin = req.headers.get("Origin") || "";
@@ -248,6 +254,9 @@ Deno.serve(async (req) => {
   }
   const forceRescreen = requestOptions.force === true;
   const explicitImageRetry = forceRescreen || (Array.isArray(requestOptions.postIds) && requestOptions.postIds.length > 0);
+  if (explicitImageRetry && (scheduledService || !patrolActorId)) {
+    return json({ error: "An explicit image retry requires an authenticated moderator or admin." }, 403, headers);
+  }
   const requestedLimit = Number(requestOptions.limit);
   const batchLimit = Number.isInteger(requestedLimit) && requestedLimit >= 1 && requestedLimit <= 100
     ? requestedLimit
@@ -319,6 +328,36 @@ Deno.serve(async (req) => {
       screeningVersion: SCREENING_VERSION,
       note: "All published posts are already screened with the current screening version.",
     }, 200, headers);
+  }
+
+  const explicitImageRetryEntries = explicitImageRetry
+    ? selectedEntries.filter((entry) => Boolean(entry.post.image_path))
+    : [];
+  if (explicitImageRetryEntries.length) {
+    const retryRequestedAt = new Date().toISOString();
+    const retryReason = targetedPostIds
+      ? "Moderator requested a targeted retry of local image privacy screening."
+      : "Moderator requested a forced retry of local image privacy screening.";
+    const retryAudit = await admin.from("moderation_actions").insert(explicitImageRetryEntries.map(({ post }) => ({
+      mnemonic_id: post.id,
+      actor_id: patrolActorId,
+      action_type: "image_privacy_retry_requested",
+      reason: retryReason,
+      before_state: {
+        image_sha256: post.ai_moderation_categories?.image_content_screening?.image_sha256 || null,
+        privacy_gate_version: post.ai_moderation_categories?.image_content_screening?.privacy_gate_version || null,
+        retry_state: post.ai_moderation_categories?.image_content_screening?.retry_state || null,
+      },
+      after_state: {
+        retry_requested_at: retryRequestedAt,
+        retry_kind: targetedPostIds ? "targeted" : "force",
+        privacy_gate_version: IMAGE_PRIVACY_GATE_VERSION,
+      },
+    })));
+    if (retryAudit.error) {
+      console.error("Could not audit explicit image retry request", retryAudit.error.message);
+      return json({ error: "Could not record the explicit image retry; no patrol work was started." }, 503, headers);
+    }
   }
 
   const posts = selectedEntries.map((entry) => entry.post);
@@ -412,16 +451,19 @@ Deno.serve(async (req) => {
     const quotaBlockedForSameImage = post.image_path &&
       previousImageVision?.image_sha256 === imageSha256 &&
       isImageVisionQuotaBlocked(previousImageVision);
-    if (post.image_path && !isExternalImageVisionAllowed(imageOcrScreening)) {
-      // Do not send live user images to OpenAI vision until image-derived PII
-      // exclusion is complete. Current OCR can flag positive identifiers but
-      // cannot certify absence (no confidence score / non-text PII coverage).
+    if (post.image_path && (!EXTERNAL_IMAGE_VISION_ENABLED || !isExternalImageVisionAllowed(imageOcrScreening))) {
+      // DEC-031: never send user images to OpenAI, Cloudflare or another external
+      // vision provider in the local-first, human-reviewed MVP.
       imageVisionResult = {
         status: "incomplete",
         version: IMAGE_COPYRIGHT_SCREENING_VERSION,
         image_sha256: imageSha256,
-        error: "External image vision withheld: image-derived PII exclusion is incomplete.",
+        error: !EXTERNAL_IMAGE_VISION_ENABLED
+          ? "External image vision is disabled by the local-first manual-review policy."
+          : "External image vision withheld: image-derived PII exclusion is incomplete.",
         blocked_by_privacy_gate: true,
+        retry_state: IMAGE_MANUAL_REVIEW_RETRY_STATE,
+        privacy_gate_version: IMAGE_PRIVACY_GATE_VERSION,
       };
     } else if (quotaBlockedForSameImage && !explicitImageRetry) {
       imageVisionResult = previousImageVision;

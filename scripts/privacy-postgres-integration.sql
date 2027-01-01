@@ -266,6 +266,46 @@ BEGIN
     RAISE EXCEPTION 'Revised signal disposition created duplicates or failed to update the current outcome';
   END IF;
 
+  -- A changed policy version is a fresh review scope even when content and engine are unchanged.
+  UPDATE public.mnemonics
+  SET ai_moderation_categories = jsonb_build_object(
+    'policy_screening', jsonb_build_object(
+      'engine_version', 'moderation-engine-v1.integration',
+      'content_fingerprint', 'sha256:' || repeat('b', 64),
+      'signals', jsonb_build_array(jsonb_build_object(
+        'module_id', 'safety',
+        'policy_version', 'test-safety-v2',
+        'category', 'synthetic_pii',
+        'priority', 'high'
+      ))
+    )
+  )
+  WHERE id = v_post;
+
+  PERFORM public.record_moderation_signal_disposition(
+    v_post, 'sha256:' || repeat('b', 64), 'moderation-engine-v1.integration',
+    'safety', 'test-safety-v2', 'synthetic_pii', 'confirmed_concern',
+    'The updated policy version needs a separate human review'
+  );
+  SELECT count(*) INTO v_signal_count
+  FROM public.moderation_signal_dispositions
+  WHERE mnemonic_id = v_post
+    AND content_fingerprint = 'sha256:' || repeat('b', 64)
+    AND engine_version = 'moderation-engine-v1.integration'
+    AND module_id = 'safety'
+    AND signal_category = 'synthetic_pii';
+  IF v_signal_count <> 2 OR NOT EXISTS (
+    SELECT 1 FROM public.moderation_signal_dispositions
+    WHERE mnemonic_id = v_post AND policy_version = 'test-safety-v1'
+      AND disposition = 'needs_follow_up'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.moderation_signal_dispositions
+    WHERE mnemonic_id = v_post AND policy_version = 'test-safety-v2'
+      AND disposition = 'confirmed_concern'
+  ) THEN
+    RAISE EXCEPTION 'A changed policy version reused an old human disposition instead of opening a fresh review scope';
+  END IF;
+
   -- A browser with an older fingerprint must not close a newer observation.
   v_rejected := false;
   BEGIN

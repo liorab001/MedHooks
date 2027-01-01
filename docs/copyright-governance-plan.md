@@ -197,3 +197,12 @@ MedHooks should not assume it will have Wikipedia-scale volunteer moderation. Us
 ## Platform-wide moderation boundary
 
 Copyright is the first specialized screening policy, not the whole moderation architecture. The shared target, implementation audit, and separation of safety, medical accuracy, spam/abuse, privacy/PII, and image-inspection capabilities are defined in `docs/ai-moderation-architecture.md`. Future agents must read that document before expanding the copyright scanner or introducing another automated policy. Do not treat OpenAI Moderations as copyright or medical-accuracy verification, and do not represent Solo source changes as live production behavior until deployed source and migration state are reconciled.
+
+
+## Image screening implementation update — 2027-01-01
+
+MedHooks now performs local, bounded OCR on supported PNG/JPEG/WebP uploads using a pinned WASM engine. OCR text is processed transiently and never persisted. Explicit visible rights notices, ISBNs, reproduction credits and publisher credits create advisory signals. A conservative page-like heuristic combines portrait geometry, OCR word/line counts and multiple structural markers; commercial-resource names are considered only when accompanied by page-like structure. These are review clues, not findings of infringement.
+
+Image-derived PII detection is partial: deterministic OCR-text patterns can identify possible names, patient identifiers, DOBs, email addresses and similar content. The tested OCR build does not provide a usable confidence score, so no-match results remain incomplete. Non-text PII detection is not configured. Consequently, external image vision is blocked, images are not included in OpenAI Moderations requests, and image-bearing submissions remain pending human review until the missing privacy gates are implemented and verified.
+
+The moderator interface presents the original image through a short-lived signed URL and shows redacted metadata/OCR/layout/PII evidence, uncertainty, and exact-byte duplicate links. Raw OCR text and raw metadata are not displayed or retained. Human moderators remain responsible for rights verification, visibility decisions, removal and sanctions.

@@ -140,6 +140,55 @@ if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result));
   exit 0
 fi
 
+# Measure OCR + full visual-PII preflight together in a fresh worker for each
+# rights-cleared photograph. A hard CPU timeout is a recorded fail-closed result,
+# not a reason to relax the worker's existing limits.
+for source in portrait astronaut; do
+  combined_response="$(curl --silent --show-error --fail-with-body --max-time 120 \
+    --header "x-medhooks-force-create: true" \
+    --request POST "http://127.0.0.1:$port/image-runtime-combined-face-smoke?source=$source")"
+  printf '%s\\n' "$combined_response"
+  printf '%s' "$combined_response" | node --input-type=module -e '
+let raw = "";
+for await (const chunk of process.stdin) raw += chunk;
+const result = JSON.parse(raw);
+if (result.timeout_blocked === true) {
+  const checks = [
+    ["combined OCR/visual workload failed closed at the CPU guard", result.ok === true],
+    ["timeout returned no OCR text", result.raw_text_retained === false],
+    ["timeout returned no face geometry", result.raw_face_data_retained === false],
+    ["timeout kept external image vision disabled", result.external_vision_allowed === false],
+  ];
+  for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
+  console.log("MEASURED_COMBINED_PIPELINE " + JSON.stringify({ timeout_blocked: true, reason: result.reason }));
+  if (checks.some(([, passed]) => !passed)) process.exit(1);
+} else {
+  const checks = [
+    ["combined OCR/visual workload completed safely", result.ok === true],
+    ["raw OCR text and image pixels were not retained", result.raw_text_retained === false && result.raw_pixels_retained === false],
+    ["face geometry and barcode payload were not retained", result.raw_face_data_retained === false && result.raw_payload_retained === false],
+    ["no outbound network was attempted", result.network_attempts === 0],
+    ["external image vision stayed disabled", result.external_vision_allowed === false],
+    ["runtime limits were unchanged", result.resource_limits?.cpu_soft_limit_ms === 1500 && result.resource_limits?.cpu_hard_limit_ms === 2000 && result.resource_limits?.memory_limit_mb === 256],
+  ];
+  for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
+  console.log("MEASURED_COMBINED_PIPELINE " + JSON.stringify({
+    source: result.source,
+    ocr_extraction_status: result.ocr_extraction_status,
+    text_pii_status: result.text_pii_status,
+    face_status: result.face_status,
+    barcode_status: result.barcode_status,
+    qr_status: result.qr_status,
+    ocr_wall_ms: result.ocr_wall_ms,
+    visual_wall_ms: result.visual_wall_ms,
+    total_wall_ms: result.total_wall_ms,
+    memory_snapshot: result.memory_snapshot,
+  }));
+  if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result)); process.exit(1); }
+}
+'
+done
+
 # Run bounded synthetic image size-tier and cold/warm OCR measurements after isolated cold/warm face checks and a second NASA public-domain positive.
 deno run --node-modules-dir=auto --allow-net --allow-read \
   scripts/image-resource-benchmark.ts "http://127.0.0.1:$port"

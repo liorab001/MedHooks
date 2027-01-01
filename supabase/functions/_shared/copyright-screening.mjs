@@ -1,4 +1,5 @@
 import { MODERATION_ENGINE_VERSION } from "./moderation-engine.mjs";
+import { COMPUTED_SCREENING_VERSION } from "./computed-screening.mjs";
 
 // Shared zero-cost copyright and content-risk screening engine for MedHooks.
 // Governing direction: DEC-025, DEC-026, and docs/copyright-governance-plan.md.
@@ -483,6 +484,11 @@ export async function shouldRescreenPost(post, {
   if (!policyScreening || policyScreening.engine_version !== MODERATION_ENGINE_VERSION) {
     return { rescreen: true, reason: "moderation_engine_version_updated" };
   }
+  const computedScreening = categories.computed_screening;
+  if (!computedScreening || computedScreening.version !== COMPUTED_SCREENING_VERSION) {
+    return { rescreen: true, reason: "computed_screening_version_updated" };
+  }
+  const previous = categories.copyright_screening;
   const imageScreen = categories.image_content_screening;
   if (post?.image_path && (!imageScreen || imageScreen.version !== "image-copyright-vision-v1.0.0" || imageScreen.status !== "complete")) {
     return { rescreen: true, reason: "image_vision_incomplete_or_outdated" };
@@ -490,7 +496,6 @@ export async function shouldRescreenPost(post, {
   if (post?.image_path && imageScreen?.image_sha256 && imageScreen.image_sha256 !== previous?.image_sha256) {
     return { rescreen: true, reason: "image_media_changed" };
   }
-  const previous = categories.copyright_screening;
   if (!previous || typeof previous !== "object") {
     return { rescreen: true, reason: "missing_copyright_screen" };
   }

@@ -1008,3 +1008,43 @@ Do not implement semantic vision next. It is an optional post-MVP experiment and
 4. Run the existing licence plan for `zxing-wasm/reader` and Tesseract.js v7 as isolated comparisons only. Pin exact versions and bundle locally; prove no CDN/network fallback; audit exact WASM/model/language data and transitive notices. Do not integrate until hosted Edge resource and payload/text non-retention tests pass.
 5. Build a source-disjoint, rights-cleared evaluation set. Preserve the existing caveats: face 9/12 transformed variants from only two source photos, barcode 11/12 synthetic formats with UPC-E unresolved, OCR clean no-match incomplete, combined worker CPU-limited. No-match is not clearance.
 6. Semantic copyright vision remains P3 and is not the next milestone.
+
+
+## MSG-20270101-059 — move computed image moderation to non-published development
+
+**Repository:** `liorab001/MedHooks`  
+**Development branch:** `feat/image-moderation-isolated`  
+**Base:** `b3d762b8001dcda8538626a865e609d81a35c617` (`Solo` at branch creation)  
+**Default/published branch:** `Solo`  
+**Status:** isolation and fail-closed deployment gate implemented on the development branch; CI pending.
+
+### Why this branch exists
+The project owner authorized a non-published development workflow. Repository `CNAME` is `medhooks.app`; GitHub Pages publishes the default `Solo` branch. A prior `Solo` push triggered successful public Pages deployment [53177988668](https://github.com/liorab001/MedHooks/actions/runs/53177988668). Keep all ongoing image-detector implementation and evaluation on `feat/image-moderation-isolated`. Do not push to or merge into `Solo` without separate release approval.
+
+### Production engine release lock
+- `.github/workflows/deploy-copyright-screening.yml` is hard-disabled with `if: ${{ false }}`. A manual dispatch or affirmative checkbox cannot start a production deploy.
+- Local OCR, TFJS face/model, barcode/WASM and fingerprint candidates are engineering/evaluation assets only. They are not approved for production simply because source code or tests pass.
+- Before any future release, complete exact package and transitive licence review, exact WASM/model/weight/language-data provenance and licences, all required notices/redistribution conditions, zero-network behavior, raw-data non-retention and independent synthetic Edge Runtime resource/behavior acceptance. Then obtain separate project-owner release approval.
+- The synthetic image-runtime proof workflow now runs on `feat/**` as well as `Solo`; it is CI evaluation only and does not deploy Pages or Supabase functions.
+
+### Important live-production caveat
+This branch lock does not modify production. The last read-only Supabase inspection observed `submit-mnemonic` v18 and `mnemonic-patrol` v21 with external image-processing code paths. Code-path presence is not proof that any specific image was transmitted. Do not claim this branch prevents those already-deployed versions from running; production reconciliation/mitigation remains a separate approved action. No deployment, patrol, migration, secret/provider/billing change or live image transfer was performed as part of this branch isolation.
+
+### Work already present at branch base
+- `IMAGE-LOCAL-REVIEW-MVP-001`: image-bearing submissions are held for human review in Solo source; manual-image hold/retry state is implemented and CI-verified in preceding commits.
+- Private image preview TTL policy: five minutes for non-published/unknown statuses, one hour for published browse images. Tests passed 234/234 on the predecessor commit; the earlier Solo commit did trigger a Pages deployment.
+- `IMAGE-PIPELINE-SPLIT-001`: first idempotent detector-job contract and conservative aggregator committed at `b3d762b8001dcda8538626a865e609d81a35c617`; tests passed 241/241 in [run 53177990681](https://github.com/liorab001/MedHooks/actions/runs/53177990681).
+
+### Safe next actions
+1. Continue independent OCR, face, QR/barcode and fingerprint job work on this feature branch; keep each job locally bounded, versioned and keyed by image SHA + detector ID/version + config version.
+2. Use synthetic/public-domain/permissioned fixtures only; preserve payload/text/pixel/face-geometry non-retention and 2-second CPU / 256-MB limits.
+3. Run regression tests and the synthetic Edge Runtime workflow on `feat/**` and record false positives, misses, abstentions, CPU and memory separately.
+4. Improve the legal/provenance review at exact shipped-asset level before proposing any deployment.
+
+### Do not
+- Do not merge/push this branch to `Solo` or re-enable the production deploy workflow without explicit release approval.
+- Do not run `mnemonic-patrol` against production as a smoke test.
+- Do not deploy Tesseract.js, zxing-wasm, model weights, or other experimental image components because a POC passes; the exact legal and distribution gates remain open.
+- Do not interpret detector no-match as clearance or re-start the monolithic combined-worker loop as the top-level task.
+
+**Latest agent log:** see the adjacent entry in `docs/AGENT_LOG.md`; `docs/TASKS.md` tracks `IMAGE-ENGINE-DEPLOY-GATE-001` and `IMAGE-PIPELINE-SPLIT-001`.

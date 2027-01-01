@@ -33,10 +33,14 @@ Do not ask the user to repeat information already present in these files. If the
 
 ## Branch and change policy
 
-- The current default branch is `Solo`. Make normal project changes there unless the project owner explicitly requests another workflow.
-- Do not create a feature branch, pull request, or merge merely by habit. Use the existing default branch workflow unless the owner explicitly asks otherwise.
+- The current default branch is `Solo`, and GitHub Pages publishes that branch to `medhooks.app` (see the repository CNAME and Pages deployment history).
+- The project owner explicitly authorized non-published development for computed image moderation. Continue this work on `feat/image-moderation-isolated`; do not push routine work to `Solo`.
+- A push to `Solo` is a public website release. Do not push to, merge into, or change the Pages source branch without the owner's explicit release approval.
+- Do not create additional feature branches, pull requests, or merges merely by habit. Use the authorized work branch until the owner changes the workflow.
 - Do not delete `main` or any other branch without an explicit request.
 - Keep commits scoped and clearly named. Do not claim that a change is deployed merely because it was committed.
+- The production Edge Function deployment workflow for image screening is hard-disabled. Do not re-enable it until exact package, transitive dependency, WASM/model/weight/language-data and NOTICE/licence checks are complete, the required synthetic Edge Runtime gates pass, and the project owner separately approves a production release. The licence review document is due diligence, not a legal opinion.
+- Keep experimental local OCR, face, barcode and fingerprint engines on the development branch. CI may exercise only synthetic/rights-cleared fixtures; do not ship these assets or runtime code to production while their exact legal/provenance gates remain open.
 
 ## Supabase and database safety
 

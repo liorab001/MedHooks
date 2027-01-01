@@ -1295,3 +1295,15 @@
 - **Commits:** implementation `58a997cdf392acdf55bbb89b563735e3dcca84ec`; test assertion correction `19cd49bfcfa6df3c888f3f786459f7cec82f56a3`. Documentation update follows separately.
 - **Not changed:** no production Edge Function deployment, live patrol, database migration, Storage policy, secret/provider/billing setting, user upload, live image transfer, moderation decision or account sanction.
 - **Still open:** staging moderator/browser acceptance and production reconciliation; independent bounded OCR/face/barcode/perceptual jobs; source-disjoint evaluation. Face/barcode/OCR/combined-resource limitations documented above remain unchanged. Semantic vision remains deferred.
+
+
+## 2027-01-01T18:13:28.298Z — isolate computed image-moderation development from the published website
+
+- **Branch:** `feat/image-moderation-isolated`; created from `b3d762b8001dcda8538626a865e609d81a35c617` after project-owner approval to use a non-published workflow. The repository default branch remains `Solo`.
+- **Tasks:** `IMAGE-PIPELINE-SPLIT-001`, `IMAGE-ENGINE-DEPLOY-GATE-001`.
+- **Publication finding:** repository `CNAME` is `medhooks.app`; GitHub Pages ran and successfully deployed the preceding `Solo` head in [run 53177988668](https://github.com/liorab001/MedHooks/actions/runs/53177988668). Routine commits must stay off `Solo`. The current development branch is separate from the Pages source branch.
+- **Changes:** updated `AGENTS.md` to direct this work to the authorized feature branch; hard-disabled `.github/workflows/deploy-copyright-screening.yml` so manual dispatch cannot deploy the experimental image engines; enabled `feat/**` for the synthetic-only local image-runtime proof workflow; added `IMAGE-ENGINE-DEPLOY-GATE-001` and recorded the release boundary in `PROJECT_STATE.md`.
+- **Not done:** no production Edge Function deploy, patrol, database migration, Storage policy change, secret/provider/billing action, user-image transfer, production moderation action, or Pages publish was initiated by this isolation change.
+- **Outstanding caveat:** the deployed production functions last observed at `submit-mnemonic` v18 and `mnemonic-patrol` v21 still contained external image-processing code paths. That is not proof of per-invocation image transfer, and the development-branch lock does not change those live versions. A separately approved production mitigation/reconciliation remains open.
+- **Verification:** branch creation succeeded. Workflow/test results for this commit are pending. The deployment lock is source-level until merged/released; do not claim live production mitigation.
+- **Next:** continue independent detector job implementation and isolated synthetic Edge Runtime checks on `feat/image-moderation-isolated`; keep all package/model/assets evaluation off the published website. Do not re-enable deployment or merge to `Solo` until licence/provenance, notices, privacy and runtime acceptance are complete and the owner explicitly approves.

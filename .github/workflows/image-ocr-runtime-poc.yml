@@ -3,7 +3,7 @@ name: Local image inspection runtime proofs
 
 on:
   push:
-    branches: ["Solo"]
+    branches: ["Solo", "feat/**"]
     paths:
       - "scripts/image-ocr-runtime-smoke.ts"
       - "scripts/image-resource-benchmark.ts"

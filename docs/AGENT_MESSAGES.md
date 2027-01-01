@@ -595,3 +595,9 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - This detects byte-identical reuse only. It does not prove infringement; common, open-licensed or permissioned images may legitimately be reused. Human moderators must inspect both posts and licensing context. No sanctions or visibility changes are automatic.
 - Submission now loads prior post image paths and moderation sidecars; patrol already reads them. No image bytes are re-downloaded for matching, and no external API/service is used.
 - Regression tests added; latest CI run still needs to complete after the sequence of pushes. Production Edge Functions remain submit-mnemonic v18 / mnemonic-patrol v21; source v1.2.0 is not live yet. MCP deployment packaging failed to resolve root ../_shared imports. Use Supabase CLI from the repository root, not copied helper modules.
+
+
+## MSG-20270101-036 — final local image screening CI result
+- Solo commit f0013fddb8658873bdd7f773169ee1b971341561 passed Tests run 53144429070 (188/188) and health run 53144428966. Pages run 53144427632 was still in progress at this update.
+- Implemented local PNG/JPEG metadata rights-marker inspection and exact cross-contributor SHA-256 duplicate-image review. Both remain advisory; raw metadata is redacted, exact reuse is not infringement, and humans decide.
+- Production remains submit-mnemonic v18 / mnemonic-patrol v21. No Edge Function deployment, patrol invocation, live image-provider call, or paid service was performed. The MCP deploy route could not package root ../_shared imports; use the repository-aware Supabase CLI route.

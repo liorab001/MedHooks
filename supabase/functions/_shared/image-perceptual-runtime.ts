@@ -46,8 +46,12 @@ export async function inspectImagePerceptualFingerprint(
 
   const started = performance.now();
   try {
-    const image = await Image.decode(bytes, { maxPixels: MAX_IMAGE_PIXELS });
+    const decoded = await Image.decode(bytes, { maxPixels: MAX_IMAGE_PIXELS });
     const decodeElapsedMs = Math.round(performance.now() - started);
+    if (!(decoded instanceof Image)) {
+      return incomplete("Animated image frames are not supported by this fingerprint version.", decodeElapsedMs);
+    }
+    const image = decoded;
     if (image.width * image.height > MAX_IMAGE_PIXELS) {
       return incomplete("Decoded image exceeds the perceptual fingerprint pixel limit.", decodeElapsedMs);
     }

@@ -219,8 +219,14 @@ try {
         item.signal_category === state.positiveSignal.category
       );
       const toastText = await toastLocator.innerText().catch(() => "");
-      if (matching.length || (toastText && toastText !== toastBefore)) {
-        return { dispositions: matching, allPostDispositions, toastText };
+      const currentOutcome = matching.find((item) =>
+        item.disposition === value && item.reason === rationale
+      );
+      if (currentOutcome) {
+        return { dispositions: [currentOutcome], allPostDispositions, toastText };
+      }
+      if (toastText && toastText !== toastBefore) {
+        return { dispositions: matching, allPostDispositions, toastText, rejected: true };
       }
       return null;
     }, "the " + label + " disposition write or a new moderator toast").catch(async (error) => {
@@ -251,6 +257,7 @@ try {
     assert.equal(outcomeResult.dispositions.length, 1,
       "The exact signal disposition should be persisted. Outcome=" + value +
       "; toast=" + outcomeResult.toastText +
+      "; rejected=" + Boolean(outcomeResult.rejected) +
       "; allRows=" + JSON.stringify(outcomeResult.allPostDispositions));
     const dispositions = outcomeResult.dispositions;
     assert.equal(dispositions[0].disposition, value);
@@ -287,23 +294,26 @@ try {
   });
 
   postCard = findPostCard();
-  let stalePrompts = 0;
-  const staleDialogHandler = async (dialog) => {
-    stalePrompts += 1;
-    if (dialog.message().startsWith("Choose a human review outcome:")) {
-      await dialog.accept("confirmed_concern");
-    } else {
-      await dialog.accept("Synthetic stale-signal rejection verification.");
-    }
-  };
-  page.on("dialog", staleDialogHandler);
+  const staleRationale = "Synthetic stale-signal rejection verification.";
+  await page.evaluate(({ values }) => {
+    window.__medhooksTestPromptCalls = [];
+    let index = 0;
+    window.prompt = (message) => {
+      window.__medhooksTestPromptCalls.push(String(message));
+      const response = values[index];
+      index += 1;
+      return response === undefined ? null : response;
+    };
+  }, { values: ["confirmed_concern", staleRationale] });
   await postCard.getByRole("button", { name: "Update outcome" }).first().click();
-  await page.off("dialog", staleDialogHandler);
+  const stalePromptMessages = await page.evaluate(() => window.__medhooksTestPromptCalls || []);
   await waitFor(async () => {
     const text = await page.locator("#toastMessage").innerText();
     return /Screening changed; refresh the moderator queue/i.test(text);
   }, "the stale-signal rejection toast");
-  assert.equal(stalePrompts, 2);
+  assert.equal(stalePromptMessages.length, 2);
+  assert.match(stalePromptMessages[0], /^Choose a human review outcome:/);
+  assert.match(stalePromptMessages[1], /Why is this the appropriate outcome/);
 
   const stillCorrected = await rest(
     "moderation_signal_dispositions?mnemonic_id=eq." + encodeURIComponent(state.positivePostId) +
@@ -347,14 +357,19 @@ try {
   "the synthetic pending report in the human queue");
 
   const reportCard = reportPanel.locator("article").filter({ hasText: "Synthetic-only browser acceptance report" }).first();
-  let reportPrompts = 0;
-  const reportDialogHandler = async (dialog) => {
-    reportPrompts += 1;
-    await dialog.accept("Synthetic browser report disposition is separate from the post visibility action.");
-  };
-  page.on("dialog", reportDialogHandler);
+  const reportRationale = "Synthetic browser report disposition is separate from the post visibility action.";
+  await page.evaluate(({ values }) => {
+    window.__medhooksTestPromptCalls = [];
+    let index = 0;
+    window.prompt = (message) => {
+      window.__medhooksTestPromptCalls.push(String(message));
+      const response = values[index];
+      index += 1;
+      return response === undefined ? null : response;
+    };
+  }, { values: [reportRationale] });
   await reportCard.getByRole("button", { name: "Dismiss report" }).click();
-  await page.off("dialog", reportDialogHandler);
+  const reportPromptMessages = await page.evaluate(() => window.__medhooksTestPromptCalls || []);
   await waitFor(async () => {
     const rows = await rest(
       "reports?id=eq." + encodeURIComponent(state.reportId) +
@@ -362,7 +377,8 @@ try {
     );
     return rows[0]?.status === "dismissed" ? rows : null;
   }, "the report resolution and contact erasure");
-  assert.equal(reportPrompts, 1);
+  assert.equal(reportPromptMessages.length, 1);
+  assert.match(reportPromptMessages[0], /Why are you dismissing this report/);
 
   const resolvedReports = await rest(
     "reports?id=eq." + encodeURIComponent(state.reportId) +

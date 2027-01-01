@@ -30,3 +30,9 @@ test("browser acceptance supplies two deterministic moderator prompt responses",
   assert.ok(browserJourney.includes("values: [value, rationale]"));
   assert.ok(browserJourney.includes("The real Manage posts button, UI handler, validation, RPC and rerender still run"));
 });
+
+test("browser acceptance waits for the current signal outcome rather than an older scoped row", () => {
+  assert.ok(browserJourney.includes("item.disposition === value && item.reason === rationale"));
+  assert.ok(browserJourney.includes('values: ["confirmed_concern", staleRationale]'));
+  assert.ok(browserJourney.includes("values: [reportRationale]"));
+});

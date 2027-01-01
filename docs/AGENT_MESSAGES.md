@@ -1349,3 +1349,10 @@ No production deployment, migration, live patrol, live-data change, external ima
 - Previous disposable run #53212876753 passed actual handlers/Storage and reached the moderator Manage posts UI. After clicking Record outcome, only the first native `window.prompt` dialog was received; no disposition row, toast, console error or failed network request followed.
 - Commit fb8cdff queues the choice + rationale in a page-local test adapter for the Playwright browser. The real Manage posts button, UI validation, authenticated Supabase RPC, database read-back and UI refresh still execute. It does not write a disposition directly or fake moderator identity.
 - Disposable run #53213472931 is in progress. Check actual run IDs/status for Tests and health too. Gate 3 remains open until all browser interactions pass. Gate 1/2 passed. Production parity v18/v21 still requires owner review/explicit approval.
+
+## MSG-20270101-082 — first UI disposition saved; second-loop polling fixed
+- Code baseline: fb8cdff845b68d5f0f513ab48ee2e3d100e8acbf.
+- Disposable run #53213472931 passed actual submit/patrol and Storage. Browser Auth/navigation/Manage posts/private preview worked; test-only prompt queue successfully saved the first `needs_follow_up` outcome through the real app RPC.
+- Failure was in the next test loop: it treated the existing first row as proof the requested `confirmed_concern` write had completed. The test now waits for both requested disposition and matching rationale before accepting readback.
+- Stale-signal and separate report-resolution prompt inputs now use the same test-only prompt adapter, preventing sequential native prompt flakiness. No data is directly inserted by the browser test.
+- Source tests #53213472943 passed 261/261; health #53213472928 passed. Check new disposable CI. Gate 1/2 pass; Gate 3 open until all browser steps complete.

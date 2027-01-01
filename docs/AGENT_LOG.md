@@ -1469,3 +1469,8 @@
 - On code head fb8cdff845b68d5f0f513ab48ee2e3d100e8acbf, replaced native sequential prompt delivery in the Playwright page with two deterministic responses (choice, rationale).
 - Browser still invokes the real Manage posts outcome button and real app handler/RPC/readback/render path; the test only provides browser prompt input.
 - Previous run #53212876753 proved handler and Storage tests but browser saw only one prompt. New disposable run #53213472931 is in progress. Gate 3 remains open.
+
+## 2027-01-01 — corrected signal disposition browser poll
+- Run #53213472931: handler/Storage checks passed; first moderator-browser `needs_follow_up` outcome persisted using the page-scoped prompt adapter. The test failed on second outcome because any pre-existing row in the same scope satisfied the poll before the `confirmed_concern` update.
+- Updated the browser poll to require the current requested disposition and exact rationale. Stale-signal and report-resolution prompt inputs now use the same test-only prompt queue.
+- Source tests #53213472943 passed 261/261; health #53213472928 passed. New disposable run required; Gate 3 remains open.

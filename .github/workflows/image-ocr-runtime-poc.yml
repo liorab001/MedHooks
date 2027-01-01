@@ -1,5 +1,5 @@
 name: Local image inspection runtime proofs
-# Includes synthetic-only OCR/barcode, offline BlazeFace, and a rights-cleared positive portrait fixture.
+# Includes synthetic-only OCR/barcode, offline BlazeFace, and derived rotation/scale/occlusion robustness probes.
 
 on:
   push:

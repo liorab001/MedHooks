@@ -84,7 +84,7 @@ if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify({positive
   # photographs. These are correlated transformations, not independent people
   # and must never be counted as additional source-disjoint positives.
   for source in portrait astronaut; do
-    for variant in rotate-15 rotate-45 rotate-90 small-50 small-25 occlude-eyes; do
+    for variant in rotate-15 rotate-45 rotate-90 small-50 small-25 occlude-central; do
       variant_response="$(curl --silent --show-error --fail-with-body --max-time 120 \
         --request POST "http://127.0.0.1:$port/image-runtime-face-variant?source=$source&variant=$variant")"
       printf '%s\\n' "$variant_response"

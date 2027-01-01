@@ -196,6 +196,52 @@ async function uploadImage(user, bytes, extension = "png") {
   return path;
 }
 
+function storageObjectUrl(path, mode = "authenticated") {
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+  return SUPABASE_URL + "/storage/v1/object/" + mode + "/medhooks-images/" + encodedPath;
+}
+
+async function fetchStorageObject(path, accessToken) {
+  return fetch(storageObjectUrl(path), {
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + accessToken },
+  });
+}
+
+async function assertStorageDenied(path, accessToken, label) {
+  const response = await fetchStorageObject(path, accessToken);
+  await response.arrayBuffer();
+  assert.ok(!response.ok, label + " unexpectedly read a private pending image (HTTP " + response.status + ").");
+}
+
+async function assertModeratorSignedPreview(path, moderator) {
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+  const response = await fetch(SUPABASE_URL + "/storage/v1/object/sign/medhooks-images/" + encodedPath, {
+    method: "POST",
+    headers: authenticatedHeaders(SUPABASE_ANON_KEY, moderator.accessToken),
+    body: JSON.stringify({ expiresIn: 300 }),
+  });
+  const result = await readJson(response, "Moderator signed image preview");
+  assert.ok(response.ok, "Moderator could not create a signed preview (HTTP " + response.status + ").");
+  assert.equal(typeof result.signedURL, "string", "Storage did not return a signed URL.");
+  const signedUrl = /^https?:\/\//i.test(result.signedURL)
+    ? result.signedURL
+    : SUPABASE_URL + "/storage/v1" + (result.signedURL.startsWith("/") ? result.signedURL : "/" + result.signedURL);
+  const token = new URL(signedUrl).searchParams.get("token");
+  assert.ok(token, "Signed preview URL did not contain a token.");
+  const parts = token.split(".");
+  assert.equal(parts.length, 3, "Storage signed preview token is not a JWT.");
+  const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+  const expiresIn = Number(claims.exp) - Math.floor(Date.now() / 1000);
+  assert.ok(Number.isInteger(Number(claims.exp)) && expiresIn >= 290 && expiresIn <= 310,
+    "Private moderator preview must expire after 300 seconds.");
+  const imageResponse = await fetch(signedUrl);
+  assert.ok(imageResponse.ok, "The moderator signed preview could not fetch the private image.");
+  assert.match(imageResponse.headers.get("content-type") || "", /^image\/png/i);
+  const bytes = Buffer.from(await imageResponse.arrayBuffer());
+  assert.ok(bytes.length > 32, "Signed preview returned an empty or truncated image.");
+  return { ttlSeconds: expiresIn, bytes: bytes.length };
+}
+
 async function submitMnemonic(member, label, imagePath = null) {
   const suffix = randomUUID().slice(0, 8);
   const body = {
@@ -307,10 +353,42 @@ async function main() {
 
   try {
     const member = await createSyntheticUser("member", "member");
+    const secondMember = await createSyntheticUser("second-member", "member");
     const moderator = await createSyntheticUser("moderator", "moderator");
 
     const positiveBytes = Buffer.from(SYNTHETIC_OCR_PII_IMAGE.base64, "base64");
     const positivePath = await uploadImage(member, positiveBytes);
+    const ownerRead = await fetchStorageObject(positivePath, member.accessToken);
+    assert.ok(ownerRead.ok, "The contributor could not read their own private image.");
+    const ownerReadBytes = Buffer.from(await ownerRead.arrayBuffer());
+    assert.ok(ownerReadBytes.length > 32, "The owner read returned an empty image.");
+    await assertStorageDenied(positivePath, secondMember.accessToken, "A second ordinary member");
+    await assertStorageDenied(positivePath, SUPABASE_ANON_KEY, "An anonymous visitor");
+
+    const foreignUploadPath = member.id + "/" + randomUUID() + ".png";
+    const encodedForeignPath = foreignUploadPath.split("/").map(encodeURIComponent).join("/");
+    const foreignUpload = await fetch(
+      SUPABASE_URL + "/storage/v1/object/medhooks-images/" + encodedForeignPath,
+      {
+        method: "POST",
+        headers: {
+          ...authenticatedHeaders(SUPABASE_ANON_KEY, secondMember.accessToken),
+          "Content-Type": "image/png",
+          "x-upsert": "false",
+        },
+        body: positiveBytes,
+      },
+    );
+    assert.ok(!foreignUpload.ok,
+      "A second ordinary member unexpectedly uploaded into another contributor's folder.");
+    const foreignSubmit = await submitMnemonic(secondMember, "foreign-image-path", positivePath);
+    assert.equal(foreignSubmit.response.status, 403,
+      "The submit handler must reject another member's image object path.");
+    const traversalSubmit = await submitMnemonic(secondMember, "image-path-traversal", "../" + positivePath);
+    assert.equal(traversalSubmit.response.status, 403,
+      "The submit handler must reject traversal-shaped image object paths.");
+
+    const moderatorPreview = await assertModeratorSignedPreview(positivePath, moderator);
     const positiveSubmit = await submitMnemonic(member, "positive-image", positivePath);
     assert.equal(positiveSubmit.response.status, 200, "Positive image submission was not accepted for review.");
     assert.equal(positiveSubmit.result.status, "pending_review", "PII-positive image submission must remain private/pending.");
@@ -379,6 +457,11 @@ async function main() {
     const approvedPost = await loadPost(benignPost.id);
     assert.equal(approvedPost.status, "published");
     assert.equal(approvedPost.moderation_reviewed_by, moderator.id);
+    const anonymousPublishedRead = await fetchStorageObject(benignPath, SUPABASE_ANON_KEY);
+    assert.ok(anonymousPublishedRead.ok,
+      "An anonymous published-reader must be able to read an image after audited approval.");
+    const publicImageBytes = Buffer.from(await anonymousPublishedRead.arrayBuffer());
+    assert.ok(publicImageBytes.length > 32, "Published-reader image access returned no image bytes.");
     const publishAudit = await loadActions(benignPost.id, "mnemonic_publish");
     assert.equal(publishAudit.length, 1, "The human approval must have one audit row.");
     assert.equal(publishAudit[0].actor_id, moderator.id);
@@ -399,14 +482,16 @@ async function main() {
     assert.equal(imagePayloadAttempts, 0, "The loopback Moderations stub must never receive image payloads.");
     assert.equal(moderationRequests.length, 5,
       "Expected text-only moderation calls for four accepted submissions and one patrol run.");
+    assert.ok(moderatorPreview.ttlSeconds >= 295 && moderatorPreview.ttlSeconds <= 305);
     assert.ok(moderationRequests.every((item) =>
       item.model === "omni-moderation-latest" && item.textOnly && !item.hasImageMaterial
     ), "Every external-moderation-shaped request must contain text inputs only.");
 
     console.log(
-      "[moderation-handler-integration] passed: positive/benign/incomplete image submissions, " +
-      "unsupported image rejection, text-only publication regression, audited human approval, " +
-      "targeted patrol persistence, and zero image payloads to the loopback Moderations stub.",
+      "[moderation-handler-integration] passed: actual submit/patrol HTTP handlers, positive/benign/incomplete image submissions, " +
+      "unsupported image rejection, text-only publication regression, private Storage owner/member/anonymous authorization, " +
+      "300-second moderator signed-preview fetch, audited human approval, published-reader access, targeted patrol persistence, " +
+      "and zero image payloads to the loopback Moderations stub.",
     );
   } finally {
     await new Promise((resolve) => moderationStub.close(resolve));

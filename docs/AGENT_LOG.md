@@ -252,3 +252,12 @@
 - **Deployment:** [Pages run #689](https://github.com/liorab001/MedHooks/actions/runs/53061388830) succeeded for commit `cae8f6efc955e5cce9e55a0ea6cb834d1dedf1fb`.
 - **Migration history:** Supabase records `20270101001314_add_audited_manual_contributor_strikes`; the repo filename and regression-test reference now match that deployed version.
 - **Remaining:** owner browser acceptance from a real moderator session. No real user has been struck and no live post action has been executed by the agent.
+
+
+## 2027-01-01 — Moderator browse disclosure click guard
+- **Task:** MODERATION-CONTEXT-MENU-001 follow-up
+- **User report:** The **Moderate** disclosure on a browse card would not expand until the card had first been opened in focused view.
+- **Root cause:** `handleCardClick` did not explicitly ignore a click originating in the moderator `details` / `summary` subtree. The focused detail menu was unaffected.
+- **Fix:** Marked the disclosure with `data-moderator-post-actions` and added an early-return selector in `handleCardClick` for that subtree and `summary` elements. Added a source regression test. The card still opens when clicked outside the menu.
+- **Commits:** UI `e62c05d06f5ed0f56e9d4dd7226c400a367584d3`; test `4fec36bd123b38136295c51416b59bbefa1abd67`.
+- **Verification:** CI and Pages deployment pending at log time. No production posts, reports, contributor strikes, or database records were changed.

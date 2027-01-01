@@ -24,13 +24,16 @@ function incomplete(reason: string, elapsedMs: number | null = null) {
 export async function inspectImagePerceptualFingerprint(
   bytes: Uint8Array,
   mime: string | null,
-  options: { layoutMetrics?: { page_like_candidate?: boolean } | null; dimensions?: { width: number; height: number } | null } = {},
+  options: { layoutMetrics?: { page_like_candidate?: boolean } | null; dimensions?: { width: number; height: number } | null; textPiiStatus?: string | null } = {},
 ) {
   if (!(bytes instanceof Uint8Array) || !bytes.byteLength) return incomplete("Image bytes are unavailable.");
   if (!["image/png", "image/jpeg", "image/webp"].includes(String(mime))) {
     return incomplete("Perceptual fingerprint format is unsupported.");
   }
   if (bytes.byteLength > MAX_IMAGE_BYTES) return incomplete("Image exceeds the perceptual fingerprint byte limit.");
+  if (options.textPiiStatus === "blocked") {
+    return incomplete("Perceptual matching skipped because OCR detected possible sensitive text in the image.");
+  }
   if (options.layoutMetrics?.page_like_candidate === true) {
     return incomplete("Perceptual matching skipped for OCR-detected text-dense page layouts; use the page-structure review signal instead.");
   }
@@ -44,18 +47,22 @@ export async function inspectImagePerceptualFingerprint(
   const started = performance.now();
   try {
     const image = await Image.decode(bytes, { maxPixels: MAX_IMAGE_PIXELS });
-    const elapsedMs = Math.round(performance.now() - started);
+    const decodeElapsedMs = Math.round(performance.now() - started);
     if (image.width * image.height > MAX_IMAGE_PIXELS) {
-      return incomplete("Decoded image exceeds the perceptual fingerprint pixel limit.", elapsedMs);
+      return incomplete("Decoded image exceeds the perceptual fingerprint pixel limit.", decodeElapsedMs);
     }
-    if (elapsedMs > MAX_DECODE_MS) {
-      return incomplete("Image decoding exceeded the soft time budget.", elapsedMs);
+    if (decodeElapsedMs > MAX_DECODE_MS) {
+      return incomplete("Image decoding exceeded the soft time budget.", decodeElapsedMs);
     }
     const fingerprint = createImagePerceptualFingerprint({
       bitmap: image.bitmap,
       width: image.width,
       height: image.height,
     });
+    const elapsedMs = Math.round(performance.now() - started);
+    if (elapsedMs > MAX_DECODE_MS) {
+      return incomplete("Image decode and fingerprint computation exceeded the soft time budget.", elapsedMs);
+    }
     if (fingerprint.status !== "complete") {
       return incomplete(fingerprint.reason || "Perceptual fingerprint computation was incomplete.", elapsedMs);
     }

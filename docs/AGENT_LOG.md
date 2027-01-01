@@ -387,3 +387,11 @@
 - **Restore drill #42:** GitHub Actions run `53125978203`, restored that exact artifact into a disposable local Supabase stack. All 9/9 stages passed: HMAC/decrypt; roles; schema; direct data; 31 baseline migration entries plus all checked-in migrations; 2 real Storage objects plus 1 synthetic fixture; 9/9 RLS tables, anonymous base-table denial and 27 published projections; PostgreSQL privacy integration (recovery scope, contributor-removal report linkage, resolution-time erasure, retention cleanup). Temp containers/files were removed. Restore workflow returned to manual dispatch only; one-off backup wrapper deleted.
 - **CI:** Tests #1014 on cleanup head passed 183/183, 0 failures; health #658 passed. The final regression suite also passed 183/183 before patrol v21 deployment.
 - **Still outstanding:** API project needs usable credits before semantic copyright image triage can complete. OCR/text extraction, image-derived PII, dedicated patrol image safety, medical-accuracy triage and authenticated browser acceptance for moderator UI/account flows remain pending.
+
+
+## 2027-01-01 — completed clinical PII v1.1 patrol refresh
+- Existing daily patrol workflow was temporarily given a push trigger, run once, and then returned to schedule/manual dispatch only; no permanent trigger was added.
+- Production patrol run: GitHub Actions run `53126905203`; response: checked=27, updated=27, imageVisionCalls=0, sampledForQa=5, zero safety/copyright/similarity flags, zero image inspection failures. Human moderators retain all publication/copyright decisions.
+- Database read-back: 27 published; 27/27 engine-v1.2 rows; 27/27 `computed-screening-v1.1.0` rows; 27/27 PII complete; 27/27 spam complete. One image remains explicitly incomplete with quota-blocked result; other 26 posts are no-image/not-applicable. Zero published safety/copyright flags; all posts remain published.
+- Quota guard validated in production: imageVisionCalls=0 on the refresh. Existing quota-blocked image was reused as incomplete; no Responses API retry and no additional paid calls.
+- Final CI on branch after temporary trigger removal: Tests #1023 passed 183/183, health #667 passed, Pages #881 deployed successfully.

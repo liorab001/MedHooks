@@ -329,3 +329,18 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Task:** MODERATION-CONTEXT-MENU-001 follow-up
 - **Verification:** Tests #838 passed 146/146; health #481 passed; GitHub Pages deployment #696 succeeded for commit `3a32e4bbf937a3873144e0aaacf40b1ab4d9f8ad`.
 - **Remaining:** owner browser acceptance: from Browse (without opening the post), click **Moderate** and confirm the disclosure expands in place. The normal card click outside this menu should still open the post. No moderation action was taken against production content.
+
+
+## MSG-20270101-011 — Platform-wide AI moderation audit and handoff
+- **From:** ChatGPT engineering session
+- **To:** Project owner and all future agents
+- **Date:** 2027-01-01 UTC
+- **Status:** Audit and architecture assessment recorded on Solo. No production mutation or deployment.
+- **Baseline:** Solo commit `43880cc81ce8ccfa2d698386466d179ce17075fa`; the Tests, health, and isolated restore workflows for this commit succeeded.
+- **What exists in source:** server-side safety moderation plus copyright-specific deterministic triage on submission; a bounded existing-library patrol with re-screening, deterministic unflagged QA sampling, and deduplicated copyright/safety signals. Copyright intake and moderator triage changes are included in the source commit.
+- **What does not yet exist:** a shared multi-policy engine; medical-accuracy, dedicated spam, dedicated privacy/PII modules; OCR/semantic image inspection. OpenAI Moderations is not a medical fact checker.
+- **Critical production fact:** live `submit-mnemonic` v13 and `mnemonic-patrol` v12 are older than Solo and do not include the new shared copyright helper. Live migration history ends at `20270101001314`; migration `20270101001500` is not applied. No `copyright_screening` JSON metadata was present on 33/33 live mnemonic rows. Do not describe the new copyright screening as live.
+- **Reliability issues to fix:** first-500-post patrol ceiling; unreadable images may be recorded as complete; FNV/path-based fingerprint should become cryptographic and media-aware; alert/audit persistence must be retry-safe when one write succeeds and another fails.
+- **Next safe tasks:** `MODERATION-SCREEN-RELIABILITY-001`, then `MODERATION-PLATFORM-001`; specialist modules are separate tasks. Keep DEC-006's limitation on the safety endpoint and do not claim medical accuracy validation without a dedicated evaluated capability.
+- **Do not:** deploy pending migration or replace live Edge Functions without explicit owner authorization; add a paid model or external service; store raw PII in signals; create fake reports; let AI apply human moderation or sanctions.
+- **Canonical design:** `docs/ai-moderation-architecture.md`. Production reconciliation task: `MODERATION-PROD-RECONCILE-001`.

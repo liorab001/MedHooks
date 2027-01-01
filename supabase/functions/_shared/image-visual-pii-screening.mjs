@@ -3,7 +3,7 @@ export const IMAGE_VISUAL_PII_VERSION = "image-visual-pii-v1.1.0";
 const DETECTORS = ["qr_code", "barcode_detection", "face_detection"];
 const LABELS = {
   qr_code: { category: "qr_code_present", explanation: "A QR code was detected in the image.", evidence: "QR code presence detected locally; encoded payload was discarded." },
-  barcode: { category: "barcode_present", explanation: "A non-QR 1D or 2D barcode was detected in the image.", evidence: "Barcode presence detected locally; decoded value was discarded." },
+  barcode_detection: { category: "barcode_present", explanation: "A non-QR 1D or 2D barcode was detected in the image.", evidence: "Barcode presence detected locally; decoded value was discarded." },
   face_detection: { category: "face_detected", explanation: "A face-like region was detected in the image.", evidence: "Face presence detected locally; no face image, embedding or identity was retained." },
 };
 

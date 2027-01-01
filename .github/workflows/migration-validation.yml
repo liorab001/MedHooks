@@ -18,6 +18,7 @@ on:
       - "tests/fixtures/synthetic-ocr-pii-image.mjs"
       - "MedHooks - Community Mnemonics Hub Prototype.html"
       - "scripts/moderation-browser-integration.mjs"
+      - "scripts/moderation-browser-server.mjs"
       - "tests/moderator-browser-preview.test.mjs"
       - ".github/workflows/migration-validation.yml"
 

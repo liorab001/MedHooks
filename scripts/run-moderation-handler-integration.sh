@@ -127,7 +127,7 @@ node scripts/moderation-handler-integration.mjs
 cp backend/supabase-config.js "$CONFIG_BACKUP"
 cat > backend/supabase-config.js <<EOF
 window.MEDHOOKS_SUPABASE_CONFIG = Object.freeze({
-  url: "$SUPABASE_URL",
+  url: "http://127.0.0.1:8000",
   anonKey: "$SUPABASE_ANON_KEY",
   googleClientId: "",
   turnstileEnabled: false,
@@ -135,7 +135,7 @@ window.MEDHOOKS_SUPABASE_CONFIG = Object.freeze({
 });
 EOF
 
-python3 -m http.server 8000 --bind 127.0.0.1 >"$TMP_DIR/static-web.log" 2>&1 &
+MEDHOOKS_BROWSER_PORT=8000 node scripts/moderation-browser-server.mjs >"$TMP_DIR/static-web.log" 2>&1 &
 WEB_PID="$!"
 for _ in $(seq 1 30); do
   if curl --silent --fail http://127.0.0.1:8000/index.html >/dev/null; then break; fi

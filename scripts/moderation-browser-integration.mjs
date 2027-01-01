@@ -160,7 +160,7 @@ try {
     naturalWidth: img.naturalWidth,
     naturalHeight: img.naturalHeight,
   }));
-  assert.match(previewDetails.src, /^http:\/\/127\.0\.0\.1:54321\/storage\/v1\/object\/sign\//,
+  assert.match(previewDetails.src, /^http:\/\/127\.0\.0\.1:8000\/storage\/v1\/object\/sign\//,
     "The browser preview must use a signed local Storage URL.");
   assert.ok(previewDetails.naturalWidth > 0 && previewDetails.naturalHeight > 0,
     "The moderator browser did not render the private image preview.");

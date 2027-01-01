@@ -218,6 +218,8 @@ test('computed signal dispositions are reasoned, moderator-only, and scoped to t
 
   assert.ok(integration.includes('record_moderation_signal_disposition'));
   assert.ok(integration.includes('Stale signal disposition was accepted'));
+  assert.ok(integration.includes('changed policy version is a fresh review scope'));
+  assert.ok(integration.includes('changed policy version reused an old human disposition'));
   assert.ok(integration.includes('Non-moderator authenticated user recorded a signal disposition'));
   assert.ok(integration.includes('moderation_signal_dispositions'));
 });

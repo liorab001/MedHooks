@@ -936,3 +936,26 @@ The image-derived PII gate remains incomplete; face evidence is still 9/12 corre
 - Work-branch regression run [53178977099](https://github.com/liorab001/MedHooks/actions/runs/53178977099) passed 243/243, including deployment-boundary tests. Feature-branch push started tests and the local synthetic image-runtime workflow, not Pages.
 - Synthetic image-runtime run [53178806244](https://github.com/liorab001/MedHooks/actions/runs/53178806244) failed its aggregate as expected: isolated OCR init/extraction passed (29 ms import, 393 ms extraction, zero outbound attempts, synthetic PII blocked, raw text not retained); face-variant run exited during the transformed-variant sequence; barcode matrix missed UPC-E (11/12); combined worker returned the fail-closed blocked result under CPU limits. Perceptual proof passed. Do not treat this aggregate as an accepted engine release.
 - The deployment lock prevents future function deployments through this workflow; it does not change current production Edge Functions. Last read-only project inventory observed `submit-mnemonic` v18 and `mnemonic-patrol` v21 with external image-processing code paths. These remain an existing production/source mismatch and a separately approved mitigation item; code path presence is not proof of per-request transfer. No deployed function was changed by the lock commits.
+
+
+## Owner direction update — 2027-01-01: detector expansion is frozen
+
+This section is the current execution authority and supersedes earlier "next release gates" that called for independent detector jobs, detector benchmarks, engine comparisons or source-disjoint image-corpus expansion.
+
+The project owner clarified that MedHooks needs a good computed moderation aid for human reviewers—not a near-perfect image detector system. Detector development has become a work sink and is now frozen.
+
+### Current direction
+- Keep the existing image checks and evidence only where they are already implemented and useful: metadata/rights markers, exact-byte matching, OCR/redacted PII hints, QR/barcode presence, face presence, layout and perceptual similarity. Treat every output as partial advisory context.
+- A positive result is a lead for human review, not proof of infringement or PII. No-match, missing, disabled, failed, low-confidence, unavailable or incomplete is unknown, never clearance.
+- Do not implement independent detector execution jobs, registries/aggregators, model or decoder replacements, expanded face/barcode/OCR coverage, new image corpora, additional accuracy campaigns, or runtime/resource optimization. The initial `image-detector-job-contract.mjs` is retained as unintegrated scaffolding only.
+- Image-bearing submissions remain private and pending until an authenticated human moderator inspects the original image and completes an audited approve/hold/reject action. Never auto-publish from detector results. Non-moderators must not access pending image previews. Text-only moderation remains independent.
+- No live image transfer to third-party providers. The image-function deployment workflow remains hard-disabled on both `Solo` and `feat/image-moderation-isolated`.
+
+### Actual next work
+1. Finish and verify the human moderator experience: pending state, short-lived signed preview, useful existing redacted evidence, clear unknown/incomplete states, normal-member denial, and audited moderation actions.
+2. Keep the work on `feat/image-moderation-isolated`; do not push/merge to the Pages branch without release approval.
+3. Do not test browser acceptance against production. No separate staging Supabase project has been confirmed/connected; establish a disposable non-production environment or use repository-local mocked tests first.
+4. Keep production reconciliation as a separate P0 release gate. The last read-only inspection found deployed `submit-mnemonic` v18 and `mnemonic-patrol` v21 with external image-processing code paths. The repository workflow lock does not alter those deployed functions; any live mitigation requires a reviewed diff, a safe test plan and explicit owner approval.
+
+### Frozen task IDs
+`IMAGE-PIPELINE-SPLIT-001`, `IMAGE-PII-PREFLIGHT-001`, `IMAGE-LAYOUT-DETECTION-001`, `IMAGE-VISUAL-PII-QR-001`, `IMAGE-RUNTIME-RESOURCE-BENCH-001`, `IMAGE-TFJS-DEPENDENCY-AUDIT-001`, `IMAGE-VISUAL-PII-CANDIDATES-001`, `IMAGE-BARCODE-DETECT-001`, `IMAGE-BLAZEFACE-OFFLINE-POC-001`, `IMAGE-FACE-DETECT-001`, `IMAGE-FACE-CORPUS-ROBUSTNESS-001`, `IMAGE-BARCODE-WASM-POC-001`, `IMAGE-OCR-ENGINE-COMPARE-001` and `IMAGE-EVAL-CORPUS-001`. Their prior measurements are historical evidence, not open acceptance criteria. Reopen only for a concrete blocker to human moderation and explicit owner approval.

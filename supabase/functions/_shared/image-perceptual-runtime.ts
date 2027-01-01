@@ -21,12 +21,25 @@ function incomplete(reason: string, elapsedMs: number | null = null) {
 }
 
 // Local decode only. The returned sidecar contains compact fingerprints, not pixels.
-export async function inspectImagePerceptualFingerprint(bytes: Uint8Array, mime: string | null) {
+export async function inspectImagePerceptualFingerprint(
+  bytes: Uint8Array,
+  mime: string | null,
+  options: { layoutMetrics?: { page_like_candidate?: boolean } | null; dimensions?: { width: number; height: number } | null } = {},
+) {
   if (!(bytes instanceof Uint8Array) || !bytes.byteLength) return incomplete("Image bytes are unavailable.");
   if (!["image/png", "image/jpeg", "image/webp"].includes(String(mime))) {
     return incomplete("Perceptual fingerprint format is unsupported.");
   }
   if (bytes.byteLength > MAX_IMAGE_BYTES) return incomplete("Image exceeds the perceptual fingerprint byte limit.");
+  if (options.layoutMetrics?.page_like_candidate === true) {
+    return incomplete("Perceptual matching skipped for OCR-detected text-dense page layouts; use the page-structure review signal instead.");
+  }
+  if (!options.layoutMetrics && options.dimensions) {
+    const ratio = options.dimensions.width / options.dimensions.height;
+    if (ratio >= 0.48 && ratio <= 0.88) {
+      return incomplete("Perceptual matching skipped for portrait images without usable OCR layout metrics.");
+    }
+  }
 
   const started = performance.now();
   try {

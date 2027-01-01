@@ -1114,3 +1114,16 @@
 - **Files changed across this work:** `scripts/edge-runtime-image-smoke/main/index.ts`, `scripts/edge-runtime-image-smoke/user/index.ts`, `scripts/image-resource-benchmark.ts`, `scripts/run-edge-runtime-image-smoke.sh`, `scripts/generate-edge-runtime-stress-fixtures.ts`, `.github/workflows/image-ocr-runtime-poc.yml`, `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/ROADMAP.md`, `README.md`, `docs/image-vision-evaluation-plan.md`, `docs/AGENT_MESSAGES.md`, and this log.
 - **No production action:** no live user image, external provider, API key, paid service, schema migration, production Edge Function deployment, manual patrol, or moderation action was used.
 - **Remaining:** add corrupt/animated/oversized/timeout failure fixtures and verify incomplete/fail-closed behavior; measure representative CPU/peak-memory more directly if the runtime exposes it; evaluate offline face/general-barcode detectors; expand labelled hard-negative image corpus; authenticated moderator evidence acceptance. Keep all external image processing disabled until every privacy, contractual, EEA and explicit owner-approval gate is met.
+
+
+## 2027-01-01 — high-resolution OCR and fail-closed benchmark verified
+
+- **Task IDs:** IMAGE-RUNTIME-RESOURCE-BENCH-001, IMAGE-OCR-001, IMAGE-PII-PREFLIGHT-001, IMAGE-PERCEPTUAL-DUPLICATE-001.
+- Reviewed the repeated runtime attempts. The first 5.05 MP OCR fixture had artificially enlarged glyphs and returned incomplete; this was not accepted as a successful high-resolution detection. The fixture was corrected to preserve source glyph scale on a 5.04 MP canvas.
+- **Verified source/test head:** `98259cee6294a4d4631ed4cd88ed04f0f54b745a`. Runtime proof 53151067236 passed; Tests 53151067251 passed; health 53151067354 passed; Pages 53151066615 succeeded.
+- True cold/warm OCR: first request 1,436 ms end-to-end / 329 ms OCR; warm request 117 ms / 113 ms OCR. 1.56 MP OCR fixture: 470 ms, 31 characters, synthetic PII blocked. 5.04 MP OCR fixture: 979 ms, 63 characters, synthetic PII blocked.
+- Visual fingerprint wall times: 320×240 31 ms; 640×480 50 ms; 1280×720 95 ms; 1920×1080 116 ms; 6 MP 181 ms; 5.62 MP fixture 165 ms. Six regional hashes per fixture.
+- Fail-closed tests passed for corrupt PNG, unsupported GIF MIME/header, and over-limit bytes. This is not a valid animated-GIF or forced-timeout test. OCR no-match still remains incomplete; confidence and non-text PII coverage are unavailable.
+- Memory values are post-run snapshots only: 5.04 MP OCR reported ~24.96 MB heap and ~120.1 MB external memory. RSS was zero and ArrayBuffer counter unavailable. Do not claim peak memory or direct CPU measurements. Runtime config remains 1.5s soft / 2s hard CPU and 256 MB memory; harness wall-time checks are distinct from CPU limits.
+- **No production action:** no live uploads, external provider calls, secrets, payments, schema migrations, Edge Function deployments, patrol runs or moderation decisions.
+- **Remaining:** valid animated-GIF and timeout fixtures; offline face/general-barcode POC; representative labelled corpus with textbook/commercial-illustration/transformed-copy hard negatives; moderator evidence UX owner acceptance; only later semantic vision after existing privacy/contractual/EEA/owner gates.

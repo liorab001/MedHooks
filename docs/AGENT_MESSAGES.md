@@ -670,3 +670,14 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - Still outstanding: corrupt/animated/oversized/timeout fail-closed cases; offline face/general-barcode detector evaluation; source-disjoint benchmark and hard negatives for textbook scans, commercial educational illustrations and transformed copies; moderator evidence UX acceptance.
 - The perceptual matcher remains advisory/experimental, not legal evidence. OCR no-match and QR no-match remain incomplete. No external vision is enabled, no live image was sent, and no paid provider or secret was used.
 - Production remains `submit-mnemonic` v18 and `mnemonic-patrol` v21. No deployment, patrol, schema migration or production data change occurred.
+
+
+## MSG-20270101-045 — high-resolution OCR and fail-closed proof verified
+
+- Verified the corrected synthetic-only Edge Runtime v1.85.0 benchmark on source/test head `98259cee6294a4d4631ed4cd88ed04f0f54b745a`: runtime proof 53151067236, Tests 53151067251, health 53151067354, Pages 53151066615 all passed.
+- The cold OCR request force-created a fresh worker: 1,436 ms end-to-end / 329 ms OCR operation. Warm request: 117 ms / 113 ms OCR. This now genuinely distinguishes cold from warm.
+- OCR PII detection passed on 1.56 MP (470 ms, 31 chars) and 5.04 MP (979 ms, 63 chars). The 5.04 MP fixture preserves glyph size on a large canvas; the earlier 5.05 MP fixture over-scaled glyphs and returned incomplete, so it was replaced.
+- Visual fingerprints passed at 320×240 (31 ms), 640×480 (50 ms), 1280×720 (95 ms), 1920×1080 (116 ms), 3000×2000 / 6 MP (181 ms), and a separate 5.62 MP fixture (165 ms), all with six regions.
+- Corrupt PNG, unsupported GIF MIME/header, and oversized-byte inputs abstained safely. A valid animated GIF and forced timeout are not yet tested. The harness records wall time and post-run memory, not direct CPU or peak memory. 5.04 MP OCR post-run snapshot: ~24.96 MB heap / ~120.1 MB external; RSS unavailable.
+- The Edge Runtime test kept 1.5s soft / 2s hard CPU and 256 MB memory configuration. No external vision calls, live uploads, deployment, migrations, patrol or production changes.
+- Next: actual animated-GIF and timeout fixtures; offline face/general-barcode detector POC; labelled textbook/illustration/transformed-copy hard-negative corpus; moderator evidence UX acceptance. OCR no-match remains incomplete, QR no-match is not clearance, and semantic vision remains blocked by all prior privacy/contractual/EEA/owner gates.

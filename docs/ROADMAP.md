@@ -311,3 +311,12 @@ Next: (1) benchmark small/medium/maximum-size synthetic fixtures with CPU/memory
 **Measurement caveat:** the harness records wall-clock time and a post-run memory snapshot where supported; it does not directly measure CPU time or peak memory. The runtime enforces 1.5s soft / 2s hard CPU and 256MB memory limits. This remains a synthetic proof, not managed production-host acceptance.
 
 **Next:** add corrupt/animated/oversized/timeout fixtures and assert incomplete/fail-closed behavior; evaluate face and general-barcode detectors offline; expand source-disjoint page/illustration/transformed-copy hard negatives; improve moderator evidence UX and obtain authenticated owner acceptance. Keep external vision disabled and production functions v18/v21 unchanged.
+
+
+### M-04 runtime and failure-mode acceptance — January 1, 2027
+
+**Passed in isolated Supabase Edge Runtime v1.85.0:** true cold/warm OCR worker checks; synthetic OCR/PII detection at 1.56 MP and 5.04 MP; visual fingerprint work up to 6 MP; a separate 5.62 MP visual fixture; corrupt PNG, unsupported GIF MIME/header and oversized-byte fail-closed checks. Runtime proof [53151067236](https://github.com/liorab001/MedHooks/actions/runs/53151067236), Tests [53151067251](https://github.com/liorab001/MedHooks/actions/runs/53151067251), health [53151067354](https://github.com/liorab001/MedHooks/actions/runs/53151067354), Pages [53151066615](https://github.com/liorab001/MedHooks/actions/runs/53151066615) passed.
+
+**Caveats:** timings are wall time, not direct CPU measurements; memory snapshots are post-operation, not peak. No valid animated-GIF fixture or forced-timeout test yet. OCR no-match remains incomplete; positive synthetic PII detection is proven, but confidence and non-text PII coverage remain unavailable. Face/general-barcode detection remains unconfigured. Perceptual matching remains advisory/experimental and needs a broad labelled hard-negative corpus.
+
+**Next:** complete valid animated/timeout/decoder-failure fixtures; prove local face and general-barcode detection under outbound-network denial; broaden textbook-page, commercial educational illustration, modified-copy and hard-negative evaluation; improve moderator evidence presentation and obtain authenticated owner acceptance. Only then consider semantic vision, still subject to the contractual, EEA/privacy, image-PII and explicit owner-approval gates. Production functions remain v18/v21 and external image processing remains disabled.

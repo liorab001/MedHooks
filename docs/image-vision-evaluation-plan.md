@@ -151,3 +151,29 @@ The isolated Edge Runtime v1.85.0 synthetic proof has passed with a 1.5-second s
 - Current hosted Edge Function ceilings: https://supabase.com/docs/guides/functions/limits
 
 No candidate has been installed, downloaded, called, or integrated. The only approved image inputs for future detector experiments remain synthetic/public-domain fixtures with a clear right to test them.
+
+
+## 12. High-resolution synthetic Edge Runtime result — 2027-01-01
+
+The corrected cold/warm harness force-creates the user worker for the first OCR request, then reuses it for the warm request. On source/test head `98259cee6294a4d4631ed4cd88ed04f0f54b745a` (runtime run 53151067236):
+
+| Synthetic operation | Wall time | Outcome |
+|---|---:|---|
+| OCR cold request | 1,436 ms request / 329 ms OCR | PII blocked |
+| OCR warm request | 117 ms request / 113 ms OCR | PII blocked |
+| 1.56 MP OCR fixture | 470 ms | 31 characters; PII blocked |
+| 5.04 MP OCR fixture | 979 ms | 63 characters; PII blocked |
+| 320×240 visual fingerprint | 31 ms | 6 regions |
+| 640×480 visual fingerprint | 50 ms | 6 regions |
+| 1280×720 visual fingerprint | 95 ms | 6 regions |
+| 1920×1080 visual fingerprint | 116 ms | 6 regions |
+| 3000×2000 (6 MP) visual fingerprint | 181 ms | 6 regions |
+| 5.62 MP visual fixture | 165 ms | 6 regions |
+
+The earlier 5.05 MP OCR fixture used excessively enlarged glyphs and returned incomplete. It was replaced by a 5.04 MP canvas preserving the original 1.56 MP fixture's glyph scale; this detected the synthetic identifiers. Do not treat the earlier result as a runtime-capacity failure.
+
+Corrupt PNG, unsupported GIF MIME/header and byte-limit-overflow fixtures all abstained with raw text/pixels unretained and external vision disabled. The GIF case is only an unsupported MIME/header fixture, not a valid animated GIF. Timeout injection remains untested.
+
+The Edge Runtime is configured at 1.5 s soft / 2 s hard CPU and 256 MB memory. The harness directly measures wall time and an available post-operation memory snapshot, not CPU time or peak memory. The 5.04 MP OCR snapshot reported ~24.96 MB heap and ~120.1 MB external memory; RSS/ArrayBuffer counters were unavailable. Do not infer peak usage from these snapshots.
+
+This is still a synthetic proof. OCR no-match remains incomplete because confidence is unavailable; non-text PII beyond QR remains unconfigured; perceptual similarity remains experimental. Production deployment and all external image processing remain blocked.

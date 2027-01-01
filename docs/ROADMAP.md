@@ -120,3 +120,8 @@ Preserve one contributor licence confirmation and keep routine uploads frictionl
 - The daily patrol was run once after deployment of computed-screening v1.1.0: all 27 published posts updated; all 27 have PII/spam screening complete. Five posts were selected for QA; no safety/copyright/similarity flags; all posts remain published.
 - No Responses image-vision call was made during this refresh. The one image with exhausted provider quota remained incomplete, and patrol v21 prevented repeated automatic calls.
 - Temporary push trigger was removed; routine daily schedule and manual dispatch are restored.
+
+### January 1, 2027 — zero-cost vision provider assessment
+- Cloudflare Workers AI identified as a conditional provider candidate for copyright image triage. Workers Free has a recurring 10,000-neuron daily allocation and fails closed at the limit. Candidate: Llama 3.2 11B Vision. No provider is connected or enabled.
+- The Cloudflare DPA contains EU SCCs, but inference is not EU-region-only: Workers AI is incompatible with Regional Services and uses GPU subprocessors in the US and England. Before live EEA personal data processing, complete controller transfer/legal-basis review, privacy notice update, and image-derived PII preflight. Existing MedHooks policy prohibits patient-identifiable content.
+- First milestone is a synthetic/public-domain image POC only, with no paid plan, payment method, live user content, or production integration. Tasks: `CLOUDFLARE-WORKERS-AI-COMPLIANCE-001` and `CLOUDFLARE-WORKERS-AI-POC-001`.

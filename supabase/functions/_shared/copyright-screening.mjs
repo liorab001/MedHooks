@@ -219,7 +219,8 @@ export function readImageDimensions(bytes, mime) {
 export function inspectImageCopyrightMetadata(bytes, mime) {
   const incomplete = (reason) => ({ status: "incomplete", version: IMAGE_METADATA_SCREENING_VERSION, format: mime || null, fields_read: 0, signals: [], reason });
   if (!(bytes instanceof Uint8Array) || !mime) return incomplete("Image bytes or supported MIME type unavailable.");
-  const limit = Math.min(bytes.length, 256 * 1024);
+  const limit = Math.min(bytes.length, 12 * 1024 * 1024);
+  let metadataBytesRead = 0;
   const fields = [];
   const decode = (value) => new TextDecoder("utf-8", { fatal: false }).decode(value)
     .replace(/\u0000/g, " ").replace(/[\u0001-\u0008\u000b\u000c\u000e-\u001f]/g, " ")
@@ -233,9 +234,11 @@ export function inspectImageCopyrightMetadata(bytes, mime) {
     let malformedChunk = false;
     while (offset + 12 <= limit && fields.length < 64) {
       const length = new DataView(bytes.buffer, bytes.byteOffset + offset, 4).getUint32(0, false);
-      if (length > limit - offset - 12) { malformedChunk = true; break; }
       const type = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
+      if (length > limit - offset - 12) { malformedChunk = true; break; }
       if (type === "tEXt") {
+        metadataBytesRead += length;
+        if (metadataBytesRead > 256 * 1024) return incomplete("PNG metadata exceeds the local inspection budget.");
         const data = bytes.subarray(offset + 8, offset + 8 + length);
         const separator = data.indexOf(0);
         if (separator > 0) {
@@ -244,7 +247,7 @@ export function inspectImageCopyrightMetadata(bytes, mime) {
         }
       }
       offset += length + 12;
-      if (type === "IDAT" || type === "IEND") { metadataBoundaryReached = true; break; }
+      if (type === "IEND") { metadataBoundaryReached = true; break; }
     }
     if (malformedChunk || !metadataBoundaryReached) return incomplete("PNG metadata chunks are truncated or exceed the local inspection bound.");
   } else if (mime === "image/jpeg") {

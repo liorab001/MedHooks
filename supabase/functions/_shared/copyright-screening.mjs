@@ -1,6 +1,7 @@
 import { MODERATION_ENGINE_VERSION } from "./moderation-engine.mjs";
 import { COMPUTED_SCREENING_VERSION } from "./computed-screening.mjs";
 import { isImageVisionQuotaBlocked } from "./image-copyright-vision.mjs";
+import { compareImagePerceptualFingerprints, IMAGE_PERCEPTUAL_FINGERPRINT_VERSION } from "./image-perceptual-fingerprint.mjs";
 
 // Shared zero-cost copyright and content-risk screening engine for MedHooks.
 // Governing direction: DEC-025, DEC-026, and docs/copyright-governance-plan.md.

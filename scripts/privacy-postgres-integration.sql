@@ -15,8 +15,17 @@ BEGIN
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.anonymous_post_recovery_tokens'::regclass)
      OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.anonymous_post_recovery_items'::regclass)
      OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.moderation_notification_outbox'::regclass)
-     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.reports'::regclass) THEN
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.reports'::regclass)
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.moderation_signal_dispositions'::regclass) THEN
     RAISE EXCEPTION 'RLS missing from a privacy-sensitive table';
+  END IF;
+
+  IF has_table_privilege('anon', 'public.moderation_signal_dispositions', 'SELECT')
+     OR NOT has_table_privilege('authenticated', 'public.moderation_signal_dispositions', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.moderation_signal_dispositions', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.moderation_signal_dispositions', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.moderation_signal_dispositions', 'DELETE') THEN
+    RAISE EXCEPTION 'Signal disposition table grants do not enforce moderator-read-only access';
   END IF;
 
   IF has_table_privilege('anon', 'public.anonymous_post_recovery_tokens', 'SELECT')
@@ -35,6 +44,11 @@ BEGIN
      OR NOT has_table_privilege('service_role', 'public.moderation_notification_outbox', 'SELECT')
      OR NOT has_table_privilege('service_role', 'public.moderation_notification_outbox', 'UPDATE') THEN
     RAISE EXCEPTION 'Service-role grants are incomplete for recovery/outbox operations';
+  END IF;
+
+  IF has_function_privilege('anon', 'public.record_moderation_signal_disposition(uuid,text,text,text,text,text,text,text)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.record_moderation_signal_disposition(uuid,text,text,text,text,text,text,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Signal disposition RPC grants do not match the moderator workflow';
   END IF;
 
   IF has_function_privilege('anon', 'public.store_anonymous_post_recovery(uuid,text,uuid[])', 'EXECUTE')
@@ -97,6 +111,8 @@ DECLARE
   v_other_post uuid := '00000000-0000-4000-8000-000000000102';
   v_moderator uuid := '00000000-0000-4000-8000-000000000298';
   v_action_result jsonb;
+  v_signal_result jsonb;
+  v_signal_count bigint;
   v_action_count bigint;
   v_hash text := repeat('a', 64);
   v_token uuid;
@@ -181,6 +197,91 @@ BEGIN
   WHERE mnemonic_id = v_other_post AND actor_id = v_moderator AND report_id IS NULL;
   IF v_action_count <> 5 THEN
     RAISE EXCEPTION 'Expected five direct moderation audit entries, got %', v_action_count;
+  END IF;
+
+  -- Human signal dispositions are scoped to the exact current screening output.
+  -- They are independent of moderation_actions and never change post visibility.
+  UPDATE public.mnemonics
+  SET ai_moderation_categories = jsonb_build_object(
+    'policy_screening', jsonb_build_object(
+      'engine_version', 'moderation-engine-v1.integration',
+      'content_fingerprint', 'sha256:' || repeat('b', 64),
+      'signals', jsonb_build_array(jsonb_build_object(
+        'module_id', 'safety',
+        'policy_version', 'test-safety-v1',
+        'category', 'synthetic_pii',
+        'priority', 'high'
+      ))
+    )
+  )
+  WHERE id = v_post;
+
+  v_signal_result := public.record_moderation_signal_disposition(
+    v_post, 'sha256:' || repeat('b', 64), 'moderation-engine-v1.integration',
+    'safety', 'test-safety-v1', 'synthetic_pii', 'false_positive',
+    'Synthetic review found no personal information'
+  );
+  IF v_signal_result->>'disposition' IS DISTINCT FROM 'false_positive' THEN
+    RAISE EXCEPTION 'Signal disposition RPC did not return the saved human outcome';
+  END IF;
+
+  SELECT count(*) INTO v_signal_count
+  FROM public.moderation_signal_dispositions
+  WHERE mnemonic_id = v_post
+    AND content_fingerprint = 'sha256:' || repeat('b', 64)
+    AND engine_version = 'moderation-engine-v1.integration'
+    AND module_id = 'safety'
+    AND policy_version = 'test-safety-v1'
+    AND signal_category = 'synthetic_pii';
+  IF v_signal_count <> 1 OR NOT EXISTS (
+    SELECT 1 FROM public.moderation_signal_dispositions
+    WHERE mnemonic_id = v_post
+      AND disposition = 'false_positive'
+      AND reason = 'Synthetic review found no personal information'
+      AND actor_id = v_moderator
+  ) THEN
+    RAISE EXCEPTION 'Signal disposition did not persist its exact scope, rationale and moderator';
+  END IF;
+
+  -- Re-reviewing the same exact signal updates its current disposition, not a duplicate.
+  PERFORM public.record_moderation_signal_disposition(
+    v_post, 'sha256:' || repeat('b', 64), 'moderation-engine-v1.integration',
+    'safety', 'test-safety-v1', 'synthetic_pii', 'needs_follow_up',
+    'A second human review is still required'
+  );
+  SELECT count(*) INTO v_signal_count
+  FROM public.moderation_signal_dispositions
+  WHERE mnemonic_id = v_post
+    AND content_fingerprint = 'sha256:' || repeat('b', 64)
+    AND engine_version = 'moderation-engine-v1.integration'
+    AND module_id = 'safety'
+    AND policy_version = 'test-safety-v1'
+    AND signal_category = 'synthetic_pii';
+  IF v_signal_count <> 1 OR NOT EXISTS (
+    SELECT 1 FROM public.moderation_signal_dispositions
+    WHERE mnemonic_id = v_post AND disposition = 'needs_follow_up'
+      AND reason = 'A second human review is still required'
+  ) THEN
+    RAISE EXCEPTION 'Revised signal disposition created duplicates or failed to update the current outcome';
+  END IF;
+
+  -- A browser with an older fingerprint must not close a newer observation.
+  v_rejected := false;
+  BEGIN
+    PERFORM public.record_moderation_signal_disposition(
+      v_post, 'sha256:' || repeat('c', 64), 'moderation-engine-v1.integration',
+      'safety', 'test-safety-v1', 'synthetic_pii', 'false_positive',
+      'Stale content should never accept this decision'
+    );
+  EXCEPTION WHEN SQLSTATE '40001' THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Stale signal disposition was accepted after the content fingerprint changed';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM public.mnemonics WHERE id = v_post AND status = 'published') THEN
+    RAISE EXCEPTION 'Recording a signal disposition changed post visibility';
   END IF;
 
   -- Exercise copyright triage flag clearance and publish clearance without creating reports.
@@ -456,6 +557,35 @@ BEGIN
   EXECUTE 'RESET ROLE';
   IF v_visible_count <> 0 THEN
     RAISE EXCEPTION 'Non-moderator authenticated user can read report rows under RLS';
+  END IF;
+
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  SELECT count(*) INTO v_visible_count FROM public.moderation_signal_dispositions;
+  EXECUTE 'RESET ROLE';
+  IF v_visible_count <> 0 THEN
+    RAISE EXCEPTION 'Non-moderator authenticated user can read human signal dispositions';
+  END IF;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000299"}',
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  v_rejected := false;
+  BEGIN
+    PERFORM public.record_moderation_signal_disposition(
+      v_post, 'sha256:' || repeat('b', 64), 'moderation-engine-v1.integration',
+      'safety', 'test-safety-v1', 'synthetic_pii', 'false_positive',
+      'A non-moderator must not record a decision'
+    );
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    v_rejected := true;
+  END;
+  EXECUTE 'RESET ROLE';
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Non-moderator authenticated user recorded a signal disposition';
   END IF;
 END;
 $privacy_behavior$;

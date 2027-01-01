@@ -2,7 +2,7 @@ import { Image } from "jsr:@matmen/imagescript@4.6.0";
 import * as jsQRModule from "npm:jsqr@1.4.0";
 import { createImagePerceptualFingerprint } from "./image-perceptual-fingerprint.mjs";
 
-export const IMAGE_PERCEPTUAL_RUNTIME_VERSION = "image-perceptual-runtime-v1.0.0";
+export const IMAGE_PERCEPTUAL_RUNTIME_VERSION = "image-perceptual-runtime-v1.1.0";
 export const IMAGE_PERCEPTUAL_ENGINE = "@matmen/imagescript@4.6.0";
 export const IMAGE_VISUAL_PII_VERSION = "image-visual-pii-qr-v1.0.0";
 const decodeQr = ((jsQRModule as any).default || jsQRModule) as (data: Uint8ClampedArray, width: number, height: number, options?: { inversionAttempts?: "dontInvert" | "onlyInvert" | "attemptBoth" | "invertFirst" }) => unknown;

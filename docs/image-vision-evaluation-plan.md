@@ -116,7 +116,7 @@ The only permitted initial action is to add an advisory review signal. No automa
 
 ## 10. Next work
 
-1. Complete non-text PII coverage research (face and barcode detection) without external telemetry or image transfer.
+1. Validate the integrated local face/barcode detectors in the isolated Edge Runtime, then measure recall/false positives and broaden coverage without external telemetry or image transfer.
 2. Expand the synthetic/public-domain benchmark with more independent diagrams, page scans and hard negatives.
 3. Measure the current OCR/layout/pHash/QR baselines on that set.
 4. Only then shortlist and evaluate a semantic vision model.
@@ -150,7 +150,7 @@ The isolated Edge Runtime v1.85.0 synthetic proof has passed with a 1.5-second s
 - ZBar barcode formats and maintenance-mode ZXing note: https://github.com/zxing-js/library
 - Current hosted Edge Function ceilings: https://supabase.com/docs/guides/functions/limits
 
-No candidate has been installed, downloaded, called, or integrated. The only approved image inputs for future detector experiments remain synthetic/public-domain fixtures with a clear right to test them.
+MediaPipe was not adopted. ZXing and cv5rust SeetaFace were integrated locally for synthetic-only evaluation; the strict Edge Runtime proof is pending. No live user images or external image providers are used. The only approved image inputs for detector experiments remain synthetic/public-domain fixtures with a clear right to test them.
 
 
 ## 12. High-resolution synthetic Edge Runtime result — 2027-01-01
@@ -177,3 +177,12 @@ Corrupt PNG, unsupported GIF MIME/header and byte-limit-overflow fixtures all ab
 The Edge Runtime is configured at 1.5 s soft / 2 s hard CPU and 256 MB memory. The harness directly measures wall time and an available post-operation memory snapshot, not CPU time or peak memory. The 5.04 MP OCR snapshot reported ~24.96 MB heap and ~120.1 MB external memory; RSS/ArrayBuffer counters were unavailable. Do not infer peak usage from these snapshots.
 
 This is still a synthetic proof. OCR no-match remains incomplete because confidence is unavailable; non-text PII beyond QR remains unconfigured; perceptual similarity remains experimental. Production deployment and all external image processing remain blocked.
+
+
+## 13. Local visual-PII detector implementation — 2027-01-01
+
+- **General barcode:** `@zxing/library@0.23.0` is integrated after bounded image downscaling. The initial format set includes UPC/EAN, Code 39/93/128, Codabar, ITF, Data Matrix, Aztec and PDF417; QR remains on jsQR. The implementation reads only whether decoding succeeded. It does not inspect, log, return or persist decoded contents. A non-QR no-match is one completed detector result, not overall privacy clearance. The dependency is Apache-2.0 but upstream is in maintenance mode; treat this as a bounded candidate, not an unquestioned long-term dependency.
+- **Face presence:** a locally bundled cv5rust WebAssembly wrapper/binary embeds the SeetaFace frontal-face cascade. Code is MIT; the pinned rustface 0.1.7/model is BSD-2-Clause; full notices are vendored. No runtime network request or remote model fetch is required. Only a boolean presence signal is retained; returned boxes are discarded.
+- **Conservative abstention:** the SeetaFace detector is an older frontal-only cascade with limited coverage. A positive blocks; a negative is recorded as `no_match_unverified` and keeps the overall visual-PII result incomplete. It cannot grant clearance. Decode/init errors also remain incomplete.
+- **Privacy:** any positive visual identifier blocks perceptual matching. The overall image preflight remains incomplete until all relevant non-text PII coverage is validated. External image processing stays disabled; production functions remain unchanged.
+- **Proof still required:** Deno type-check, isolated Supabase Edge Runtime v1.85.0 execution under 1.5s soft / 2s hard CPU and 256MB memory, Code 128 synthetic positive, payload non-retention, neutral-image false-positive check, cold/warm timing and 6MP stress tiers. Then add labelled face positives (including small/profile faces), hard negatives and a measured recall/false-positive report. No production deployment until owner approval and all privacy/contractual gates pass.

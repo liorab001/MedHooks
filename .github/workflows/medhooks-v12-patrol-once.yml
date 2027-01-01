@@ -10,7 +10,7 @@ permissions: {}
 
 jobs:
   patrol:
-    if: contains(github.event.head_commit.added, '.github/workflows/medhooks-v12-patrol-once.yml')
+    if: github.event.head_commit.message == 'ops: execute one bounded v1.2 patrol'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:

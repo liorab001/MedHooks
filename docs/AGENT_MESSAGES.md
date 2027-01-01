@@ -973,3 +973,38 @@ Do not implement semantic vision next. It is an optional post-MVP experiment and
 9. This handoff and latest `docs/AGENT_LOG.md` entry
 
 **Latest handoff is authoritative for the next task sequence.** The previous MSG-056 remains useful for technical evidence but its "immediate next actions" are superseded by this message and DEC-031.
+
+## MSG-20270101-058 — implementation checkpoint: image review invariant and privacy retry hold
+
+**Branch:** `Solo`  
+**Repository:** `liorab001/MedHooks`  
+**Governing decision:** DEC-031  
+**Status:** source changes and tests complete on branch; production unchanged.
+
+### Read-only production reconciliation (reconfirmed)
+- Production `submit-mnemonic` v18` — SHA-256 `f2b0ccc7dfe5ae234e053a9e22679c6fa1d99e6eea11ad675b623a15fdd29022`; updated 2027-01-01 10:25:37 UTC; JWT verification enabled. The deployed code contains the OpenAI Moderations image-data-URL path and `autoPublishEnabled = true`.
+- Production `mnemonic-patrol` v21` — SHA-256 `5d1f471240acbf5e3fb629ae8e0a7a18c996e08b3a0fd4650eaf8fa7306e14d0`; updated 10:36:02 UTC; JWT verification enabled. The deployed code contains an OpenAI Responses image-vision path.
+- `medhooks-images` is private. Live Storage read policy permits the owner, moderator or reader of a published post's image. Read-only row snapshot: 27 published (one image), 6 removed (one image), 2 objects; image screening state incomplete/missing. Source code inspection proves the paths exist, not that every image was actually transmitted.
+- No production function, schema, Storage policy, secret, provider, billing, live patrol, live upload, image call or moderation state was changed.
+
+### Changes on Solo
+1. Image-bearing submissions can never auto-publish, even if future local modules all report complete/clear. Text-only auto-publication remains unchanged.
+2. Patrol has `EXTERNAL_IMAGE_VISION_ENABLED = false` under DEC-031; the image-vision API path is unreachable in this MVP.
+3. Same-image incomplete privacy holds persist as `held_for_manual_image_review` with content SHA-256 and composite `IMAGE_PRIVACY_GATE_VERSION`. Patrol skips repeated periodic work. Changed bytes/content or policy/runtime versions reopen the task.
+4. Explicit force/targeted image retry is moderator/admin-only and writes `image_privacy_retry_requested` to the audit trail before work starts.
+5. Tests verify the publication guard, external-vision-off state, same-image hold after a long refresh interval, changed hash, changed privacy version, content edit and force override.
+
+### Verification
+- Implementation commit: `58a997cdf392acdf55bbb89b563735e3dcca84ec`.
+- Test correction commit: `19cd49bfcfa6df3c888f3f786459f7cec82f56a3`.
+- Tests: [53176544340](https://github.com/liorab001/MedHooks/actions/runs/53176544340) — **233/233 passed**.
+- Health: [53176544365](https://github.com/liorab001/MedHooks/actions/runs/53176544365) — passed.
+- These results establish regression/health status for the current source, not detector accuracy, live moderator UX or production parity.
+
+### Next agent — continue in this order
+1. Keep production untouched. Produce a reviewed exact diff and a staging/disposable reconciliation checklist. Any production deploy, patrol, migration, external image call or secret/provider/billing change needs separate explicit owner approval.
+2. Verify the manual-review interaction in staging with distinct ordinary-member and moderator accounts: ordinary member cannot fetch another user's pending image; moderator sees a short-lived signed preview; approval/hold/reject goes through the audited moderation RPC; no image-bearing post publishes before that approval.
+3. Continue `IMAGE-PIPELINE-SPLIT-001`: independently bounded OCR, face, QR/barcode and perceptual jobs, each keyed by media SHA-256 + detector ID/version + config version. Keep 2-second CPU / 256-MB limits; do not merge back into one worker.
+4. Run the existing licence plan for `zxing-wasm/reader` and Tesseract.js v7 as isolated comparisons only. Pin exact versions and bundle locally; prove no CDN/network fallback; audit exact WASM/model/language data and transitive notices. Do not integrate until hosted Edge resource and payload/text non-retention tests pass.
+5. Build a source-disjoint, rights-cleared evaluation set. Preserve the existing caveats: face 9/12 transformed variants from only two source photos, barcode 11/12 synthetic formats with UPC-E unresolved, OCR clean no-match incomplete, combined worker CPU-limited. No-match is not clearance.
+6. Semantic copyright vision remains P3 and is not the next milestone.

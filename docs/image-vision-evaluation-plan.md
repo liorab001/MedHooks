@@ -436,3 +436,15 @@ Set thresholds before evaluation. Report per-module precision/recall, false-posi
 - **Manual image MVP:** possible after private storage, moderator-only inspection, human approval, audited decisions, production/source reconciliation and the no-progress retry fix are verified. No semantic AI is required.
 - **External image processing:** prohibited until all PII preflight modules are validated for the intended purpose, provider terms permit the specific moderation of possibly infringing content, EEA/privacy/legal-basis obligations are resolved, owner approves and no-cost constraints are proved.
 - **Semantic copyright vision:** optional P3. It is not the next step. No candidate is selected and no live user image is authorized for model evaluation.
+
+## 22. Manual-review implementation checkpoint — January 1, 2027
+
+DEC-031 has been implemented in `Solo` at source level:
+- `shouldAutoPublishSubmission` makes all image-bearing posts ineligible for automatic publication; text-only behavior remains unchanged.
+- Patrol's external image-vision switch is explicitly false. The current MVP does not send user images to a third-party vision provider.
+- An unchanged privacy-held image is persisted as `held_for_manual_image_review` with SHA-256 and a composite privacy-gate version. The patrol selector skips repeated work, including periodic refresh. Changed media/content or screening/privacy version updates reopen the work. Moderator/admin explicit retry is audited before processing.
+- Regression Tests [53176544340](https://github.com/liorab001/MedHooks/actions/runs/53176544340) passed 233/233; health [53176544365](https://github.com/liorab001/MedHooks/actions/runs/53176544365) passed.
+
+**Production remains separate and unchanged.** Read-only inspection reconfirmed production `submit-mnemonic` v18` (SHA-256 `f2b0ccc7dfe5ae234e053a9e22679c6fa1d99e6eea11ad675b623a15fdd29022`) and `mnemonic-patrol` v21` (SHA-256 `5d1f471240acbf5e3fb629ae8e0a7a18c996e08b3a0fd4650eaf8fa7306e14d0`). Their deployed source contains OpenAI image-processing paths; `submit-mnemonic` retains an automatic-publication setting. The bucket is private and its read policy is owner/moderator/published-object scoped. This is a source/code-path finding, not proof of an external transmission for any specific user image. Do not deploy or run live patrol without a separate explicit owner decision.
+
+These changes do not improve the detector evidence: visual PII remains incomplete; face is 9/12 correlated derivatives from two sources with cold-start instability; barcode is 11/12 synthetic formats with UPC-E unresolved; OCR no-match remains incomplete; combined execution remains CPU-limited. Semantic vision remains deferred. The next engineering task is the independent detector-job split, after staging validation of the moderator flow.

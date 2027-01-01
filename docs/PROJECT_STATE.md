@@ -894,3 +894,28 @@ A candidate patrol issue also needs review: unchanged images held by an incomple
 7. Semantic vision remains P3 / optional, not a prerequisite.
 
 See `DEC-031`, `docs/ROADMAP.md`, `docs/TASKS.md`, `docs/image-vision-evaluation-plan.md`, `docs/IMAGE-TOOLING-LICENSE-REVIEW.md` and latest `MSG-20270101-057`.
+
+## Execution checkpoint — January 1, 2027 (DEC-031 implementation)
+
+The read-only production audit is complete; production has **not** been reconciled or changed.
+
+### Confirmed live production state
+- `submit-mnemonic` v18`, SHA-256 `f2b0ccc7dfe5ae234e053a9e22679c6fa1d99e6eea11ad675b623a15fdd29022`, last updated 2027-01-01 10:25:37 UTC, `verify_jwt=true`. The deployed source contains an OpenAI Moderations request that includes an uploaded image as a data URL and has `autoPublishEnabled = true`.
+- `mnemonic-patrol` v21`, SHA-256 `5d1f471240acbf5e3fb629ae8e0a7a18c996e08b3a0fd4650eaf8fa7306e14d0`, last updated 2027-01-01 10:36:02 UTC, `verify_jwt=true`. The deployed source contains an OpenAI Responses image-vision path.
+- The production `medhooks-images` bucket is private. The live Storage read policy permits the owner, a moderator or a reader of a published mnemonic image. Read-only database snapshot: 27 published posts (one image), 6 removed posts (one image), 2 stored image objects; the image screening state for the two image-bearing rows is one `incomplete` and one missing.
+- These are deployed code-path findings, not proof that each stored image was transmitted on a particular invocation. No production function, database, Storage, secret, billing, provider, live upload, patrol or image transfer was triggered during this session.
+
+### Solo source implementation
+- `58a997cdf392acdf55bbb89b563735e3dcca84ec` makes image-bearing submissions categorically ineligible for automatic publication. Text-only submissions retain the existing safe auto-publication route.
+- The same commit hard-disables external image vision in `mnemonic-patrol` for the DEC-031 MVP.
+- An unchanged image held by the local privacy gate is now stored as `held_for_manual_image_review` with SHA-256 and `IMAGE_PRIVACY_GATE_VERSION`. Patrol does not repeat the expensive path on every cycle. Changed bytes/content or policy/runtime version changes reopen it. Explicit moderator/admin retry is audited before work starts.
+- Regression assertions were corrected in `19cd49bfcfa6df3c888f3f786459f7cec82f56a3`. Tests run [53176544340](https://github.com/liorab001/MedHooks/actions/runs/53176544340) passed **233/233**; health run [53176544365](https://github.com/liorab001/MedHooks/actions/runs/53176544365) passed.
+- CI success validates source-level regressions; it does not establish hosted detector accuracy, moderator browser acceptance, staging access control or production parity.
+
+### Next release gates
+1. Keep production unchanged. Prepare a reviewed source diff and a disposable/staging verification plan; get explicit owner approval before any production deployment, patrol, migration, secret/provider/billing change or live image processing.
+2. In staging, verify pending image privacy with separate normal-member and moderator accounts: non-moderator denial, moderator signed preview, audited human approval/hold/reject, and no publication before moderator action.
+3. Continue with `IMAGE-PIPELINE-SPLIT-001`: separately bounded OCR, face, QR/barcode and perceptual jobs with idempotent SHA/version/config result keys. Keep 2-second CPU / 256-MB limits unchanged.
+4. Evaluate `zxing-wasm/reader` and Tesseract.js v7 only as isolated, locally bundled comparisons; exact versions, WASM/model/language-data licences, dependency notices, zero-network behavior and Edge resource use must pass before integration.
+
+The image-derived PII gate remains incomplete; face evidence is still 9/12 correlated derivatives from two source photos, the synthetic barcode matrix is 11/12 with UPC-E unresolved, OCR clean no-match remains incomplete, and the combined image worker has exceeded CPU limits. Semantic vision stays deferred (P3).

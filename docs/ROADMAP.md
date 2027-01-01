@@ -484,3 +484,11 @@ Use established permissive components where they materially reduce custom code. 
 - No new paid service, API usage, secret, billing setting or production deployment is made without owner approval.
 
 This milestone is intentionally achievable without semantic vision and without representing incomplete local detectors as privacy clearance.
+
+## Execution status update — January 1, 2027 (after MSG-057)
+
+The P0 read-only audit now has concrete version/hash evidence. Live production `submit-mnemonic` v18` (SHA-256 `f2b0ccc7dfe5ae234e053a9e22679c6fa1d99e6eea11ad675b623a15fdd29022`) contains the OpenAI Moderations image-data-URL path and automatic-publication setting; live `mnemonic-patrol` v21` (SHA-256 `5d1f471240acbf5e3fb629ae8e0a7a18c996e08b3a0fd4650eaf8fa7306e14d0`) contains the OpenAI Responses image-vision path. The image bucket is private and its read policy is owner/moderator/published-object scoped. This establishes a code-path mismatch, not that every image was transmitted. No production change was made; staging reconciliation and owner approval remain mandatory.
+
+On `Solo`, image-bearing submissions are now never auto-published, external image vision is hard-disabled in patrol, and an unchanged image blocked by the manual privacy gate enters a versioned hold. The hold skips periodic work until image/content/screening/privacy-gate version changes or a moderator/admin submits an audited explicit retry. Tests passed 233/233 in [run 53176544340](https://github.com/liorab001/MedHooks/actions/runs/53176544340); health passed in [run 53176544365](https://github.com/liorab001/MedHooks/actions/runs/53176544365).
+
+The next engineering milestone is independent, bounded detector jobs and their aggregator. Do not restart the monolithic combined-worker loop. Before any image-enabled live release, complete staging checks for normal-member denial, moderator signed preview, and audited human approval/hold/rejection. Semantic vision remains optional P3.

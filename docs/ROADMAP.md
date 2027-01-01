@@ -335,3 +335,11 @@ This closes the worker-hard-timeout propagation test, not the OCR module's own i
 - **Critical limitation:** face no-match is `no_match_unverified`; the old frontal-only model is not validated for arbitrary image coverage. The overall image-PII gate therefore remains incomplete. No external vision is permitted.
 - **Verification:** Node Tests, health checks and Pages build passed on the latest implementation head. Isolated Supabase Edge Runtime v1.85.0 proof is running (run 53153710645); no production deploy or live image processing.
 - **Next:** pass the strict runtime proof under existing 1.5s soft / 2s hard CPU and 256MB memory ceilings; validate Code 128 positive/payload suppression and detector no-match behavior; measure face positives/false negatives with rights-cleared synthetic fixtures; improve coverage before considering a complete privacy gate.
+
+
+### January 1, 2027 — image-derived PII checkpoint
+
+- **Barcode:** local ZXing general 1D/2D barcode detector integrated alongside jsQR. Synthetic Code 128 positive and payload-suppression checks passed in the isolated Edge Runtime attempt. Final clean runtime proof after removing the face candidate is pending.
+- **Face:** SeetaFace/cv5rust was rejected and removed after missing a rights-cleared frontal-face fixture and contributing to the combined smoke's CPU soft-limit failure. Face detection remains `not_configured`; therefore visual-PII preflight stays incomplete.
+- **Next candidate:** MediaPipe BlazeFace sparse full-range using the TFJS runtime, with Apache-2.0 model assets fully bundled locally via IOHandler. No remote model fetch, telemetry or external image processing. Research only until positive/negative recall and Edge Runtime resource limits are demonstrated.
+- **Do not proceed to semantic copyright vision** until face detection and all other image-derived PII coverage are validated, and contractual/privacy/owner gates are satisfied. No production deployment occurred.

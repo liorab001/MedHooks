@@ -32,7 +32,7 @@ This document records both the audited implementation and the intended evolution
 - Supports a moderator-run or scheduled service-role patrol.
 - Selects old, unscreened, changed, version-stale, or periodically due published posts in bounded batches.
 - Re-runs the OpenAI safety moderation endpoint and copyright heuristics.
-- Downloads images and reads MIME/dimension headers; geometry can indicate a possible page scan, but this is **not OCR or semantic image inspection**.
+- Downloads images once, hashes bytes, reads MIME/dimension headers, and inspects bounded PNG/JPEG embedded metadata locally. Geometry and metadata markers can prioritize a human visual check, but are **not OCR or semantic image inspection**.
 - Samples a deterministic portion of unflagged posts for human QA.
 - Avoids synthetic community reports and writes AI patrol signals separately from report intake.
 - Retries upstream moderation calls and validates result count/shape.
@@ -41,7 +41,7 @@ This document records both the audited implementation and the intended evolution
 
 The shared helper is currently a copyright-specific policy implementation, not a general policy engine. It produces structured signals, evidence snippets, uncertainty, priority, a version, and a content fingerprint. It intentionally does not treat a mere mention of Sketchy, First Aid, or another resource in an independently written mnemonic as infringement.
 
-It does **not** establish whether a work is legally infringing. Image checks are currently geometry/header heuristics rather than OCR, text extraction, perceptual matching, or full visual analysis.
+It does **not** establish whether a work is legally infringing. Image checks now include geometry/header heuristics plus bounded, local PNG tEXt and JPEG comment/EXIF rights-marker inspection. This metadata pass never stores raw metadata values and is only a review hint; it is not OCR, visible-pixel text extraction, perceptual matching, or full visual analysis.
 
 ### 2.5 Shared result envelope now present in Solo
 
@@ -70,7 +70,7 @@ This shared envelope is a first platform-wide architecture increment, not a clai
 | Spam | No dedicated content-spam policy module; submission throttling is not content classification |
 | Harassment/inappropriate content | Some safety signals come from the general safety classifier; no separately evaluated MedHooks policy module |
 | Privacy/PII | No dedicated text or image PII screening module |
-| Image OCR/semantic copyright or PII inspection | Not implemented; geometry/header heuristics only |
+| Image embedded rights metadata | Local bounded PNG tEXt + JPEG comment/EXIF inspection; explicit markers become redacted advisory copyright signals |
 
 ## 3. Source-versus-production state — 2027-01-01
 
@@ -296,3 +296,12 @@ The OpenAI Responses-based copyright vision module remains quota-blocked and mus
 - Current MedHooks PII detection is text-only. It does not detect patient identifiers embedded in images. Existing policy prohibits patient-identifiable information/clinical records, but this alone is not a robust technical preflight. No live images may be sent until local OCR/image-PII screening (or equivalent reliable exclusion) exists and the privacy notice is updated. POC only with synthetic/public-domain images.
 - AI output remains advisory and human-reviewed only; it cannot change publication state, remove content, issue warnings/strikes, or restrict contributors. Failure or quota exhaustion remains `incomplete`, never clear.
 - Detailed assessment and acceptance gates: `docs/cloudflare-workers-ai-review.md`. Tasks: `CLOUDFLARE-WORKERS-AI-COMPLIANCE-001`, `CLOUDFLARE-WORKERS-AI-POC-001`.
+
+
+## 10.1 Local embedded-image metadata screening — 2027-01-01
+
+- `inspectImageCopyrightMetadata` in `supabase/functions/_shared/copyright-screening.mjs` inspects at most 256 KiB of embedded PNG tEXt or JPEG COM/EXIF fields. It looks only for explicit copyright, rights-reservation, publisher/source-credit, ISBN, or proprietary-material markers.
+- Raw metadata values are not returned, persisted, or included in moderator evidence; evidence records only the metadata field type and marker class. Ordinary author metadata is not a signal.
+- The resulting `image_embedded_copyright_metadata` signal is merged into the existing copyright review group, so moderators see it alongside page-geometry and text signals. It is advisory and never proves ownership or infringement.
+- Unsupported formats, missing bytes, and malformed metadata remain incomplete/not inspected; WebP metadata is intentionally not parsed. This does not close the OCR, image-derived PII, dedicated image-safety, or semantic-vision gaps.
+- The copyright screening version is bumped so the existing patrol will re-evaluate the library. No provider, API, payment, or live image transmission was added.

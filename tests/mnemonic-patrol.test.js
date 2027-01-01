@@ -95,3 +95,9 @@ testWithHelpers("recognizes the service_role claim from a JWT after gateway veri
 testWithHelpers("uses the verified service-role claim in the patrol handler", () => {
   assert.match(patrolSource, /getJwtRoleFromVerifiedToken\(bearerToken\) === "service_role"/);
 });
+
+
+test("patrol reuses one Storage image download for geometry, hashing, and vision", () => {
+  assert.equal((patrolSource.match(/\.storage\.from\("medhooks-images"\)\.download\(post\.image_path\)/g) || []).length, 1);
+  assert.match(patrolSource, /bytesToBase64\(imageBytes\)/);
+});

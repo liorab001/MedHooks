@@ -62,3 +62,20 @@ test('browser acceptance explicitly whitelists only the expected stale-signal HT
   assert.ok(browserJourney.includes('expectedStaleRequestConsoleErrors'));
   assert.ok(browserJourney.includes('Only the deliberately stale signal RPC may produce an HTTP 500 browser console message.'));
 });
+
+
+test('browser acceptance exercises audited Remove after Hide and preserves report independence', () => {
+  const hideClick = browserJourney.indexOf('getByRole("button", { name: "Hide" })');
+  const removeClick = browserJourney.indexOf('getByRole("button", { name: "Remove" })', hideClick);
+  const approvalStep = browserJourney.indexOf('getByRole("button", { name: "Approve & publish" })');
+  const reportStep = browserJourney.indexOf('page.locator("#modTabReports").click()');
+  assert.ok(hideClick >= 0);
+  assert.ok(removeClick > hideClick);
+  assert.ok(approvalStep > removeClick);
+  assert.ok(reportStep > approvalStep);
+  assert.ok(browserJourney.includes("action_type=eq.mnemonic_remove"));
+  assert.ok(browserJourney.includes("removeActions[0].report_id, null"));
+  assert.ok(browserJourney.includes('removeActions[0].before_state.status, "hidden"'));
+  assert.ok(browserJourney.includes('removeActions[0].after_state.status, "removed"'));
+  assert.ok(browserJourney.includes('finalPost[0].status, "removed"'));
+});

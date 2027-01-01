@@ -358,6 +358,33 @@ try {
   assert.equal(hideActions[0].before_state.status, "pending_review");
   assert.equal(hideActions[0].after_state.status, "hidden");
 
+  postCard = findPostCard();
+  await postCard.getByRole("button", { name: "Remove" }).click();
+  await page.locator("#moderationActionModal").waitFor({ state: "visible" });
+  await page.locator("#moderationActionReason").fill(
+    "Synthetic browser review removes the hidden image post after human inspection.",
+  );
+  await page.locator("#moderationActionConfirm").click();
+
+  const removedPostRows = await waitFor(async () => {
+    const rows = await rest(
+      "mnemonics?id=eq." + encodeURIComponent(state.positivePostId) + "&select=status",
+    );
+    return rows[0]?.status === "removed" ? rows : null;
+  }, "the audited Manage posts Remove action");
+  assert.equal(removedPostRows[0].status, "removed");
+  const removeActions = await rest(
+    "moderation_actions?mnemonic_id=eq." + encodeURIComponent(state.positivePostId) +
+    "&action_type=eq.mnemonic_remove&select=actor_id,report_id,reason,before_state,after_state",
+  );
+  assert.equal(removeActions.length, 1);
+  assert.equal(removeActions[0].actor_id, state.moderatorId);
+  assert.equal(removeActions[0].report_id, null,
+    "A direct post removal must not create or resolve a community report.");
+  assert.match(removeActions[0].reason, /Synthetic browser review removes the hidden image post/);
+  assert.equal(removeActions[0].before_state.status, "hidden");
+  assert.equal(removeActions[0].after_state.status, "removed");
+
   const approvalCard = results.locator("article").filter({ hasText: state.approvalPostTitle }).first();
   await approvalCard.waitFor({ state: "visible" });
   const approvalBefore = await rest(
@@ -469,8 +496,8 @@ try {
   const finalPost = await rest(
     "mnemonics?id=eq." + encodeURIComponent(state.positivePostId) + "&select=status",
   );
-  assert.equal(finalPost[0].status, "hidden",
-    "Resolving the separate report must not reverse the computed-signal post visibility decision.");
+  assert.equal(finalPost[0].status, "removed",
+    "Resolving the separate report must not reverse the independent human post removal decision.");
   const reportPost = await rest(
     "mnemonics?id=eq." + encodeURIComponent(state.reportPostId) + "&select=status",
   );
@@ -489,7 +516,7 @@ try {
 
   console.log(
     "[moderation-browser-integration] passed: authenticated moderator session, Manage posts computed signal and private preview, " +
-    "all four human outcomes, stale-signal rejection, audited hide and approve/publish actions, published-reader image access, separate report dismissal, " +
+    "all four human outcomes, stale-signal rejection, audited hide/remove and approve/publish actions, published-reader image access, separate report dismissal, " +
     "reporter-contact erasure, and independent post/signal/report states.",
   );
 } finally {

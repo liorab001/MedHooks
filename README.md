@@ -78,3 +78,10 @@ Moderators can open a collapsed **Moderate** menu directly on browse cards and i
 The `Solo` source contains server-side safety screening, a separate copyright-specific triage module, a bounded patrol for existing published content, and a first shared per-policy result envelope used by submission and patrol. The copyright foundation passed the Tests, health, and isolated restore workflows on commit [43880cc](https://github.com/liorab001/MedHooks/commit/43880cc81ce8ccfa2d698386466d179ce17075fa). This is not yet a platform-wide moderation engine: dedicated medical-accuracy, spam, privacy/PII, and OCR/semantic image modules remain planned. OpenAI Moderations is a safety classifier, not a medical fact checker.
 
 **Production caveat:** the deployed Supabase `submit-mnemonic` and `mnemonic-patrol` Edge Functions are older than the current Solo source, and the new copyright migration is not applied. Do not assume the latest copyright screening is live. See [the AI moderation architecture and audit](docs/ai-moderation-architecture.md).
+
+
+### Production copyright screening rollout — 2027-01-01
+
+The initial copyright screening rollout is live. Supabase migration `20270101005138` is applied; `submit-mnemonic` v14 and `mnemonic-patrol` v13 run the shared screening modules, `submit-report` v26 includes rights-holder intake, and moderation notification worker v3 is deployed. The initial patrol checked all 27 published posts, sampled five unflagged items for QA, and found no safety/copyright flags. See [the AI moderation architecture](docs/ai-moderation-architecture.md) and [medical-accuracy triage design](docs/medical-accuracy-triage.md).
+
+Medical-accuracy triage is planned as a separate, evidence-grounded, non-blocking signal for human review. It is not currently active; OpenAI Moderations remains safety-only.

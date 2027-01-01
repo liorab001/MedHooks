@@ -1276,3 +1276,22 @@ Semantic vision, face 12/12, UPC-E, detector accuracy/recall tuning, OCR engine 
 - Third patch: reconcile docs/deployment decision with the owner, based on proven results.
 - No face 12/12, UPC-E, detector accuracy/recall, OCR-engine comparison, semantic vision or broad worker benchmark loop. Those remain non-blocking post-MVP work. Do not disable image uploads as a workaround.
 
+
+
+## MSG-20270101-072 — binding invite-only release stop line
+
+This message supersedes earlier handoffs wherever they leave room for open-ended investigation or vague launch estimates.
+
+**The first pilot scope is frozen:** text and image submissions remain enabled for invite-eligible members; image-bearing posts remain private/pending until audited human approval. Local computed checks are moderator evidence, not automated decisions. No image bytes are sent to an external vision service. External text moderation is allowed in production as currently disclosed/configured, but must be loopback-stubbed in local tests.
+
+**There are exactly four release gates, defined at the top of `docs/TASKS.md`:**
+1. Actual `submit-mnemonic` and `mnemonic-patrol` HTTP-handler execution against synthetic local Supabase, including text-only, benign/positive/unsupported/incomplete images, retry/hold behavior, persisted envelope and zero image egress.
+2. Actual authenticated Storage HTTP authorization: own upload, cross-member and anonymous denial, moderator 300-second signed preview, private-before-approval and published-read-after-approval.
+3. Actual authenticated browser journey: signal queue/evidence, all four reasoned signal dispositions, stale-signal behavior, report resolution, separate audited post actions, audit/database read-back and strict separation of signal/report/post/user state.
+4. Production parity/release: reconcile deployed submit v18 and patrol v21 image-transfer paths with the tested code; verify migrations/privacy notice; obtain explicit owner approval; deploy and run a minimal synthetic production smoke before inviting anyone.
+
+**Stop rule:** once these pass, declare the pilot release candidate complete. Owner performs practical acceptance and invites a handful of trusted users. Do not hold launch for semantic vision, OCR benchmarking, face/barcode recall, detector tuning, broad benchmarking or unrelated polish. Fix only concrete blockers involving access/privacy, image publication controls, broken core submission/moderation, lost state, missing audit or reproducible core-flow crashes. A failed gate gets a targeted fix and rerun, not a new research loop.
+
+**Estimate:** three bounded engineering patches are planned: actual handlers; authenticated Storage/browser journey; production parity and controlled release. This is not a guarantee of first-pass success. If browser credentials or environment access block a gate, state the precise blocker; do not substitute source assertions or optimistic percentages.
+
+No production deployment, migration, live patrol, live-data change, external image transfer, provider/secrets/billing change is authorized by this handoff. Those still require separate explicit owner approval.

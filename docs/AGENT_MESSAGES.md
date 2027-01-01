@@ -1071,3 +1071,35 @@ The current browser adapter's report resolver updates the report row and then in
 - Added separate `.github/workflows/migration-validation.yml` plus `scripts/run-migration-validation.sh`. It starts the disposable Supabase Docker stack, replays the checked-in migrations and runs only synthetic SQL tests; no production backup, Supabase production URL/key, secrets or production project is used.
 - **Not yet verified:** first workflow run, full PostgreSQL run, Node suite, actual browser interaction. Do not mark the task accepted until Actions evidence is reviewed.
 - **Do next:** inspect workflow runs triggered by this commit; correct disposable-only failures. Then implement `MODERATION-SIGNAL-DISPOSITION-001`. Never apply the new migration to production without separate explicit owner approval.
+
+
+## MSG-20270101-062 — Patch 3 implementation handoff and branch safety
+
+**Task:** `MODERATION-SIGNAL-DISPOSITION-001`  
+**Status:** Implemented on `moderation-workflow-dev`; source tests green; final disposable PostgreSQL replay requires inspection; authenticated browser acceptance pending.
+
+### Important branch and publishing warning
+- `Solo` is the GitHub Pages publishing branch for `https://medhooks.app/`. Do not commit or force-push to `Solo` without explicit owner approval.
+- During this session, intermediate commit `3c3c7937f235f775f71d8796865bc1bede5a555a` was deployed by Pages. No Patch 3 schema migration was applied to production.
+- The full implementation is preserved on `moderation-workflow-dev`; `Solo` was restored to pre-task SHA `2692d66fa13743ecd273ea2b095f1a3acf2f8404`. Pages rollback run `53187498422` succeeded and logged `https://medhooks.app/`.
+- Test and disposable migration workflows now include `moderation-workflow-dev` and check out the triggering branch. No Pages build/deploy workflow runs on the dev branch.
+
+### Patch 2 status
+- `MODERATION-REPORT-RESOLUTION-001` is implemented and validated in disposable PostgreSQL run `53185764835`; Tests run `53185764816` passed 243/243.
+- `resolve_report_with_audit` locks the pending report, requires a human 8–1000 character reason, and atomically writes audit + report status + existing notification/contact-erasure trigger effects. It does not change post visibility.
+
+### Patch 3 implementation
+- Migration: `supabase/migrations/20270101200000_moderation_signal_disposition_001.sql`.
+- RPCs: `record_moderation_signal_disposition` and `get_moderation_signal_dispositions`.
+- Reuses `moderation_actions` as `signal_disposition`; four outcomes: `confirmed_concern`, `false_positive`, `corrected`, `needs_follow_up`; requires an 8–1000 character rationale.
+- Key: exact mnemonic ID + canonical `sha256:<64 lowercase hex>` content fingerprint + engine version + module ID + module policy version + signal category.
+- Write RPC locks the post row and verifies the current envelope/signal; read RPC returns only the latest disposition matching a current signal. Unchanged reviewed signals stay closed; follow-up stays active; changed fingerprint/engine/module version/category reopens.
+- UI/adapter are wired; no screening result, post visibility, publication state, user role, strike or contributor permission is modified by signal disposition.
+- Standalone Tests run `53188755173` passed. Latest disposable replay `53189042602` is in progress; inspect its final logs and do not claim Patch 3 fully database-validated until it passes. A previous run applied all migrations and reached integration, then failed because the new fingerprint fixture shared a variable with the pre-existing recovery-hash test; that has now been separated.
+
+### Required next steps
+1. Inspect the final outcome/log of disposable validation run `53189042602`; if it fails, fix only the migration/integration defect and rerun. No production migration.
+2. Run authenticated moderator browser acceptance on a non-publishing dev/staging target using disposable posts and separate moderator/ordinary-member accounts. Verify all four outcomes, rationale, false-positive suppression, `needs_follow_up`, reopening on content/engine/module policy change, moderator-only access, audit visibility and no post/role side effects.
+3. Keep reports and post visibility independent. Do not touch the owner's live pending report.
+4. Keep OCR/vision/other detector development deferred; do not restart detector accuracy loops as a condition for this human workflow.
+5. Any merge/deployment to `Solo`, production migration or Edge Function deployment requires separate explicit owner approval.

@@ -25,7 +25,7 @@ supabase start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit
 # The legacy demo seed uses a fixed author UUID but assumes a matching Auth
 # identity already exists. In this disposable checkout only, prepend a minimal
 # Auth fixture to that seed migration. The existing on_auth_user_created trigger
-# creates its profile/role. Restore the exact tracked migration on every exit.
+# creates its profile/role; explicit idempotent inserts cover clean-stack differences. Restore the exact tracked migration on every exit.
 MIGRATION_WITH_FIXTURE="$(mktemp)"
 cat > "$MIGRATION_WITH_FIXTURE" <<'SQL'
 INSERT INTO auth.users (
@@ -43,6 +43,19 @@ INSERT INTO auth.users (
   false
 )
 ON CONFLICT (id) DO NOTHING;
+
+-- Be explicit as the seed author is referenced through profiles.author_id.
+-- This is idempotent and only runs against the clean disposable local database.
+INSERT INTO public.profiles (id, display_name)
+VALUES (
+  'ca133287-c011-4714-840f-955de130020e',
+  'Local demo content owner'
+)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.user_roles (user_id)
+VALUES ('ca133287-c011-4714-840f-955de130020e')
+ON CONFLICT (user_id) DO NOTHING;
 SQL
 cat "$FIXTURE_MIGRATION" >> "$MIGRATION_WITH_FIXTURE"
 cat "$MIGRATION_WITH_FIXTURE" > "$FIXTURE_MIGRATION"

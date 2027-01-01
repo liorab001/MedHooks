@@ -173,7 +173,14 @@ async function createSyntheticUser(label, role) {
   assert.ok(loginResponse.ok, "Synthetic Auth login failed with HTTP " + loginResponse.status + ".");
   assert.ok(session.access_token, "Supabase Auth did not return a session access token.");
 
-  return { id: user.id, accessToken: session.access_token, authSession: session };
+  const browserSession = {
+    ...session,
+    // GoTrue's raw token response omits expires_at in some versions. Supabase JS
+    // normally adds it before persisting a browser session.
+    expires_at: Number(session.expires_at) ||
+      Math.floor(Date.now() / 1000) + Number(session.expires_in || 3600),
+  };
+  return { id: user.id, accessToken: session.access_token, authSession: browserSession };
 }
 
 async function uploadImage(user, bytes, extension = "png") {

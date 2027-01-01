@@ -100,10 +100,43 @@ try {
     { waitUntil: "domcontentloaded", timeout: 60000 },
   );
 
-  await page.locator("#modNavBtn").waitFor({ state: "visible", timeout: 60000 });
-  const authStatus = await page.locator("#cloudAuthStatus").innerText();
+  await page.locator("#cloudAuthStatus").waitFor({ state: "visible", timeout: 15000 });
+  const authDiagnostics = await page.evaluate(async () => {
+    const sessionRaw = localStorage.getItem("sb-127-auth-token");
+    let storedSession = null;
+    try { storedSession = sessionRaw ? JSON.parse(sessionRaw) : null; } catch {}
+    let identity = null;
+    let identityError = null;
+    try {
+      identity = await window.MedHooksCloud?.getIdentity?.();
+    } catch (error) {
+      identityError = error?.message || String(error);
+    }
+    return {
+      configUrl: window.MEDHOOKS_SUPABASE_CONFIG?.url || null,
+      cloudConfigured: window.MedHooksCloud?.isConfigured === true,
+      authStorageKeys: Object.keys(localStorage).filter((key) => key.includes("auth-token")),
+      sessionPresent: Boolean(storedSession?.access_token),
+      sessionExpiresAt: storedSession?.expires_at || null,
+      sessionUserId: storedSession?.user?.id || null,
+      identityUserId: identity?.user?.id || null,
+      identityRole: identity?.role?.role || null,
+      authStatus: document.getElementById("cloudAuthStatus")?.innerText || null,
+      identityError,
+    };
+  });
+  assert.equal(authDiagnostics.cloudConfigured, true,
+    "The local browser app did not load its disposable Supabase config: " + JSON.stringify(authDiagnostics));
+  assert.equal(authDiagnostics.sessionUserId, state.moderatorId,
+    "The injected moderator session was not retained: " + JSON.stringify(authDiagnostics));
+  assert.equal(authDiagnostics.identityUserId, state.moderatorId,
+    "Supabase browser auth did not restore the synthetic moderator session: " + JSON.stringify(authDiagnostics));
+  assert.ok(["moderator", "admin"].includes(authDiagnostics.identityRole),
+    "The browser identity did not receive the moderator role: " + JSON.stringify(authDiagnostics));
+  const authStatus = authDiagnostics.authStatus;
   assert.match(authStatus, /Synthetic moderator/i,
     "The browser must be authenticated as the synthetic moderator.");
+  await page.locator("#modNavBtn").waitFor({ state: "visible", timeout: 15000 });
 
   await page.locator("#modNavBtn").click();
   await page.locator("#view-moderator").waitFor({ state: "visible" });

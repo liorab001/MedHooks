@@ -387,22 +387,18 @@ async function moderateMnemonic(id, action, reason, user, reportId = null) {
     p_report_id: reportId
   }));
 }
-async function resolveReport(id, status, user) {
+async function resolveReport(id, status, reason, user) {
   assertConfigured();
   if (!user?.id || !['dismissed', 'action_taken', 'duplicate'].includes(status)) throw new Error('Invalid report resolution.');
-  const report = unwrap(await client.from('reports').select('id,mnemonic_id,status').eq('id', id).maybeSingle());
-  if (!report) throw new Error('Report not found or access denied.');
-  const updated = unwrap(await client.from('reports').update({
-    status, resolved_at: new Date().toISOString()
-  }).eq('id', id).select('id,status').single());
-  unwrap(await client.from('moderation_actions').insert({
-    mnemonic_id: report.mnemonic_id,
-    report_id: id,
-    actor_id: user.id,
-    action_type: 'report_' + status,
-    reason: 'Moderator report resolution'
+  const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+  if (cleanReason.length < 8 || cleanReason.length > 1000) {
+    throw new Error('Enter a resolution rationale between 8 and 1000 characters.');
+  }
+  return unwrap(await client.rpc('resolve_report_with_audit', {
+    p_report_id: id,
+    p_status: status,
+    p_reason: cleanReason
   }));
-  return updated;
 }
 async function runPatrol(user) {
   assertConfigured();

@@ -4,7 +4,7 @@
 
 This repository is the **persistent coordination layer** for implementation agents and project maintainers. Keep `AGENTS.md`, `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/AGENT_LOG.md`, and `docs/AGENT_MESSAGES.md` current so work, decisions, risks, and handoffs survive across sessions.
 
-**Backup/restore status (verified 2027-01-01):** encrypted backup #2 [run 53125659310](https://github.com/liorab001/MedHooks/actions/runs/53125659310) includes the exact ordered migration-history manifest and both private Storage images (2/2). Isolated restore drill #42 [run 53125978203](https://github.com/liorab001/MedHooks/actions/runs/53125978203) passed 9/9 checks, including HMAC/decryption, schema/data, all 31 migration versions, RLS/grants, sanitized public reads, and restoration of both real images. Supabase Auth users and OAuth identities are not included; consult [the restore runbook](docs/backup-and-restore.md) before treating this as complete identity disaster recovery.
+**Backup/restore status (verified 2027-01-01):** encrypted backup #2 [run 53125659310](https://github.com/liorab001/MedHooks/actions/runs/53125659310) includes the exact ordered migration-history manifest and both private Storage images (2/2). Isolated restore drill passed in run #42 [53125978203](https://github.com/liorab001/MedHooks/actions/runs/53125978203), with 9/9 checks, including HMAC/decryption, schema/data, all 31 migration versions, RLS/grants, sanitized public reads, and restoration of both real images. Supabase Auth users and OAuth identities are not included; consult [the restore runbook](docs/backup-and-restore.md) before treating this as complete identity disaster recovery.
 
 
 

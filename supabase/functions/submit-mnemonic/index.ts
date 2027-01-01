@@ -8,6 +8,7 @@ import {
   detectImageMime,
   evaluateCopyrightScreening,
   readImageDimensions,
+  sha256Hex,
 } from "../_shared/copyright-screening.mjs";
 
 const allowedOrigins = new Set([
@@ -180,6 +181,7 @@ Deno.serve(async (req) => {
   let imageMime: string | null = null;
   let imageDimensions: { width: number; height: number } | null = null;
   let imageBytesLength: number | null = null;
+  let imageSha256: string | null = null;
   if (imagePath) {
     const download = await admin.storage.from("medhooks-images").download(imagePath);
     if (download.error || !download.data) {
@@ -187,6 +189,7 @@ Deno.serve(async (req) => {
     } else {
       const fileBytes = new Uint8Array(await download.data.arrayBuffer());
       imageBytesLength = fileBytes.byteLength;
+      imageSha256 = await sha256Hex(fileBytes);
       imageMime = detectImageMime(fileBytes);
       if (!imageMime) {
         return json({ error: "The uploaded image is not a valid PNG, JPEG or WebP file." }, 400, corsHeaders);
@@ -221,7 +224,7 @@ Deno.serve(async (req) => {
     ? candidateLookup.data
     : [];
 
-  const copyrightScreening = evaluateCopyrightScreening({
+  const copyrightScreening = await evaluateCopyrightScreening({
     postId: editingId,
     authorId: user.id,
     title,
@@ -229,6 +232,7 @@ Deno.serve(async (req) => {
     explanation,
     tags,
     imagePath,
+    imageSha256,
     imageDimensions,
     imageBytesLength,
     imageMime,

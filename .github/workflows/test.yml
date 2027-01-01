@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: ["Solo", "feat/**"]
+    branches: ["Solo", "feat/**", "moderation-workflow-dev"]
   pull_request:
   workflow_dispatch:
 

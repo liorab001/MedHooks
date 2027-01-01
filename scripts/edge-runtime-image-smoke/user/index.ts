@@ -324,6 +324,9 @@ Deno.serve(async (request: Request) => {
     barcodeScan.visual_pii.status === "blocked" &&
     barcodeScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "barcode_present") &&
     !JSON.stringify(barcodeScan).includes(barcodeText) &&
+    faceScan.visual_pii.status === "blocked" &&
+    faceScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "face_detected") &&
+    faceScan.visual_pii.raw_face_data_retained === false &&
     failClosedChecksPassed;
 
   // Return only aggregate statuses and signal categories; never OCR text or raw hashes.
@@ -342,6 +345,8 @@ Deno.serve(async (request: Request) => {
     barcode_detection_status: qrScan.visual_pii.detectors.barcode_detection,
     synthetic_barcode_detected: barcodeScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "barcode_present"),
     barcode_payload_absent: !JSON.stringify(barcodeScan).includes(barcodeText),
+    synthetic_face_detected: faceScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "face_detected"),
+    face_data_absent: faceScan.visual_pii.raw_face_data_retained === false && !JSON.stringify(faceScan).includes("bbox"),
     external_vision_allowed: ocr.external_vision_allowed,
     pii_positive_fingerprint_skipped:
       fingerprintSkippedForPii.status === "incomplete" &&

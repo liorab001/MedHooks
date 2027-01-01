@@ -2710,7 +2710,7 @@
         ...(Array.isArray(textPii.signals) ? textPii.signals.map(signal => ({ ...signal, source_label: 'OCR privacy scan' })) : []),
         ...(Array.isArray(imageOcr.copyright_signals) ? imageOcr.copyright_signals.map(signal => ({ ...signal, source_label: 'OCR rights markers' })) : []),
         ...(Array.isArray(imageOcr.layout_signals) ? imageOcr.layout_signals.map(signal => ({ ...signal, source_label: 'OCR page-layout heuristic' })) : []),
-        ...duplicateSignals.map(signal => ({ ...signal, source_label: 'Exact-image comparison' }))
+        ...duplicateSignals.map(signal => ({ ...signal, source_label: signal.category === 'cross_post_exact_image_duplicate' ? 'Exact-byte comparison' : 'Perceptual comparison' }))
       ];
       const imageSignalMarkup = imageSignalGroups.length
         ? '<ul class="mt-2 space-y-1.5">' + imageSignalGroups.slice(0, 10).map(signal =>

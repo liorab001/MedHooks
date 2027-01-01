@@ -28,10 +28,11 @@ function incomplete(reason: string, elapsedMs: number | null = null, visualPii: 
     elapsed_ms: elapsedMs,
     raw_pixels_retained: false,
     fingerprint: null,
-    visual_pii: visualPii || {
-      status: "incomplete",
-      ...buildImageVisualPiiScreening({ qr_code: "incomplete", barcode_detection: "incomplete", face_detection: "not_configured" }),
-    },
+    visual_pii: visualPii || buildImageVisualPiiScreening({
+      qr_code: "incomplete",
+      barcode_detection: "incomplete",
+      face_detection: "not_configured",
+    }),
     reason,
   };
 }

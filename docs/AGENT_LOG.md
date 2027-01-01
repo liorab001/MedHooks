@@ -1354,3 +1354,10 @@
 - Replaced version-cutoff assumption with an isolated working-tree approach: temporarily move later migration files outside `supabase/migrations`, reset the schema-only prefix, restore every migration unchanged, create the dummy Auth user/profile in the local disposable stack, then run `supabase migration up --local --include-all` and the rollback-only PostgreSQL checks.
 - New retry [#36](https://github.com/liorab001/MedHooks/actions/runs/53194654448) is in progress. Node tests [#1749](https://github.com/liorab001/MedHooks/actions/runs/53194654542) and health [#1347](https://github.com/liorab001/MedHooks/actions/runs/53194654469) pass after the runner change. Database validation remains pending.
 - The runner restores the moved files on both normal completion and failure via an EXIT trap. No tracked migration is edited and no production target is available to this script.
+
+
+## 2027-01-01 — explicit disposable profile/role fixture retry #38
+
+- Run #37 [failed](https://github.com/liorab001/MedHooks/actions/runs/53194954310) with the fixed demo seed author's `public.profiles` FK still absent. The runner's file-deferral approach and Auth-only preamble did not create that profile in time.
+- Current runner commit `24fa426e925c2e4d9e2fa2edc0605af85c6b4092` temporarily prepends an idempotent Auth user, explicit `public.profiles` and `public.user_roles` rows to the one legacy seed migration in the disposable Actions checkout. It runs the normal complete `supabase db reset --local --no-seed` and restores the original seed migration on all exits. No tracked migration is edited and no production target is used.
+- Retry #38 is running: [Actions](https://github.com/liorab001/MedHooks/actions/runs/53195169243). Tests #1758 and health #1356 succeeded. PostgreSQL validation remains pending.

@@ -474,3 +474,14 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Quota:** v21 guard reused the existing quota-blocked image without a Responses API call. Do not retry until owner restores API credits; use the explicit targeted UUID retry after approval.
 - **Temporary trigger:** removed; daily patrol restored to schedule/manual dispatch only.
 - **CI:** Tests #1023 183/183; health #667; Pages #881 deployed.
+
+
+## MSG-20270101-023 — final verification after v1.1 refresh
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Production patrol:** run #3 `53126905203`; 27 checked/updated, 5 QA sample, zero vision calls, zero safety/copyright/similarity flags.
+- **DB:** 27/27 v1.2 engine, 27/27 `computed-screening-v1.1.0`, PII and spam 27/27 complete. One image remains incomplete due API quota, 26 image-not-applicable. All 27 still published.
+- **Quota:** v21 guard avoids automatic retry for unchanged quota-blocked image; explicit targeted retry after quota restoration.
+- **CI/Pages:** final commit `08f1ce08`; Tests #1030 183/183, health #674, Pages #888 all succeeded.
+- **Owner action:** none required for routine MedHooks operation. Semantic copyright image vision will remain incomplete until the OpenAI API project's available credits are restored; no additional key or paid calls have been initiated.

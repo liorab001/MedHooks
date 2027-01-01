@@ -2580,7 +2580,7 @@
         });
       }
       const signalsByKey = new Map();
-      for (const signal of [...legacyCopyrightSignals, ...legacySafetySignals, ...policySignals]) {
+      for (const signal of [...policySignals, ...legacyCopyrightSignals, ...legacySafetySignals]) {
         const key = [
           signal.module_id || 'other',
           signal.category || '',
@@ -2657,19 +2657,60 @@
         const label = moduleLabels[moduleId] || moduleId.replaceAll('_', ' ');
         const style = moduleStyles[moduleId] || 'border-slate-200 bg-white text-slate-900';
         const policyVersion = items.find(item => item.policy_version)?.policy_version || '';
-        const itemMarkup = items.map(signal =>
-          '<li class="rounded-lg border border-current/10 bg-white/80 px-2.5 py-1.5 text-[11px] leading-relaxed">' +
-          '<span class="font-semibold">' + escapeHtml(String(signal.category || 'review_signal').replaceAll('_', ' ')) + '</span>' +
-          (signal.priority ? ' <span class="uppercase text-[10px] font-bold">(' + escapeHtml(signal.priority) + ')</span>' : '') + ': ' +
-          escapeHtml(signal.explanation || '') +
-          (signal.proposition ? '<span class="block text-[10px] mt-0.5">Claim: ' + escapeHtml(signal.proposition) + '</span>' : '') +
-          (signal.evidence ? '<span class="block text-[10px] mt-0.5">Evidence: ' + escapeHtml(signal.evidence) + '</span>' : '') +
-          (Array.isArray(signal.references) && signal.references.length
-            ? '<span class="block text-[10px] mt-0.5">References: ' + signal.references.map(ref => escapeHtml(typeof ref === 'string' ? ref : (ref.title || ref.source || 'Reference'))).join('; ') + '</span>'
-            : '') +
-          (signal.uncertainty ? '<span class="block text-[10px] mt-0.5 opacity-80">Uncertainty: ' + escapeHtml(signal.uncertainty) + '</span>' : '') +
-          '</li>'
-        ).join('');
+        const itemMarkup = items.map(signal => {
+          const signalIndex = policySignals.indexOf(signal);
+          const disposition = signalIndex >= 0 ? getPostSignalDisposition(post, signal) : null;
+          const dispositionLabels = {
+            confirmed_concern: 'Confirmed concern',
+            false_positive: 'False positive',
+            corrected: 'Corrected',
+            needs_follow_up: 'Needs follow-up'
+          };
+          const dispositionLabel = dispositionLabels[disposition?.outcome] || '';
+          const dispositionSummary = disposition
+            ? '<div class="mt-2 rounded-md border border-indigo-100 bg-indigo-50/70 px-2 py-1.5 text-[10px] text-indigo-950">' +
+              '<strong>Human outcome: ' + escapeHtml(dispositionLabel) + '</strong>' +
+              '<p class="mt-0.5">Reason: ' + escapeHtml(disposition.reason || 'No rationale recorded.') + '</p>' +
+              (disposition.outcome === 'needs_follow_up'
+                ? '<p class="mt-0.5">This signal remains in the active review queue.</p>'
+                : '<p class="mt-0.5">Closed for this exact content and screening version; a changed version can reopen it.</p>') +
+              '</div>'
+            : signalIndex >= 0
+              ? '<p class="mt-2 text-[10px] text-slate-500">Awaiting a human disposition.</p>'
+              : '';
+          const hasVersionSnapshot = signalIndex >= 0
+            && /^[0-9a-f]{64}$/.test(String(policy.content_fingerprint || ''))
+            && typeof policy.engine_version === 'string' && Boolean(policy.engine_version)
+            && typeof signal.module_id === 'string' && Boolean(signal.module_id)
+            && typeof signal.policy_version === 'string' && Boolean(signal.policy_version)
+            && typeof signal.category === 'string' && Boolean(signal.category);
+          const dispositionControl = hasVersionSnapshot
+            ? '<div class="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2">' +
+              '<select aria-label="Human signal outcome" class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] text-slate-800">' +
+              '<option value="">Choose outcome</option>' +
+              Object.entries(dispositionLabels).map(([value, labelText]) =>
+                '<option value="' + value + '"' + (disposition?.outcome === value ? ' selected' : '') + '>' + escapeHtml(labelText) + '</option>'
+              ).join('') +
+              '</select>' +
+              '<button type="button" onclick="cloudRecordModerationSignalDisposition(' + htmlJsArg(post.id) + ', ' + signalIndex + ', this.parentElement.querySelector(\'select\').value)" class="rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-[10px] font-semibold text-indigo-700 hover:bg-indigo-50">Save outcome</button>' +
+              '</div>' +
+              '<p class="mt-1 text-[9px] text-slate-500">Requires an 8–1000 character rationale. This records a review decision only; it does not change post visibility or contributor access.</p>'
+            : signalIndex >= 0
+              ? '<p class="mt-2 text-[10px] text-slate-500">This signal lacks a complete fingerprint/version snapshot and cannot be dispositioned until it is screened again.</p>'
+              : '';
+          return '<li class="rounded-lg border border-current/10 bg-white/80 px-2.5 py-1.5 text-[11px] leading-relaxed">' +
+            '<span class="font-semibold">' + escapeHtml(String(signal.category || 'review_signal').replaceAll('_', ' ')) + '</span>' +
+            (signal.priority ? ' <span class="uppercase text-[10px] font-bold">(' + escapeHtml(signal.priority) + ')</span>' : '') + ': ' +
+            escapeHtml(signal.explanation || '') +
+            (signal.proposition ? '<span class="block text-[10px] mt-0.5">Claim: ' + escapeHtml(signal.proposition) + '</span>' : '') +
+            (signal.evidence ? '<span class="block text-[10px] mt-0.5">Evidence: ' + escapeHtml(signal.evidence) + '</span>' : '') +
+            (Array.isArray(signal.references) && signal.references.length
+              ? '<span class="block text-[10px] mt-0.5">References: ' + signal.references.map(ref => escapeHtml(typeof ref === 'string' ? ref : (ref.title || ref.source || 'Reference'))).join('; ') + '</span>'
+              : '') +
+            (signal.uncertainty ? '<span class="block text-[10px] mt-0.5 opacity-80">Uncertainty: ' + escapeHtml(signal.uncertainty) + '</span>' : '') +
+            dispositionSummary + dispositionControl +
+            '</li>';
+        }).join('');
         const authority = moduleId === 'medical_accuracy'
           ? 'Possible educational accuracy concern — not a medical verdict. This signal does not change post visibility; a human moderator decides what, if anything, to do.'
           : moduleId === 'copyright'

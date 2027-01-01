@@ -1,3 +1,10 @@
+### 2027-01-01 — local image policy modules connected to shared moderation envelope (Solo)
+- Source fix: both submission and patrol local image modules are now registered in the shared computed moderation envelope: OCR, text-derived PII, non-text PII, image layout and perceptual duplicate.
+- Positive local PII results use detector status blocked; the shared adapter maps this to a completed module with its redacted positive signal intact. Incomplete/no-match remains incomplete, not cleared.
+- Manage posts already renders the module labels and redacted image evidence/status/uncertainty, without retaining/displaying raw OCR text or sending user images to an external vision service.
+- GitHub verification: Tests #53198568581 passed 246/246; health #53198568631 and Pages #53198567220 passed.
+- Not yet launch-ready: actual image-bearing submit/patrol execution in a disposable Edge Runtime and authenticated invitee/member/moderator browser acceptance remain outstanding. Keep images private/pending until audited moderator approval; no production deployment occurred. Semantic vision and detector accuracy loops remain out of scope.
+
 
 
 ### Contributor profile visibility — 2026-12-31

@@ -10,7 +10,6 @@ permissions: {}
 
 jobs:
   patrol:
-    if: github.event.head_commit.message == 'ops: execute one bounded v1.2 patrol'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:

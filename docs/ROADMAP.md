@@ -492,3 +492,26 @@ The P0 read-only audit now has concrete version/hash evidence. Live production `
 On `Solo`, image-bearing submissions are now never auto-published, external image vision is hard-disabled in patrol, and an unchanged image blocked by the manual privacy gate enters a versioned hold. The hold skips periodic work until image/content/screening/privacy-gate version changes or a moderator/admin submits an audited explicit retry. Tests passed 233/233 in [run 53176544340](https://github.com/liorab001/MedHooks/actions/runs/53176544340); health passed in [run 53176544365](https://github.com/liorab001/MedHooks/actions/runs/53176544365).
 
 The next engineering milestone is independent, bounded detector jobs and their aggregator. Do not restart the monolithic combined-worker loop. Before any image-enabled live release, complete staging checks for normal-member denial, moderator signed preview, and audited human approval/hold/rejection. Semantic vision remains optional P3.
+
+
+## Human moderation workflow completion track — January 1, 2027
+
+The immediate release objective is to finish the moderator's human decision path around the screening data that already exists. This track supersedes detector-engineering tasks as the next implementation priority; it does not cancel their separate research backlog.
+
+### Patch 1 — signal discovery in Manage posts
+
+**Implemented on Solo; CI and authenticated browser acceptance pending.** Manage posts now filters posts with automated review signals and posts whose configured checks failed or remained incomplete. Its search matches module/category/priority, redacted explanation/evidence, uncertainty and incomplete module names. Results prioritize explicit human flags, computed review signals, signal priority and incomplete checks. `not_configured` is not mislabelled as a failure. No screening rules or publication decisions changed.
+
+### Patch 2 — reasoned, atomic report resolution
+
+Require a moderator-entered reason for dismissed, action-taken and duplicate outcomes. Persist the status change and audit record atomically; preserve the existing database-triggered notification outbox, reporter-contact erasure, privacy retention and separation from post visibility.
+
+### Patch 3 — durable computed-signal disposition
+
+Give moderators an explicit reasoned outcome for a screening signal. Persist the exact content fingerprint and policy/module versions covered by that decision. Keep the automated observation intact as screening evidence; store the human outcome separately. Do not re-open an unchanged false-positive on every patrol; do re-open after material content or policy-version changes. Human signal disposition does not itself change post visibility or contributor status.
+
+### Acceptance — authenticated end-to-end pass
+
+Use disposable records to verify: computed signal discovery; evidence and uncertainty visibility; required human rationale; separate report and post decisions; atomic audit attribution; notification/contact-erasure lifecycle; signal disposition persistence; re-opening on fingerprint/version change; moderator-only access; and no automatic strikes or account restrictions. The owner-browser acceptance tasks remain open until actually performed.
+
+The image workflow remains local-first and human-reviewed under DEC-031. The detector split, barcode/OCR engine comparisons and source-disjoint evaluation remain independent follow-up work; semantic vision is optional P3 and is not on the critical path. No production deployment, migration, live patrol, external image transfer, secret/provider change or paid service is authorized by this roadmap update.

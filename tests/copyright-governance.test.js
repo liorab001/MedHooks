@@ -226,7 +226,7 @@ test("embedded PNG copyright metadata creates a redacted advisory review signal"
   const largeIdat = new Uint8Array(12 + 300_000);
   new DataView(largeIdat.buffer).setUint32(0, 300_000, false);
   largeIdat.set(encoder.encode("IDAT"), 4);
-  const trailingText = encoder.encode("Copyright\\0© 2024 Example Press. All rights reserved.");
+  const trailingText = encoder.encode("Copyright\0© 2024 Example Press. All rights reserved.");
   const trailingChunk = new Uint8Array(12 + trailingText.length);
   new DataView(trailingChunk.buffer).setUint32(0, trailingText.length, false);
   trailingChunk.set(encoder.encode("tEXt"), 4);

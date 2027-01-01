@@ -71,3 +71,10 @@ AI is intended to compensate for MedHooks' limited moderator capacity by screeni
 
 ### Contextual moderator controls
 Moderators can open a collapsed **Moderate** menu directly on browse cards and inside opened post details. Routine flagging stays one-click and non-punitive; hide/remove/restore and clear-flag require an audited reason. A moderator may issue a formal contributor strike from the post that prompted it. Strikes are manual audit events and do not automatically suspend or block accounts. See DEC-027 and the moderation policy.
+
+
+### AI-assisted moderation status — 2027-01-01
+
+The `Solo` source contains server-side safety screening, a separate copyright-specific triage module, and a bounded patrol for existing published content. The copyright foundation passed the Tests, health, and isolated restore workflows on commit [43880cc](https://github.com/liorab001/MedHooks/commit/43880cc81ce8ccfa2d698386466d179ce17075fa). This is not yet a platform-wide moderation engine: dedicated medical-accuracy, spam, privacy/PII, and OCR/semantic image modules remain planned. OpenAI Moderations is a safety classifier, not a medical fact checker.
+
+**Production caveat:** the deployed Supabase `submit-mnemonic` and `mnemonic-patrol` Edge Functions are older than the current Solo source, and the new copyright migration is not applied. Do not assume the latest copyright screening is live. See [the AI moderation architecture and audit](docs/ai-moderation-architecture.md).

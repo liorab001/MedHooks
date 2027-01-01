@@ -92,6 +92,110 @@ test("duplicate or unknown module identifiers are rejected", () => {
   }), /recognized string id/);
 });
 
+test("image-bearing submission and patrol use registered local image policy modules", () => {
+  const imageModuleIds = [
+    "image_ocr",
+    "image_text_pii",
+    "image_nontext_pii",
+    "image_layout",
+    "image_perceptual_duplicate",
+  ];
+
+  for (const id of imageModuleIds) {
+    assert.ok(MODERATION_POLICY_IDS.includes(id), `Expected ${id} in the shared policy registry.`);
+    assert.match(submissionSource, new RegExp(`id: ["']${id}["']`));
+    assert.match(patrolSource, new RegExp(`id: ["']${id}["']`));
+  }
+
+  const result = buildModerationEnvelope({
+    contentFingerprint: "synthetic-image-fingerprint",
+    modules: [
+      { id: "safety", status: "complete", required: true, version: "safety-test-v1" },
+      { id: "copyright", status: "complete", required: true, version: "copyright-test-v1" },
+      { id: "image_geometry", status: "complete", required: true, version: "image-header-geometry-v1" },
+      {
+        id: "image_ocr",
+        status: "incomplete",
+        required: false,
+        version: "image-ocr-runtime-test-v1",
+        failureReason: "Synthetic OCR extraction did not complete.",
+      },
+      {
+        id: "image_text_pii",
+        status: "complete",
+        required: true,
+        version: "image-text-pii-test-v1",
+        signals: [{
+          category: "possible_patient_identifier",
+          priority: "human_review",
+          evidence: "A labelled value was detected and redacted.",
+          uncertainty: "Synthetic signal; human inspection required.",
+        }],
+      },
+      {
+        id: "image_nontext_pii",
+        status: "incomplete",
+        required: true,
+        version: "image-nontext-pii-test-v1",
+        failureReason: "Visual no-match is not a clearance result.",
+      },
+      {
+        id: "image_layout",
+        status: "complete",
+        required: false,
+        version: "image-layout-test-v1",
+        signals: [{
+          category: "page_like_layout",
+          priority: "human_review",
+          evidence: "Synthetic page-like geometry signal.",
+          uncertainty: "Layout heuristic only; not a copyright finding.",
+        }],
+      },
+      {
+        id: "image_perceptual_duplicate",
+        status: "complete",
+        required: false,
+        version: "image-perceptual-test-v1",
+        signals: [{
+          category: "cross_post_perceptual_image_similarity",
+          priority: "human_review",
+          evidence: "Synthetic similarity candidate.",
+          uncertainty: "Similarity is advisory; inspect both images.",
+        }],
+      },
+    ],
+  });
+
+  for (const id of imageModuleIds) {
+    assert.ok(result.modules[id], `Expected normalized module ${id}.`);
+  }
+  assert.equal(result.modules.image_ocr.status, "incomplete");
+  assert.equal(result.modules.image_text_pii.status, "complete");
+  assert.equal(result.modules.image_nontext_pii.status, "incomplete");
+  assert.equal(result.modules.image_layout.status, "complete");
+  assert.equal(result.modules.image_perceptual_duplicate.status, "complete");
+  assert.ok(result.failed_required_modules.includes("image_nontext_pii"));
+  assert.equal(result.modules.image_text_pii.signals[0].evidence, "A labelled value was detected and redacted.");
+  assert.equal(result.review_required, true);
+  assert.equal(result.eligible_under_required_gate, false);
+});
+
+test("moderator screening UI labels the local image policy modules", () => {
+  const html = readFileSync(new URL("../MedHooks - Community Mnemonics Hub Prototype.html", import.meta.url), "utf8");
+  for (const id of [
+    "image_ocr",
+    "image_text_pii",
+    "image_nontext_pii",
+    "image_layout",
+    "image_perceptual_duplicate",
+  ]) {
+    assert.match(html, new RegExp(`${id}: ['"][^'"]+['"]`));
+  }
+  assert.match(html, /Image evidence & privacy checks/);
+  assert.match(html, /OCR text is not retained or displayed/);
+  assert.match(html, /No image was sent to an external vision provider/);
+});
+
 test("submission and patrol persist the shared per-policy result envelope", () => {
   assert.match(submissionSource, /buildModerationEnvelope/);
   assert.match(submissionSource, /policy_screening: policyScreening/);

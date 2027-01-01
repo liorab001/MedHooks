@@ -114,3 +114,9 @@ Preserve one contributor licence confirmation and keep routine uploads frictionl
 - M-05.2 encrypted backup + restore verification is now proven with a new artifact containing 2/2 actual private Storage images, exact migration history, HMAC and full isolated restore (run #42, 9/9).
 - Migration history is aligned exactly: 31 production applied versions match 31 immutable migration files. No migrations were re-run in production.
 - Remaining work is OCR/image-derived PII, patrol image safety, medical-accuracy triage, legal review, and owner browser acceptance of moderator/account flows.
+
+
+### January 1, 2027 — clinical PII v1.1 production rollout
+- The daily patrol was run once after deployment of computed-screening v1.1.0: all 27 published posts updated; all 27 have PII/spam screening complete. Five posts were selected for QA; no safety/copyright/similarity flags; all posts remain published.
+- No Responses image-vision call was made during this refresh. The one image with exhausted provider quota remained incomplete, and patrol v21 prevented repeated automatic calls.
+- Temporary push trigger was removed; routine daily schedule and manual dispatch are restored.

@@ -254,3 +254,6 @@ A fresh-worker synthetic-only probe now measures OCR followed by the full local 
 
 
 The first isolated face stress run detected 9/12 derived variants: it missed a 90°-rotated portrait and both reduced-size astronaut variants. These are only transformations of two source photos, not a representative recall benchmark; the three no-match results remain unverified. The initial non-QR barcode fixture generator was also replaced after discovering the ZXing JS MultiFormatWriter is QR-only. A new independent bwip-js PNG fixture generator is now used for the pending rerun.
+
+
+The TFJS dependency audit found that the current face-detection package resolves MediaPipe, TFJS WebGL and converter peers, plus deprecated transitive packages (inflight 1.0.6, rimraf 3.0.2 and glob 7.2.3). A narrower Apache-2.0 candidate, @tensorflow-models/blazeface 0.1.0, has only TFJS converter/core peers but uses a different 128×128 model and decoder. It remains an unvalidated A/B candidate, not a replacement.

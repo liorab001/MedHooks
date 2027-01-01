@@ -922,6 +922,15 @@ The image-derived PII gate remains incomplete; face evidence is still 9/12 corre
 
 
 ## Human moderation workflow — implementation priority update (January 1, 2027)
+
+### Patch 2 implementation checkpoint — reasoned atomic report resolution
+- Implemented on Solo in migration `20270101020000_atomic_reasoned_report_resolution.sql`. New `public.resolve_report_with_audit(uuid,text,text)` is SECURITY INVOKER, locks the exact pending report, checks active moderator/admin access, requires a trimmed 8–1000 character rationale, inserts an actor/report/post-linked before/after audit row, and changes only the report status.
+- The RPC update invokes the existing AFTER UPDATE notification/contact-erasure trigger. These effects and audit/status writes share one PostgreSQL transaction; any failure rolls all of them back.
+- Browser report-resolution handler now prompts for the moderator rationale; cancellation/invalid length causes no server call. Cloud adapter calls only the RPC.
+- Synthetic PostgreSQL integration verifies invalid-reason rejection, moderator audit attribution and rationale, notification enqueue, contact/free-text erasure, post visibility independence, and non-moderator rejection. An injected audit CHECK failure proves report status/contact/outbox remain unchanged. The entire test stays inside an outer rollback transaction.
+- Added separate synthetic-only disposable migration-validation workflow; unlike restore-drill it does not download, decrypt, or restore any production backup and has no production credentials.
+- No production migration, deployment, report, post, Storage, secret or billing change has occurred. CI and disposable PostgreSQL results are pending.
+
 ### Patch 2 implementation checkpoint — reasoned atomic report resolution
 - Implemented on Solo in migration `20270101020000_atomic_reasoned_report_resolution.sql`. New `public.resolve_report_with_audit(uuid,text,text)` is SECURITY INVOKER, locks the exact pending report, checks active moderator/admin access, requires a trimmed 8–1000 character rationale, inserts an actor/report/post-linked before/after audit row, and changes only the report status.
 - The RPC update invokes the existing AFTER UPDATE notification/contact-erasure trigger. These effects and audit/status writes share one PostgreSQL transaction; any failure rolls all of them back.

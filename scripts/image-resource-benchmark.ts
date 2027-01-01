@@ -13,12 +13,15 @@ function encodeBase64(bytes: Uint8Array) {
   return btoa(binary);
 }
 
-async function runCase(kind: "ocr" | "visual", bytes: Uint8Array, mime: string, width: number, height: number) {
+async function runCase(kind: "ocr" | "visual", bytes: Uint8Array, mime: string, width: number, height: number, forceCreate = false) {
   const started = performance.now();
   try {
     const response = await fetch(endpoint, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        "x-medhooks-force-create": forceCreate ? "true" : "false",
+      },
       body: JSON.stringify({ kind, base64: encodeBase64(bytes), mime, width, height }),
     });
     const result = await response.json().catch(() => ({}));
@@ -78,6 +81,7 @@ for (const label of ["ocr-cold", "ocr-warm"]) {
     SYNTHETIC_OCR_PII_IMAGE.mime,
     SYNTHETIC_OCR_PII_IMAGE.width,
     SYNTHETIC_OCR_PII_IMAGE.height,
+    label === "ocr-cold",
   );
   results.push({ case: label, ...result });
   if (result.http_status !== 200 || result.ok !== true ||
@@ -95,7 +99,7 @@ for (const [width, height] of [
   [3000, 2000],
 ] as const) {
   const bytes = await makeSyntheticImage(width, height).encodeJPEG({ quality: 65 });
-  const result = await runCase("visual", bytes, "image/jpeg", width, height);
+  const result = await runCase("visual", bytes, "image/jpeg", width, height, true);
   results.push({ case: "visual", ...result });
   if (width <= 640 && (
     result.http_status !== 200 || result.ok !== true ||

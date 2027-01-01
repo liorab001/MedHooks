@@ -1,15 +1,6 @@
 name: Isolated MedHooks restore drill
 
 on:
-  push:
-    branches:
-      - Solo
-    paths:
-      - ".github/workflows/restore-drill.yml"
-      - "scripts/run-restore-drill.mjs"
-      - "scripts/privacy-postgres-integration.sql"
-      - "scripts/restore-storage.mjs"
-      - "scripts/verify-backup.mjs"
   workflow_dispatch:
     inputs:
       backup_run_id:
@@ -27,7 +18,7 @@ concurrency:
 
 jobs:
   restore-drill:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'run restore drill now'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # NOTE: Production SUPABASE_DB_URL and SUPABASE_SERVICE_ROLE_KEY are intentionally
@@ -71,7 +62,7 @@ jobs:
       - name: Download latest encrypted backup artifact from Solo
         shell: bash
         env:
-          INPUT_RUN_ID: "53125659310"
+          INPUT_RUN_ID: ${{ inputs.backup_run_id }}
         run: |
           set -euo pipefail
           RUN_ID="${INPUT_RUN_ID}"

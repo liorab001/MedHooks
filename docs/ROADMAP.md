@@ -448,26 +448,30 @@ This offers a practical limited launch path: all image-bearing contributions are
 - Keep image upload pending until a human has actually inspected the original image. Do not use face/barcode/OCR no-match as substitute for that inspection.
 - Task: `IMAGE-LOCAL-REVIEW-MVP-001`.
 
-**Phase 2 — stop wasted cycles and simplify execution (P1).**
-- Fix the patrol no-progress loop: an unchanged image held by an incomplete local privacy gate must not be reprocessed on every scheduled patrol. Retry only after bytes, detector/policy/config version changes, or an explicit authorized retry.
-- Prove each bounded detector as an independent job, keyed by image SHA-256 and exact detector/config version; aggregate status for moderator display. Keep the current 2-second CPU / 256-MB worker limits and measure each job separately.
-- Tasks: `IMAGE-PRIVACY-RETRY-STATE-001`, `IMAGE-PIPELINE-SPLIT-001`.
+**Phase 2 — freeze detector expansion; complete the human moderation aid (current direction).**
 
-**Phase 3 — reuse mature local engines instead of hand-building engines (P1).**
-- Barcode: run one bounded comparison of `zxing-wasm/reader` versus the current ZXing JavaScript port, specifically to resolve UPC-E and reduce maintenance risk. Locally bundle WASM and disable default CDN loading. Payloads must be discarded immediately. No integration until hosted Edge proof and licence checks pass.
-- OCR: A/B Tesseract.js v7 with Xberg using one frozen corpus. The target improvement is confidence and element bounding boxes; do not assume its browser/Node support guarantees Supabase Deno compatibility. Self-host worker, core WASM and language data.
-- Face: retain current offline TFJS detector for now; diagnose cold-start/resource limits and test on independent subjects. Do not start another detector hunt without evidence that the current one cannot meet the defined target.
-- Tasks: `IMAGE-BARCODE-WASM-POC-001`, `IMAGE-OCR-ENGINE-COMPARE-001`, `IMAGE-TOOLING-LICENCE-AUDIT-001`.
+The owner has explicitly decided that a comprehensive computed image detector is a work sink. The MVP is a useful, conservative moderation aid—not a research-grade detector suite.
 
-**Phase 4 — bounded, source-disjoint evaluation and freeze (P1).**
-- Use only synthetic, public-domain, CC-permitted or explicitly permissioned test assets. Do not scrape or store textbook scans/commercial educational illustrations as benchmark material.
-- Split by original source/work; keep crops/re-encodes/rotations in the same split. Report per-task precision, recall, hard-negative false positives, abstention and actual hosted resource measurements. Do not claim population recall from two source photographs or clean generated barcode symbols.
-- Set acceptance thresholds before looking at holdout results. Freeze a component when it passes; only reopen on a reproducible failure, material security issue or dependency change.
-- Task: `IMAGE-EVAL-CORPUS-001`.
+- Keep the existing bounded metadata, exact-match, OCR, QR/barcode, face, layout and perceptual outputs only where already available and useful to the moderator.
+- Treat positive findings as review leads, never as proof. A no-match, missing, disabled, failed, low-confidence, unavailable or incomplete result is unknown, never clearance.
+- Do not add independent detector jobs, a registry/aggregator, new models or decoders, OCR engine comparisons, additional corpora, face/barcode coverage work, accuracy campaigns or resource benchmarks.
+- Do not restart the combined OCR/visual worker or use the remaining detector defects as a reason to continue the detector project.
+- Keep image posts private and pending until a human moderator inspects the original image and makes an audited decision. Text-only moderation continues independently.
 
-**Phase 5 — optional semantic vision, after the MVP (P3).**
-- Not on the critical path and not required for initial live use. Revisit only with owner approval, a documented value case over human review, exact model/code/weight provenance, rights to process suspected infringing material, EEA/privacy clearance, a trustworthy PII handling design, source-disjoint evaluation and a provably no-cost operating boundary.
-- DEC-030 continues to govern Cloudflare Workers AI. No live image, suspected textbook scan or user image may be sent to a provider under this plan.
+Active task: `IMAGE-LOCAL-REVIEW-MVP-001` and its moderator-evidence/access acceptance.
+
+**Phase 3 — optional reconsideration only by explicit owner approval (P3).**
+
+Frozen detector tasks remain historical/advisory. Reopen one only when a specific, reproducible problem materially obstructs human moderation and existing evidence/UI cannot reasonably address it. Any reopened effort must be narrow, time-boxed, demonstrably useful to moderators and explicitly approved by the owner before implementation. Detector completeness is not an MVP or release criterion.
+
+**Phase 4 — production reconciliation and controlled release (P0/P1).**
+
+- Keep production unchanged while preparing an exact diff and a disposable/staging verification plan for the known deployed/source mismatch.
+- Obtain explicit owner approval before any production function deploy, patrol, database/Storage mutation, provider configuration, secret or billing change, or live image processing.
+- In a separate non-production environment, verify pending image privacy, moderator-only signed preview, normal-member denial, audited human approval/hold/rejection, and unchanged text-only behavior.
+- Do not treat the repository's deployment-workflow lock as a mitigation of already-deployed production functions.
+
+Tasks: `IMAGE-PRODUCTION-PRIVACY-PARITY-001`, `IMAGE-LOCAL-REVIEW-MVP-001`, `IMAGE-REVIEW-EVIDENCE-UX-001`.
 
 ### Reuse/licensing policy
 
@@ -491,4 +495,4 @@ The P0 read-only audit now has concrete version/hash evidence. Live production `
 
 On `Solo`, image-bearing submissions are now never auto-published, external image vision is hard-disabled in patrol, and an unchanged image blocked by the manual privacy gate enters a versioned hold. The hold skips periodic work until image/content/screening/privacy-gate version changes or a moderator/admin submits an audited explicit retry. Tests passed 233/233 in [run 53176544340](https://github.com/liorab001/MedHooks/actions/runs/53176544340); health passed in [run 53176544365](https://github.com/liorab001/MedHooks/actions/runs/53176544365).
 
-The next engineering milestone is independent, bounded detector jobs and their aggregator. Do not restart the monolithic combined-worker loop. Before any image-enabled live release, complete staging checks for normal-member denial, moderator signed preview, and audited human approval/hold/rejection. Semantic vision remains optional P3.
+The next engineering milestone is the human moderation workflow: verify the pending/private image path, moderator-only preview, useful existing evidence, audited approve/hold/reject actions, and non-moderator denial in a separate non-production environment. Detector expansion and the independent-job/aggregator prototype are frozen by the owner. Do not restart the monolithic combined-worker loop or any detector benchmark. Existing production functions still require a separately approved reconciliation; the repository deployment lock does not alter them.

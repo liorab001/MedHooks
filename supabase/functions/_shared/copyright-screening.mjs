@@ -487,7 +487,7 @@ export async function shouldRescreenPost(post, {
   if (post?.image_path && (!imageScreen || imageScreen.version !== "image-copyright-vision-v1.0.0" || imageScreen.status !== "complete")) {
     return { rescreen: true, reason: "image_vision_incomplete_or_outdated" };
   }
-  if (post?.image_path && imageScreen?.image_sha256 && categories.image_content_screening?.image_sha256 !== imageScreen.image_sha256) {
+  if (post?.image_path && imageScreen?.image_sha256 && imageScreen.image_sha256 !== previous?.image_sha256) {
     return { rescreen: true, reason: "image_media_changed" };
   }
   const previous = categories.copyright_screening;

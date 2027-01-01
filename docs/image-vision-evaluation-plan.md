@@ -264,11 +264,11 @@ The face portion of isolated runtime workflow run 169 completed before that run 
 | NASA/scikit-image astronaut | 4/6 | 2/6 | Both 50% and 25% small/distant variants were not detected; all three rotations and central occlusion were detected. |
 | **Total** | **9/12** | **3/12** | Two source photographs only; not a recall estimate. |
 
-Observed per-variant inference times were approximately 384–525 ms. All results retained no face geometry, attempted no outbound requests and kept external image vision disabled. The three no-match outcomes remain unverified and demonstrate why small/distant and 90°-rotated faces cannot be treated as cleared. The barcode portion of run 169 did not execute successfully because ZXing's JavaScript MultiFormatWriter only supports QR_CODE; the harness has since switched to an independent bwip-js SVG generator, with a rerun pending.
+Observed per-variant inference times were approximately 384–525 ms. All results retained no face geometry, attempted no outbound requests and kept external image vision disabled. The three no-match outcomes remain unverified and demonstrate why small/distant and 90°-rotated faces cannot be treated as cleared. The barcode portion of run 169 did not execute successfully because ZXing's JavaScript MultiFormatWriter only supports QR_CODE; the harness has since switched to an independent bwip-js PNG generator, with a rerun pending.
 
 ### General barcode-format matrix
 
-A CI-only fixture generator uses bwip-js 4.11.4 (MIT) to create synthetic barcode SVGs outside the Edge Runtime; the isolated worker renders those SVGs locally and sends the resulting pixels through the actual local image-screening path. The generator is independent of the ZXing decoder and is not imported by the deployed application. The matrix covers:
+A CI-only fixture generator uses bwip-js 4.11.4 (MIT) to create synthetic barcode PNGs outside the Edge Runtime; the isolated worker renders those SVGs locally and sends the resulting pixels through the actual local image-screening path. The generator is independent of the ZXing decoder and is not imported by the deployed application. The matrix covers:
 
 - UPC-A, UPC-E, EAN-8, EAN-13;
 - Code 39, Code 93, Code 128;

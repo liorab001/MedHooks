@@ -3,6 +3,7 @@
 // whether a mnemonic is published or claim that AI/copyright screening passed.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildModerationEnvelope } from "../_shared/moderation-engine.mjs";
+import { buildComputedScreening } from "../_shared/computed-screening.mjs";
 import {
   SCREENING_VERSION,
   detectImageMime,
@@ -176,6 +177,7 @@ Deno.serve(async (req) => {
   }
 
   const moderationText = [title, hook, explanation].join("\n\n");
+  const computedScreening = buildComputedScreening({ title, hook, explanation, tags });
   const inputs: Array<Record<string, unknown>> = [{ type: "text", text: moderationText }];
   let imageStatus = "no_image";
   let imageMime: string | null = null;
@@ -329,6 +331,20 @@ Deno.serve(async (req) => {
         version: "image-header-geometry-v1",
       },
       {
+        id: "privacy_pii",
+        status: "complete",
+        required: false,
+        version: computedScreening.version,
+        signals: computedScreening.privacy_pii.signals,
+      },
+      {
+        id: "spam_abuse",
+        status: "complete",
+        required: false,
+        version: computedScreening.version,
+        signals: computedScreening.spam_abuse.signals,
+      },
+      {
         id: "image_content",
         status: imagePath ? "not_configured" : "not_applicable",
         required: false,
@@ -365,6 +381,7 @@ Deno.serve(async (req) => {
       image_dimensions: imageDimensions,
       copyright_screening: copyrightScreening,
       policy_screening: policyScreening,
+      computed_screening: computedScreening,
     },
     published_at: autoPublish ? now : null,
     moderation_reviewed_at: null,

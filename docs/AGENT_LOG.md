@@ -1484,3 +1484,13 @@
 - The first extra fixture reused the primary synthetic member after its five allowed attempts and was correctly rejected with HTTP 429. No production throttle change was made. Commit `410170f` gives the approval fixture its own synthetic member.
 - Tests #53214808453 passed 266/266; health #53214808494 passed. Pages #53214807274 and disposable #53214808433 were still pending.
 - No migration or production operation was performed. Remaining: terminal disposable run, separate ordinary-member browser upload/file-picker journey, browser Remove action, then read-only production parity review and explicit owner approval.
+
+## 2027-01-02 — intentional stale-signal conflict classified in browser acceptance
+
+- Branch: Solo; current code d02e37c51d11b2701e006fa9ff2c109f3184bd64.
+- Task IDs: MODERATION-LIVE-ACCEPTANCE-001, IMAGE-SCREENING-INVITE-LAUNCH-001, MODERATION-PENDING-IMAGE-APPROVAL-001.
+- Disposable #53215195438 passed actual handler/Storage integration and the substantive browser flow: four signal outcomes, stale rejection toast, Hide audit, pending-image approval audit and after-approval reader access, report dismissal, reporter-contact erasure and report/post/signal separation.
+- The only failure was the final browser console assertion. The stale-signal test intentionally changes the content fingerprint; RPC returns SQLSTATE 40001 / HTTP 500 as designed and the app surfaces the expected Screening changed toast. This is a negative test, not a persisted state defect.
+- Commit d02e37c logs stale conflicts as warnings and explicitly whitelists exactly one expected browser-generated HTTP 500 resource message after asserting the stale toast. Unrelated console errors and failed requests remain fatal.
+- Tests #53215520634 passed 268/268; health #53215520569 and Pages #53215519430 passed. Fresh disposable #53215520586 was pending at handoff time.
+- Next: verify current disposable run. Then add separate ordinary-member browser file-picker submit and actual audited Remove click. No production or database changes were made.

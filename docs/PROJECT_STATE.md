@@ -1144,3 +1144,22 @@ Scope remains frozen: local computed results advisory, human review required; no
 - After #53214808433 passes, add those two bounded browser checks; do not reopen image detector scope.
 - Gate 4 is not started/authorized. Production submit v18 and patrol v21 were previously found to retain image-transfer code paths. The Solo implementation is not production parity. Any deployment, production migration, live patrol/data/Storage change, secret/provider/billing action or external image transfer requires separate explicit owner approval.
 - Scope remains frozen: image modules are advisory, all image-bearing posts remain private/pending until human approval, no-match/incomplete is never clearance, and external image vision stays disabled.
+
+## Current authoritative handoff — 2027-01-02 (Solo / d02e37c51d11b2701e006fa9ff2c109f3184bd64)
+
+### Implementation
+- Manage posts now exposes Approve & publish for posts whose mapped UI status is pending (database value pending_review). It uses the existing reason modal and atomic audited moderate_mnemonic_with_audit path.
+- Playwright uses a dedicated synthetic approval-member image. The browser reached private-access denial before approval, real Manage posts approval, moderator-attributed before/after audit and public-reader access after approval.
+- The signal post reached all four reasoned dispositions, stale-signal rejection and audited Hide. A separate synthetic report was dismissed and its contact data erased; report resolution was shown not to alter the signal decision or the other post's visibility.
+
+### Latest browser failure diagnosis
+- Disposable #53215195438 passed actual handler/Storage integration and the substantive browser flow, including report resolution and contact erasure. It failed only at the final console-errors assertion.
+- The test deliberately mutates the positive post's screening fingerprint to verify stale-write rejection. The moderator RPC correctly rejects the stale decision with SQLSTATE 40001 / HTTP 500 after the expected Screening changed toast appears. This is a deliberate negative-path conflict, not a failed save or state corruption.
+- Commit d02e37c distinguishes this conflict from unexpected errors: the page handler warns for SQLSTATE 40001; the browser test removes and validates exactly the single expected HTTP 500 console message after checking the stale toast, and still fails on any other console error or failed request.
+- Tests #53215520634 passed 268/268; health #53215520569 and Pages #53215519430 passed. Fresh disposable #53215520586 was still in progress at handoff time.
+
+### Gate state and next actions
+- Gate 1/2 remain evidenced by actual submit/patrol HTTP handlers, image pending gate, Storage ACL, private moderator preview, audited approval, published-reader access, targeted patrol and retry guard in prior run #53213472931.
+- Gate 3 is not closed. Await #53215520586. Then finish the separate ordinary-member browser file-picker submission and actual audited Remove browser click; current browser uses moderator session, with member/approval fixture submissions seeded through HTTP/Storage harness.
+- Gate 4 is not started/authorized. Production submit v18 and patrol v21 were previously found to retain image-transfer code paths. The Solo implementation is not production parity. Any deployment, production migration, live patrol/data/Storage change, secret/provider/billing action or external image transfer requires separate explicit owner approval.
+- Scope remains frozen: image modules are advisory, all image-bearing posts remain private/pending until human approval, no-match/incomplete is never clearance, and external image vision stays disabled.

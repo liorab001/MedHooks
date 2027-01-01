@@ -539,3 +539,11 @@ The image workflow remains local-first and human-reviewed under DEC-031. The det
 - The first approval fixture reused the main synthetic member after its five allowed attempts and was correctly rejected with HTTP 429. The throttle is correct; commit `410170f` creates a dedicated synthetic `approval-member` rather than weakening rate limiting.
 - Tests #53214808453 passed 266/266 and health #53214808494 passed. Pages #53214807274 and disposable #53214808433 were pending at the time of this update.
 - Gate 3 stays open until the moderator browser run passes, the separate member browser file-picker journey is exercised, and the actual audited Remove action is covered. No detector scope expansion and no production operation is authorized.
+
+## Human moderation workflow — execution update (2027-01-02)
+
+- Manage posts now exposes reasoned Approve & publish for UI-normalized pending image posts, using the existing atomic audited moderator action.
+- The c4 browser run progressed through all four computed-signal outcomes, stale rejection, Hide, approval/private-to-public verification, and separate report resolution/contact erasure. Its only failure was the final zero-console-error assertion: the intentionally stale RPC returns SQLSTATE 40001 / HTTP 500 after the expected UI toast.
+- Commit d02e37c treats that exact stale conflict as a warning and whitelists the single expected browser 500 message, while preserving strict failure on unrelated console/network errors.
+- Tests #53215520634 passed 268/268; health #53215520569 and Pages #53215519430 passed. Disposable run #53215520586 remains pending/in progress.
+- Gate 3 remains open pending terminal green disposable proof, a separate ordinary-member browser upload/file-picker journey, and the audited Remove browser action. Detector accuracy research remains outside the release gate. No production operation is authorized.

@@ -1364,3 +1364,12 @@ No production deployment, migration, live patrol, live-data change, external ima
 - The Playwright harness creates a separate synthetic image submission to prove private access before approval and published-reader access afterward. The first attempt reused the primary synthetic user after five prior submission attempts and was correctly rejected by the real 5/minute throttle. The throttle was not weakened; `410170f` creates a dedicated synthetic `approval-member`.
 - Tests #53214808453 passed 266/266; health #53214808494 passed. Pages #53214807274 and disposable #53214808433 were still pending; inspect both before claiming this patch verified.
 - Next: if disposable run passes, add a second browser context for the synthetic ordinary member and exercise the real upload/file-picker form; then add the audited Remove browser action if still uncovered. Do not touch detector scope or production functions/data/Storage/secrets/providers/billing. Gate 4 requires separate owner approval.
+
+## MSG-20270102-084 — expected stale-signal RPC conflict isolated from browser errors
+
+- Current Solo head: d02e37c51d11b2701e006fa9ff2c109f3184bd64.
+- The c4 disposable run #53215195438 passed handler/Storage tests and all substantive moderator-browser assertions through four dispositions, stale-signal toast, Hide, pending-image approval/private-to-public transition, report dismissal and reporter-contact erasure/state separation.
+- It failed only on the blanket final console assertion: the intentionally stale signal RPC correctly returned SQLSTATE 40001 / HTTP 500 after the app surfaced Screening changed. The test misclassified the expected negative-path response as an unexpected error.
+- Commit d02e37c logs this stale conflict as a warning and whitelists exactly one browser-generated HTTP 500 message after verifying stale rejection. All unrelated page/console errors and failed requests still fail acceptance.
+- Tests #53215520634 passed 268/268; health #53215520569 and Pages #53215519430 passed. Disposable #53215520586 is running; inspect terminal result before any Gate 3 claim.
+- Next: if green, complete a separate member browser upload/file-picker session and add a real Manage posts Remove click with reason/audit/read-back. No detector work or production operations.

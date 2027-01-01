@@ -126,9 +126,18 @@ if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result));
 let raw = "";
 for await (const chunk of process.stdin) raw += chunk;
 const result = JSON.parse(raw);
+const expectedPayloads = {
+  UPC_A: "042100005264", UPC_E: "01234565", EAN_8: "96385074", EAN_13: "5901234123457",
+  CODE_39: "MEDHOOKS123", CODE_93: "MEDHOOKS123", CODE_128: "MEDHOOKS123",
+  CODABAR: "A123456B", ITF: "1234567890", DATA_MATRIX: "MEDHOOKS123",
+  AZTEC: "MEDHOOKS123", PDF_417: "MEDHOOKS123",
+};
+const serialized = JSON.stringify(result);
+const expectedPayload = expectedPayloads[result.format];
 const checks = [
   ["barcode format was detected", result.ok === true && result.status === "detected" && result.signal_present === true],
-  ["decoded payload was absent", result.payload_absent === true && result.raw_payload_retained === false],
+  ["decoded payload was absent", result.payload_absent === true && result.raw_payload_retained === false &&
+    typeof expectedPayload === "string" && !serialized.includes(expectedPayload)],
   ["no outbound network was attempted", result.network_attempts === 0],
   ["external image vision stayed disabled", result.external_vision_disabled === true],
 ];

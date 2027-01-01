@@ -43,7 +43,7 @@ Moderator audit records are accessible only to moderators and are retained for 2
 
 ## Human review and proportionate enforcement
 
-An authorized human moderator reviews reports in context. Automated screening is only an initial signal; it is not a finding of misconduct and does not verify medical accuracy, ownership, or copyright. A report may be dismissed, or a moderator may request a correction, correct tags, hide or remove content, issue a warning, or restrict posting access. The response should be proportionate to the seriousness, evidence and history. Not every removal is a copyright strike, and MedHooks does not use an automatic three-strike rule.
+An authorized human moderator reviews reports in context. Automated screening is only an initial signal; it is not a finding of misconduct and does not verify medical accuracy, ownership, or copyright. When the separate medical-accuracy triage capability is enabled, it may surface a possible material factual error, dangerous misconception, or materially misleading omission for human review. Deliberately concise mnemonics are not errors merely because they omit detail. Such medical-accuracy signals do not hide, unpublish, remove, edit, or block a post; a human moderator makes any decision. A report may be dismissed, or a moderator may request a correction, correct tags, hide or remove content, issue a warning, or restrict posting access. The response should be proportionate to the seriousness, evidence and history. Not every removal is a copyright strike, and MedHooks does not use an automatic three-strike rule.
 
 ## Account deletion and published contributions
 

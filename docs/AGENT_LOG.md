@@ -291,5 +291,7 @@
 - Submission publication remains server-authoritative and uses the required-module gate for currently configured required checks; it does not require the future unconfigured modules to operate, but the result clearly records incomplete policy coverage.
 - Fixed patrol handling so unreadable image headers are incomplete/retryable. Engine-version changes trigger re-screening.
 - Added `tests/moderation-engine.test.js`; updated existing patrol fixtures and gate assertions. The first CI test run found one stale assertion for the former inline copyright boolean; corrected it to assert the shared required-module gate and required copyright module.
-- A subsequent commit passed Tests and health workflows; the latest type-consistency follow-up commit `5a5835bf4e8d0eb7b921526e064a19345fa3f97e` had a fresh Tests/health run queued/pending at the time of this journal entry.
+- The latest type-consistency follow-up commit `5a5835bf4e8d0eb7b921526e064a19345fa3f97e` passed Tests #863 (161/161) and health checks #506.
 - Production remains unchanged. No migration or function was deployed.
+
+- **Verification finalized:** [Tests #863](https://github.com/liorab001/MedHooks/actions/runs/53063573439) passed 161/161; [health checks #506](https://github.com/liorab001/MedHooks/actions/runs/53063573462) passed. This does not indicate production deployment.

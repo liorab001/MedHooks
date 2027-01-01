@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { inspectOcrTextForImagePii, IMAGE_OCR_SCREENING_VERSION } from "../supabase/functions/_shared/image-ocr-screening.mjs";
+import { inspectOcrTextForImagePii, inspectOcrTextForCopyright, IMAGE_OCR_SCREENING_VERSION } from "../supabase/functions/_shared/image-ocr-screening.mjs";
 
 test("OCR image PII preflight flags labelled MRN, DOB and patient name with redacted evidence only", () => {
   const raw = "MRN: HOSP-839201\nDOB: 1985-04-12\nPatient name: Jane Example";
@@ -41,8 +41,15 @@ test("empty OCR output remains incomplete rather than implying an image contains
   assert.equal(result.external_vision_allowed, false);
 });
 
-test("low-confidence OCR remains incomplete to avoid false reassurance", () => {
-  const result = inspectOcrTextForImagePii({ status: "complete", text: "MRN: ABCD1234", confidence: 79 });
+test("positive PII remains blocked even when OCR confidence is low", () => {
+  const result = inspectOcrTextForImagePii({ status: "complete", text: "MRN: ABCD1234", confidence: 20 });
+  assert.equal(result.status, "blocked");
+  assert.equal(result.signals[0].category, "possible_patient_identifier");
+  assert.equal(result.external_vision_allowed, false);
+});
+
+test("benign text with unknown OCR confidence remains incomplete", () => {
+  const result = inspectOcrTextForImagePii({ status: "complete", text: "Original student mnemonic", confidence: null });
   assert.equal(result.status, "incomplete");
   assert.deepEqual(result.signals, []);
   assert.equal(result.external_vision_allowed, false);
@@ -66,5 +73,32 @@ test("preflight never echoes recognized text or an OCR provider error", () => {
   });
   const serialized = JSON.stringify(result);
   assert.doesNotMatch(serialized, /patient@example.invalid/);
+  assert.equal(result.raw_text_retained, false);
+});
+
+test("visible copyright notice and ISBN create redacted advisory signals", () => {
+  const result = inspectOcrTextForCopyright({
+    status: "complete",
+    text: "Copyright © 2022 Elsevier. ISBN 978-0-12-345678-9. All rights reserved.",
+  });
+  assert.equal(result.status, "flagged");
+  assert.ok(result.signals.some(x => x.category === "visible_copyright_notice"));
+  assert.ok(result.signals.some(x => x.category === "visible_isbn"));
+  assert.ok(result.signals.some(x => x.category === "visible_all_rights_reserved"));
+  assert.doesNotMatch(JSON.stringify(result), /978-0-12-345678-9|Elsevier/);
+});
+
+test("compatible open-license wording is not flagged as restrictive metadata", () => {
+  const result = inspectOcrTextForCopyright({
+    status: "complete",
+    text: "CC BY-SA 4.0. This work is shared under the Creative Commons Attribution-ShareAlike licence.",
+  });
+  assert.equal(result.status, "incomplete");
+  assert.deepEqual(result.signals, []);
+});
+
+test("absence of OCR copyright markers never clears an image", () => {
+  const result = inspectOcrTextForCopyright({ status: "complete", text: "A student-created memory aid." });
+  assert.equal(result.status, "incomplete");
   assert.equal(result.raw_text_retained, false);
 });

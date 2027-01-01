@@ -1,7 +1,6 @@
 import { Image } from "jsr:@matmen/imagescript@4.6.0";
 import * as qrcodeModule from "npm:qrcode-generator@2.0.4";
 const qrcode = ((qrcodeModule as any).default || qrcodeModule) as (typeNumber: number, errorCorrectionLevel: string) => any;
-import { inspectImageOcr } from "../../../supabase/functions/_shared/image-ocr-runtime.ts";
 import { inspectImagePerceptualFingerprint } from "../../../supabase/functions/_shared/image-perceptual-runtime.ts";
 import { SYNTHETIC_OCR_PII_IMAGE } from "../../../tests/fixtures/synthetic-ocr-pii-image.mjs";
 
@@ -164,6 +163,7 @@ Deno.serve(async (request: Request) => {
       const mime = sourceId === "astronaut" ? "image/png" : "image/jpeg";
       const started = performance.now();
       const ocrStarted = performance.now();
+      const { inspectImageOcr } = await import("../../../supabase/functions/_shared/image-ocr-runtime.ts");
       const ocr = await inspectImageOcr(bytes, mime, dimensions);
       const ocrWallMs = Math.round(performance.now() - ocrStarted);
       const visualStarted = performance.now();
@@ -386,13 +386,14 @@ Deno.serve(async (request: Request) => {
     const started = performance.now();
     let ocrElapsedMs = 0;
     let fingerprintElapsedMs = 0;
-    let stressOcr: Awaited<ReturnType<typeof inspectImageOcr>> | null = null;
+    let stressOcr: any = null;
     let stressFingerprint: Awaited<ReturnType<typeof inspectImagePerceptualFingerprint>> | null = null;
     let expectedResult = false;
 
     // Keep OCR and visual work in separate requests so the 2s CPU budget is
     // attributable to one operation instead of an opaque combined workload.
     if (kind === "ocr") {
+      const { inspectImageOcr } = await import("../../../supabase/functions/_shared/image-ocr-runtime.ts");
       stressOcr = await inspectImageOcr(imageBytes, mime, { width, height });
       ocrElapsedMs = Math.round(performance.now() - started);
       expectedResult = stressOcr.extraction_status === "complete" &&
@@ -453,6 +454,7 @@ Deno.serve(async (request: Request) => {
     }, { status: ok ? 200 : 500 });
   }
 
+  const { inspectImageOcr } = await import("../../../supabase/functions/_shared/image-ocr-runtime.ts");
   const ocr = await inspectImageOcr(piiImageBytes, SYNTHETIC_OCR_PII_IMAGE.mime, {
     width: SYNTHETIC_OCR_PII_IMAGE.width,
     height: SYNTHETIC_OCR_PII_IMAGE.height,

@@ -1208,3 +1208,13 @@
 - **Limitations:** this proves the allowed input boundary is accepted, not face recall on profile/rotated/small/distant/occluded cases or false-positive rates on textbook/diagram hard negatives. No OCR confidence/coverage improvement, barcode multi-format recall, TFJS dependency reduction, or combined full-pipeline face resource benchmark was completed.
 - **No production action:** no Supabase function deployment, live upload/patrol, external provider request, migration, secret/billing change, paid service or moderation action. External image vision remains disabled; no-match remains unverified; overall image-derived PII remains incomplete; semantic copyright vision remains blocked.
 - **Safe next:** build a rights-cleared, stratified positive/negative face corpus and report per-stratum recall/false positives; then test barcode formats and hard negatives, OCR abstention/coverage, and TFJS dependency footprint. Do not mark the visual-PII gate complete or advance semantic vision on this boundary fix.
+
+
+## 2027-01-01 — rights-cleared evaluation-source research
+
+- **Task IDs:** IMAGE-FACE-DETECT-001, IMAGE-PII-PREFLIGHT-001, IMAGE-ILLUSTRATION-ANALYSIS-001.
+- Identified a Library of Congress 1900 profile portrait candidate (LCCN 2004676318) whose Commons record states no known publication restrictions and public-domain status, plus official OpenStax Anatomy and Physiology 2e educational illustrations as potential non-commercial textbook/diagram hard negatives under CC BY-NC-SA 4.0.
+- Added the source records, rights caveats, fixture acquisition checklist and stratified evaluation requirements to docs/image-vision-evaluation-plan.md.
+- **Not acquired or tested:** the current binary-download path could not retrieve the Library of Congress image bytes. Neither source has been bundled or used in runtime evaluation. Do not describe these as benchmark fixtures yet. OpenStax's stated restriction on LLM training/ingestion remains explicit; do not send its content to an LLM or external vision provider.
+- No application code, detector behavior, runtime, production function, live upload, provider call, database, secret, billing or moderation state changed. The previous CI evidence remains applicable to the code change; this documentation-only update will receive its own routine checks.
+- **Safe next:** obtain and hash the exact candidate bytes through an auditable artifact path, attach per-fixture notices and expected labels, then run isolated offline Edge Runtime evaluation. Maintain no-match unverified and semantic vision blocked.

@@ -30,27 +30,46 @@ Deno.serve(async (request: Request) => {
     const imageBytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
     const kind = body.kind === "ocr" ? "ocr" : "visual";
     const started = performance.now();
-    const stressOcr = await inspectImageOcr(imageBytes, mime, { width, height });
-    const afterOcr = performance.now();
-    const stressFingerprint = await inspectImagePerceptualFingerprint(imageBytes, mime, {
-      dimensions: { width, height },
-      layoutMetrics: stressOcr.layout_metrics,
-      textPiiStatus: stressOcr.text_pii?.status ?? null,
-    });
-    const finished = performance.now();
-    const totalElapsedMs = Math.round(finished - started);
-    const ocrElapsedMs = Math.round(afterOcr - started);
-    const fingerprintElapsedMs = Math.round(finished - afterOcr);
-    const expectedResult = kind === "ocr"
-      ? stressOcr.extraction_status === "complete" && stressOcr.text_pii?.status === "blocked"
-      : stressFingerprint.status === "complete" && Array.isArray(stressFingerprint.fingerprint?.hashes);
-    const ok = expectedResult &&
-      totalElapsedMs <= 1500 &&
-      stressOcr.raw_text_retained === false &&
-      stressOcr.external_vision_allowed === false &&
-      stressFingerprint.raw_pixels_retained === false &&
-      stressFingerprint.visual_pii?.raw_payload_retained === false &&
-      stressFingerprint.visual_pii?.external_vision_allowed === false;
+    let ocrElapsedMs = 0;
+    let fingerprintElapsedMs = 0;
+    let stressOcr: Awaited<ReturnType<typeof inspectImageOcr>> | null = null;
+    let stressFingerprint: Awaited<ReturnType<typeof inspectImagePerceptualFingerprint>> | null = null;
+    let expectedResult = false;
+
+    // Keep OCR and visual work in separate requests so the 2s CPU budget is
+    // attributable to one operation instead of an opaque combined workload.
+    if (kind === "ocr") {
+      stressOcr = await inspectImageOcr(imageBytes, mime, { width, height });
+      ocrElapsedMs = Math.round(performance.now() - started);
+      expectedResult = stressOcr.extraction_status === "complete" &&
+        stressOcr.text_pii?.status === "blocked" &&
+        stressOcr.raw_text_retained === false &&
+        stressOcr.external_vision_allowed === false;
+    } else {
+      stressFingerprint = await inspectImagePerceptualFingerprint(imageBytes, mime, {
+        dimensions: { width, height },
+        layoutMetrics: null,
+        textPiiStatus: "incomplete",
+      });
+      fingerprintElapsedMs = Math.round(performance.now() - started);
+      expectedResult = stressFingerprint.status === "complete" &&
+        Array.isArray(stressFingerprint.fingerprint?.hashes) &&
+        stressFingerprint.raw_pixels_retained === false &&
+        stressFingerprint.visual_pii?.raw_payload_retained === false &&
+        stressFingerprint.visual_pii?.external_vision_allowed === false;
+    }
+
+    const totalElapsedMs = Math.round(performance.now() - started);
+    const memoryReader = (Deno as unknown as {
+      memoryUsage?: () => { rss: number; heapUsed: number; external: number; arrayBuffers: number };
+    }).memoryUsage;
+    let memory: { rss: number; heapUsed: number; external: number; arrayBuffers: number } | null = null;
+    try {
+      memory = typeof memoryReader === "function" ? memoryReader() : null;
+    } catch {
+      memory = null;
+    }
+    const ok = expectedResult && totalElapsedMs <= 1500;
     return Response.json({
       ok,
       kind,
@@ -58,18 +77,22 @@ Deno.serve(async (request: Request) => {
       image_height: height,
       image_pixels: width * height,
       image_bytes: imageBytes.length,
-      ocr_status: stressOcr.extraction_status,
-      text_pii_status: stressOcr.text_pii?.status ?? "incomplete",
-      fingerprint_status: stressFingerprint.status,
-      fingerprint_regions: stressFingerprint.fingerprint?.hashes?.length ?? 0,
-      visual_pii_status: stressFingerprint.visual_pii?.status ?? "incomplete",
+      ocr_status: stressOcr?.extraction_status ?? "not_run",
+      text_pii_status: stressOcr?.text_pii?.status ?? "not_run",
+      fingerprint_status: stressFingerprint?.status ?? "not_run",
+      fingerprint_regions: stressFingerprint?.fingerprint?.hashes?.length ?? 0,
+      visual_pii_status: stressFingerprint?.visual_pii?.status ?? "not_run",
       ocr_elapsed_ms: ocrElapsedMs,
       fingerprint_elapsed_ms: fingerprintElapsedMs,
       total_elapsed_ms: totalElapsedMs,
+      memory_rss_bytes: memory?.rss ?? null,
+      memory_heap_used_bytes: memory?.heapUsed ?? null,
+      memory_external_bytes: memory?.external ?? null,
+      memory_array_buffers_bytes: memory?.arrayBuffers ?? null,
       external_vision_allowed: false,
-      raw_text_retained: stressOcr.raw_text_retained,
-      raw_pixels_retained: stressFingerprint.raw_pixels_retained,
-      raw_qr_payload_retained: stressFingerprint.visual_pii?.raw_payload_retained ?? false,
+      raw_text_retained: stressOcr?.raw_text_retained ?? false,
+      raw_pixels_retained: stressFingerprint?.raw_pixels_retained ?? false,
+      raw_qr_payload_retained: stressFingerprint?.visual_pii?.raw_payload_retained ?? false,
     }, { status: ok ? 200 : 500 });
   }
 

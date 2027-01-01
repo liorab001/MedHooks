@@ -5,7 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildModerationEnvelope } from "../_shared/moderation-engine.mjs";
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
 import { inspectImageOcr, IMAGE_OCR_RUNTIME_VERSION } from "../_shared/image-ocr-runtime.ts";
-import { inspectImagePerceptualFingerprint, IMAGE_PERCEPTUAL_RUNTIME_VERSION } from "../_shared/image-perceptual-runtime.ts";
+import { inspectImagePerceptualFingerprint, IMAGE_PERCEPTUAL_RUNTIME_VERSION, IMAGE_VISUAL_PII_VERSION } from "../_shared/image-perceptual-runtime.ts";
 import {
   SCREENING_VERSION,
   detectImageMime,
@@ -218,6 +218,7 @@ Deno.serve(async (req) => {
           dimensions: imageDimensions,
           textPiiStatus: imageOcrScreening.text_pii?.status,
         });
+        imageOcrScreening.non_text_pii = imagePerceptualScreening.visual_pii;
       }
       // Privacy-first boundary: image bytes are not sent to OpenAI Moderations or
       // any external vision provider until a complete image-derived PII exclusion
@@ -359,11 +360,11 @@ Deno.serve(async (req) => {
       },
       {
         id: "image_nontext_pii",
-        status: imagePath ? "not_configured" : "not_applicable",
+        status: !imagePath ? "not_applicable" : imagePerceptualScreening.visual_pii?.status || "incomplete",
         required: Boolean(imagePath),
-        version: "image-nontext-pii-not-configured-v1",
-        signals: [],
-        failureReason: imagePath ? "No local detector for faces or other non-text visual identifiers is configured; external image processing remains blocked." : null,
+        version: IMAGE_VISUAL_PII_VERSION,
+        signals: imagePerceptualScreening.visual_pii?.signals || [],
+        failureReason: imagePath ? imagePerceptualScreening.visual_pii?.reason || "Non-text PII screening is incomplete." : null,
       },
       {
         id: "image_layout",
@@ -449,6 +450,7 @@ Deno.serve(async (req) => {
       image_metadata_screening: imageMetadataScreening,
       image_ocr_screening: imageOcrScreening,
       image_perceptual_fingerprint: imagePerceptualScreening,
+      image_visual_pii: imagePerceptualScreening.visual_pii,
       copyright_screening: copyrightScreening,
       policy_screening: policyScreening,
       computed_screening: computedScreening,

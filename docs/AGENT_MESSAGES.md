@@ -1103,3 +1103,18 @@ The current browser adapter's report resolver updates the report row and then in
 3. Keep reports and post visibility independent. Do not touch the owner's live pending report.
 4. Keep OCR/vision/other detector development deferred; do not restart detector accuracy loops as a condition for this human workflow.
 5. Any merge/deployment to `Solo`, production migration or Edge Function deployment requires separate explicit owner approval.
+
+
+## MSG-20270101-063 — Patch 3 disposable validation complete
+
+**Task:** `MODERATION-SIGNAL-DISPOSITION-001`  
+**Status:** Implemented and disposable-validated on `moderation-workflow-dev`; owner-authenticated browser acceptance pending.
+
+- Disposable migration-validation run `53189042602` passed: full clean Supabase migration replay, synthetic PostgreSQL integration, source regression suite and local stack teardown all succeeded.
+- Tests run `53189042654` passed **248/248**.
+- Covered: moderator-only write access; required 8–1000 character reason; four supported outcomes; exact canonical `sha256:<64 lowercase hex>` fingerprint + engine/module/module-policy/category key; stale/fabricated signal rejection; unchanged-signal disposition reads; reopening for changed fingerprint, engine or module policy; audit actor/rationale; no post visibility or contributor permission side effects.
+- Patch 2 disposable validation remains green: `53185764835` passed and Tests `53185764816` passed 243/243.
+- No Patch 3 migration, function, secret, Storage change, or moderation action was deployed/applied to production.
+- **Next:** authenticated browser acceptance using disposable posts and separate moderator/ordinary-member accounts on a non-publishing dev/staging target. Confirm the full flow, then seek explicit approval for any later release/migration.
+- **Publishing safeguard:** use `moderation-workflow-dev` only. `Solo` publishes to `https://medhooks.app/` and was restored to pre-task commit `2692d66`; do not push/force-update it without explicit owner approval.
+- Keep detector/OCR/vision work deferred; it is not a prerequisite for this human moderation workflow.

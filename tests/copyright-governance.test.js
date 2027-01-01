@@ -217,7 +217,7 @@ test("embedded PNG copyright metadata creates a redacted advisory review signal"
   assert.equal(metadata.fields_read, 1);
   assert.equal(metadata.signals.length, 1);
   assert.equal(metadata.signals[0].category, "image_embedded_copyright_metadata");
-  assert.match(metadata.signals[0].evidence, /Copyright: copyright notice detected/);
+  assert.match(metadata.signals[0].evidence, /PNG copyright: copyright notice detected/);
   assert.doesNotMatch(JSON.stringify(metadata), /Elsevier|2024/);
 
   const screening = await evaluateCopyrightScreening({

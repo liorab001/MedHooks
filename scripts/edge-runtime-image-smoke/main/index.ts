@@ -39,7 +39,7 @@ Deno.serve(async (request: Request) => {
       workerTimeoutMs: 120_000,
       noModuleCache: false,
       envVars: [],
-      forceCreate: false,
+      forceCreate: request.headers.get("x-medhooks-force-create") === "true",
       cpuTimeSoftLimitMs: 1_500,
       cpuTimeHardLimitMs: 2_000,
       staticPatterns: [],

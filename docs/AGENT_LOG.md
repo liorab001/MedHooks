@@ -485,3 +485,8 @@
 - POC remains allowed only with synthetic or public-domain test images that MedHooks has rights to submit. Do not send live MedHooks user images, clinical images, identifiable data or PHI. Current deterministic PII checks are text-only; image OCR/PII preflight is not built.
 - No Cloudflare account, developer profile, key, API endpoint, Meta model licence acceptance, payment method, Workers Paid plan, API call, application code or production config was created/changed. Documentation/task changes only.
 - Sources: Cloudflare upcoming terms https://www.cloudflare.com/terms-update/ ; announcement/effective date https://blog.cloudflare.com/terms-and-privacy-policy-update/ ; assessment `docs/cloudflare-workers-ai-review.md`.
+
+## 2027-01-01 — Cloudflare conditional-provider decision recorded
+- Added `DEC-030` to `docs/DECISIONS.md` to make the Cloudflare Workers AI boundary durable: synthetic/public-domain POC only; no live MedHooks uploads before written content-rights clarification, EEA transfer/legal basis review, privacy notice update, and image-derived PII preflight. No paid plan, payment method, prepaid credit or paid fallback.
+- The decision is a conditional POC direction, not permission to connect a Cloudflare account, accept Meta's licence, make API calls, or change production. Explicit owner approval remains required for the first model-use/licence acceptance step and separately for live rollout.
+- Commit containing decision: pending subsequent source-control checks; documentation-only.

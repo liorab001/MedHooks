@@ -1,6 +1,8 @@
 import { Image } from "jsr:@matmen/imagescript@4.6.0";
 import * as qrcodeModule from "npm:qrcode-generator@2.0.4";
-import { BarcodeFormat, MultiFormatWriter } from "npm:@zxing/library@0.23.0";
+import * as ZXingModule from "npm:@zxing/library@0.23.0";
+const ZXing = (ZXingModule as any).default || ZXingModule;
+const { BarcodeFormat, MultiFormatWriter } = ZXing;
 const qrcode = ((qrcodeModule as any).default || qrcodeModule) as (typeNumber: number, errorCorrectionLevel: string) => any;
 import { inspectImageOcr } from "../../../supabase/functions/_shared/image-ocr-runtime.ts";
 import { inspectImagePerceptualFingerprint } from "../../../supabase/functions/_shared/image-perceptual-runtime.ts";

@@ -243,3 +243,12 @@
 - **Health:** [Run #467](https://github.com/liorab001/MedHooks/actions/runs/53061174343) passed.
 - **Deployment:** [Pages run #682](https://github.com/liorab001/MedHooks/actions/runs/53061173064) succeeded for commit `5757ce2d06f88e5540ff8c2ce4ca1d21898c5bcc`.
 - **Remaining:** owner browser acceptance from a real moderator session: open a post card and verify the collapsed menu is available both on the card and in the detail view; flag a harmless post; optionally exercise a strike on a disposable contributor/post. No real user has been struck and no live post action has been executed by the agent.
+
+
+## 2027-01-01 — Final migration-aligned verification
+- **Task:** MODERATION-CONTEXT-MENU-001
+- **Tests:** [Run #831](https://github.com/liorab001/MedHooks/actions/runs/53061390295) passed 145/145.
+- **Health:** [Run #474](https://github.com/liorab001/MedHooks/actions/runs/53061390256) passed.
+- **Deployment:** [Pages run #689](https://github.com/liorab001/MedHooks/actions/runs/53061388830) succeeded for commit `cae8f6efc955e5cce9e55a0ea6cb834d1dedf1fb`.
+- **Migration history:** Supabase records `20270101001314_add_audited_manual_contributor_strikes`; the repo filename and regression-test reference now match that deployed version.
+- **Remaining:** owner browser acceptance from a real moderator session. No real user has been struck and no live post action has been executed by the agent.

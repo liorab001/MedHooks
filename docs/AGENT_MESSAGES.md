@@ -300,3 +300,12 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Task:** MODERATION-CONTEXT-MENU-001
 - **Verification:** Tests #824 passed 145/145; health #467 passed; Pages #682 deployed commit `5757ce2d06f88e5540ff8c2ce4ca1d21898c5bcc`.
 - **Remaining:** authenticated owner browser acceptance only. Check both card and opened-detail menus, then use a disposable contributor/post for a strike test. No production contributor sanction has been issued.
+
+
+## MSG-20270101-008 — Final contextual moderation verification
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Task:** MODERATION-CONTEXT-MENU-001
+- **Verification:** Tests #831 passed 145/145, health #474 passed, Pages #689 deployed successfully. Supabase migration history confirms the exact repository migration version `20270101001314_add_audited_manual_contributor_strikes` is applied.
+- **Remaining:** authenticated owner browser acceptance for both card and opened-detail menus. Use a disposable contributor/post to test a strike; no production contributor sanction has been issued.

@@ -45,4 +45,4 @@
 
 
 
-| MODERATION-CONTEXT-MENU-001 | M-04 | P1 | Implemented; Tests #824 passed (145/145); health #467 passed; Pages #682 deployed; authenticated browser acceptance pending | Add a collapsed moderator action menu to browse cards and opened post details, including one-click flagging and reasoned hide/remove/restore/clear-flag actions plus a persistent manual contributor strike tied to the exact source post. No automatic suspension threshold. |
+| MODERATION-CONTEXT-MENU-001 | M-04 | P1 | Implemented; Tests #831 passed (145/145); health #474 passed; Pages #689 deployed; authenticated browser acceptance pending | Add a collapsed moderator action menu to browse cards and opened post details, including one-click flagging and reasoned hide/remove/restore/clear-flag actions plus a persistent manual contributor strike tied to the exact source post. No automatic suspension threshold. |

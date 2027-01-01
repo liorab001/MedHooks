@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { inspectImageForCopyright, IMAGE_COPYRIGHT_SCREENING_VERSION } from "../supabase/functions/_shared/image-copyright-vision.mjs";
+import { inspectImageForCopyright, IMAGE_COPYRIGHT_SCREENING_VERSION, isImageVisionQuotaBlocked } from "../supabase/functions/_shared/image-copyright-vision.mjs";
 
 function response(payload, status = 200) {
   return { ok: status >= 200 && status < 300, status, headers: new Headers({ "x-request-id": "req_test" }), json: async () => payload };
@@ -53,4 +53,25 @@ test("vision inspector fails closed on malformed output and provider errors", as
   assert.equal(unauthorized.provider_error_code, "invalid_api_key");
   assert.equal(unauthorized.provider_error_type, "authentication_error");
   assert.doesNotMatch(JSON.stringify(unauthorized), /raw provider message/);
+});
+
+
+test("vision quota exhaustion is recognized for automatic retry suppression", () => {
+  assert.equal(isImageVisionQuotaBlocked({
+    status: "incomplete",
+    provider_error_code: "credit_balance_exhausted",
+  }), true);
+  assert.equal(isImageVisionQuotaBlocked({
+    status: "incomplete",
+    provider_error_type: "insufficient_quota",
+  }), true);
+  assert.equal(isImageVisionQuotaBlocked({
+    status: "incomplete",
+    provider_error_type: "invalid_request_error",
+    http_status: 401,
+  }), false);
+  assert.equal(isImageVisionQuotaBlocked({
+    status: "complete",
+    provider_error_code: "credit_balance_exhausted",
+  }), false);
 });

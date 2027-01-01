@@ -28,8 +28,12 @@ function makePattern(variant = 0) {
 const originalBytes = await makePattern(0).encodePNG();
 const resizedImage = makePattern(0);
 const resizedBytes = await resizedImage.resize({ width: 640, height: 480 }).encodeJPEG({ quality: 82 });
-const croppedImage = makePattern(0);
-const croppedBytes = await croppedImage.extract(32, 24, 256, 192).encodeWebP({ quality: 80 });
+const cropSource = makePattern(0);
+const croppedImage = new Image(256, 192);
+for (let y = 0; y < 192; y++) {
+  for (let x = 0; x < 256; x++) croppedImage.setPixelAt(x, y, cropSource.getPixelAt(x + 32, y + 24));
+}
+const croppedBytes = await croppedImage.encodeWebP({ quality: 90 });
 const negativeBytes = await makePattern(1).encodePNG();
 
 function makeTextPage(variant = 0) {
@@ -71,6 +75,7 @@ const resizeMatch = compareImagePerceptualFingerprints(base.fingerprint, resized
 const cropMatch = compareImagePerceptualFingerprints(base.fingerprint, cropped.fingerprint);
 const negativeMatch = compareImagePerceptualFingerprints(base.fingerprint, negative.fingerprint);
 const pageHardNegative = compareImagePerceptualFingerprints(pageOriginal.fingerprint, pageDifferentText.fingerprint);
+console.log("Perceptual fixture dimensions:", { base: [320, 240], crop: [croppedImage.width, croppedImage.height] });
 console.log("Perceptual distances:", {
   resize: resizeMatch.best,
   crop: cropMatch.best,

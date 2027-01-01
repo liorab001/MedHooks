@@ -1262,7 +1262,7 @@ MedHooks uses `npm:@zxing/library@0.23.0` for local, bounded detection of common
 
 ## bwip-js 4.11.4 — CI-only synthetic barcode fixture generator
 
-MedHooks uses bwip-js only in the isolated CI smoke harness to generate synthetic barcode SVG fixtures. It is not imported by the deployed application or the barcode detector. Upstream: https://github.com/metafloor/bwip-js
+MedHooks uses bwip-js only in the isolated CI smoke harness to generate synthetic barcode PNG fixtures. It is not imported by the deployed application or the barcode detector. Upstream: https://github.com/metafloor/bwip-js
 
 ```text
 bwip-js : Barcode Writer in Pure JavaScript

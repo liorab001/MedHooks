@@ -234,6 +234,49 @@ test("embedded PNG copyright metadata creates a redacted advisory review signal"
   assert.match(screening.authority_note, /human moderators retain/i);
 });
 
+test("JPEG comments and EXIF Copyright tags are inspected locally", () => {
+  const encoder = new TextEncoder();
+  const comment = encoder.encode("Copyright © 2024 Example Press. All rights reserved.");
+  const commentSegment = new Uint8Array(4 + comment.length);
+  commentSegment.set([0xff, 0xfe, (comment.length + 2) >> 8, (comment.length + 2) & 0xff]);
+  commentSegment.set(comment, 4);
+  const scanMarker = Uint8Array.from([0xff, 0xda, 0, 2]);
+  const commentJpeg = new Uint8Array(2 + commentSegment.length + scanMarker.length);
+  commentJpeg.set([0xff, 0xd8]);
+  commentJpeg.set(commentSegment, 2);
+  commentJpeg.set(scanMarker, 2 + commentSegment.length);
+  const commentResult = inspectImageCopyrightMetadata(commentJpeg, "image/jpeg");
+  assert.equal(commentResult.status, "complete");
+  assert.equal(commentResult.signals[0]?.category, "image_embedded_copyright_metadata");
+
+  const exifText = encoder.encode("Copyright © 2024 Example Press. All rights reserved.\\0");
+  const tiff = new Uint8Array(26 + exifText.length);
+  tiff.set([0x49, 0x49]);
+  const view = new DataView(tiff.buffer);
+  view.setUint16(2, 42, true);
+  view.setUint32(4, 8, true);
+  view.setUint16(8, 1, true);
+  view.setUint16(10, 0x8298, true);
+  view.setUint16(12, 2, true);
+  view.setUint32(14, exifText.length, true);
+  view.setUint32(18, 26, true);
+  tiff.set(exifText, 26);
+  const exifPrefix = encoder.encode("Exif\\0\\0");
+  const exifData = new Uint8Array(exifPrefix.length + tiff.length);
+  exifData.set(exifPrefix);
+  exifData.set(tiff, exifPrefix.length);
+  const app1 = new Uint8Array(4 + exifData.length);
+  app1.set([0xff, 0xe1, (exifData.length + 2) >> 8, (exifData.length + 2) & 0xff]);
+  app1.set(exifData, 4);
+  const exifJpeg = new Uint8Array(2 + app1.length + scanMarker.length);
+  exifJpeg.set([0xff, 0xd8]);
+  exifJpeg.set(app1, 2);
+  exifJpeg.set(scanMarker, 2 + app1.length);
+  const exifResult = inspectImageCopyrightMetadata(exifJpeg, "image/jpeg");
+  assert.equal(exifResult.status, "complete");
+  assert.equal(exifResult.signals[0]?.category, "image_embedded_copyright_metadata");
+  assert.doesNotMatch(JSON.stringify(exifResult), /Example Press|2024/);
+});
 test("ordinary author metadata is not a copyright signal and unsupported metadata stays incomplete", () => {
   const signature = Uint8Array.from([137,80,78,71,13,10,26,10]);
   const encoder = new TextEncoder();

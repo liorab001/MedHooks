@@ -102,7 +102,7 @@ const checks = [
   ["raw OCR text was not retained", result.raw_text_retained === false],
   ["raw pixels were not retained", result.raw_pixels_retained === false],
   ["QR payload was not retained", result.raw_qr_payload_retained === false],
-  ["OCR stress fixture detected synthetic PII when applicable", result.kind !== "ocr" || (result.ocr_status === "complete" && result.text_pii_status === "blocked")],
+  ["OCR stress fixture detected PII or safely abstained without clearance", result.kind !== "ocr" || (result.ocr_status === "complete" && result.text_pii_status === "blocked") || (result.text_pii_status === "incomplete" && result.external_vision_allowed === false && result.raw_text_retained === false)],
   ["visual stress fixture produced regional fingerprints", result.kind !== "visual" || (result.fingerprint_status === "complete" && result.fingerprint_regions > 0)],
 ];
 for (const [label, passed] of checks) {

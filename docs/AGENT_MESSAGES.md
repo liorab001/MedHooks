@@ -601,3 +601,12 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - Solo commit f0013fddb8658873bdd7f773169ee1b971341561 passed Tests run 53144429070 (188/188) and health run 53144428966. Pages run 53144427632 was still in progress at this update.
 - Implemented local PNG/JPEG metadata rights-marker inspection and exact cross-contributor SHA-256 duplicate-image review. Both remain advisory; raw metadata is redacted, exact reuse is not infringement, and humans decide.
 - Production remains submit-mnemonic v18 / mnemonic-patrol v21. No Edge Function deployment, patrol invocation, live image-provider call, or paid service was performed. The MCP deploy route could not package root ../_shared imports; use the repository-aware Supabase CLI route.
+
+
+## MSG-20270101-038 — OCR-text PII adapter exists; do not mistake it for OCR or full image clearance
+
+- Added standalone `image-ocr-screening.mjs` that accepts OCR output and reuses deterministic text PII rules. It returns redacted signals only; flagged OCR is blocked; empty/failed/low-confidence/oversized extraction is incomplete.
+- This is not an OCR engine. No visible image text has yet been extracted. The clean state is scoped to recognized text only and `external_vision_allowed` is always false because non-text image PII and OCR misses remain possible.
+- Runtime candidates: Xberg WASM documents Deno support and Tesseract-WASM, but current package is a release candidate. Kreuzberg v4 WASM is MIT but its LTS window ends in 2026; Tesseract.js primarily documents browser/Node.js. Do not select or add a runtime until an isolated Supabase Edge/Deno smoke test succeeds with locally supplied language data.
+- Tests cover redaction and fail-closed cases; verify the latest CI run before accepting.
+- Continue with local OCR runtime proof, then wire OCR + text-PII states into submission/patrol as independent policy modules. Never allow a clean OCR-text result alone to authorize third-party image processing.

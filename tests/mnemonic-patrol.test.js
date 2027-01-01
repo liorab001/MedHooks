@@ -110,3 +110,10 @@ test("supports authenticated, bounded targeted patrol retries", () => {
   assert.match(patrolSource, /targeted_retry/);
   assert.match(patrolSource, /One or more targeted mnemonics are not currently published/);
 });
+
+
+test("quota-exhausted image result is reused unless an explicit targeted retry or force is requested", () => {
+  assert.match(patrolSource, /isImageVisionQuotaBlocked\(previousImageVision\)/);
+  assert.match(patrolSource, /if \(quotaBlockedForSameImage && !explicitImageRetry\)/);
+  assert.match(patrolSource, /explicitImageRetry = forceRescreen \|\| \(Array\.isArray\(requestOptions\.postIds\)/);
+});

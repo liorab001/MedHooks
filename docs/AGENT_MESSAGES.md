@@ -1317,3 +1317,11 @@ No production deployment, migration, live patrol, live-data change, external ima
 - Gate 1 retry guard/read-back assertions remain in the handler integration patch: pending targeted retry must return 404, preserve pending/unpublished state and create no retry audit; approved published-image targeted retry must create exactly one moderator-attributed `image_privacy_retry_requested` row with `retry_kind=targeted` and preserve incomplete/privacy-gated status.
 - **Next:** inspect CI triggered by this commit; require Tests + health + disposable migration/handler/Storage/Playwright to pass. If Playwright still fails, use its first failed assertion/log only. If it passes, consider adding contributor-side browser upload because the browser acceptance currently signs in as moderator only; handler/Storage API already tests member upload.
 - Do not use production accounts/data/reports/Storage, do not deploy, migrate production, run live patrol, change Secrets/providers/billing or send images externally. Gate 4 still requires separate owner approval.
+
+## MSG-20270101-076 — same-origin proxy added after browser Auth fetch failure
+
+- Branch baseline: Solo / 0d8fd12f8415d18dc24381286d4b6efe6e15ce97.
+- Previous run #53211220958 proved actual submit/patrol handlers and authenticated Storage HTTP, including pending-image retry rejection, targeted retry audit read-back, signed preview and privacy gates. Browser failed before UI because page-origin port 8000 called Auth on port 54321 cross-origin and received Failed to fetch.
+- Commit 0d8fd12 adds a local-only same-origin browser server at port 8000, proxying fixed Supabase API prefixes to 127.0.0.1:54321 and serving static files only from repository root. Browser config and signed preview now use port 8000. It does not fake Auth or bypass RLS.
+- Current CI: tests #53211654741 passed 260/260; health #53211654746 passed; disposable handler/Storage/Playwright run #53211654743 still in progress. Do not call browser acceptance passed until terminal workflow result confirms it.
+- Next: inspect run #53211654743, fix only concrete failure. Gate 1/2 verified, Gate 3 open. Member upload UI is an extra gap to decide after moderator browser is green. Gate 4 needs an explicit owner approval before production changes.

@@ -1447,3 +1447,9 @@
 - Added a static regression test preventing the browser test from confusing the Manage posts and Reports controls.
 - This is test/docs-only; no production app, migration, live data, Storage, provider, Secrets or billing was changed.
 - CI on preceding head: tests #53210941003 259/259; health #53210941016; disposable workflow #53210940972 was still in progress. A new disposable run is required for verification.
+
+## 2027-01-01 — same-origin local Supabase proxy added for Playwright
+
+- Previous local browser attempt on 2f70e92: actual handler and Storage checks passed, but Playwright Auth getUser failed due cross-origin fetch from 127.0.0.1:8000 to 127.0.0.1:54321.
+- Commit 0d8fd12 adds a fixed same-origin local proxy, serving repo files from port 8000 and forwarding only Supabase API prefixes to the local 54321 upstream. No external URLs, fake identities or policy bypass.
+- Tests #53211654741 passed 260/260; health #53211654746 passed. Full disposable workflow #53211654743 is in progress and must be checked before declaring Gate 3 complete.

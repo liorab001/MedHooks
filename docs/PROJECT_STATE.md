@@ -1063,3 +1063,15 @@ The current `moderation-engine.mjs` registry lists `safety`, `image_safety`, `co
 - Tests [#53210941003](https://github.com/liorab001/MedHooks/actions/runs/53210941003) passed **259/259**; health [#53210941016](https://github.com/liorab001/MedHooks/actions/runs/53210941016) passed. Disposable migration, actual handler, Storage and Playwright workflow [#53210940972](https://github.com/liorab001/MedHooks/actions/runs/53210940972) is still in progress at the time of this update.
 - Additional source inspection found that the Manage posts library's button is named `Hide`; `Keep hidden` is part of the Reports tab. The browser test now targets the actual `Hide` button before switching tabs to dismiss the separate report. `tests/moderator-browser-preview.test.mjs` now guards against this UI-selector regression.
 - The next workflow run must prove this exact browser path; do not infer success from the unit suite or from a still-running disposable workflow.
+
+## Current handoff — same-origin browser proxy awaiting CI
+
+Current branch at this docs checkpoint: Solo / 0d8fd12f8415d18dc24381286d4b6efe6e15ce97.
+
+The preceding completed disposable run #53211220958 proved Gate 1 and Gate 2, then stopped at Playwright Auth before UI navigation. The synthetic moderator session existed in localStorage, the session user matched, but Supabase Auth getUser failed with Failed to fetch because browser code on port 8000 called the local Supabase API cross-origin on port 54321.
+
+Commit 0d8fd12 adds a same-origin loopback server at scripts/moderation-browser-server.mjs. Public browser Supabase URL is now http://127.0.0.1:8000; requests on fixed Supabase API prefixes forward to http://127.0.0.1:54321; the server serves only files beneath the repo root and binds to 127.0.0.1. No fake auth user, RLS bypass or external provider is introduced. Signed preview now expects same-origin port 8000.
+
+Current CI: tests #53211654741 passed 260/260; health #53211654746 passed; disposable run #53211654743 is in progress. Wait for its actual terminal result before closing Gate 3.
+
+Gate 1 and Gate 2 pass on the prior completed disposable workflow. Gate 3 remains open until the Playwright moderator workflow executes all assertions. The test only authenticates as synthetic moderator; member image upload and submit are exercised by actual API/Storage handlers, not yet the visible member-browser file picker. Gate 4 production parity is not authorized without a separate explicit owner approval.

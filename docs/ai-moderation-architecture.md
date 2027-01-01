@@ -731,3 +731,25 @@ The browser adapter calls only these RPCs. The moderator UI shows the recorded o
 - `Solo` is the GitHub Pages publishing branch for `https://medhooks.app/`. Patch 3 is preserved on `moderation-workflow-dev`; do not push or force-update `Solo` without explicit owner approval. The Pages rollback to pre-task commit `2692d66` succeeded. No Patch 3 migration or Edge Function was applied to production.
 
 Keep machine observations, human decisions, report outcomes and post visibility distinct. Do not create synthetic community reports for automated signals. Detector work, new OCR/barcode/face engines and semantic vision remain separate/deferred and are not prerequisites for this human workflow.
+
+## 5. Production Moderations reliability audit — 2027-01-01
+
+This update supersedes earlier mixed descriptions of the Moderations and Responses API errors.
+
+### Confirmed evidence
+
+- Production project `nyfmtjewncporixcowcf` has active `submit-mnemonic` v18 and `mnemonic-patrol` v21, both JWT-protected.
+- Patrol v21 returned HTTP 200 during the reviewed run. Database read-back showed all 27 published posts had completed safety screening (27 complete, 0 failed, 0 incomplete). This confirms a successful existing-library patrol, not a direct user submission.
+- Two earlier HTTP 429 records came from patrol v14 calls to `/v1/moderations`; the recorded message was "Too Many Requests", `errorType` was generic `invalid_request_error`, and no specific provider error code was present. A later v21 run succeeded. The records do not prove billing exhaustion or a persistent endpoint outage.
+- OpenAI's current documentation states that Moderations is free to use. The separate credit-balance rejection was from the Responses image-vision path. Keep these endpoints operationally and diagnostically separate.
+- No successful direct `submit-mnemonic` call was independently observed in the inspected post-v18 log windows. The successful patrol is useful shared-key evidence but not a replacement for direct submission acceptance.
+
+### Source-level hardening required
+
+The submission implementation currently treats a non-empty `results` array as a completed safety check and coerces `flagged` to boolean. It does not require the array length to equal the submitted input count or require each `flagged` field to be a boolean. A malformed successful response such as `results: [{}]` could be interpreted as unflagged. No such response was observed, but this is a fail-closed validation gap. Track it as `MODERATION-SUBMISSION-VALIDATION-001`: enforce exact cardinality and schema validation; on any malformed response, mark safety failed/unavailable and keep the post pending; add regression tests.
+
+### Pilot recommendation
+
+For the first invite-only cohort, use text-only contributions. Do not rely on the current production deployment for the DEC-031 image invariant: the read-only deployment audit found an image data URL in the v18 Moderations input and a Responses image-vision path in patrol v21. The accepted local-first source must be reconciled, tested and explicitly approved before image support is enabled. No image data should be sent to a third-party vision endpoint during this pilot.
+
+No API test request, live submission, patrol, secret access, billing action, source change or production deployment was performed during this audit. Historical 429 forensics are closed unless the failure recurs with a specific provider code/request ID.

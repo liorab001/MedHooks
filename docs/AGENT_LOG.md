@@ -510,3 +510,9 @@
 - Signal wording explicitly says exact reuse is not infringement: the image may be licensed, permissioned or legitimately shared. Human moderators compare both posts and licensing context. The signal joins the existing copyright review group and cannot sanction users.
 - Added tests for different-contributor match and same-author exclusion. GitHub Tests on prior commit a63d4116dba2c96784cd2f97ca35f44b89c39c4a passed 186/186; after JPEG/EXIF, large-PNG and exact-reuse tests were added, their latest CI run was cancelled by subsequent pushes. A final run on the latest documentation/source head is required before claiming acceptance.
 - Production remains submit-mnemonic v18 and mnemonic-patrol v21. The earlier Supabase MCP deployment attempts failed on shared-import packaging and made no production changes. Do not retry with duplicated helper code; use the repository-aware Supabase CLI deployment path.
+
+
+## 2027-01-01 — final deterministic image screening regression result
+- Latest Solo commit f0013fddb8658873bdd7f773169ee1b971341561 passed GitHub Tests run 53144429070: 188/188, 0 failures. Health run 53144428966 passed. Pages deployment run 53144427632 was still in progress at the time of this log entry.
+- Coverage includes PNG tEXt with large IDAT skip and trailing metadata, malformed/truncated PNG, JPEG COM, JPEG EXIF Copyright, compatible licence exclusions, metadata redaction, unsupported formats, submission/patrol integration, cross-contributor exact SHA-256 image reuse and same-author exclusion.
+- Supabase production remains submit-mnemonic v18 and mnemonic-patrol v21. The MCP deploy attempts did not alter either function; use repository-aware CLI deployment and verify source/versions before claiming the feature is live.

@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { inspectImageForCopyright, IMAGE_COPYRIGHT_SCREENING_VERSION } from "../supabase/functions/_shared/image-copyright-vision.mjs";
+
+function response(payload, status = 200) {
+  return { ok: status >= 200 && status < 300, headers: new Headers({ "x-request-id": "req_test" }), json: async () => payload };
+}
+
+test("vision inspector returns advisory signal for textbook page cues", async () => {
+  const result = await inspectImageForCopyright({
+    apiKey: "test-key",
+    imageDataUrl: "data:image/png;base64,AAAA",
+    fetchImpl: async (_url, init) => {
+      const body = JSON.parse(init.body);
+      assert.equal(body.store, false);
+      assert.equal(body.model, "gpt-4.1-mini");
+      assert.ok(body.input[1].content.some((part) => part.type === "input_image"));
+      return response({ id: "resp_test", model: "gpt-4.1-mini", output: [{ content: [{ type: "output_text", text: JSON.stringify({ classification:"likely_textbook_page", risk:"high", confidence:0.94, evidence:"Dense typeset page with figure number and publisher footer.", regions:"full image", needs_human_review:true }) }] }] });
+    },
+  });
+  assert.equal(result.status, "complete");
+  assert.equal(result.version, IMAGE_COPYRIGHT_SCREENING_VERSION);
+  assert.equal(result.signals.length, 1);
+  assert.match(result.signals[0].uncertainty, /not a legal finding/i);
+});
+
+test("vision inspector does not flag original student work", async () => {
+  const result = await inspectImageForCopyright({
+    apiKey: "test-key",
+    imageDataUrl: "data:image/png;base64,AAAA",
+    fetchImpl: async () => response({ output: [{ content: [{ type:"output_text", text: JSON.stringify({ classification:"likely_original_student_work", risk:"low", confidence:0.9, evidence:"Handwritten original diagram.", regions:"center", needs_human_review:false }) }] }] }),
+  });
+  assert.equal(result.status, "complete");
+  assert.deepEqual(result.signals, []);
+});
+
+test("vision inspector fails closed on malformed output and provider errors", async () => {
+  const malformed = await inspectImageForCopyright({ apiKey:"x", imageDataUrl:"data:image/png;base64,AA==", fetchImpl:async()=>response({output:[]}) });
+  assert.equal(malformed.status, "incomplete");
+  const unavailable = await inspectImageForCopyright({ apiKey:"x", imageDataUrl:"data:image/png;base64,AA==", fetchImpl:async()=>response({},429) });
+  assert.equal(unavailable.status, "incomplete");
+});

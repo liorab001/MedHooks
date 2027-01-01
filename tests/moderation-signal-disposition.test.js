@@ -10,21 +10,21 @@ const integration = readFileSync(new URL('../scripts/privacy-postgres-integratio
 test('signal dispositions are moderator-only, reasoned and bound to the exact current screening tuple', () => {
   assert.match(migration, /record_moderation_signal_disposition/);
   assert.match(migration, /security invoker/i);
-  assert.match(migration, /private\\.is_moderator\\(\\)/);
+  assert.match(migration, /private\.is_moderator\(\)/);
   assert.match(migration, /for update/i);
   assert.match(migration, /content_fingerprint/);
   assert.match(migration, /engine_version/);
   assert.match(migration, /module_version/);
   assert.match(migration, /signal_category/);
-  assert.match(migration, /p_outcome is null or p_outcome not in \\('confirmed_concern', 'false_positive', 'corrected', 'needs_follow_up'\\)/i);
-  assert.match(migration, /char_length\\(v_reason\\) < 8/);
-  assert.match(migration, /char_length\\(v_reason\\) > 1000/);
-  assert.match(migration, /insert into public\\.moderation_actions/);
+  assert.match(migration, /p_outcome is null or p_outcome not in \('confirmed_concern', 'false_positive', 'corrected', 'needs_follow_up'\)/i);
+  assert.match(migration, /char_length\(v_reason\) < 8/);
+  assert.match(migration, /char_length\(v_reason\) > 1000/);
+  assert.match(migration, /insert into public\.moderation_actions/);
   assert.match(migration, /action_type = 'signal_disposition'/);
-  assert.match(migration, /revoke all on function public\\.record_moderation_signal_disposition[\\s\\S]*?from public, anon/i);
-  assert.match(migration, /grant execute on function public\\.record_moderation_signal_disposition[\\s\\S]*?to authenticated/i);
-  assert.match(migration, /grant execute on function public\\.get_moderation_signal_dispositions[\\s\\S]*?to authenticated/i);
-  assert.doesNotMatch(migration, /update public\\.mnemonics|delete from public\\.mnemonics|update public\\.user_roles|insert into public\\.reports/i);
+  assert.match(migration, /revoke all on function public\.record_moderation_signal_disposition[\s\S]*?from public, anon/i);
+  assert.match(migration, /grant execute on function public\.record_moderation_signal_disposition[\s\S]*?to authenticated/i);
+  assert.match(migration, /grant execute on function public\.get_moderation_signal_dispositions[\s\S]*?to authenticated/i);
+  assert.doesNotMatch(migration, /update public\.mnemonics|delete from public\.mnemonics|update public\.user_roles|insert into public\.reports/i);
 });
 
 test('the read RPC returns only the latest disposition matching a current signal snapshot', () => {
@@ -32,22 +32,22 @@ test('the read RPC returns only the latest disposition matching a current signal
     migration.indexOf('CREATE OR REPLACE FUNCTION public.get_moderation_signal_dispositions'),
   );
   assert.match(readFunction, /security invoker/i);
-  assert.match(readFunction, /private\\.is_moderator\\(\\)/);
+  assert.match(readFunction, /private\.is_moderator\(\)/);
   assert.match(readFunction, /jsonb_array_elements/);
   assert.match(readFunction, /policy_version/);
   assert.match(readFunction, /distinct on/);
-  assert.match(readFunction, /a\\.created_at desc/);
-  assert.match(readFunction, /a\\.after_state->>'content_fingerprint'/);
-  assert.match(readFunction, /a\\.after_state->>'engine_version'/);
-  assert.match(readFunction, /a\\.after_state->>'module_version'/);
-  assert.match(readFunction, /a\\.after_state->>'signal_category'/);
+  assert.match(readFunction, /a\.created_at desc/);
+  assert.match(readFunction, /a\.after_state->>'content_fingerprint'/);
+  assert.match(readFunction, /a\.after_state->>'engine_version'/);
+  assert.match(readFunction, /a\.after_state->>'module_version'/);
+  assert.match(readFunction, /a\.after_state->>'signal_category'/);
 });
 
 test('moderator adapter loads current dispositions and records a reasoned outcome through RPC only', () => {
-  assert.match(cloud, /client\\.rpc\\('get_moderation_signal_dispositions'/);
-  assert.match(cloud, /signalDispositions: dispositions\\.filter/);
-  assert.match(cloud, /async function recordModerationSignalDisposition\\(/);
-  assert.match(cloud, /client\\.rpc\\('record_moderation_signal_disposition'/);
+  assert.match(cloud, /client\.rpc\('get_moderation_signal_dispositions'/);
+  assert.match(cloud, /signalDispositions: dispositions\.filter/);
+  assert.match(cloud, /async function recordModerationSignalDisposition\(/);
+  assert.match(cloud, /client\.rpc\('record_moderation_signal_disposition'/);
   assert.match(cloud, /p_content_fingerprint: contentFingerprint/);
   assert.match(cloud, /p_engine_version: engineVersion/);
   assert.match(cloud, /p_module_version: moduleVersion/);
@@ -57,27 +57,27 @@ test('moderator adapter loads current dispositions and records a reasoned outcom
     cloud.indexOf('async function recordModerationSignalDisposition'),
     cloud.indexOf('async function runPatrol'),
   );
-  assert.doesNotMatch(recorder, /client\\.from\\('mnemonics'\\)\\.update|client\\.from\\('moderation_actions'\\)\\.insert/);
+  assert.doesNotMatch(recorder, /client\.from\('mnemonics'\)\.update|client\.from\('moderation_actions'\)\.insert/);
 });
 
 test('moderator UI closes unchanged reviewed signals, keeps follow-up active, and never auto-hides', () => {
-  assert.match(html, /function getPostSignalDisposition\\(/);
-  assert.match(html, /function isPostPolicySignalUnresolved\\(/);
-  assert.match(html, /return !disposition \\|\\| disposition\\.outcome === 'needs_follow_up'/);
-  assert.match(html, /function hasPostAutomatedReviewSignal\\(/);
-  assert.match(html, /if \\(signals\\.length\\) return signals\\.some\\(signal => isPostPolicySignalUnresolved/);
+  assert.match(html, /function getPostSignalDisposition\(/);
+  assert.match(html, /function isPostPolicySignalUnresolved\(/);
+  assert.match(html, /return !disposition \|\| disposition\.outcome === 'needs_follow_up'/);
+  assert.match(html, /function hasPostAutomatedReviewSignal\(/);
+  assert.match(html, /if \(signals\.length\) return signals\.some\(signal => isPostPolicySignalUnresolved/);
   assert.match(html, /confirmed_concern: 'Confirmed concern'/);
   assert.match(html, /false_positive: 'False positive'/);
   assert.match(html, /corrected: 'Corrected'/);
   assert.match(html, /needs_follow_up: 'Needs follow-up'/);
   assert.match(html, /cloudRecordModerationSignalDisposition/);
-  assert.match(html, /cloudApi\\.recordModerationSignalDisposition/);
+  assert.match(html, /cloudApi\.recordModerationSignalDisposition/);
   assert.match(html, /does not change post visibility or contributor access/);
   assert.match(html, /Human signal outcome:/);
   assert.match(html, /signal_disposition/);
   assert.doesNotMatch(
     html.slice(html.indexOf('async function cloudRecordModerationSignalDisposition'), html.indexOf('async function cloudModeratePost')),
-    /cloudApi\\.moderateMnemonic|cloudApi\\.issueMemberStrike|cloudApi\\.deleteMnemonic/,
+    /cloudApi\.moderateMnemonic|cloudApi\.issueMemberStrike|cloudApi\.deleteMnemonic/,
   );
 });
 

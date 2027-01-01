@@ -1,5 +1,6 @@
 import { MODERATION_ENGINE_VERSION } from "./moderation-engine.mjs";
 import { COMPUTED_SCREENING_VERSION } from "./computed-screening.mjs";
+import { isImageVisionQuotaBlocked } from "./image-copyright-vision.mjs";
 
 // Shared zero-cost copyright and content-risk screening engine for MedHooks.
 // Governing direction: DEC-025, DEC-026, and docs/copyright-governance-plan.md.
@@ -490,7 +491,12 @@ export async function shouldRescreenPost(post, {
   }
   const previous = categories.copyright_screening;
   const imageScreen = categories.image_content_screening;
-  if (post?.image_path && (!imageScreen || imageScreen.version !== "image-copyright-vision-v1.0.0" || imageScreen.status !== "complete")) {
+  const quotaBlockedForSameImage = post?.image_path &&
+    isImageVisionQuotaBlocked(imageScreen) &&
+    imageScreen?.image_sha256 &&
+    imageScreen.image_sha256 === previous?.image_sha256;
+  if (post?.image_path && !quotaBlockedForSameImage &&
+      (!imageScreen || imageScreen.version !== "image-copyright-vision-v1.0.0" || imageScreen.status !== "complete")) {
     return { rescreen: true, reason: "image_vision_incomplete_or_outdated" };
   }
   if (post?.image_path && imageScreen?.image_sha256 && imageScreen.image_sha256 !== previous?.image_sha256) {
@@ -512,6 +518,9 @@ export async function shouldRescreenPost(post, {
   }
   if (previous.screening_version !== currentVersion) {
     return { rescreen: true, reason: "screening_version_updated" };
+  }
+  if (quotaBlockedForSameImage) {
+    return { rescreen: false, reason: "image_vision_quota_blocked", contentFingerprint: currentFingerprint };
   }
   return { rescreen: false, reason: "up_to_date", contentFingerprint: currentFingerprint };
 }
@@ -586,6 +595,10 @@ export async function selectPatrolBatch(posts, {
 
     if (decision.rescreen) {
       needsImmediate.push({ post, sortTime, reason: decision.reason });
+    } else if (decision.reason === "image_vision_quota_blocked") {
+      // Do not turn an exhausted provider quota into a recurring scheduled API call.
+      // An explicit targeted retry or force=true is required after quota is restored.
+      continue;
     } else if (!lastScreenedMs || nowMs - lastScreenedMs >= refreshAfterMs) {
       needsPeriodicRefresh.push({ post, sortTime, reason: "periodic_refresh" });
     }

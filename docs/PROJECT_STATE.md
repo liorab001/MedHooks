@@ -242,3 +242,15 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Read-only database aggregation confirms: 27 published / 6 removed; 27/27 published rows have both `copyright_screening` and `policy_screening`; five QA samples; zero published copyright flags; zero published safety flags.
 - The one-off rollout workflow was deleted after the smoke test. The recurring daily patrol workflow remains.
 - Follow-up: shared engine v1.1 separates `review_required` from publication blocking so medical accuracy can remain advisory/non-blocking. Its latest CI verification and production redeployment are tracked separately.
+
+
+## 2027-01-01 — Final moderation engine v1.1 rollout
+
+- Deployed shared engine v1.1.0 in ACTIVE Supabase Edge Functions submit-mnemonic v15 and mnemonic-patrol v14; JWT verification remains enabled for both.
+- Other production functions remain submit-report v26 and process-moderation-notifications v3. Migration 20270101005138_copyright_moderation_and_screening_triage remains applied.
+- v1.1.0 explicitly distinguishes review_required from publication_blocked_by_signals. Future medical-accuracy triage can emit a signal with blocksPublicationOnSignal=false; it will route to human review without blocking new publication or changing existing visibility.
+- Production patrol run #4 completed successfully, checking/updating 27/27 published posts, sampling five unflagged posts and returning zero safety/copyright/similarity flags, zero image failures and zero failed writes. Database query confirms all 27 published posts have engine version moderation-engine-v1.1.0, zero flags, and all remain published.
+- The full isolated regression suite passed 166/166 in validation run #2. Health #557 and Pages #772 also succeeded. The normal shared Tests queue had a runner delay/cancellation; the isolated complete npm test run is the verified regression result.
+- One-off validation and production-patrol workflows were removed after use; recurring daily patrol remains.
+- Medical-accuracy detector itself remains not configured: no model/provider/source corpus selected, no medical API called, no provider cost approved. Design is in docs/medical-accuracy-triage.md and DEC-029.
+- Authenticated visual browser acceptance of the menu portal remains outstanding; no live student post or contributor was moderated by AI.

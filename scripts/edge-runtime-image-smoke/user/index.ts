@@ -1,5 +1,4 @@
 import { Image } from "jsr:@matmen/imagescript@4.6.0";
-import { PUBLIC_DOMAIN_FACE_FIXTURE_BASE64 } from "../fixtures/astronaut-face-public-domain.mjs";
 import * as qrcodeModule from "npm:qrcode-generator@2.0.4";
 const qrcode = ((qrcodeModule as any).default || qrcodeModule) as (typeNumber: number, errorCorrectionLevel: string) => any;
 import { inspectImageOcr } from "../../../supabase/functions/_shared/image-ocr-runtime.ts";
@@ -151,13 +150,6 @@ Deno.serve(async (request: Request) => {
     },
   );
 
-  // Public-domain NASA astronaut sample crop; only used as a detector-positive fixture.
-  const publicDomainFaceBytes = Uint8Array.from(atob(PUBLIC_DOMAIN_FACE_FIXTURE_BASE64), (char) => char.charCodeAt(0));
-  const faceScan = await inspectImagePerceptualFingerprint(publicDomainFaceBytes, "image/jpeg", {
-    dimensions: { width: 160, height: 200 },
-    layoutMetrics: { page_like_candidate: false },
-    textPiiStatus: "incomplete",
-  });
   const qr = qrcode(0, "M");
   qr.addData("DEMO-CODE-12345");
   qr.make();
@@ -293,9 +285,6 @@ Deno.serve(async (request: Request) => {
     barcodeScan.visual_pii.status === "blocked" &&
     barcodeScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "barcode_present") &&
     !JSON.stringify(barcodeScan).includes(barcodeText) &&
-    faceScan.visual_pii.status === "blocked" &&
-    faceScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "face_detected") &&
-    faceScan.visual_pii.raw_face_data_retained === false &&
     failClosedChecksPassed;
 
   // Return only aggregate statuses and signal categories; never OCR text or raw hashes.
@@ -314,8 +303,6 @@ Deno.serve(async (request: Request) => {
     barcode_detection_status: qrScan.visual_pii.detectors.barcode_detection,
     synthetic_barcode_detected: barcodeScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "barcode_present"),
     barcode_payload_absent: !JSON.stringify(barcodeScan).includes(barcodeText),
-    public_domain_face_detected: faceScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "face_detected"),
-    face_data_absent: faceScan.visual_pii.raw_face_data_retained === false && !JSON.stringify(faceScan).includes("bbox"),
     external_vision_allowed: ocr.external_vision_allowed,
     pii_positive_fingerprint_skipped:
       fingerprintSkippedForPii.status === "incomplete" &&

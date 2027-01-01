@@ -1366,3 +1366,10 @@
 - **Three-patch release plan:** (4) validate Moderations response schema; (5) complete local/disposable authenticated browser acceptance of submission/report/moderator/RLS/image/account-lifecycle flows; (6) after staging pass and explicit owner approval, apply validated Patch 2/3 migrations, deploy accepted functions/frontend, verify one disposable text-only production submission, then invite a small cohort.
 - **Patch 3 evidence:** disposable migration validation #53189042602 passed; Tests #53189042654 passed 248/248; current documentation-head Tests #53189376552 passed. No Patch 3 migration or other schema/function/UI change was applied to production.
 - **Safety boundary:** no API request, live submission, production patrol, secret inspection, billing action, production deployment, database write or moderation action was performed in this audit. Historical 429 investigation should not be repeated unless it recurs and supplies a specific provider error code/request ID.
+
+
+## 2027-01-01 — small-pilot documentation handoff commit trail
+
+- Updated the following planning/handoff documents on `moderation-workflow-dev` only: `docs/TASKS.md` (commit `27faa0120d68de827db52c35a9dd7048860c6cb4`), `docs/PROJECT_STATE.md` (`a7082460beedf59a5624224532f0bcd3e909ef50`), `docs/ROADMAP.md` (`d31273dd10a3b09063f7a3d3e9039d5fba858932`), `docs/ai-moderation-architecture.md` (`6f22d953bd3d15699205118790fe5749b2d480fd`), this work log (`d54c50ff06c2fe3d11299a181759986a6c23bf6b`), and `docs/AGENT_MESSAGES.md` (`323e341b7189782f6a501bd43e7a66fe973e065e`).
+- Latest handoff commit `323e341b7189782f6a501bd43e7a66fe973e065e` passed Tests run `53192119260` (success). Patch 3 disposable replay `53189042602` and regression suite `53189042654` passed earlier in the session.
+- No application code, production branch, production database, Edge Function, Storage object/policy, secret, provider, API usage, billing, or live moderation state was changed. `Solo` remains at `2692d66fa13743ecd273ea2b095f1a3acf2f8404`.

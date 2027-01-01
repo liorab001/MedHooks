@@ -5,7 +5,7 @@ const outputPaths = Deno.args;
 if (outputPaths.length !== 2) throw new Error("Expected output paths for OCR and visual stress fixtures.");
 
 const source = await Image.decode(SYNTHETIC_OCR_PII_IMAGE);
-async function writeScaledFixture(sourceImage: Image, scale: number, outputPath: string) {
+async function writeScaledFixture(sourceImage: Image, scale: number, kind: string, outputPath: string) {
   const width = sourceImage.width * scale;
   const height = sourceImage.height * scale;
   const output = new Image(width, height);
@@ -29,6 +29,7 @@ async function writeScaledFixture(sourceImage: Image, scale: number, outputPath:
     binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
   }
   await Deno.writeTextFile(outputPath, JSON.stringify({
+    kind,
     width,
     height,
     mime: "image/png",
@@ -37,7 +38,7 @@ async function writeScaledFixture(sourceImage: Image, scale: number, outputPath:
   }));
 }
 
-await writeScaledFixture(source, 5, outputPaths[0]); // 1.56 MP OCR fixture
+await writeScaledFixture(source, 5, "ocr", outputPaths[0]); // 1.56 MP OCR fixture
 
 const visualSource = new Image(520, 300);
 visualSource.fill(0xffffffff);
@@ -62,4 +63,4 @@ for (let cy = 190; cy < 260; cy++) {
     if (dx * dx + dy * dy < 28 * 28) visualSource.setPixelAt(cx, cy, 0x475569ff);
   }
 }
-await writeScaledFixture(visualSource, 6, outputPaths[1]); // 5.62 MP visual fixture
+await writeScaledFixture(visualSource, 6, "visual", outputPaths[1]); // 5.62 MP visual fixture

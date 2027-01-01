@@ -14,9 +14,9 @@ const specifications = [
   { format: "CODE_128", bcid: "code128", text: "MEDHOOKS123", height: 16 },
   { format: "CODABAR", bcid: "rationalizedCodabar", text: "A123456B", height: 16 },
   { format: "ITF", bcid: "interleaved2of5", text: "1234567890", height: 16 },
-  { format: "DATA_MATRIX", bcid: "datamatrix", text: "MEDHOOKS123" },
-  { format: "AZTEC", bcid: "azteccode", text: "MEDHOOKS123" },
-  { format: "PDF_417", bcid: "pdf417", text: "MEDHOOKS123" },
+  { format: "DATA_MATRIX", bcid: "datamatrix", text: "MEDHOOKS123", height: 12 },
+  { format: "AZTEC", bcid: "azteccode", text: "MEDHOOKS123", height: 12 },
+  { format: "PDF_417", bcid: "pdf417", text: "MEDHOOKS123", height: 12 },
 ] as const;
 
 const fixtures: Record<string, string> = {};

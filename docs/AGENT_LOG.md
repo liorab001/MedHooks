@@ -261,3 +261,11 @@
 - **Fix:** Marked the disclosure with `data-moderator-post-actions` and added an early-return selector in `handleCardClick` for that subtree and `summary` elements. Added a source regression test. The card still opens when clicked outside the menu.
 - **Commits:** UI `e62c05d06f5ed0f56e9d4dd7226c400a367584d3`; test `4fec36bd123b38136295c51416b59bbefa1abd67`.
 - **Verification:** CI and Pages deployment pending at log time. No production posts, reports, contributor strikes, or database records were changed.
+
+
+## 2027-01-01 — Moderator browse disclosure correction verified
+- **Task:** MODERATION-CONTEXT-MENU-001 follow-up
+- **Tests:** [Run #838](https://github.com/liorab001/MedHooks/actions/runs/53062269220) completed successfully; 146/146 passed.
+- **Health:** [Run #481](https://github.com/liorab001/MedHooks/actions/runs/53062269298) completed successfully.
+- **Deployment:** [Pages run #696](https://github.com/liorab001/MedHooks/actions/runs/53062268270) completed successfully for commit `3a32e4bbf937a3873144e0aaacf40b1ab4d9f8ad`.
+- **Remaining:** owner confirms in authenticated Browse view that clicking **Moderate** expands the menu without opening the focused post. No post/report/strike action was executed by the agent.

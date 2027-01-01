@@ -496,26 +496,26 @@ The next engineering milestone is independent, bounded detector jobs and their a
 
 ## Human moderation workflow completion track — January 1, 2027
 
-The immediate release objective is to finish the moderator's human decision path around the screening data that already exists. This track supersedes detector-engineering tasks as the next implementation priority; it does not cancel their separate research backlog.
+The release objective is to complete the moderator's human decision path around existing computed signals. Detector engineering remains a separate backlog and is not on this critical path.
 
 ### Patch 1 — signal discovery in Manage posts
 
-**Implemented on Solo; Tests #53180760081 passed 242/242 and health #53180759997 passed; authenticated browser acceptance pending.** Manage posts now filters posts with automated review signals and posts whose configured checks failed or remained incomplete. Its search matches module/category/priority, redacted explanation/evidence, uncertainty and incomplete module names. Results prioritize explicit human flags, computed review signals, signal priority and incomplete checks. `not_configured` is not mislabelled as a failure. No screening rules or publication decisions changed.
+**Implemented; regression-tested. Authenticated browser acceptance remains pending.** Manage posts filters posts with automated review signals and posts whose configured checks failed or remained incomplete. Search matches module/category/priority, redacted explanation/evidence, uncertainty and incomplete module names. Results prioritize explicit human flags and computed-review signals; `not_configured` modules are not mislabelled as failures.
 
 ### Patch 2 — reasoned, atomic report resolution
 
-**Implemented on Solo; awaiting disposable PostgreSQL and CI validation.** The moderator supplies an 8–1000 character rationale. A moderator-only SECURITY INVOKER RPC locks the pending case, records the actor/reason/before-after audit event and changes report status in one transaction. The existing resolution trigger continues notification enqueueing and reporter-contact/free-text erasure. Audit failure rolls the entire transaction back; report resolution never changes post visibility.
-**Implemented on Solo; awaiting disposable PostgreSQL and CI validation.** The moderator supplies an 8–1000 character rationale. A moderator-only SECURITY INVOKER RPC locks the pending case, records the actor/reason/before-after audit event and changes report status in one transaction. The existing resolution trigger continues notification enqueueing and reporter-contact/free-text erasure. Audit failure rolls the entire transaction back; report resolution never changes post visibility.
+**Implemented and validated in a disposable environment.** Migration `20270101020000_atomic_reasoned_report_resolution.sql` adds moderator-only SECURITY INVOKER RPC `resolve_report_with_audit`. It locks the exact pending report, requires a trimmed 8–1000 character rationale, writes actor/report/post-linked before/after audit and changes only report status in one transaction. Existing notification enqueue and reporter-contact/free-text erasure remain in the transaction. Non-moderators are rejected; report resolution never changes post visibility. Disposable replay/integration run `53185764835` passed and test run `53185764816` passed 243/243. Not applied to production.
 
+### Patch 3 — reasoned disposition of computed signals
 
-Require a moderator-entered reason for dismissed, action-taken and duplicate outcomes. Persist the status change and audit record atomically; preserve the existing database-triggered notification outbox, reporter-contact erasure, privacy retention and separation from post visibility.
-
-### Patch 3 — durable computed-signal disposition
-
-Give moderators an explicit reasoned outcome for a screening signal. Persist the exact content fingerprint and policy/module versions covered by that decision. Keep the automated observation intact as screening evidence; store the human outcome separately. Do not re-open an unchanged false-positive on every patrol; do re-open after material content or policy-version changes. Human signal disposition does not itself change post visibility or contributor status.
+**Implemented on isolated branch `moderation-workflow-dev`; source tests green; final disposable SQL replay pending.** Two moderator-only RPCs reuse the existing `moderation_actions` audit ledger. Outcomes are `confirmed_concern`, `false_positive`, `corrected` and `needs_follow_up`, with a required 8–1000 character rationale. Decisions are scoped to the canonical content fingerprint, moderation engine version, module ID, module policy version and signal category. Unchanged reviewed signals no longer count as active review; `needs_follow_up` remains active. A changed content fingerprint or engine/module version reopens review. The workflow does not modify screening output, post visibility, publication state or contributor permissions.
 
 ### Acceptance — authenticated end-to-end pass
 
-Use disposable records to verify: computed signal discovery; evidence and uncertainty visibility; required human rationale; separate report and post decisions; atomic audit attribution; notification/contact-erasure lifecycle; signal disposition persistence; re-opening on fingerprint/version change; moderator-only access; and no automatic strikes or account restrictions. The owner-browser acceptance tasks remain open until actually performed.
+Use disposable records and separate ordinary-member/moderator accounts on a non-publishing development/staging target. Verify signal discovery, rationale and all outcomes, stable false-positive suppression, follow-up retention, content/engine/module-version reopening, moderator-only RPC access, audit attribution, report/status/privacy lifecycle, and visibility independence. Hide/restore/remove remain separate explicit audited actions. Do not alter the owner's actual pending report.
 
-The image workflow remains local-first and human-reviewed under DEC-031. The detector split, barcode/OCR engine comparisons and source-disjoint evaluation remain independent follow-up work; semantic vision is optional P3 and is not on the critical path. No production deployment, migration, live patrol, external image transfer, secret/provider change or paid service is authorized by this roadmap update.
+### Deployment boundary
+
+`Solo` is configured as the GitHub Pages publishing branch for `https://medhooks.app/`. Patch 3 code and tests are preserved on `moderation-workflow-dev`, which is not wired to Pages deployment. The published branch was restored to pre-task commit `2692d66`; the Pages rollback succeeded. No Patch 3 schema migration, Edge Function, Storage policy, secret, provider, billing or production moderation data change has occurred. Do not push to `Solo` without the owner's explicit approval.
+
+The local-first image workflow remains human-reviewed under DEC-031. OCR/barcode/face work and source-disjoint detector evaluation are separate follow-up work; semantic vision remains deferred P3.

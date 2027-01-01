@@ -1,5 +1,5 @@
 name: Local image inspection runtime proofs
-# Includes synthetic-only QR, general barcode and offline face-detector privacy proofs.
+# Includes synthetic-only QR, general barcode and fail-closed face privacy proofs.
 
 on:
   push:
@@ -16,9 +16,6 @@ on:
       - "supabase/functions/_shared/image-perceptual-fingerprint.mjs"
       - "supabase/functions/_shared/image-perceptual-runtime.ts"
       - "supabase/functions/_shared/image-visual-pii-screening.mjs"
-      - "supabase/functions/_shared/face-detector-wasm.js"
-      - "supabase/functions/_shared/face-detector-wasm-base64.mjs"
-      - "supabase/functions/_shared/cv5rust.d.ts"
       - "scripts/image-perceptual-fingerprint-smoke.ts"
       - ".github/workflows/image-ocr-runtime-poc.yml"
   workflow_dispatch:

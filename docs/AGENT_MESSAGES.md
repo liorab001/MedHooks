@@ -344,3 +344,15 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Next safe tasks:** `MODERATION-SCREEN-RELIABILITY-001`, then `MODERATION-PLATFORM-001`; specialist modules are separate tasks. Keep DEC-006's limitation on the safety endpoint and do not claim medical accuracy validation without a dedicated evaluated capability.
 - **Do not:** deploy pending migration or replace live Edge Functions without explicit owner authorization; add a paid model or external service; store raw PII in signals; create fake reports; let AI apply human moderation or sanctions.
 - **Canonical design:** `docs/ai-moderation-architecture.md`. Production reconciliation task: `MODERATION-PROD-RECONCILE-001`.
+
+
+## MSG-20270101-012 — Shared moderation result envelope added
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Branch:** `Solo`
+- **Code:** Added `supabase/functions/_shared/moderation-engine.mjs` and integrated per-module results into submission and patrol metadata. Missing policy modules are explicitly `not_configured`, not clean. Configured modules currently include safety and copyright; image safety is covered on submission only; image geometry/header inspection is distinct from image-content analysis.
+- **Reliability:** Patrol now marks unreadable image headers incomplete; engine-version changes trigger re-screening.
+- **Tests:** Shared engine tests added. A prior code commit passed Tests and health; fresh verification for commit `5a5835bf4e8d0eb7b921526e064a19345fa3f97e` was in progress when this message was written.
+- **Limits:** No medical-accuracy, dedicated spam, dedicated PII or OCR/semantic image detector is operational. The result envelope is not yet surfaced in the moderator UI. No production changes/deployments.
+- **Next:** complete reliability fixes and UI signal grouping, then implement specialist policies separately with evaluations and acceptable cost. Production deployment remains owner-authorized only.

@@ -91,6 +91,13 @@ test('collapsible browse and detail moderation menus include audited contributor
   assert.match(html, /Contributor strike/);
 });
 
+test('browse-card click handler leaves the collapsed moderator menu interactive in place', () => {
+  const cardClick = html.slice(html.indexOf('function handleCardClick'), html.indexOf('function renderMnemonicDetailContent'));
+  assert.match(html, /<details class="relative z-30" data-moderator-post-actions/);
+  assert.match(cardClick, /closest\('button, a, input, textarea, select, label, details\[data-moderator-post-actions\], summary'\)/);
+  assert.match(cardClick, /openMnemonicModal\(postId, event\.currentTarget\)/);
+});
+
 test('manual contributor strikes are audited, source-post scoped, and do not auto-suspend', () => {
   assert.match(cloud, /issueMemberStrike\(targetUserId, mnemonicId, reason, user\)/);
   assert.match(cloud, /issue_member_strike_with_audit/);

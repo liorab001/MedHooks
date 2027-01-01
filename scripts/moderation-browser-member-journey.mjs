@@ -174,15 +174,28 @@ export async function runMemberBrowserSubmission({ browser, state, rest, waitFor
         };
       });
     });
-    if (!(await page.locator("#inputHookEditor").isVisible())) {
-      throw new Error("Member submit editor was not visible after opening Submit: " + JSON.stringify({
-        url: page.url(),
-        activeTab: await page.evaluate(() => window.state?.activeTab || null),
-        authStatus: await page.locator("#cloudAuthStatus").innerText().catch(() => ""),
-        toast: await page.locator("#toastMessage").innerText().catch(() => ""),
-        editorState,
-      }));
-    }
+    // The submit view has a short fade-in transition. Wait for the actual
+    // rendered editor and its containing view to finish that transition rather
+    // than sampling visibility mid-animation or forcing styles in the test.
+    const editorReady = await waitFor(async () => page.evaluate(() => {
+      const editor = document.getElementById("inputHookEditor");
+      const view = document.getElementById("view-submit");
+      if (!editor || !view) return false;
+      const editorStyle = getComputedStyle(editor);
+      const viewStyle = getComputedStyle(view);
+      const editorRect = editor.getBoundingClientRect();
+      const viewRect = view.getBoundingClientRect();
+      return editor.getAttribute("contenteditable") === "true" &&
+        editorStyle.display !== "none" &&
+        editorStyle.visibility !== "hidden" &&
+        Number(editorStyle.opacity) >= 0.99 &&
+        editorRect.width > 0 && editorRect.height > 0 &&
+        viewStyle.display !== "none" &&
+        viewStyle.visibility !== "hidden" &&
+        Number(viewStyle.opacity) >= 0.99 &&
+        viewRect.width > 0 && viewRect.height > 0;
+    }), "the member Submit editor to finish its fade-in and become interactive");
+    assert.equal(editorReady, true);
     await page.locator("#inputTitle").fill(title);
     await page.locator("#inputHookEditor").fill(
       "Synthetic browser member upload for the invite-only moderation acceptance journey.",

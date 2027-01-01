@@ -46,7 +46,7 @@ fi
 
 if [[ "${1:-}" == "--face-only" ]]; then
   response="$(curl --silent --show-error --fail-with-body --max-time 120 \
-    --header "x-medhooks-force-create: true" \\
+    --header "x-medhooks-force-create: true" \
     --request POST "http://127.0.0.1:$port/image-runtime-face-smoke")"
   printf '%s\\n' "$response"
   printf '%s' "$response" | node --input-type=module -e '

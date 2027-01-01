@@ -392,3 +392,12 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Database:** all 27 published rows have policy engine v1.1.0, remain published, and have zero safety/copyright flags; five unflagged QA samples.
 - **Verification:** production patrol run #4 success; GitHub Tests #916 166/166; health #567 success; Pages #782 success. Earlier isolated validation run #2 also passed 166/166.
 - **Remaining:** the medical-accuracy detector itself is not active (no provider, approved source corpus or domain-reviewed evaluation). The UI dropdown's authenticated visual placement still needs owner acceptance. No AI post visibility change or contributor sanction was made.
+
+
+## MSG-20270101-016 — Computed screening and copyright vision rollout
+- **Status:** Initial implementation deployed; patrol live verification still pending.
+- **New deterministic module:** `computed-screening-v1.0.0` detects email/phone-like/credential-label patterns (evidence redacted) and common promotional phrases/excessive links. Integrated into submit and patrol, no model calls, non-blocking only.
+- **New image module:** `image-copyright-vision-v1.0.0` uses OpenAI Responses API + `gpt-4.1-mini`, `store:false`, strict structured response validation and advisory-only copyright signals. Patrol max 10 vision calls/invocation; completed results cache on image SHA-256; failure/oversize/deferred remains incomplete.
+- **Production:** submit-mnemonic v16, mnemonic-patrol v15 ACTIVE; verify_jwt true. No DB migration; uses existing JSONB.
+- **Tests:** computed + mocked vision tests added. Tests run #934 success after computed module. Confirm the latest run after image vision integration before relying on its test result.
+- **Next:** invoke v15 patrol and verify actual provider behavior/DB state; improve patrol skip-unchanged to compare content/media fingerprints; remove duplicate image download; implement separate OCR extraction and image PII; test false positives/false negatives. No AI action changes post visibility or sanctions contributors.

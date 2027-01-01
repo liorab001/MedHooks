@@ -198,6 +198,50 @@ test("synthetic evaluation set: obvious infringements and high-risk reproduction
   assert.ok(textbookProse.signals.some((s) => s.category === "long_verbatim_textbook_prose"));
 });
 
+test("quota-exhausted image vision is paused without preventing deterministic rescreening", async () => {
+  const post = {
+    id: "00000000-0000-4000-8000-000000000650",
+    title: "ACE inhibitors",
+    hook: "Cough and hyperkalemia",
+    explanation: "A short original mnemonic.",
+    tags: ["pharmacology"],
+    image_path: "user-uuid/image.webp",
+  };
+  const fingerprint = await computeContentFingerprint({
+    title: post.title,
+    hook: post.hook,
+    explanation: post.explanation,
+    tags: post.tags,
+    imagePath: post.image_path,
+    imageSha256: "a".repeat(64),
+  });
+  post.ai_moderation_categories = {
+    status: "patrol_complete",
+    policy_screening: { engine_version: MODERATION_ENGINE_VERSION },
+    computed_screening: { version: COMPUTED_SCREENING_VERSION },
+    copyright_screening: {
+      screening_version: SCREENING_VERSION,
+      screened_at: new Date().toISOString(),
+      content_fingerprint: fingerprint,
+      image_sha256: "a".repeat(64),
+      flagged: false,
+      signals: [],
+    },
+    image_content_screening: {
+      status: "incomplete",
+      version: "image-copyright-vision-v1.0.0",
+      image_sha256: "a".repeat(64),
+      http_status: 429,
+      provider_error_code: "credit_balance_exhausted",
+      provider_error_type: "insufficient_quota",
+    },
+  };
+  const decision = await shouldRescreenPost(post);
+  assert.equal(decision.rescreen, false);
+  assert.equal(decision.reason, "image_vision_quota_blocked");
+  assert.equal((await shouldRescreenPost(post, { force: true })).rescreen, true);
+});
+
 test("versioned rescreening, human-clearance deduplication, patrol batching, and unflagged QA sampling behave deterministically", async () => {
   const basePost = {
     id: "00000000-0000-4000-8000-000000000501",

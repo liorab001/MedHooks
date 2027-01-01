@@ -37,18 +37,18 @@ function sampleGray(bitmap, width, height, region, sampleWidth, sampleHeight) {
 }
 
 function computeDHash(bitmap, width, height, region) {
-  // 33x32 samples produce 1024 gradient bits, preserving local text/diagram detail
-  // while multi-crop pHash handles larger resize/crop invariance.
-  const values = sampleGray(bitmap, width, height, region, 33, 32);
+  // 65x64 samples produce 4096 gradient bits, preserving fine text/diagram
+  // detail while multi-crop pHash handles larger resize/crop invariance.
+  const values = sampleGray(bitmap, width, height, region, 65, 64);
   let hash = 0n;
   let bit = 0n;
-  for (let y = 0; y < 32; y++) {
-    for (let x = 0; x < 32; x++) {
-      if (values[y * 33 + x] > values[y * 33 + x + 1]) hash |= 1n << bit;
+  for (let y = 0; y < 64; y++) {
+    for (let x = 0; x < 64; x++) {
+      if (values[y * 65 + x] > values[y * 65 + x + 1]) hash |= 1n << bit;
       bit++;
     }
   }
-  return hash.toString(16).padStart(256, "0");
+  return hash.toString(16).padStart(1024, "0");
 }
 
 function computePHash(bitmap, width, height, region) {
@@ -93,7 +93,7 @@ export function createImagePerceptualFingerprint({ bitmap, width, height } = {})
   return {
     status: "complete",
     version: IMAGE_PERCEPTUAL_FINGERPRINT_VERSION,
-    algorithm: "64-bit DCT pHash + 1024-bit dHash across full and overlapping crop windows",
+    algorithm: "64-bit DCT pHash + 4096-bit dHash across full and overlapping crop windows",
     width,
     height,
     pixel_count: width * height,
@@ -116,7 +116,7 @@ function hammingDistance(hexA, hexB) {
 
 export function compareImagePerceptualFingerprints(a, b, {
   maxPHashDistance = 4,
-  maxDHashDistance = 140,
+  maxDHashDistance = 800,
 } = {}) {
   if (a?.status !== "complete" || b?.status !== "complete" ||
       a?.version !== IMAGE_PERCEPTUAL_FINGERPRINT_VERSION ||

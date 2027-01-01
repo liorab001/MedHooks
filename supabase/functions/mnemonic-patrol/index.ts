@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { buildModerationEnvelope } from "../_shared/moderation-engine.mjs";
+import { buildModerationEnvelope, deterministicAuditUuid } from "../_shared/moderation-engine.mjs";
 import {
   buildModerationInputs,
   validateModerationResults,
@@ -12,6 +12,7 @@ import {
   readImageDimensions,
   reconcileWithHumanReview,
   selectPatrolBatch,
+  sha256Hex,
 } from "../_shared/copyright-screening.mjs";
 
 const allowedOrigins = new Set([
@@ -236,15 +237,26 @@ Deno.serve(async (req) => {
     ? requestedLimit
     : 60;
 
-  // Order deterministically by created_at ASC so every post in the library can be reached,
-  // avoiding the updated_at DESC loop where patrol updates perpetually re-sorted the same batch.
-  const { data: allPosts, error: postsError } = await admin.from("mnemonics")
-    .select("id,author_id,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,copyright_risk_flagged,copyright_risk_reason,moderation_reviewed_at,created_at,updated_at")
-    .eq("status", "published")
-    .order("created_at", { ascending: true })
-    .limit(500);
-  if (postsError) return json({ error: "Could not load published mnemonics" }, 503, headers);
-  if (!allPosts?.length) {
+  // Read every published row in bounded pages. The previous single .limit(500)
+  // silently excluded the remainder of larger libraries from patrol and similarity checks.
+  const allPosts: any[] = [];
+  const scanPageSize = 500;
+  for (let offset = 0; ; offset += scanPageSize) {
+    const page = await admin.from("mnemonics")
+      .select("id,author_id,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,copyright_risk_flagged,copyright_risk_reason,moderation_reviewed_at,created_at,updated_at")
+      .eq("status", "published")
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(offset, offset + scanPageSize - 1);
+    if (page.error) {
+      console.error("Could not load published mnemonic patrol page", { offset, message: page.error.message });
+      return json({ error: "Could not load all published mnemonics for patrol." }, 503, headers);
+    }
+    const pageRows = Array.isArray(page.data) ? page.data : [];
+    allPosts.push(...pageRows);
+    if (pageRows.length < scanPageSize) break;
+  }
+  if (!allPosts.length) {
     return json({
       checked: 0,
       totalPublished: 0,
@@ -257,7 +269,7 @@ Deno.serve(async (req) => {
     }, 200, headers);
   }
 
-  const selectedEntries = selectPatrolBatch(allPosts, { limit: batchLimit, force: forceRescreen });
+  const selectedEntries = await selectPatrolBatch(allPosts, { limit: batchLimit, force: forceRescreen });
   if (!selectedEntries.length) {
     return json({
       checked: 0,
@@ -316,6 +328,7 @@ Deno.serve(async (req) => {
     let imageMime: string | null = null;
     let imageDimensions: { width: number; height: number } | null = null;
     let imageBytesLength: number | null = null;
+    let imageSha256: string | null = null;
     if (post.image_path) {
       const download = await admin.storage.from("medhooks-images").download(post.image_path);
       if (download.error || !download.data) {
@@ -324,13 +337,14 @@ Deno.serve(async (req) => {
       } else {
         const bytes = new Uint8Array(await download.data.arrayBuffer());
         imageBytesLength = bytes.byteLength;
+        imageSha256 = await sha256Hex(bytes);
         imageMime = detectImageMime(bytes);
         imageDimensions = imageMime ? readImageDimensions(bytes, imageMime) : null;
         imageStatus = imageDimensions ? "geometry_checked" : "unreadable_headers";
       }
     }
 
-    const copyrightScreening = evaluateCopyrightScreening({
+    const copyrightScreening = await evaluateCopyrightScreening({
       postId: post.id,
       authorId: post.author_id,
       title: post.title,
@@ -338,6 +352,7 @@ Deno.serve(async (req) => {
       explanation: post.explanation,
       tags: post.tags,
       imagePath: post.image_path,
+      imageSha256,
       imageDimensions,
       imageBytesLength,
       imageMime,
@@ -417,6 +432,45 @@ Deno.serve(async (req) => {
     if (flags) reasons.push("OpenAI safety moderation flagged this published mnemonic; moderator review recommended.");
     if (effectiveCopyrightFlag && copyrightScreening.summary) reasons.push(copyrightScreening.summary);
 
+    const existingCategories = post.ai_moderation_categories && typeof post.ai_moderation_categories === "object"
+      ? post.ai_moderation_categories
+      : {};
+    const previousPendingAudit = existingCategories.pending_ai_audit_signal;
+    const safetyNewlyFlagged = flags && !post.ai_moderation_flagged;
+    const shouldWriteAudit = Boolean(previousPendingAudit?.id) ||
+      safetyNewlyFlagged ||
+      reconciliation.shouldEmitAuditAlert;
+    const auditReason = typeof previousPendingAudit?.reason === "string"
+      ? previousPendingAudit.reason
+      : (reasons.join(" ") || "Automated patrol flagged item for human review.");
+    const auditAfterState = previousPendingAudit?.after_state || {
+      safety_flagged: flags,
+      copyright_risk_flagged: effectiveCopyrightFlag,
+      screening_version: SCREENING_VERSION,
+      review_priority: copyrightScreening.review_priority,
+      signals: copyrightScreening.signals,
+    };
+    const auditId = shouldWriteAudit
+      ? (typeof previousPendingAudit?.id === "string"
+          ? previousPendingAudit.id
+          : await deterministicAuditUuid([
+              post.id,
+              copyrightScreening.content_fingerprint,
+              "ai_patrol_flag",
+              copyrightScreening.signals.map((signal) => signal.category).sort(),
+              flags,
+            ]))
+      : null;
+    const pendingAuditSignal = shouldWriteAudit
+      ? {
+          id: auditId,
+          action_type: "ai_patrol_flag",
+          reason: auditReason,
+          after_state: auditAfterState,
+          content_fingerprint: copyrightScreening.content_fingerprint,
+        }
+      : null;
+
     const { error: updateError } = await admin.from("mnemonics").update({
       ai_moderation_flagged: flags,
       ai_moderation_categories: {
@@ -433,6 +487,7 @@ Deno.serve(async (req) => {
           suppressed_by_prior_human_clearance: reconciliation.suppressedByHumanClearance,
         },
         policy_screening: policyScreening,
+        pending_ai_audit_signal: pendingAuditSignal,
       },
       copyright_risk_flagged: effectiveCopyrightFlag,
       copyright_risk_reason: effectiveCopyrightFlag ? copyrightScreening.summary : null,
@@ -450,31 +505,57 @@ Deno.serve(async (req) => {
     if (effectiveCopyrightFlag && hasSimilaritySignal) similarityFlags.push(post.id);
     if (copyrightScreening.sampled_unflagged) sampledIds.push(post.id);
 
-    const safetyNewlyFlagged = flags && !post.ai_moderation_flagged;
-    const shouldWriteAudit = safetyNewlyFlagged || reconciliation.shouldEmitAuditAlert;
     if ((flags || effectiveCopyrightFlag) && !shouldWriteAudit) {
       deduplicatedAlerts += 1;
     }
 
-    // DEC-024 / DEC-026: write a deduplicated screening audit signal without manufacturing
-    // a fake community report row or synthetic reporter email in public.reports.
-    if (shouldWriteAudit) {
-      const { error: actionError } = await admin.from("moderation_actions").insert({
+    // Persist the human-review signal with a deterministic ID. If this succeeds but
+    // clearing the retry marker fails, the next patrol sees the same ID and treats the
+    // duplicate insert as already persisted rather than creating duplicate audit rows.
+    if (shouldWriteAudit && auditId) {
+      const action = await admin.from("moderation_actions").insert({
+        id: auditId,
         mnemonic_id: post.id,
         actor_id: patrolActorId,
         action_type: "ai_patrol_flag",
-        reason: reasons.join(" ") || "Automated patrol flagged item for human review.",
-        after_state: {
-          safety_flagged: flags,
-          copyright_risk_flagged: effectiveCopyrightFlag,
-          screening_version: SCREENING_VERSION,
-          review_priority: copyrightScreening.review_priority,
-          signals: copyrightScreening.signals,
-        },
+        reason: auditReason,
+        after_state: auditAfterState,
       });
-      if (actionError) {
-        console.error("Patrol moderation action insert failed for", post.id, actionError.message);
-        writeFailures.push({ id: post.id, stage: "moderation_action", message: actionError.message });
+      let auditPersisted = !action.error;
+      if (action.error?.code === "23505") {
+        const existingAction = await admin.from("moderation_actions")
+          .select("id")
+          .eq("id", auditId)
+          .maybeSingle();
+        auditPersisted = !existingAction.error && existingAction.data?.id === auditId;
+      }
+
+      if (!auditPersisted) {
+        console.error("Patrol moderation action insert failed for", post.id, action.error?.message || "unknown error");
+        writeFailures.push({ id: post.id, stage: "moderation_action", message: action.error?.message || "Could not persist AI audit signal." });
+      } else {
+        const current = await admin.from("mnemonics")
+          .select("ai_moderation_categories")
+          .eq("id", post.id)
+          .eq("status", "published")
+          .maybeSingle();
+        if (current.error || !current.data) {
+          writeFailures.push({ id: post.id, stage: "clear_audit_retry_marker_lookup", message: current.error?.message || "Post no longer available." });
+        } else {
+          const latestCategories = current.data.ai_moderation_categories && typeof current.data.ai_moderation_categories === "object"
+            ? { ...current.data.ai_moderation_categories }
+            : {};
+          if (latestCategories.pending_ai_audit_signal?.id === auditId) {
+            delete latestCategories.pending_ai_audit_signal;
+            const clearMarker = await admin.from("mnemonics")
+              .update({ ai_moderation_categories: latestCategories })
+              .eq("id", post.id)
+              .eq("status", "published");
+            if (clearMarker.error) {
+              writeFailures.push({ id: post.id, stage: "clear_audit_retry_marker", message: clearMarker.error.message });
+            }
+          }
+        }
       }
     }
   }

@@ -311,15 +311,22 @@ Deno.serve(async (request: Request) => {
       throw new Error("Outbound network is disabled during local barcode evaluation.");
     }) as typeof fetch;
     try {
-      const fixtureModule = await import("../fixtures/barcode-matrix-svg.mjs");
-      const barcodeSvg = (fixtureModule.BARCODE_MATRIX_SVG as unknown as Record<string, string>)[formatName];
-      if (!barcodeSvg) {
+      const fixtureModule = await import("../fixtures/barcode-matrix-png.mjs");
+      const barcodePngBase64 = (fixtureModule.BARCODE_MATRIX_PNG_BASE64 as unknown as Record<string, string>)[formatName];
+      if (!barcodePngBase64) {
         return Response.json({ ok: false, reason: "Synthetic barcode fixture was not generated." }, { status: 503 });
       }
-      const barcodeImage = await Image.renderSVG(barcodeSvg);
-      const encodedImage = await barcodeImage.encodePNG();
+      const binary = atob(barcodePngBase64);
+      const encodedImage = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) encodedImage[i] = binary.charCodeAt(i);
+      if (encodedImage.length < 24 || encodedImage[0] !== 0x89 ||
+          encodedImage[1] !== 0x50 || encodedImage[2] !== 0x4e || encodedImage[3] !== 0x47) {
+        return Response.json({ ok: false, reason: "Generated barcode fixture is not a valid PNG." }, { status: 500 });
+      }
+      const width = (encodedImage[16] << 24) | (encodedImage[17] << 16) | (encodedImage[18] << 8) | encodedImage[19];
+      const height = (encodedImage[20] << 24) | (encodedImage[21] << 16) | (encodedImage[22] << 8) | encodedImage[23];
       const result = await inspectImagePerceptualFingerprint(encodedImage, "image/png", {
-        dimensions: { width: barcodeImage.width, height: barcodeImage.height },
+        dimensions: { width, height },
         layoutMetrics: { page_like_candidate: false },
         textPiiStatus: "complete",
         skipFaceDetection: true,

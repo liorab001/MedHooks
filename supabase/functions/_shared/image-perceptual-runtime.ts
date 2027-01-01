@@ -88,12 +88,22 @@ function detectGeneralBarcode(bitmap: Uint8Array, width: number, height: number)
     const source = new RGBLuminanceSource(luminances, width, height);
     const binary = new BinaryBitmap(new HybridBinarizer(source));
     // The decoded value is intentionally never read, logged, or returned.
-    reader.decodeWithState(binary);
-    return "detected";
-  } catch (error) {
-    if (error && typeof error === "object" && (error as { name?: string }).name === "NotFoundException") {
-      return "no_match";
+    // ZXing logs expected reader misses as warnings; suppress only that exact diagnostic.
+    const previousWarn = console.warn;
+    console.warn = (...args: unknown[]) => {
+      if (args[0] !== "MultiFormatReader: non-ReaderException from reader:") previousWarn(...args);
+    };
+    try {
+      reader.decodeWithState(binary);
+      return "detected";
+    } finally {
+      console.warn = previousWarn;
     }
+  } catch (error) {
+    const errorName = error && typeof error === "object"
+      ? ((error as { name?: string }).name || (error as { constructor?: { name?: string } }).constructor?.name)
+      : "";
+    if (errorName === "NotFoundException") return "no_match";
     return "incomplete";
   } finally {
     reader.reset();

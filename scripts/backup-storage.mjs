@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { isStorageDirectoryEntry } from "./storage-list-utils.mjs";
 
 const supabaseUrl = String(process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
@@ -69,17 +70,22 @@ async function downloadObject(path, metadata) {
 const manifest = [];
 let objectCount = 0;
 let totalBytes = 0;
+let listingPageCount = 0;
+let listingEntryCount = 0;
+let directoryEntryCount = 0;
 
 async function walk(prefix = "") {
   let offset = 0;
   while (true) {
     const rows = await listPage(prefix, offset);
     if (!Array.isArray(rows)) throw new Error("Unexpected response from Storage listing API.");
+    listingPageCount += 1;
+    listingEntryCount += rows.length;
     for (const item of rows) {
       if (!item || typeof item.name !== "string") continue;
       const { path, segments } = safeObjectPath(prefix, item.name);
-      const isDirectory = item.id === null || item.id === undefined;
-      if (isDirectory) {
+      if (isStorageDirectoryEntry(item)) {
+        directoryEntryCount += 1;
         await walk(path);
       } else {
         const record = await downloadObject(path, item.metadata || {});
@@ -107,4 +113,8 @@ await writeFile(
   }, null, 2),
 );
 
-console.log(`Storage export complete: ${objectCount} objects, ${totalBytes} bytes. Object names are kept inside the encrypted archive.`);
+console.log(
+  `Storage export complete: ${objectCount} objects, ${totalBytes} bytes; ` +
+  `${directoryEntryCount} folders, ${listingEntryCount} listing entries across ${listingPageCount} pages. ` +
+  `Object names are kept inside the encrypted archive.`,
+);

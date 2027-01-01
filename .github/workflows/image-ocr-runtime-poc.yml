@@ -1,5 +1,5 @@
 name: Local image inspection runtime proofs
-# Includes synthetic-only QR, general barcode and fail-closed face privacy proofs.
+# Includes synthetic-only OCR/barcode, offline BlazeFace, and a rights-cleared positive portrait fixture.
 
 on:
   push:

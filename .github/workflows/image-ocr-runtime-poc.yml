@@ -6,6 +6,7 @@ on:
     paths:
       - "scripts/image-ocr-runtime-smoke.ts"
       - "supabase/functions/_shared/image-ocr-screening.mjs"
+      - "supabase/functions/_shared/image-ocr-runtime.ts"
       - ".github/workflows/image-ocr-runtime-poc.yml"
   workflow_dispatch:
 

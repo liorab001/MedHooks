@@ -782,3 +782,13 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Added deterministic result-contract tests and synthetic Code 128 Edge Runtime fixture. Node Tests, health checks and Pages build passed on the latest implementation head; isolated Edge Runtime v1.85.0 proof is running as GitHub Actions run 53153710645. Do not call the runtime proof passed until that run completes.
 - No production function was deployed, no schema migration/patrol/live image was processed, and no external vision provider was called. Production remains submit-mnemonic v18 / mnemonic-patrol v21.
 - Remaining: validate runtime type-check/smoke/resource tiers; measure face detector false positives and positive recall using rights-cleared synthetic fixtures; add small/profile/rotated face coverage; evaluate barcode formats and hard negatives; preserve incomplete status for every unvalidated no-match.
+
+
+## January 1, 2027 — correction: SeetaFace candidate rejected; barcode remains integrated
+
+This section supersedes the earlier SeetaFace integration note above.
+
+- **General barcode:** ZXing 0.23.0 remains integrated locally after bounded downscaling. The synthetic Code 128 positive was decoded in the isolated Edge Runtime; the decoded value was not returned or retained. QR remains handled by jsQR. The final clean smoke after removing the face candidate is pending.
+- **Face detection:** SeetaFace/cv5rust was rejected and fully removed. It failed to detect a rights-cleared public-domain frontal-face fixture and the combined smoke exceeded the 1.5s soft CPU limit. No face detector is active; runtime explicitly returns `not_configured`, which keeps the visual-PII gate incomplete. Do not describe SeetaFace as integrated.
+- **Next candidate:** MediaPipe BlazeFace sparse full-range via `@tensorflow-models/face-detection` TFJS runtime. Apache-2.0 model, approx. 680 KB; local bundling via IOHandler and no network/telemetry are mandatory. It remains research-only until a bundled Edge Runtime proof and a representative positive/negative corpus pass.
+- **Privacy:** decoded barcode payloads are never read/logged/returned/persisted. No face boxes, embeddings or identity data are produced. External image processing remains disabled. No production function was deployed or changed.

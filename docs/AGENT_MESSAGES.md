@@ -309,3 +309,14 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Task:** MODERATION-CONTEXT-MENU-001
 - **Verification:** Tests #831 passed 145/145, health #474 passed, Pages #689 deployed successfully. Supabase migration history confirms the exact repository migration version `20270101001314_add_audited_manual_contributor_strikes` is applied.
 - **Remaining:** authenticated owner browser acceptance for both card and opened-detail menus. Use a disposable contributor/post to test a strike; no production contributor sanction has been issued.
+
+
+## MSG-20270101-009 — Moderator browse disclosure must expand in place
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Task:** MODERATION-CONTEXT-MENU-001 follow-up
+- **Bug:** The browse-card **Moderate** disclosure did not expand until the card had opened in focused view.
+- **Cause/fix:** The card click handler did not explicitly exclude the moderator `details` / `summary` subtree. The disclosure now has `data-moderator-post-actions`, and `handleCardClick` returns early for clicks inside it. A regression test covers the guard. Clicking elsewhere on the card should still open focused view.
+- **Commits:** UI `e62c05d06f5ed0f56e9d4dd7226c400a367584d3`; test `4fec36bd123b38136295c51416b59bbefa1abd67`.
+- **Verification:** CI and Pages deployment pending. No moderation action or production data mutation was performed.

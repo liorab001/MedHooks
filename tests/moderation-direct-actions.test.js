@@ -203,6 +203,10 @@ test('computed signal dispositions are reasoned, moderator-only, and scoped to t
 
   assert.ok(html.includes('function getPostSignalDisposition'));
   assert.ok(html.includes('function getPostOpenPolicySignals'));
+  const reviewQueueHelper = html.slice(html.indexOf('function hasPostAutomatedReviewSignal'), html.indexOf('function getPostIncompletePolicyModules'));
+  assert.ok(reviewQueueHelper.includes('getPostOpenPolicySignals(post).length'));
+  assert.ok(reviewQueueHelper.includes('post?.copyrightRiskFlagged'));
+  assert.ok(reviewQueueHelper.includes('policy.review_required'));
   assert.ok(html.includes('cloudRecordSignalDisposition'));
   assert.ok(html.includes('cloudApi.recordModerationSignalDisposition'));
   assert.ok(html.includes('false_positive'));

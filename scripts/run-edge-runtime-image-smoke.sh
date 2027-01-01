@@ -79,7 +79,7 @@ const checks = [
 for (const [label, passed] of checks) {
   console.log((passed ? "PASS " : "FAIL ") + label);
 }
-if (checks.some(([, passed]) => !passed)) process.exit(1);
+if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result)); process.exit(1); }
 '
 
 

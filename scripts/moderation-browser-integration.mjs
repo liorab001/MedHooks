@@ -311,6 +311,14 @@ try {
     const text = await page.locator("#toastMessage").innerText();
     return /Screening changed; refresh the moderator queue/i.test(text);
   }, "the stale-signal rejection toast");
+  // A stale RPC is expected to return HTTP 500/SQLSTATE 40001. The rejection
+  // is asserted above; whitelist only that browser-generated resource message.
+  const expectedStaleRequestConsoleErrors = consoleErrors.splice(0);
+  assert.deepEqual(
+    expectedStaleRequestConsoleErrors,
+    ["Failed to load resource: the server responded with a status of 500 (Internal Server Error)"],
+    "Only the deliberately stale signal RPC may produce an HTTP 500 browser console message.",
+  );
   assert.equal(stalePromptMessages.length, 2);
   assert.match(stalePromptMessages[0], /^Choose a human review outcome:/);
   assert.match(stalePromptMessages[1], /Why is this the appropriate outcome/);

@@ -252,3 +252,14 @@ test('moderator library status normalization keeps pending-image approval reacha
   assert.ok(managedRenderer.includes("const approvePendingBtn = post.status === 'pending'"));
   assert.ok(managedRenderer.includes('approvePendingBtn +'));
 });
+
+
+test('stale computed-signal conflicts are warned rather than logged as unexpected moderator errors', () => {
+  const handler = html.slice(
+    html.indexOf('async function cloudRecordSignalDisposition'),
+    html.indexOf('function getPostPolicyScreening'),
+  );
+  assert.match(handler, /error\?\.code === '40001'/);
+  assert.match(handler, /console\.warn\('Rejected stale human signal outcome/);
+  assert.match(handler, /console\.error\('Could not record human signal outcome/);
+});

@@ -3140,7 +3140,11 @@
         };
         showToast('Human outcome saved: ' + labels[disposition] + '.');
       } catch (error) {
-        console.error('Could not record human signal outcome:', error);
+        if (error?.code === '40001' || /Screening changed; refresh the moderator queue/i.test(error?.message || '')) {
+          console.warn('Rejected stale human signal outcome; refresh the moderator queue before retrying.', error);
+        } else {
+          console.error('Could not record human signal outcome:', error);
+        }
         showToast(error.message || 'Could not save the human review outcome.');
       }
     }

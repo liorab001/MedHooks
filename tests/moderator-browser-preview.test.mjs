@@ -56,3 +56,9 @@ test('browser approval fixture uses its own synthetic member instead of bypassin
   assert.ok(handlerHarness.includes('uploadImage(approvalMember, benignBytes)'));
   assert.ok(handlerHarness.includes('submitMnemonic(approvalMember, "browser-approve-image", browserApprovalPath)'));
 });
+
+
+test('browser acceptance explicitly whitelists only the expected stale-signal HTTP 500', () => {
+  assert.ok(browserJourney.includes('expectedStaleRequestConsoleErrors'));
+  assert.ok(browserJourney.includes('Only the deliberately stale signal RPC may produce an HTTP 500 browser console message.'));
+});

@@ -707,8 +707,27 @@ The isolated Edge Runtime CI harness now deliberately exceeds the 2-second hard 
 
 ## 5.1 Moderator discovery and human decision workflow — January 1, 2027
 
-The Solo Manage posts view now surfaces the shared policy envelope through two dedicated filters: automated review signals and failed/incomplete checks. Search includes policy module, signal category, priority, redacted explanation/evidence, proposition, uncertainty and incomplete module names. Results prioritize explicit moderator flags and computed-review signals ahead of normal recency. Optional modules that are simply `not_configured` are not treated as failed checks.
+Manage posts already surfaces computed policy signals through active-review and failed/incomplete filters; search includes module/category/evidence/uncertainty and results prioritize unresolved review work. This is separate from the durable human disposition layer below.
 
-This is a discovery improvement, not a human disposition system. It does not erase, approve or dismiss a policy signal, and it does not change post visibility. The next implementation steps are (1) require a moderator rationale and atomically audit report resolution, then (2) persist a separate human disposition keyed to the content fingerprint and policy/module versions so an unchanged reviewed signal stays closed while a changed item may return to review.
+### Human signal disposition — MODERATION-SIGNAL-DISPOSITION-001
 
-Keep the machine observation, human decision, report status and post visibility as distinct records/concepts. Do not create synthetic community reports for automated signals. Do not let a human signal-disposition record silently hide or publish a post; any visibility action must still use the DEC-024 atomic moderation path. A review of unchanged content is not a permanent clearance against future materially different screening results.
+Implementation is on the isolated `moderation-workflow-dev` branch. It reuses `public.moderation_actions` with `action_type = 'signal_disposition'`; no separate signal-decision table is introduced. Existing moderation-action retention applies (24 months under migration `20261231122440_preserve_unresolved_report_retention.sql`).
+
+A disposition is scoped to the exact tuple:
+
+`(mnemonic_id, content_fingerprint, engine_version, module_id, module_version, signal_category)`
+
+The canonical content fingerprint is `sha256:<64 lowercase hexadecimal characters>`, matching `computeContentFingerprint` in the screening producer. The write RPC `record_moderation_signal_disposition` requires an active moderator, locks the post row, verifies the fingerprint/engine/module policy version and verifies that the category still exists in the current signal list. It requires a trimmed 8–1000 character rationale and accepts `confirmed_concern`, `false_positive`, `corrected` or `needs_follow_up`.
+
+The read RPC `get_moderation_signal_dispositions` returns the latest audit event only when its tuple still matches a signal in the current screening envelope. Therefore an unchanged reviewed false positive stays out of the active queue; `needs_follow_up` remains unresolved; a changed content fingerprint, engine version, module policy version or signal category has no matching decision and reopens review. A new screening result is never rewritten by the human disposition.
+
+The browser adapter calls only these RPCs. The moderator UI shows the recorded outcome and rationale, provides a per-signal outcome control, and refreshes the queue/audit view after saving. No disposition RPC or UI handler changes `mnemonics.status`, publication state, user roles, strikes or contributor permissions. Hiding, removing, restoring and report resolution remain separate explicit audited actions.
+
+### Validation and release boundary
+
+- Patch 2 reasoned report resolution passed the clean disposable PostgreSQL replay and synthetic integration run `53185764835`; its Node test run `53185764816` passed 243/243.
+- Patch 3 source tests passed on `moderation-workflow-dev` in run `53188755173`. The current clean disposable migration/integration run `53188755156` is pending as of this handoff.
+- Authenticated moderator browser acceptance remains pending. Use disposable records/accounts only; do not modify the owner's live pending report.
+- `Solo` is the GitHub Pages publishing branch for `https://medhooks.app/`. Patch 3 is preserved on `moderation-workflow-dev`; do not push or force-update `Solo` without explicit owner approval. The Pages rollback to pre-task commit `2692d66` succeeded. No Patch 3 migration or Edge Function was applied to production.
+
+Keep machine observations, human decisions, report outcomes and post visibility distinct. Do not create synthetic community reports for automated signals. Detector work, new OCR/barcode/face engines and semantic vision remain separate/deferred and are not prerequisites for this human workflow.

@@ -88,7 +88,7 @@ function detectGeneralBarcode(bitmap: Uint8Array, width: number, height: number)
 export async function inspectImagePerceptualFingerprint(
   bytes: Uint8Array,
   mime: string | null,
-  options: { layoutMetrics?: { page_like_candidate?: boolean } | null; dimensions?: { width: number; height: number } | null; textPiiStatus?: string | null } = {},
+  options: { layoutMetrics?: { page_like_candidate?: boolean } | null; dimensions?: { width: number; height: number } | null; textPiiStatus?: string | null; skipFaceDetection?: boolean } = {},
 ) {
   if (!(bytes instanceof Uint8Array) || !bytes.byteLength) return incomplete("Image bytes are unavailable.");
   if (!["image/png", "image/jpeg", "image/webp"].includes(String(mime))) {

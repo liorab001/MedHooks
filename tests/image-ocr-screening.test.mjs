@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { inspectOcrTextForImagePii, inspectOcrTextForCopyright, IMAGE_OCR_SCREENING_VERSION } from "../supabase/functions/_shared/image-ocr-screening.mjs";
+import { inspectOcrTextForImagePii, inspectOcrTextForCopyright, isExternalImageVisionAllowed, IMAGE_OCR_SCREENING_VERSION } from "../supabase/functions/_shared/image-ocr-screening.mjs";
 
 test("OCR image PII preflight flags labelled MRN, DOB and patient name with redacted evidence only", () => {
   const raw = "MRN: HOSP-839201\nDOB: 1985-04-12\nPatient name: Jane Example";
@@ -101,4 +101,30 @@ test("absence of OCR copyright markers never clears an image", () => {
   const result = inspectOcrTextForCopyright({ status: "complete", text: "A student-created memory aid." });
   assert.equal(result.status, "incomplete");
   assert.equal(result.raw_text_retained, false);
+});
+
+test("a clean OCR-text result alone cannot authorize external image vision", () => {
+  const result = {
+    status: "complete",
+    external_vision_allowed: false,
+    text_pii: { status: "complete", signals: [] },
+    non_text_pii: { status: "not_configured", signals: [] },
+    provider_approved: false,
+    image_transfer_approved: false,
+  };
+  assert.equal(isExternalImageVisionAllowed(result), false);
+});
+
+test("external image vision requires complete text and non-text PII plus explicit provider and transfer approval", () => {
+  const result = {
+    status: "complete",
+    external_vision_allowed: true,
+    text_pii: { status: "complete", signals: [] },
+    non_text_pii: { status: "complete", signals: [] },
+    provider_approved: true,
+    image_transfer_approved: true,
+  };
+  assert.equal(isExternalImageVisionAllowed(result), true);
+  result.non_text_pii.signals.push({ category: "possible_face_or_patient_image" });
+  assert.equal(isExternalImageVisionAllowed(result), false);
 });

@@ -1,3 +1,9 @@
+### 2027-01-01 — isolated local image scanner-to-envelope proof passed (Solo)
+- Dedicated synthetic-only Edge Runtime workflow #53199241868 passed 15/15 assertions using the real local OCR, visual-PII/perceptual, metadata/copyright and computed-screening modules.
+- A synthetic fake-identifier PNG was locally OCR-scanned; its redacted PII signal reached the shared image_text_pii module, mapped from detector blocked to policy complete, required human review and blocked publication. Unsupported GIF OCR/visual scans stayed incomplete. The image did not auto-publish; text-only auto-publish stayed unchanged.
+- The runtime reported zero outbound fetches and external vision disabled; OCR text and fake identifier values were not returned. Worker memory/CPU limits remained unchanged.
+- This is not actual submit/patrol HTTP-handler or signed-in upload verification. Invitee upload, Storage privacy/RLS, five-minute moderator preview and audited moderator approval/hold/reject remain required before first invite-only launch.
+
 ### 2027-01-01 — local image policy modules connected to shared moderation envelope (Solo)
 - Source fix: both submission and patrol local image modules are now registered in the shared computed moderation envelope: OCR, text-derived PII, non-text PII, image layout and perceptual duplicate.
 - Positive local PII results use detector status blocked; the shared adapter maps this to a completed module with its redacted positive signal intact. Incomplete/no-match remains incomplete, not cleared.

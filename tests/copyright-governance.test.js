@@ -272,6 +272,15 @@ test("ordinary author metadata is not a copyright signal and unsupported metadat
   assert.deepEqual(truncated.signals, []);
 });
 
+test("submission and patrol persist local image metadata inspection separately from vision", () => {
+  assert.match(submitMnemonic, /inspectImageCopyrightMetadata/);
+  assert.match(submitMnemonic, /image_metadata_screening: imageMetadataScreening/);
+  assert.match(submitMnemonic, /imageMetadataSignals: imageMetadataScreening\.signals/);
+  assert.match(patrolFunction, /inspectImageCopyrightMetadata/);
+  assert.match(patrolFunction, /image_metadata_screening: imageMetadataScreening/);
+  assert.match(patrolFunction, /imageMetadataSignals: imageMetadataScreening\.signals/);
+  assert.match(patrolFunction, /image_content_screening: imageVisionResult/);
+});
 test("quota-exhausted image vision is paused without preventing deterministic rescreening", async () => {
   const post = {
     id: "00000000-0000-4000-8000-000000000650",

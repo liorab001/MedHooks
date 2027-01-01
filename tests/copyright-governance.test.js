@@ -203,7 +203,7 @@ test("synthetic evaluation set: obvious infringements and high-risk reproduction
 test("embedded PNG copyright metadata creates a redacted advisory review signal", async () => {
   const signature = Uint8Array.from([137,80,78,71,13,10,26,10]);
   const encoder = new TextEncoder();
-  const field = encoder.encode("Copyright\\0© 2024 Elsevier. All rights reserved.");
+  const field = encoder.encode("Copyright\0© 2024 Elsevier. All rights reserved.");
   const chunk = new Uint8Array(12 + field.length);
   new DataView(chunk.buffer).setUint32(0, field.length, false);
   chunk.set(encoder.encode("tEXt"), 4);
@@ -236,7 +236,7 @@ test("embedded PNG copyright metadata creates a redacted advisory review signal"
 test("ordinary author metadata is not a copyright signal and unsupported metadata stays incomplete", () => {
   const signature = Uint8Array.from([137,80,78,71,13,10,26,10]);
   const encoder = new TextEncoder();
-  const field = encoder.encode("Author\\0Student");
+  const field = encoder.encode("Author\0Student");
   const chunk = new Uint8Array(12 + field.length);
   new DataView(chunk.buffer).setUint32(0, field.length, false);
   chunk.set(encoder.encode("tEXt"), 4);

@@ -109,6 +109,17 @@ export async function computeContentFingerprint({
   return `sha256:${await sha256Hex(canonical)}`;
 }
 
+function fnv1a32(input, seed = 0x811c9dc5) {
+  let hash = seed >>> 0;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash >>> 0;
+}
+
+// A deterministic bucket selector for opt-in QA sampling only. This is not a
+// security primitive and is never used for content or media fingerprints.
 export function buildShingles(text, size = 5) {
   const words = normalizeScreeningText(text).split(" ").filter(Boolean);
   const out = new Set();

@@ -114,7 +114,8 @@ Deno.serve(async (request: Request) => {
     }) as typeof fetch;
     try {
       const { inspectImageFacePresence } = await import("../../../supabase/functions/_shared/image-blazeface-runtime.ts");
-      const neutral = new Image(320, 240);
+      // Exercise the exact 1024×1024 square boundary used by the production downscale.
+      const neutral = new Image(1024, 1024);
       neutral.fill(0xffffffff);
       const negative = await inspectImageFacePresence(
         new Uint8Array(neutral.bitmap), neutral.width, neutral.height,

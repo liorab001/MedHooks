@@ -305,13 +305,12 @@ BEGIN
   END IF;
 
   -- Force the audit INSERT to fail, proving the resolution and its trigger
-  -- effects are rolled back as one transaction.
+  -- effects are rolled back as one transaction. Schema-only test fixture changes
+  -- are performed as the migration owner, then removed before final rollback.
   EXECUTE 'RESET ROLE';
-  ALTER TABLE public.moderation_actions DISABLE TRIGGER USER;
   ALTER TABLE public.moderation_actions
     ADD CONSTRAINT privacy_drill_report_audit_reject
     CHECK (report_id IS NULL OR action_type <> 'report_action_taken');
-  ALTER TABLE public.moderation_actions ENABLE TRIGGER USER;
   EXECUTE 'SET LOCAL ROLE authenticated';
   v_rejected := false;
   BEGIN
@@ -322,7 +321,8 @@ BEGIN
     v_rejected := true;
   END;
   EXECUTE 'RESET ROLE';
-  ALTER TABLE public.moderation_actions DROP CONSTRAINT privacy_drill_report_audit_reject;
+  ALTER TABLE public.moderation_actions
+    DROP CONSTRAINT privacy_drill_report_audit_reject;
   IF NOT v_rejected THEN
     RAISE EXCEPTION 'Injected audit failure did not reject report resolution';
   END IF;

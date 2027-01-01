@@ -151,10 +151,11 @@ Do not force every issue into a single label or overwrite one category's result 
 - Human reviewers, not AI, decide rights and legal complaints.
 
 **Medical accuracy**
-- This is a distinct, high-risk policy module and is not supplied by OpenAI Moderations.
-- A future module must distinguish acceptable mnemonic compression from incomplete explanations, genuine factual errors, and potentially dangerous misconceptions.
-- It must cite or identify the relevant proposition and explain uncertainty; it must not silently rewrite the post.
-- Do not activate it as a medical fact checker until a suitable knowledge/evaluation method, domain review, false-positive controls, and zero-cost or owner-approved cost model exist. Where no reliable check is available, show "not configured" rather than inventing confidence.
+- This is a distinct, high-risk policy module and is not supplied by OpenAI Moderations. Its detailed contract is `docs/medical-accuracy-triage.md` (DEC-029).
+- It should flag only material factual errors, dangerous misconceptions, and omissions that materially distort the central teaching point. Concise mnemonics, partial explanations and ordinary omissions are not errors by themselves.
+- Each signal must identify the exact proposition, cite a checked/versioned approved source, explain materiality, and state uncertainty. No fabricated citations or automatic rewrite.
+- The module must use `blocksPublicationOnSignal: false`; a medical signal may route a post to human review but must not block automatic publication or change an existing post's visibility.
+- Do not activate it until a provider, source catalogue, privacy/terms and cost review, domain-reviewed evaluation, and conservative quality thresholds are in place. For now, keep it `not_configured`.
 
 **Spam / abuse**
 - Reuse existing rate limits and the safety classifier where appropriate, but do not confuse posting throttles with content-spam detection.
@@ -220,7 +221,7 @@ These should be fixed and regression-tested before describing the patrol as a de
 - Live Edge Functions do not match the newer Solo screening source.
 - No Pages deployment for the copyright commit was confirmed in the workflow results inspected.
 - No authenticated live browser acceptance of the copyright moderator interface was performed.
-- No OCR, PII, spam, or medical-accuracy policy module is operational.
-- No provider calls, production content changes, production DDL, or Edge Function deployments were made in this audit.
+- No OCR/semantic image, PII, spam, or medical-accuracy detector is operational. Medical accuracy has a detailed design contract and a non-blocking signal path in the shared engine, but no model/provider is activated.
+- The initial copyright rollout is verified in production as documented above. A subsequent shared-engine v1.1 code update still requires green CI and redeployment.
 
 This architecture is an implementation contract and task map. It is not a claim of legal compliance, medical verification, or completed production rollout.

@@ -153,7 +153,7 @@ Deno.serve(async (request: Request) => {
       const encoded = sourceId === "portrait"
         ? fixtureModule.BLAZEFACE_PORTRAIT_FIXTURE_BASE64
         : fixtureModule.BLAZEFACE_ASTRONAUT_FIXTURE_BASE64;
-      const binary = atob(encoded.replace(/\\s/g, ""));
+      const binary = atob(encoded.replace(/\s/g, ""));
       const bytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
       const dimensions = sourceId === "astronaut"
@@ -236,7 +236,7 @@ Deno.serve(async (request: Request) => {
       const encoded = sourceId === "portrait"
         ? fixtureModule.BLAZEFACE_PORTRAIT_FIXTURE_BASE64
         : fixtureModule.BLAZEFACE_ASTRONAUT_FIXTURE_BASE64;
-      const binary = atob(encoded.replace(/\\s/g, ""));
+      const binary = atob(encoded.replace(/\s/g, ""));
       const bytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
       const original = await Image.decode(bytes);

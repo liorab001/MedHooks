@@ -161,12 +161,12 @@ if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result));
     else
       barcode_failures=$((barcode_failures + 1))
     fi
-done
+  done
   if [[ "$barcode_failures" -gt 0 ]]; then
     echo "Barcode-format matrix had $barcode_failures failed formats."
     exit 1
-fi
-exit 0
+  fi
+  exit 0
 fi
 
   exit 0

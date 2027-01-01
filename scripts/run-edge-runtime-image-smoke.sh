@@ -76,7 +76,7 @@ if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify({positive
   exit 0
 fi
 
-# Run bounded synthetic image size-tier and cold/warm OCR measurements.
+# Run bounded synthetic image size-tier and cold/warm OCR measurements after isolated cold/warm face checks.
 deno run --node-modules-dir=auto --allow-net --allow-read \
   scripts/image-resource-benchmark.ts "http://127.0.0.1:$port"
 

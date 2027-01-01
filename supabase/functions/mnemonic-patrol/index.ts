@@ -516,6 +516,14 @@ Deno.serve(async (req) => {
           failureReason: post.image_path ? imageOcrScreening.text_pii?.reason || "Image-derived PII screening is incomplete." : null,
         },
         {
+          id: "image_nontext_pii",
+          status: post.image_path ? "not_configured" : "not_applicable",
+          required: Boolean(post.image_path),
+          version: "image-nontext-pii-not-configured-v1",
+          signals: [],
+          failureReason: post.image_path ? "No local detector for faces or other non-text visual identifiers is configured; external image processing remains blocked." : null,
+        },
+        {
           id: "image_layout",
           status: !post.image_path ? "not_applicable" : imageOcrScreening.layout_status || "incomplete",
           required: false,

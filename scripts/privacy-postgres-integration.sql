@@ -288,10 +288,85 @@ BEGIN
     RAISE EXCEPTION 'Contributor-removal report did not retain the exact recovery token link';
   END IF;
 
-  UPDATE public.reports
-  SET status = 'action_taken', resolved_at = now()
-  WHERE id = v_report;
+  -- A short rationale must fail before any state change or privacy-trigger side effect.
+  EXECUTE 'RESET ROLE';
+  v_rejected := false;
+  BEGIN
+    PERFORM public.resolve_report_with_audit(v_report, 'action_taken', 'short');
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_rejected := true;
+  END;
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  IF NOT v_rejected OR NOT EXISTS (
+    SELECT 1 FROM public.reports WHERE id = v_report AND status = 'pending'
+      AND reporter_email IS NOT NULL AND reporter_name IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'Invalid report rationale changed report or contact state';
+  END IF;
 
+  -- Force the audit INSERT to fail, proving the resolution and its trigger
+  -- effects are rolled back as one transaction.
+  EXECUTE 'RESET ROLE';
+  ALTER TABLE public.moderation_actions DISABLE TRIGGER USER;
+  ALTER TABLE public.moderation_actions
+    ADD CONSTRAINT privacy_drill_report_audit_reject
+    CHECK (report_id IS NULL OR action_type <> 'report_action_taken');
+  ALTER TABLE public.moderation_actions ENABLE TRIGGER USER;
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  v_rejected := false;
+  BEGIN
+    PERFORM public.resolve_report_with_audit(
+      v_report, 'action_taken', 'Synthetic audit failure rollback test'
+    );
+  EXCEPTION WHEN check_violation THEN
+    v_rejected := true;
+  END;
+  EXECUTE 'RESET ROLE';
+  ALTER TABLE public.moderation_actions DROP CONSTRAINT privacy_drill_report_audit_reject;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Injected audit failure did not reject report resolution';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.reports WHERE id = v_report AND status = 'pending'
+      AND reporter_email = '  RECOVERY-TEST@EXAMPLE.INVALID  '
+      AND reporter_name = 'Synthetic Reporter'
+  ) OR EXISTS (
+    SELECT 1 FROM public.moderation_notification_outbox
+    WHERE report_id = v_report AND event_type = 'report_resolution'
+  ) OR EXISTS (
+    SELECT 1 FROM public.moderation_actions
+    WHERE report_id = v_report AND action_type = 'report_action_taken'
+  ) THEN
+    RAISE EXCEPTION 'Audit-failure test left the report resolved, erased, notified, or audited';
+  END IF;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000298"}',
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  v_action_result := public.resolve_report_with_audit(
+    v_report, 'action_taken', 'Confirmed contributor requested removal'
+  );
+  IF v_action_result->>'status' IS DISTINCT FROM 'action_taken' THEN
+    RAISE EXCEPTION 'Atomic report resolution returned an unexpected disposition';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.moderation_actions
+    WHERE report_id = v_report
+      AND mnemonic_id = v_post
+      AND actor_id = v_moderator
+      AND action_type = 'report_action_taken'
+      AND reason = 'Confirmed contributor requested removal'
+      AND before_state->>'status' = 'pending'
+      AND after_state->>'status' = 'action_taken'
+  ) THEN
+    RAISE EXCEPTION 'Atomic report resolution did not retain moderator rationale and before/after state';
+  END IF;
+  EXECUTE 'RESET ROLE';
   SELECT reporter_name, reporter_email, explanation
   INTO v_report_name, v_report_email, v_report_explanation
   FROM public.reports WHERE id = v_report;
@@ -315,7 +390,7 @@ BEGIN
     SELECT 1 FROM public.mnemonics
     WHERE id = v_post AND status = 'published'
   ) THEN
-    RAISE EXCEPTION 'Resolving a report changed the linked post status';
+    RAISE EXCEPTION 'Report resolution unexpectedly changed the linked post visibility';
   END IF;
 
   -- Exercise the real retention function against synthetic expired rows. Its

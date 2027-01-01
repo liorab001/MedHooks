@@ -736,3 +736,12 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - Latest cold positive measurements: module import 93 ms, model initialization 24 ms, positive inference 675 ms, request total 873 ms wall time. Warm NASA positive inference 671 ms. Post-run heap ~37.4 MB / external ~28.6 MB; RSS unavailable. CPU hard/soft and 256MB memory limits unchanged.
 - Runtime proof and health checks passed on commit `2949c303d59e6978c488b9dc1bc378ccfc0a3f77`; the Tests workflow was still pending at handoff. No production deployment, live uploads, external vision, migrations, secrets or billing changes.
 - Remaining: broad positive/negative coverage (profiles, rotations, small/distant/occluded faces, diagrams/textbook contexts and diverse hard negatives). No-match remains unverified; overall image-PII gate remains incomplete. Do not advance to semantic copyright vision yet.
+
+
+## MSG-20270101-050 — final CI confirmation for two-positive BlazeFace POC
+
+- Final source branch remains `Solo`. The two-positive/one-negative offline face proof is recorded in MSG-049 and run 53160153066.
+- Final unit Tests run 53160522685 passed; health checks run 53160522664 passed. The face runtime proof 53160153066 passed, including the portrait expected-box/keypoint comparison, NASA public-domain astronaut positive, blank `no_match_unverified` negative, zero network attempts, and no geometry retention.
+- Latest face-proof wall-time observations: cold request 873 ms total (93 ms module import, 24 ms model init, 675 ms first positive inference); warm NASA positive 671 ms. Post-run heap ~37.4 MB, external ~28.6 MB, RSS unavailable. Limits unchanged at 1.5s soft / 2s hard CPU and 256MB memory.
+- No production Edge Function deployment, live image processing, external vision/provider call, migration, secret/billing change, paid service or moderation action.
+- Next: broaden rights-cleared positives and hard negatives (profile, rotated, small/distant, occluded faces, textbook/diagram contexts), report recall/false positives, assess package peer-dependency bloat. Keep no-match unverified, overall image-PII incomplete, and semantic copyright vision blocked.

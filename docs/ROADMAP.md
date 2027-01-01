@@ -547,3 +547,14 @@ The image workflow remains local-first and human-reviewed under DEC-031. The det
 - Commit d02e37c treats that exact stale conflict as a warning and whitelists the single expected browser 500 message, while preserving strict failure on unrelated console/network errors.
 - Tests #53215520634 passed 268/268; health #53215520569 and Pages #53215519430 passed. Disposable run #53215520586 remains pending/in progress.
 - Gate 3 remains open pending terminal green disposable proof, a separate ordinary-member browser upload/file-picker journey, and the audited Remove browser action. Detector accuracy research remains outside the release gate. No production operation is authorized.
+
+## Deferred UX / email branding / demo-content polish (owner request, 2027-01-02)
+
+The following items are recorded for a later pass and are not part of the computed moderation release gate:
+
+- Post-login loading/intermediate state for authentication and user-data initialization.
+- Post-submission loading/intermediate state for image upload and server processing, including duplicate-submit protection.
+- Branded avatar/profile picture for automated emails, with a discovery step to determine whether the best solution is sender-avatar configuration or an embedded email logo.
+- Demo-content policy: do not add reference links to demo mnemonics by default; review existing examples separately before any content changes.
+
+All four are deferred. No code, UI, demo records, email templates, sender settings, DNS, provider configuration, secrets or billing were changed. See `docs/TASKS.md` for IDs and acceptance notes.

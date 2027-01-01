@@ -1386,3 +1386,13 @@ No production deployment, migration, live patrol, live-data change, external ima
 - **Gate status:** Gate 1/2 current-head disposable proof pending terminal result; Gate 3 remains open for browser coverage/verification; Gate 4 remains read-only review plus explicit owner approval before any production operation.
 - **Scope guardrails:** images stay enabled and private/pending until audited human approval; computed checks are advisory only; no external image vision; no auto-sanctions; synthetic fixtures only; no semantic-vision/detector benchmarking loop. Production deploy/migration/live patrol/data/Storage writes/provider/secrets/billing changes remain unauthorized without separate explicit owner approval.
 - A push to Solo automatically triggers GitHub Pages deployment to medhooks.app; account for this side effect in future commits.
+
+## MSG-20270102-085 — owner-requested deferred polish backlog (documentation only)
+
+Owner explicitly requested documentation without code changes or entanglement with active moderation work. Recorded four separate P2 tasks in `docs/TASKS.md`:
+- `UX-LOGIN-LOADING-001`: responsive branded intermediate state during post-login auth/data initialization.
+- `UX-SUBMISSION-LOADING-001`: upload/processing feedback, duplicate-submit prevention and recoverable outcomes after submission.
+- `EMAIL-BRAND-AVATAR-001`: recognizable MedHooks identity for automated emails; first inspect existing sender/provider/templates and distinguish provider/client sender avatar from an embedded email logo.
+- `DEMO-REFERENCE-LINKS-001`: omit references from future demo mnemonics by default; separately inventory existing demo links and seek owner review before content edits.
+
+These are deferred and must not block or be mixed into the current computed moderation / human moderation workflow. No application code, email template, provider, DNS, secret, billing, demo record or production setting was changed. The request was documentation only.

@@ -1174,3 +1174,14 @@ Scope remains frozen: local computed results advisory, human review required; no
 - Gate 3 is not closed. Await #53215520586. Then finish the separate ordinary-member browser file-picker submission and actual audited Remove browser click; current browser uses moderator session, with member/approval fixture submissions seeded through HTTP/Storage harness.
 - Gate 4 is not started/authorized. Production submit v18 and patrol v21 were previously found to retain image-transfer code paths. The Solo implementation is not production parity. Any deployment, production migration, live patrol/data/Storage change, secret/provider/billing action or external image transfer requires separate explicit owner approval.
 - Scope remains frozen: image modules are advisory, all image-bearing posts remain private/pending until human approval, no-match/incomplete is never clearance, and external image vision stays disabled.
+
+## Deferred owner-requested polish backlog — 2027-01-02
+
+The owner requested four future missions, explicitly asking for documentation only and no code changes:
+
+- **UX-LOGIN-LOADING-001:** polished intermediate state during the several-second post-login wait, with immediate feedback and recoverable error/timeout handling.
+- **UX-SUBMISSION-LOADING-001:** intermediate upload/processing state after mnemonic submission, duplicate-submit protection, and clear success/failure/retry behavior.
+- **EMAIL-BRAND-AVATAR-001:** add recognizable MedHooks identity to automated emails. Investigate sender avatar support versus an embedded logo/avatar; mail-client avatar display may not be controlled by the email HTML alone. Preserve the existing provider unless a later owner-approved decision says otherwise.
+- **DEMO-REFERENCE-LINKS-001:** future demo mnemonics should omit reference links by default. Review existing demo content separately; no bulk edits are authorized by this request.
+
+These are deferred P2 polish/content tasks, not moderation launch blockers. The owner specifically requested no implementation now. Do not mix them into active computed moderation patches or change production/email provider configuration. See the owner-requested backlog section in `docs/TASKS.md`.

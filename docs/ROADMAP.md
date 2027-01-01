@@ -426,15 +426,17 @@ Next: address UPC-E at decoder level, improve cold/combined face runtime under u
 
 ### Product target: a controlled local-first image MVP
 
-The first image-enabled release is a **human-reviewed workflow**, not an automated copyright classifier:
+The first invite-only image release is a **working upload plus local-signal plus human-review workflow**, not an automated copyright classifier:
 
-1. Store uploaded images in the existing private Storage bucket. Never expose a public object URL while review is pending.
-2. Keep any post/attachment that contains an image pending until an authenticated moderator has inspected the image using the moderator-only signed preview and approved it through the existing audited action path. Do not let a local no-match auto-publish it.
-3. Run local deterministic checks where they are reliable and affordable. Record only redacted categories/aggregate measurements. Their purpose is to prioritize review and provide context; they do not prove ownership, infringement, or absence of PII.
-4. Any positive, ambiguous, failed, unavailable or incomplete signal remains in human review. No automatic takedown, copyright finding, contributor strike or ban.
-5. Text-only moderation continues independently. The manual-only image workflow does not depend on semantic AI vision or a perfect face/OCR detector.
+1. Image upload must be available to accounts eligible for the invite-only launch. Do not globally disable or hide the upload feature as a shortcut around unfinished detectors.
+2. Store uploaded images in the existing private Storage bucket. Never expose a public object URL while review is pending.
+3. Keep any post/attachment that contains an image pending until an authenticated moderator has inspected the image using the moderator-only signed preview and approved it through the existing audited action path. Do not let a local no-match auto-publish it.
+4. Run bounded local deterministic checks and integrate their readings into the shared computed `policy_screening` envelope on both new submission and patrol. The minimum launch value is file/header/dimension validation, bounded rights-metadata inspection, local OCR with redacted-only text-PII signals, page-like/layout and copyright heuristics, exact-byte reuse, and advisory perceptual similarity when the runtime completes. Keep QR/barcode/face/non-text-PII results positive-only/advisory where reliable; incomplete/no-match remains explicit rather than clear.
+5. Show module status/version, redacted signal, evidence/uncertainty and failure reason in Manage posts. Raw OCR text, barcode payloads, face geometry and image bytes must not leak into logs, API responses or third-party providers.
+6. Any positive, ambiguous, failed, unavailable or incomplete signal remains in human review. No automatic takedown, copyright finding, contributor strike or ban.
+7. Text-only moderation continues independently. Semantic vision, a perfect face/OCR detector, UPC-E support and population-level detector recall are not launch prerequisites.
 
-This offers a practical limited launch path: all image-bearing contributions are manually reviewed, with no third-party image processing. It is not a claim that automated image PII screening is complete.
+This is the minimum useful image capability for a small invite-only release: invited users can upload images, local deterministic scanning provides moderator-facing flags, and a human inspects and approves each image before it becomes public. It does not claim that a no-match proves an image safe, non-infringing or free of PII.
 
 ### Sequence and priorities
 
@@ -444,9 +446,16 @@ This offers a practical limited launch path: all image-bearing contributions are
 - Task: `IMAGE-PRODUCTION-PRIVACY-PARITY-001`.
 
 **Phase 1 — ship the manual-review capability (P1).**
-- Verify private object access, pending state, moderator signed preview, audited human approval/rejection/hold, non-moderator denial and text-only unaffected behavior.
+- Verify image upload is enabled for eligible invite-only accounts; verify private object access, pending state, moderator signed preview, audited human approval/rejection/hold, non-moderator denial and text-only unaffected behavior.
 - Keep image upload pending until a human has actually inspected the original image. Do not use face/barcode/OCR no-match as substitute for that inspection.
 - Task: `IMAGE-LOCAL-REVIEW-MVP-001`.
+
+**Phase 1A — connect basic local image scanning to computed moderation (P0 launch gate).**
+- Ensure every bounded image-reading result reaches the same recognized shared `policy_screening` envelope used for human moderation: geometry/file validation, metadata rights markers, local OCR-derived redacted PII and copyright signals, page-like/layout heuristics, exact-byte reuse and advisory perceptual similarity where runtime-safe.
+- Verify submission and patrol produce the same stable module contract. The current source has a likely hard integration mismatch: builders supply `image_ocr`, `image_text_pii`, `image_nontext_pii`, `image_layout` and `image_perceptual_duplicate`, but `MODERATION_POLICY_IDS` does not list these IDs and the envelope builder rejects unregistered IDs. This must be reconciled and covered by image-bearing submit/patrol tests before launch.
+- Surface positive, ambiguous and incomplete/failed states in Manage posts. Retain only redacted evidence; do not persist raw OCR/QR payloads or send uploaded images to a third party. Keep non-text PII / face / barcode limitations explicit; do not hold the launch hostage to perfect recall.
+- The invite-only flow must accept image uploads, then hold the image private for human review. Text-only flow remains unaffected.
+- Task: `IMAGE-SCREENING-INVITE-LAUNCH-001`.
 
 **Phase 2 — stop wasted cycles and simplify execution (P1).**
 - Fix the patrol no-progress loop: an unchanged image held by an incomplete local privacy gate must not be reprocessed on every scheduled patrol. Retry only after bytes, detector/policy/config version changes, or an explicit authorized retry.
@@ -476,6 +485,10 @@ Use established permissive components where they materially reduce custom code. 
 ### Definition of controlled image MVP readiness
 
 - The deployed function versions and branch source are reconciled and owner-approved; there is no unapproved third-party image transmission.
+- Image upload is enabled for invite-only contributors; supported image uploads work end-to-end and are not globally locked.
+- New submission and changed-image patrol both complete the shared computed `policy_screening` contract without unknown-module failures; statuses, versions, redacted signals and failure reasons reach Manage posts.
+- The minimum local checks (file/header/dimensions, metadata rights markers, OCR-derived redacted PII/copyright, page-like/layout, exact reuse and advisory perceptual reuse where runtime-safe) are exercised with positive, benign, unreadable/unsupported and incomplete fixtures. QR/barcode/face positives may add value but no unverified no-match is called clear.
+- Raw OCR text, decoded QR/barcode values, face geometry and image bytes are not retained in screening output/logs or transmitted to an external vision provider.
 - Pending image objects are private; no public access is available before a recorded human review decision.
 - Moderator preview is authenticated, short-lived, and works on the deployed UI; all consequential actions are audited and human-initiated.
 - Unchanged incomplete images do not spin through repeated patrol runs; explicit retry is controlled and logged.

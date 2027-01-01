@@ -771,3 +771,14 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - The 5.04 MP OCR fixture (3,000×1,680) extracted 63 synthetic text characters, flagged the synthetic patient identifier/DOB and completed in 979 ms in this run. The 1.56 MP OCR fixture completed in 470 ms. Visual fingerprinting passed at 5.62 MP and through 6 MP. These are synthetic observations, not accuracy guarantees for arbitrary user uploads.
 - The forced CPU timeout proves worker termination is surfaced as blocked/incomplete by the parent adapter. It does not simulate the OCR library's own internal deadline. A real animated-GIF decoder exercise and OCR-internal timeout injection remain open.
 - No direct CPU-time or peak-RSS counter is exposed by this harness. It records wall time and post-run heap/external memory snapshots; runtime enforces CPU/memory limits. No live images, provider calls, deploys, migrations, manual patrols or production moderation actions occurred. Production remains submit-mnemonic v18 / mnemonic-patrol v21.
+
+
+## January 1, 2027 — local image-derived PII detector integration (partial; runtime proof pending)
+
+- Added a versioned visual-PII aggregation contract. Any QR, general barcode or face-positive signal blocks image fingerprint matching; unavailable/error states remain incomplete. External image vision remains disabled.
+- General barcodes: local `@zxing/library@0.23.0` scans a bounded 1024px image copy for common UPC/EAN, Code 39/93/128, Codabar, ITF, Data Matrix, Aztec and PDF417 formats. QR remains handled by jsQR. Decoded barcode values are never read, logged, returned or persisted.
+- Faces: bundled cv5rust WebAssembly wrapper/binary with the SeetaFace frontal-face model. No remote model download or telemetry. Only a boolean presence signal is used; face boxes are discarded. The older frontal-only cascade has limited coverage: a no-match is `no_match_unverified`, not clearance. Initialization/detection errors remain incomplete.
+- Licences are recorded in `THIRD_PARTY_NOTICES.md` and `third_party_licenses/`: ZXing Apache-2.0; cv5rust MIT; rustface 0.1.7 / bundled SeetaFace model BSD-2-Clause.
+- Added deterministic result-contract tests and synthetic Code 128 Edge Runtime fixture. Node Tests and health checks passed on the code/test head; isolated Edge Runtime v1.85.0 proof is running as GitHub Actions run 53152651502. Do not call the runtime proof passed until that run completes.
+- No production function was deployed, no schema migration/patrol/live image was processed, and no external vision provider was called. Production remains submit-mnemonic v18 / mnemonic-patrol v21.
+- Remaining: validate runtime type-check/smoke/resource tiers; measure face detector false positives and positive recall using rights-cleared synthetic fixtures; add small/profile/rotated face coverage; evaluate barcode formats and hard negatives; preserve incomplete status for every unvalidated no-match.

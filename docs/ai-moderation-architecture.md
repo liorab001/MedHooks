@@ -45,7 +45,7 @@ It does **not** establish whether a work is legally infringing. Image checks are
 
 ### 2.5 Shared result envelope now present in Solo
 
-The current branch and production v1.0 deployment write an additive `ai_moderation_categories.policy_screening` object for new submissions and existing-library patrol results. Legacy top-level fields remain for backwards compatibility.
+The current branch and production write an additive `ai_moderation_categories.policy_screening` object for new submissions and existing-library patrol results. Production initially runs engine v1.0; Solo now contains v1.1 with separate non-blocking signal semantics. Legacy top-level fields remain for backwards compatibility.
 
 The engine registry currently distinguishes `safety`, `image_safety`, `copyright`, `medical_accuracy`, `spam_abuse`, `privacy_pii`, `image_geometry`, and `image_content`. The output marks unimplemented modules `not_configured`; it does not call them clear. The common result tracks module versions, signals and provenance, aggregate status, required-module completion, review requirement, and whether the currently configured required gate is clear.
 
@@ -54,9 +54,9 @@ Current Solo behavior:
 - Image safety is checked on eligible images during submission; the patrol currently screens text only and marks image safety as not configured for posts with images.
 - Image geometry/header inspection is tracked separately and is required for an attached image to count as complete in the patrol.
 - Medical accuracy, dedicated spam/abuse, dedicated privacy/PII, OCR, and semantic image-content inspection remain not configured.
-- The existing automatic-publication path now uses the shared required-module gate for the checks currently considered mandatory. Optional modules that are not configured are visible as incomplete coverage and do not silently become "clear."
+- The automatic-publication path uses the shared gate for currently required checks. Unconfigured optional modules are visible as coverage gaps and are never silently represented as clear. In Solo v1.1, a module can set `blocksPublicationOnSignal: false`; this is the intended contract for medical-accuracy triage.
 
-`shouldRescreenPost` now also checks the moderation-engine version, so previously screened rows are eligible for a new patrol after this engine version is deployed. The Solo moderator content-management view now displays policy signals grouped by module, including a future medical-accuracy signal with an explicit advisory/no-visibility-change explanation. The UI update is in the latest Pages build and awaits final visual confirmation in an authenticated moderator session.
+`shouldRescreenPost` now also checks the moderation-engine version, so previously screened rows are eligible for a new patrol after this engine version is deployed. The Solo moderator content-management view displays policy signals grouped by module, including a future medical-accuracy signal with an explicit advisory/no-visibility-change explanation. The menu portal and grouped-signal UI are included in Pages deployment #752; final viewport validation in an authenticated moderator session remains outstanding.
 
 This shared envelope is a first platform-wide architecture increment, not a claim that all policy categories are implemented or live in production.
 
@@ -229,18 +229,3 @@ Remaining platform work includes durable module-specific signal history/retry st
 - The moderator dropdown portal fix is deployed in Pages; authenticated visual browser acceptance remains to be confirmed by the owner.
 
 This architecture is an implementation contract and task map. It is not a claim of legal compliance or medical verification.
-
-
-
-
-
-- Copyright baseline commit `43880cc81ce8ccfa2d698386466d179ce17075fa`: Tests, health, and isolated restore workflows succeeded.
-- Shared result-envelope integration commit `5a5835bf4e8d0eb7b921526e064a19345fa3f97e`: a prior commit in this sequence passed the Tests and health workflows; the latest fallback-shape follow-up passed Tests (161/161) and health checks.
-- The new copyright migration is not applied to production.
-- Live Edge Functions do not match the newer Solo screening source.
-- No Pages deployment for the copyright commit was confirmed in the workflow results inspected.
-- No authenticated live browser acceptance of the copyright moderator interface was performed.
-- No OCR/semantic image, PII, spam, or medical-accuracy detector is operational. Medical accuracy has a detailed design contract and a non-blocking signal path in the shared engine, but no model/provider is activated.
-- The initial copyright rollout is verified in production as documented above. A subsequent shared-engine v1.1 code update still requires green CI and redeployment.
-
-This architecture is an implementation contract and task map. It is not a claim of legal compliance, medical verification, or completed production rollout.

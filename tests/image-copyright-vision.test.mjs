@@ -39,4 +39,18 @@ test("vision inspector fails closed on malformed output and provider errors", as
   assert.equal(malformed.status, "incomplete");
   const unavailable = await inspectImageForCopyright({ apiKey:"x", imageDataUrl:"data:image/png;base64,AA==", fetchImpl:async()=>response({},429) });
   assert.equal(unavailable.status, "incomplete");
+  const unauthorized = await inspectImageForCopyright({
+    apiKey:"x",
+    imageDataUrl:"data:image/png;base64,AA==",
+    fetchImpl:async()=>response({ error: {
+      message: "Do not retain this raw provider message in moderation metadata.",
+      type: "authentication_error",
+      code: "invalid_api_key",
+    } },401),
+  });
+  assert.equal(unauthorized.status, "incomplete");
+  assert.equal(unauthorized.http_status, 401);
+  assert.equal(unauthorized.provider_error_code, "invalid_api_key");
+  assert.equal(unauthorized.provider_error_type, "authentication_error");
+  assert.doesNotMatch(JSON.stringify(unauthorized), /raw provider message/);
 });

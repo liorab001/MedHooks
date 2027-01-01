@@ -1257,3 +1257,9 @@ MedHooks uses `npm:@zxing/library@0.23.0` for local, bounded detection of common
 ## Vendored cv5rust SeetaFace detector — MIT + BSD-2-Clause
 
 MedHooks vendors the generated `cv5rust` WebAssembly wrapper and binary from `punnerud/cv5rust` (MIT). The binary includes the SeetaFace frontal-face cascade from `rustface@0.1.7` (BSD-2-Clause). The detector runs locally inside the Supabase Edge Runtime, uses bundled code/model bytes only, makes no network requests, and returns only a presence signal; bounding boxes are discarded. The detector's no-match result is deliberately treated as **unverified/incomplete** because this older frontal-face cascade has limited coverage and is not sufficient to clear arbitrary images. Upstream: https://github.com/punnerud/cv5rust and https://github.com/atomashpolskiy/rustface/tree/v0.1.7. Full licence texts: `third_party_licenses/CV5RUST-MIT.txt` and `third_party_licenses/RUSTFACE-BSD-2.0.txt`.
+
+
+### ZXing transitive dependencies
+
+- `ts-custom-error@3.3.1` — MIT; full text in `third_party_licenses/TS-CUSTOM-ERROR-MIT.txt`.
+- `@zxing/text-encoding@0.9.0` — dual-licensed Unlicense OR Apache-2.0; MedHooks retains the Apache-2.0 licence text in `third_party_licenses/ZXING-TEXT-ENCODING-APACHE-2.0.txt`.

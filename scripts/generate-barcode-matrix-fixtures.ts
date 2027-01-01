@@ -42,7 +42,7 @@ const output = [
 ].join("\n");
 
 await Deno.writeTextFile(
-  "scripts/edge-runtime-image-smoke/fixtures/barcode-matrix-svg.mjs",
+  "scripts/edge-runtime-image-smoke/fixtures/barcode-matrix-png.mjs",
   output,
 );
 console.log(`Generated ${Object.keys(fixtures).length} independent synthetic barcode PNG fixtures.`);

@@ -134,3 +134,6 @@ Preserve one contributor licence confirmation and keep routine uploads frictionl
 
 
 - **Exact image reuse:** Solo copyright triage v1.2.0 now compares image SHA-256 values across contributors and emits a medium-priority duplicate-image review clue. Same-author reuse is ignored; the clue is explicitly not an infringement determination. Production deployment remains pending.
+
+
+- **Verification update:** Solo commit f0013fddb8658873bdd7f773169ee1b971341561 passed Tests 188/188 and health checks; Pages deployment was still in progress at this update. Supabase production Edge Functions remain unchanged pending a repository-aware deployment route.

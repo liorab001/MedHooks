@@ -138,7 +138,8 @@ Do not claim that DMCA safe harbor, DSA hosting exemption, or any other immunity
 ### Phase D — Screening
 - Audit current image/text moderation pipeline and identify existing signals before adding new dependencies.
 - Add conservative page-scan / known-resource signals and human-review routing where feasible.
-- Acceptance: synthetic examples trigger review signals; ordinary original mnemonics and mere resource mentions are not automatically blocked; AI cannot independently remove or sanction.
+- Prefer local deterministic image checks first: inspect bounded PNG tEXt and JPEG comment/EXIF metadata for explicit rights markers, redact raw metadata values, and treat markers only as weak human-review clues. Keep unsupported, malformed, or unavailable metadata visibly incomplete; do not describe metadata inspection as OCR or visual-content recognition.
+- Acceptance: synthetic examples trigger review signals; ordinary original mnemonics and mere resource mentions are not automatically blocked; embedded metadata clues are redacted and advisory; AI cannot independently remove or sanction.
 
 ### Phase E — Legal readiness and enforcement
 - Complete Czech/EU counsel review; decide whether a US DMCA agent/process is appropriate.

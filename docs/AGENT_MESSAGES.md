@@ -574,3 +574,9 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - The DPA/SCC and Cloudflare controls remain meaningful, but do not neutralize this separate content-rights warranty. Also, inference is global, not EU-only (US/England subprocessors); complete transfer/legal basis assessment and privacy-notice update before live personal-data processing.
 - No account/key/licence acceptance/API request/billing/code/production change occurred. Task rows updated: `CLOUDFLARE-WORKERS-AI-COMPLIANCE-001` is blocked for live use; `CLOUDFLARE-WORKERS-AI-POC-001` is limited to synthetic/public-domain images.
 - Evidence: `docs/cloudflare-workers-ai-review.md` and `docs/AGENT_LOG.md`.
+
+## MSG-20270101-033 — DEC-030 records Cloudflare POC boundary
+- DEC-030 added to `docs/DECISIONS.md`: Cloudflare Workers AI is a conditional zero-cost candidate only.
+- Synthetic/public-domain POC may proceed after owner creates a Workers Free account, confirms the free quota/model access, and explicitly accepts Meta's Llama 3.2 licence/AUP. No card/paid plan/prepaid credits/paid fallback.
+- Live MedHooks content is not approved for submission until Cloudflare clarifies the revised content-rights/non-infringement clauses for suspected-copyright moderation, and privacy/EEA transfer assessment, privacy notice, and local image-derived PII preflight are complete.
+- No account, key, API call, licence acceptance, app code, production configuration or live data changed.

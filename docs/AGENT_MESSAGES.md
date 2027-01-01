@@ -867,3 +867,109 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - Do not send live images or protected OpenStax material to an external vision/LLM service. Do not start semantic copyright vision yet.
 - Do not relax Edge Runtime CPU/memory limits or use a runtime timeout as a detector no-match.
 - No production function, database migration, live upload/patrol, secret, billing, or moderator sanction was changed.
+
+
+## MSG-20270101-057 — authoritative handoff: local-first image moderation MVP and permissive engine reuse
+
+**Continue on branch:** `Solo`  
+**Repository:** `liorab001/MedHooks`  
+**Decision:** DEC-031  
+**Status:** planning/documentation update only; no implementation or production deployment performed.
+
+### Executive direction
+
+Do not continue the previous loop of treating "complete all local image-derived PII checks before semantic vision" as the main project goal. The project already has useful components, but combined execution remains unreliable and the current tests do not establish detector recall. The practical path to a first controlled image-enabled release is a **local-first, human-reviewed workflow**:
+
+- Keep image objects in private Supabase Storage.
+- Keep every image-bearing post/attachment pending until an authenticated human moderator inspects the original image and approves it through the existing audited moderation workflow.
+- Send no user image to OpenAI, Cloudflare or any other third-party AI/vision processor in this MVP.
+- Treat all local output as advisory review evidence. Positive, ambiguous, failed, unavailable and incomplete states route to human review. A detector no-match never means "no PII" or "not copyrighted".
+- Text-only moderation continues independently.
+- Human moderators alone decide copyright findings, visibility changes, removals and contributor sanctions.
+
+This is an achievable controlled MVP, not a claim that automated image moderation is finished. Full image-derived privacy clearance remains a hard gate **only before any future external image processing**, not a prerequisite for a no-third-party, human-reviewed image workflow.
+
+### Why the plan changed
+
+The earlier next-step list repeatedly prioritized the same full combined OCR/face/barcode worker, although isolated OCR now passes and the combined pipeline continues to hit worker CPU limits. Repeating that one combined probe does not bring the MVP closer if we can keep images private and require human review. Use separate bounded jobs, reuse existing engines and freeze decisions once measured targets are met.
+
+The latest evidence remains:
+- OCR-only: Xberg local WASM init defect fixed; fresh-worker import 26 ms, extraction 351 ms, zero outbound requests, synthetic PII caught and raw text not retained. OCR no-match/confidence remains incomplete.
+- Barcode: synthetic matrix 11/12; Code 93 fixture corrected; UPC-E unresolved due pinned ZXing JS reader defect.
+- Face: 9/12 transformed variants on only two source photos; misses at portrait 90° and astronaut 50%/25% scale. Cold-start CPU results are inconsistent. These are correlated derivatives, not a representative recall estimate.
+- Combined image worker: latest run terminated under Supabase Edge CPU limits. Keep 2-second CPU / 256-MB memory constraints unchanged.
+- Latest Tests and health passed on their recorded head; image-runtime aggregate correctly failed. Do not report the image pipeline as accepted.
+
+### P0 — first action: reconcile source and production
+
+The January 1 read-only Supabase audit recorded active `submit-mnemonic` v18 and `mnemonic-patrol` v21 using OpenAI image paths, while the newer `Solo` source has a local privacy gate and withholds external image processing when local PII preflight is incomplete. Reconfirm exact live code and versions before making any claim; capture a source diff and determine:
+1. whether submit sends image bytes/URLs to OpenAI moderation;
+2. whether patrol downloads and sends images to OpenAI Responses;
+3. image public/private Storage and signed URL behavior;
+4. whether image-bearing posts can auto-publish before a human has inspected them;
+5. the precise Solo source behavior and tests.
+
+**Do not deploy, migrate, run a live patrol, rotate/set keys, change billing or provider configuration, or alter production in this task.** Prepare an owner-reviewed reconciliation plan and disposable/staging verification plan first. No provider change or live image call is authorized by DEC-031.
+
+### P1 — build the release path
+
+1. **`IMAGE-LOCAL-REVIEW-MVP-001`:** make the product behavior explicit and testable. The image remains private and the image-bearing post pending until a moderator opens its signed preview, inspects it, and takes an audited approval/hold/reject action. Verify ordinary authenticated users cannot access pending image objects. If no moderator is available, the item stays pending. Do not substitute detector no-match for human inspection.
+2. **`IMAGE-PRIVACY-RETRY-STATE-001`:** inspect `shouldRescreenPost()` and `selectPatrolBatch()`. The previous review identified a possible loop where every non-complete image status is eligible for another patrol run, even though the privacy gate produces the same incomplete result. Confirm on current code. If present, store a stable held/review state and retry only if image SHA-256 changes, detector/policy/config version changes, or an authorized explicit retry occurs. Add regression tests. Do not burn CPU on an unchanged, known incomplete image every patrol cycle.
+3. **`IMAGE-PIPELINE-SPLIT-001`:** prototype bounded detector jobs independently (OCR, face, QR/barcode, perceptual fingerprint), keyed by image SHA-256 + detector ID/version + config version. An aggregator reports transparent states. Do not send all work into one monolithic 2-second worker. Each separate worker must independently meet the same resource limits; parallelism does not waive them.
+4. Verify text-only submissions behave exactly as before. Use the existing audited moderator path; never add a new unlogged moderation action.
+
+### P1 — reuse mature, permissive libraries instead of custom-building
+
+**Barcode: `IMAGE-BARCODE-WASM-POC-001`.** Evaluate `zxing-wasm/reader` against current `@zxing/library@0.23.0` using the same fixed 12-format suite including UPC-E. Upstream explicitly documents Deno and UPC-E. The project lists MIT wrapper code, Apache-2.0 ZXing-C++/bridge and BSD-3-Clause Zint. Bundle the exact WASM binary locally: README default WASM resolution can use jsDelivr, so explicitly override it and prove zero outbound requests on cold import and read. Immediately discard `ReadResult.text`; return only presence/format. Preserve all three licence notices. Do not integrate until exact pinned version, resource use, payload suppression and regressions pass.
+
+**OCR: `IMAGE-OCR-ENGINE-COMPARE-001`.** A/B Tesseract.js v7 with pinned Xberg on one frozen corpus. Tesseract.js is Apache-2.0 and exposes confidence and bounding boxes. But its documented targets are browser and Node.js; Deno/Supabase Edge compatibility is unproven. Self-host worker, core WASM and traineddata; prove no CDN/network fallback. Audit exact npm lock graph and every core/language-data licence. Adopt only if it materially improves confidence/evidence and stays within Edge limits. If not, keep Xberg and rely on manual review for uncertainty.
+
+**Face:** retain current official TFJS face-detection candidate for now. Code in tfjs-models is Apache-2.0, but verify exact bundled model JSON/weight licence and provenance independently; the package licence is not automatic proof for the model checkpoint. Diagnose current cold-start and benchmark against independent subjects before replacing it. Do not start a parallel hunt for additional detector frameworks.
+
+**Not selected:** `@undecaf/zbar-wasm` (LGPL-2.1); Scribe.js (AGPL-3.0); OpenCV Zoo YuNet while the exact weights/training-data terms remain unresolved; the older `@tensorflow-models/blazeface@0.1.0` as a replacement (different/deprecated model, no demonstrated advantage).
+
+The complete due-diligence matrix is `docs/IMAGE-TOOLING-LICENSE-REVIEW.md`. It is not a legal opinion. At adoption, audit exact versions, transitive runtime packages, WASM/model/language data and required notices. No package is integrated by this docs update.
+
+### P1 — evaluation and freeze
+
+Use only synthetic, public-domain, CC-permitted and explicitly permissioned assets. No scraping or redistribution of copyrighted textbook pages or commercial educational illustrations as test data. Create a source-disjoint holdout; keep all transformed derivatives grouped with their source. Include independent face subjects, rotated/profile/small/distant/occluded cases; OCR PII; all barcode types including UPC-E; page-like and commercial-style hard negatives; independently created diagrams; original and licensed images. Report per-task precision/recall, hard-negative false positives, abstention, cold/warm resource use and rights provenance. Predeclare thresholds. Freeze components that pass; reopen only for reproducible failures, security issues or material changes.
+
+Task: `IMAGE-EVAL-CORPUS-001`.
+
+### Semantic vision is deferred (P3)
+
+Do not implement semantic vision next. It is an optional post-MVP experiment and not required for initial live use. Revisit only when manual-review capacity demonstrates a measurable need, owner approves, rights to send suspected infringing material are contractually clear, EEA/privacy transfer conditions are resolved, model code and weights are licence-cleared, PII handling is independently validated, source-disjoint evaluation is ready and the zero-cost operating boundary is proved. DEC-030 remains in force for Cloudflare. No live user images or protected textbook scans for a model test.
+
+### Acceptance definition for the controlled MVP
+
+- Current production functions and Solo source have been read-only reconciled, discrepancies are written down, and any production action has separate explicit approval.
+- Pending image objects are private; no image-bearing post publishes before a human moderator inspects and approves it.
+- Moderator preview is authenticated and short-lived; all consequential decisions are audited.
+- Incomplete unchanged images do not repeat expensive patrol work forever; retries are version/content/event-triggered.
+- Text-only path is unchanged.
+- Tests, health, Pages and relevant independent Edge probes pass; no unsupported recall claim.
+- No new paid service, external image provider, key, billing setting or production deployment.
+
+### What not to repeat / what not to do
+
+- Do not repeat the previous response that simply says "finish the privacy preflight before semantic vision." DEC-031 makes the manual-only MVP possible without semantic vision.
+- Do not keep rerunning the combined OCR/face/barcode worker as the single project objective. Split the work and make image review independent of detector completion.
+- Do not patch ZXing internals or silently mark UPC-E unsupported; test zxing-wasm first.
+- Do not add AGPL/LGPL OCR/barcode packages to the website without a separate explicit decision.
+- Do not claim a positive/negative result from a terminated worker; a timeout is incomplete.
+- No automated copyright verdicts, auto-removal, strikes, bans, or publication based on AI/detector results.
+- No production deployments, database migrations, secret/provider/billing changes, live image transfer or paid calls without explicit owner approval.
+
+### Files to read first
+
+1. `AGENTS.md`
+2. `docs/DECISIONS.md` — DEC-030 and DEC-031
+3. `docs/PROJECT_STATE.md` — authoritative image moderation section
+4. `docs/ROADMAP.md` — revised M-04 image track
+5. `docs/TASKS.md` — task IDs and acceptance contracts
+6. `docs/image-vision-evaluation-plan.md` — historical evidence and section 21 revised plan
+7. `docs/IMAGE-TOOLING-LICENSE-REVIEW.md` — dependency/redistribution checks
+8. `docs/ai-moderation-architecture.md`, `docs/copyright-governance-plan.md`, `docs/privacy-architecture.md`
+9. This handoff and latest `docs/AGENT_LOG.md` entry
+
+**Latest handoff is authoritative for the next task sequence.** The previous MSG-056 remains useful for technical evidence but its "immediate next actions" are superseded by this message and DEC-031.

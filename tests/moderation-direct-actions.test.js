@@ -145,3 +145,34 @@ test('moderator action dropdown is portaled out of clipped cards and flips to st
   // Keep the card clipping/rounded-corner treatment; the open panel must leave that clipping context.
   assert.match(html, /\.mh-card \{[\s\S]*?overflow: hidden/);
 });
+
+test('report disposition uses a required-rationale atomic moderator RPC and never edits post visibility', () => {
+  const resolutionMigration = readFileSync(new URL('../supabase/migrations/20270101020000_atomic_reasoned_report_resolution.sql', import.meta.url), 'utf8');
+  assert.match(resolutionMigration, /resolve_report_with_audit/);
+  assert.match(resolutionMigration, /security invoker/i);
+  assert.match(resolutionMigration, /private\.is_moderator\(\)/);
+  assert.match(resolutionMigration, /char_length\(v_reason\) < 8/);
+  assert.match(resolutionMigration, /char_length\(v_reason\) > 1000/);
+  assert.match(resolutionMigration, /for update/);
+  assert.match(resolutionMigration, /insert into public\.moderation_actions[\s\S]*?update public\.reports/);
+  assert.match(resolutionMigration, /before_state, after_state/);
+  assert.match(resolutionMigration, /report_' \|\| p_status/);
+  assert.match(resolutionMigration, /revoke all on function public\.resolve_report_with_audit[\s\S]*?from public, anon/i);
+  assert.match(resolutionMigration, /grant execute on function public\.resolve_report_with_audit[\s\S]*?to authenticated/i);
+  assert.doesNotMatch(resolutionMigration, /update public\.mnemonics|delete from public\.mnemonics/i);
+
+  const resolver = cloud.slice(cloud.indexOf('async function resolveReport'), cloud.indexOf('async function runPatrol'));
+  assert.match(resolver, /async function resolveReport\(id, status, reason, user\)/);
+  assert.match(resolver, /cleanReason\.length < 8 \|\| cleanReason\.length > 1000/);
+  assert.match(resolver, /client\.rpc\('resolve_report_with_audit'/);
+  assert.doesNotMatch(resolver, /client\.from\('reports'\)\.update|client\.from\('moderation_actions'\)\.insert/);
+  assert.match(html, /async function cloudResolveReport\(id, status\)/);
+  assert.match(html, /window\.prompt\('Why are you '/);
+  assert.match(html, /cloudApi\.resolveReport\(id, status, reason, cloudUser\)/);
+  assert.match(html, /Report resolution cancelled/);
+
+  assert.match(integration, /resolve_report_with_audit/);
+  assert.match(integration, /Audit-failure test left the report resolved/);
+  assert.match(integration, /Non-moderator authenticated user invoked report resolution RPC/);
+  assert.match(integration, /Report resolution unexpectedly changed the linked post visibility/);
+});

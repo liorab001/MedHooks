@@ -448,3 +448,18 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **CI:** Tests #983 = 176/176 passed; health #627 passed.
 - **Deployment:** `mnemonic-patrol` v19 and `process-moderation-notifications` v4 ACTIVE, JWT verification remains enabled.
 - **Remaining:** OCR/text extraction, OCR-derived image PII, dedicated patrol image safety and reviewed medical-accuracy module. AI remains advisory; no automated visibility or sanctions.
+
+
+## MSG-20270101-021 — verified backup, quota-safe vision and PII v1.1
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Branch:** `Solo`
+- **Production:** `submit-mnemonic` v18, `mnemonic-patrol` v21, notification worker v4; all active with JWT verification still enabled where previously configured.
+- **Moderation:** 27/27 published rows have v1.2 metadata and computed PII/spam screening; 27 remain published; zero safety/copyright flags. PII rules v1.1 add explicit MRN/patient ID, DOB and patient-name patterns, with redacted-only evidence.
+- **Vision quota:** owner saved existing API key permissions; Responses request now returns 429 `credit_balance_exhausted` / `insufficient_quota`. Do not create/rotate another key or trigger more paid calls. Same-hash quota-blocked result remains incomplete and automatic patrol retries are suppressed; explicit targeted retry is available after API credits restored.
+- **Backup:** run #2 `53125659310`, artifact #18395553335, 2/2 real Storage objects (1,890,965 bytes), HMAC/decrypt/manifests pass, ~1.93MB encrypted, 28-day retention.
+- **Restore:** run #42 `53125978203`, 9/9 passed; 31/31 migration history aligned, two real images restored plus synthetic fixture, RLS/grants/privacy integration passed. No production database was touched.
+- **Migration repair:** recovered exact historical SQL from the production migration ledger and restored original applied timestamps; no production SQL rerun.
+- **CI:** Tests #1014 183/183 pass; health #658 pass.
+- **Future work:** OCR/image-derived PII, dedicated image-safety, medical-accuracy module, authenticated browser acceptance for moderator actions and account deletion, legal counsel review.

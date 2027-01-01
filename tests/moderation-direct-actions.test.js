@@ -153,7 +153,7 @@ test('report disposition uses a required-rationale atomic moderator RPC and neve
   assert.match(resolutionMigration, /private\.is_moderator\(\)/);
   assert.match(resolutionMigration, /char_length\(v_reason\) < 8/);
   assert.match(resolutionMigration, /char_length\(v_reason\) > 1000/);
-  assert.match(resolutionMigration, /for update/);
+  assert.match(resolutionMigration, /for update/i);
   assert.match(resolutionMigration, /insert into public\.moderation_actions[\s\S]*?update public\.reports/);
   assert.match(resolutionMigration, /before_state, after_state/);
   assert.match(resolutionMigration, /report_' \|\| p_status/);

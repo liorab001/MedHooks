@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildModerationEnvelope, deterministicAuditUuid } from "../_shared/moderation-engine.mjs";
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
+import { isExternalImageVisionAllowed } from "../_shared/image-ocr-screening.mjs";
 import { inspectImageOcr, IMAGE_OCR_RUNTIME_VERSION } from "../_shared/image-ocr-runtime.ts";
 import { inspectImageForCopyright, IMAGE_COPYRIGHT_SCREENING_VERSION, isImageVisionQuotaBlocked } from "../_shared/image-copyright-vision.mjs";
 import {
@@ -393,7 +394,7 @@ Deno.serve(async (req) => {
     const quotaBlockedForSameImage = post.image_path &&
       previousImageVision?.image_sha256 === imageSha256 &&
       isImageVisionQuotaBlocked(previousImageVision);
-    if (post.image_path && imageOcrScreening.external_vision_allowed !== true) {
+    if (post.image_path && !isExternalImageVisionAllowed(imageOcrScreening)) {
       // Do not send live user images to OpenAI vision until image-derived PII
       // exclusion is complete. Current OCR can flag positive identifiers but
       // cannot certify absence (no confidence score / non-text PII coverage).

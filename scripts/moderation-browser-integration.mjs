@@ -481,7 +481,7 @@ try {
 
   console.log(
     "[moderation-browser-integration] passed: authenticated moderator session, Manage posts computed signal and private preview, " +
-    "all four human outcomes, stale-signal rejection, audited hide and approve/publish actions, published-reader image access, separate report dismissal, "
+    "all four human outcomes, stale-signal rejection, audited hide and approve/publish actions, published-reader image access, separate report dismissal, " +
     "reporter-contact erasure, and independent post/signal/report states.",
   );
 } finally {

@@ -603,7 +603,7 @@ async function main() {
 
     console.log(
       "[moderation-handler-integration] passed: actual submit/patrol HTTP handlers, positive/benign/incomplete image submissions, " +
-      "unsupported image rejection, text-only publication regression, pending browser-approval fixture when enabled, private Storage owner/member/anonymous authorization, "
+      "unsupported image rejection, text-only publication regression, pending browser-approval fixture when enabled, private Storage owner/member/anonymous authorization, " +
       "300-second moderator signed-preview fetch, audited human approval, published-reader access, targeted patrol persistence, " +
       "pending-image retry refusal, audited targeted retry state, and zero image payloads to the loopback Moderations stub.",
     );

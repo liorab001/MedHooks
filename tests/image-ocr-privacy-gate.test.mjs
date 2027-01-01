@@ -49,7 +49,7 @@ test("visual privacy preflight includes local general barcode detection and keep
   assert.match(visual, /BarcodeFormat[.]CODE_128/);
   assert.match(visual, /barcode_detection: barcodeStatus/);
   assert.match(visual, /face_detection: "not_configured"/);
-  assert.match(visual, /reader[.]decode[(]binary[)]/);
+  assert.match(visual, /reader[.]decodeWithState[(]binary[)]/);
   assert.match(visual, /reader[.]reset[(][)]/);
 });
 

@@ -61,7 +61,7 @@ test("moderator-only queue and private image preview use short-lived signed URLs
   assert.match(cloud, /if \(!identity\.user \|\| !\['moderator', 'admin'\]\.includes\(identity\.role\?\.role\)/);
   assert.match(cloud, /createSignedUrl\([\s\S]*?getImagePreviewSignedUrlTtlSeconds\(rawStatus\)/);
   assert.match(previewPolicy, /PRIVATE_IMAGE_SIGNED_URL_TTL_SECONDS = 300/);
-  assert.match(previewPolicy, /status === 'published'[\s\S]*?PUBLISHED_IMAGE_SIGNED_URL_TTL_SECONDS[\s\S]*?:\s*PRIVATE_IMAGE_SIGNED_URL_TTL_SECONDS/);
+  assert.match(previewPolicy, /status === "published"[\s\S]*?PUBLISHED_IMAGE_SIGNED_URL_TTL_SECONDS[\s\S]*?:\s*PRIVATE_IMAGE_SIGNED_URL_TTL_SECONDS/);
   assert.match(html, /Image evidence & privacy checks/);
   assert.match(html, /OCR text is not retained or displayed/);
   assert.match(html, /no-match is not proof of originality or privacy clearance/);

@@ -49,3 +49,6 @@
 
 
 | MODERATION-CONTEXT-MENU-001 follow-up | M-04 | P1 | Browse-card interaction guard implemented; regression workflow pending | Prevent the card-level click handler from opening focused view when a moderator clicks the collapsed `Moderate` disclosure. The disclosure must expand and operate directly in Browse. |
+
+
+| MODERATION-CONTEXT-MENU-001 follow-up | M-04 | P1 | Implemented and deployed; Tests #838 passed 146/146; health #481 passed; Pages #696 deployed; owner browser acceptance pending | Browse-card click handling now explicitly excludes the moderator `details` / `summary` disclosure subtree, so the menu can expand without opening the card. Regression coverage passes. |

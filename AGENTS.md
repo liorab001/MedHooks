@@ -73,6 +73,10 @@ Before ending a session:
 
 ## AI moderation and copyright governance
 
+- Read `docs/medical-accuracy-triage.md` before implementing medical-accuracy checks. Do not confuse concise/incomplete mnemonics with material errors.
+- Future medical-accuracy signals must use `blocksPublicationOnSignal: false`; they may route posts to human review but may never change visibility, publish/hide/remove/edit content, issue sanctions, or block contributor accounts.
+- Require proposition-level evidence from approved, versioned medical references, uncertainty labels, human-reviewed evaluation and an explicit provider/privacy/cost decision before activation. Keep the module `not_configured` until then.
+
 - Read `docs/ai-moderation-architecture.md` before changing the screening pipeline. It records the current source/live deployment mismatch, policy-module boundaries, reliability issues, and target shared architecture.
 - Keep safety, copyright, medical accuracy, spam/abuse, privacy/PII, and image-inspection modules independently versioned and independently failed/cleared. Never infer that an unconfigured or failed module is clear.
 - OpenAI Moderations is a safety classifier, not a medical fact checker. A medical-accuracy module requires its own evaluation, uncertainty handling, and cost review.

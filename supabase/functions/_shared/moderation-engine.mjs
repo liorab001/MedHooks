@@ -28,6 +28,13 @@ export const MODERATION_POLICY_IDS = Object.freeze([
   "image_content",
 ]);
 
+// The local image PII detectors use "blocked" for a completed positive match.
+// In the shared policy envelope, completion state and risk outcome are separate:
+// the module is complete, and its redacted signal routes the image to human review.
+export function imagePiiPolicyModuleStatus(detectorStatus) {
+  return detectorStatus === "blocked" ? "complete" : detectorStatus;
+}
+
 const VALID_STATES = new Set([
   "complete",
   "failed",

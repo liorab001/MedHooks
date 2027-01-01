@@ -499,3 +499,13 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Still owner-dependent / blocked:** authenticate in the deployed site to accept-test browse-card and focused-view **Moderate** menus, Manage posts flag/unflag/hide/restore/remove and audit log, and copyright review. Use disposable test data; do not touch the owner's actual pending report. Account deletion must be tested only with a disposable non-admin Google account.
 - **Do not repeat:** no new API key, paid credit, external OCR service, or Responses vision request until owner explicitly restores/approves available API budget. Do not retry the quota-blocked unchanged image automatically. No destructive production data tests and no automated AI moderation actions.
 - **Safe next implementation:** continue with zero-cost test/evaluation and reliability work for deterministic screening, or prepare a design/evaluation plan for OCR and image-safety options. Keep OCR/image PII, patrol image safety and medical-accuracy modules clearly `not_configured` until independently evaluated and approved. Czech/EU counsel review remains external.
+
+## MSG-20270101-025 — final documentation-head CI passed
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Commit verified:** `7a7b9b10` on `Solo`.
+- **Tests:** Actions run `53127504090` passed 183/183, 0 failures.
+- **Health:** run `53127504153` passed.
+- **Pages:** deployment `53127503028` succeeded.
+- **Correction:** an earlier docs-only run failed because README wording no longer matched the explicit restore-status regex in `tests/agent-collaboration.test.js`. README now says “restore drill passed” while retaining backup #2 / restore #42 links. The failed run is superseded; no application code or production behavior changed.

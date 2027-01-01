@@ -1,5 +1,6 @@
 import test from "node:test";
 import { MODERATION_ENGINE_VERSION } from "../supabase/functions/_shared/moderation-engine.mjs";
+import { COMPUTED_SCREENING_VERSION } from "../supabase/functions/_shared/computed-screening.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { deterministicAuditUuid } from "../supabase/functions/_shared/moderation-engine.mjs";
@@ -223,6 +224,7 @@ test("versioned rescreening, human-clearance deduplication, patrol batching, and
     ai_moderation_categories: {
       status: "patrol_complete",
       policy_screening: { engine_version: MODERATION_ENGINE_VERSION },
+      computed_screening: { version: COMPUTED_SCREENING_VERSION },
       copyright_screening: {
         screening_version: SCREENING_VERSION,
         screened_at: new Date().toISOString(),

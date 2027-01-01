@@ -1,3 +1,5 @@
+import { MODERATION_ENGINE_VERSION } from "./moderation-engine.mjs";
+
 // Shared zero-cost copyright and content-risk screening engine for MedHooks.
 // Governing direction: DEC-025, DEC-026, and docs/copyright-governance-plan.md.
 //
@@ -456,6 +458,10 @@ export function shouldRescreenPost(post, {
   const safetyStatus = categories.status || "";
   if (!["complete", "patrol_complete"].includes(safetyStatus)) {
     return { rescreen: true, reason: "prior_safety_screen_incomplete" };
+  }
+  const policyScreening = categories.policy_screening;
+  if (!policyScreening || policyScreening.engine_version !== MODERATION_ENGINE_VERSION) {
+    return { rescreen: true, reason: "moderation_engine_version_updated" };
   }
   const previous = categories.copyright_screening;
   if (!previous || typeof previous !== "object") {

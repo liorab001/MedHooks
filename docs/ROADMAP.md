@@ -125,3 +125,9 @@ Preserve one contributor licence confirmation and keep routine uploads frictionl
 - Cloudflare Workers AI identified as a conditional provider candidate for copyright image triage. Workers Free has a recurring 10,000-neuron daily allocation and fails closed at the limit. Candidate: Llama 3.2 11B Vision. No provider is connected or enabled.
 - The Cloudflare DPA contains EU SCCs, but inference is not EU-region-only: Workers AI is incompatible with Regional Services and uses GPU subprocessors in the US and England. Before live EEA personal data processing, complete controller transfer/legal-basis review, privacy notice update, and image-derived PII preflight. Existing MedHooks policy prohibits patient-identifiable content.
 - First milestone is a synthetic/public-domain image POC only, with no paid plan, payment method, live user content, or production integration. Tasks: `CLOUDFLARE-WORKERS-AI-COMPLIANCE-001` and `CLOUDFLARE-WORKERS-AI-POC-001`.
+
+
+### January 1, 2027 — computed image review increment
+- Added local, bounded PNG/JPEG embedded-rights-metadata screening to the Solo submission and patrol source. Redacted markers are grouped with copyright signals; raw metadata is not persisted. CI passed 185/185, health checks passed, and Pages deployed.
+- The source change is not yet live in Supabase: submit-mnemonic v18 and mnemonic-patrol v21 remain unchanged because the MCP deployment packaging could not resolve repository-root shared imports. Production deployment remains a tracked next step via the repository-aware Supabase CLI workflow.
+- This does not implement OCR, image-derived PII, dedicated image safety, or semantic vision. Cloudflare remains synthetic/public-domain POC only; no live image transmission or paid service is approved.

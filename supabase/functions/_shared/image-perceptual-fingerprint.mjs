@@ -37,16 +37,18 @@ function sampleGray(bitmap, width, height, region, sampleWidth, sampleHeight) {
 }
 
 function computeDHash(bitmap, width, height, region) {
-  const values = sampleGray(bitmap, width, height, region, 9, 8);
+  // 17x16 samples produce 256 gradient bits, preserving more text/detail
+  // than the traditional 9x8 dHash and reducing page-layout false matches.
+  const values = sampleGray(bitmap, width, height, region, 17, 16);
   let hash = 0n;
   let bit = 0n;
-  for (let y = 0; y < 8; y++) {
-    for (let x = 0; x < 8; x++) {
-      if (values[y * 9 + x] > values[y * 9 + x + 1]) hash |= 1n << bit;
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      if (values[y * 17 + x] > values[y * 17 + x + 1]) hash |= 1n << bit;
       bit++;
     }
   }
-  return hash.toString(16).padStart(16, "0");
+  return hash.toString(16).padStart(64, "0");
 }
 
 function computePHash(bitmap, width, height, region) {
@@ -91,7 +93,7 @@ export function createImagePerceptualFingerprint({ bitmap, width, height } = {})
   return {
     status: "complete",
     version: IMAGE_PERCEPTUAL_FINGERPRINT_VERSION,
-    algorithm: "64-bit DCT pHash + 64-bit dHash across full and overlapping crop windows",
+    algorithm: "64-bit DCT pHash + 256-bit dHash across full and overlapping crop windows",
     width,
     height,
     pixel_count: width * height,
@@ -100,7 +102,9 @@ export function createImagePerceptualFingerprint({ bitmap, width, height } = {})
 }
 
 function hammingDistance(hexA, hexB) {
-  if (!/^[0-9a-f]{16}$/i.test(hexA || "") || !/^[0-9a-f]{16}$/i.test(hexB || "")) return 65;
+  if (typeof hexA !== "string" || typeof hexB !== "string" ||
+      hexA.length !== hexB.length || hexA.length % 2 !== 0 ||
+      !/^[0-9a-f]+$/i.test(hexA) || !/^[0-9a-f]+$/i.test(hexB)) return 257;
   let bits = BigInt("0x" + hexA) ^ BigInt("0x" + hexB);
   let count = 0;
   while (bits) {
@@ -112,7 +116,7 @@ function hammingDistance(hexA, hexB) {
 
 export function compareImagePerceptualFingerprints(a, b, {
   maxPHashDistance = 4,
-  maxDHashDistance = 10,
+  maxDHashDistance = 24,
 } = {}) {
   if (a?.status !== "complete" || b?.status !== "complete" ||
       a?.version !== IMAGE_PERCEPTUAL_FINGERPRINT_VERSION ||

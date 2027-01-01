@@ -288,3 +288,16 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Optimization: one Storage download supplies SHA-256, image dimensions and vision input; targeted patrol retry supports 1–10 distinct published IDs; all temporary workflows removed.
 - Final CI on cleanup commit `9c6b766b`: Tests #983 passed 176/176; health #627 passed.
 - Remaining capability work: OCR/text extraction and OCR-derived image PII, dedicated image safety, reviewed medical accuracy; and confirm Responses API credentials before enabling semantic copyright classification in practice. No AI visibility or contributor-sanction action.
+
+
+## January 1, 2027 — final operational verification and quota-safe moderation update
+- Production Edge Functions: `submit-mnemonic` v18, `mnemonic-patrol` v21, `process-moderation-notifications` v4 ACTIVE; JWT verification remains enabled for these functions.
+- All 27 published posts have v1.2 moderation and deterministic computed screening; PII/spam checks 27/27 complete; all 27 remain published; zero published safety/copyright flags.
+- Computed screening v1.1.0 detects explicit labelled MRNs/patient IDs, DOB and patient names using generic/redacted evidence only. No raw detected values are stored.
+- Semantic image vision is integrated but currently unable to complete: OpenAI Responses returned HTTP 429 `credit_balance_exhausted` / `insufficient_quota`. The single image remains incomplete, not clear. Patrol v21 suppresses automatic retries for unchanged quota-blocked image results; explicit targeted retry/force is available after credits restored. No new key, credits, or additional paid calls were used.
+- Live migration reconciliation: 31 production migration versions match 31 checked-in immutable SQL files. Five exact migration contents were restored from the live migration ledger into their production timestamp paths; no production SQL was re-executed.
+- Backup #2 run `53125659310`, artifact ID `18395553335`: 2/2 private Storage objects (1,890,965 bytes) exported, DB count cross-check passed, ordered migration history manifest present, HMAC/decryption/database exports verified; encrypted artifact ~1.93 MB, 28-day retention.
+- Restore drill #42 run `53125978203`: all 9/9 stages passed using backup #2. It restored 27 published projection rows and both real Storage images, passed 9/9 RLS table checks, anonymous base-table denials, private bucket, migration catch-up and transactional privacy integration; disposable local containers/files were removed.
+- Backup exporter no longer treats metadata-bearing Storage entries without optional IDs as folders; backup workflow refuses to publish if exported Storage object count does not equal DB bucket count.
+- Latest CI: Tests #1014 passed 183/183; health #658 passed. Restore workflow is manual-dispatch only; temporary backup wrapper/one-off runs removed.
+- Remaining implementation: OCR/text extraction and OCR-derived image PII, dedicated image safety, medical-accuracy triage, legal review, plus authenticated browser acceptance of moderator actions/account deletion.

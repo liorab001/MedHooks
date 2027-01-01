@@ -20,7 +20,7 @@ test('direct moderator actions are atomic, attributable, and independent of comm
   assert.match(migration, /p_action not in \('publish', 'hide', 'remove', 'flag', 'unflag'\)/);
   assert.match(migration, /p_report_id uuid default null/);
   assert.match(migration, /r\.id = p_report_id and r\.mnemonic_id = p_mnemonic_id/);
-  assert.match(migration, /update public\.mnemonics[\s\S]*?insert into public\.moderation_actions/);
+  assert.match(migration, /update public\.mnemonics[\s\S]*?insert into public\.moderation_actions/i);
   assert.match(migration, /before_state, after_state/);
   assert.match(migration, /revoke all on function public\.moderate_mnemonic_with_audit[\s\S]*?from public, anon/i);
   assert.match(migration, /grant execute on function public\.moderate_mnemonic_with_audit[\s\S]*?to authenticated/i);

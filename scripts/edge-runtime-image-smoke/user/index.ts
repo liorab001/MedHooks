@@ -23,7 +23,7 @@ Deno.serve(async (request: Request) => {
       throw new Error("Outbound network is disabled during the offline face-model proof.");
     }) as typeof fetch;
     try {
-      const { BLAZEFACE_PORTRAIT_FIXTURE_BASE64 } = await import("./fixtures/portrait-base64.mjs");
+      const { BLAZEFACE_PORTRAIT_FIXTURE_BASE64 } = await import("../fixtures/portrait-base64.mjs");
       const { verifyOfflineFaceDetector, inspectImageFacePresence, verifyKnownPortraitFixture } = await import("../../../supabase/functions/_shared/image-blazeface-runtime.ts");
       const ready = await verifyOfflineFaceDetector();
       // Blank synthetic negative: a no-match is explicitly not privacy clearance.

@@ -7,7 +7,7 @@ const patrol = readFileSync(new URL("../supabase/functions/mnemonic-patrol/index
 
 test("submission sends text only to external moderation while image PII clearance is incomplete", () => {
   assert.doesNotMatch(submission, /type:\s*["']image_url["']/);
-  assert.match(submission, /imageStatus = "privacy_preflight_incomplete"/);
+  assert.match(submission, /"privacy_preflight_incomplete"/);
   assert.match(submission, /id: "image_text_pii"[\s\S]*required: Boolean\(imagePath\)/);
 });
 

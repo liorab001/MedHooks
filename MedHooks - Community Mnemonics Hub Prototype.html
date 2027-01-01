@@ -3066,9 +3066,9 @@
 
     async function cloudResolveReport(id, status) {
       const outcomeLabels = {
-        dismissed: 'dismiss this report',
-        action_taken: 'record action taken',
-        duplicate: 'mark this report as a duplicate'
+        dismissed: 'dismissing this report',
+        action_taken: 'recording action on this report',
+        duplicate: 'marking this report as a duplicate'
       };
       const reason = window.prompt('Why are you ' + (outcomeLabels[status] || 'recording this report outcome') + '?\nEnter a moderator rationale (8–1000 characters).');
       if (reason === null) {

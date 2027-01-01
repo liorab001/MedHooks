@@ -1147,3 +1147,23 @@ After #38, only authenticated browser/staging acceptance remains for the main hu
 4. If browser acceptance passes, update `MODERATION-LIVE-ACCEPTANCE-001` and `IMAGE-LOCAL-REVIEW-MVP-001` with evidence. Otherwise record exact blocker and keep it open.
 5. No production migration/deployment, live patrol, existing report/post mutation, external image transfer, secret/provider/billing change without separate explicit approval.
 6. Do not resume OCR/barcode/face/semantic-vision accuracy loops as blockers. They remain separate backlog.
+
+## MSG-20270101-067 — P0 invite-only image screening requirement added
+
+The owner explicitly wants images enabled in the first small invite-only launch, with useful basic/deterministic scanning and flagging integrated into the computed moderation module. **Do not ship by hiding or globally disabling image upload.** Keep it available to invite-eligible contributors. The uploaded object and post must remain private/pending until a human moderator inspects the image and approves it through the audited workflow.
+
+### New prelaunch task
+IMAGE-SCREENING-INVITE-LAUNCH-001 is now P0 and linked to MODERATION-LIVE-ACCEPTANCE-001 / IMAGE-LOCAL-REVIEW-MVP-001. Integrate local image readings into the same shared policy_screening envelope for both submission and patrol, then display module statuses/versions and redacted signals/evidence/uncertainty in Manage posts. Minimum useful scope: file signature/MIME/dimension validation; bounded PNG/JPEG rights metadata; local OCR with redacted-only PII/copyright signals; page-like/layout heuristics; exact SHA-256 reuse; and advisory perceptual similarity where the runtime completes. QR/barcode/face/non-text PII positive-only outputs can be shown if the existing local runtime safely produces them. Failed, ambiguous, unsupported, unavailable or incomplete results remain explicit and human-reviewed. No raw OCR text, QR/barcode payloads, face geometry, or external image-provider transfer.
+
+### Concrete source issue to fix first
+The shared moderation-engine.mjs registry currently contains only safety, image_safety, copyright, medical_accuracy, spam_abuse, privacy_pii, image_geometry and image_content. But both submit and patrol builders pass image_ocr, image_text_pii, image_nontext_pii, image_layout and image_perceptual_duplicate as additional IDs. buildModerationEnvelope rejects any ID not in the registry. Reproduce this with image-bearing source fixtures and fix the contract rather than dropping the modules. This could break image-bearing submission/patrol before scan readings reach the envelope.
+
+### Scope boundary
+- Semantic vision is not required.
+- Perfect OCR/face/barcode recall, UPC-E support, face 12/12, and broad population-level accuracy are not blockers.
+- No-match is never clearance. Image upload is enabled; human approval is still required before public visibility.
+- Text-only submission/moderation must remain unchanged.
+- No production deploy/migration, live user upload, external image transfer, provider/key/billing change or live post/report mutation without separate owner approval.
+
+### Next agent
+Implement the P0 task in bounded patches: (1) align registry and builder contracts and add tests for submit + patrol with image-bearing fixtures; (2) ensure bounded local scan outputs and incomplete states reach Manage posts and remain redacted; (3) verify invite-eligible upload plus private pending/short-lived signed preview/audited approval with separate moderator and ordinary-member accounts. Avoid returning to broad detector benchmark loops.

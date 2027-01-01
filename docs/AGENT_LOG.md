@@ -213,3 +213,8 @@
 - **Files:** `MedHooks - Community Mnemonics Hub Prototype.html`, `tests/moderation-direct-actions.test.js`, `README.md`, `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/AGENT_LOG.md`, `docs/AGENT_MESSAGES.md`.
 - **Verification:** Regression test added. CI, Pages deployment, and live browser interaction have not yet been verified at log time.
 - **Safety:** No production post/report data or database schema was changed; the existing audited flag RPC is reused.
+
+
+## 2027-01-01 — Moderator patrol test assertion correction
+- The first regression workflow run (#809) failed after the new patrol test was added. Review found that the no-rerender assertion also matched the explanatory comment naming the functions; the assertion/comment were corrected in commit `00861c446270ada779e24616358f70b482c7b899`.
+- The correction changes no runtime behavior. A fresh test run is being triggered by this documentation update; do not treat the first run as a passing verification.

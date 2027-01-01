@@ -1118,3 +1118,55 @@ The current browser adapter's report resolver updates the report row and then in
 - **Next:** authenticated browser acceptance using disposable posts and separate moderator/ordinary-member accounts on a non-publishing dev/staging target. Confirm the full flow, then seek explicit approval for any later release/migration.
 - **Publishing safeguard:** use `moderation-workflow-dev` only. `Solo` publishes to `https://medhooks.app/` and was restored to pre-task commit `2692d66`; do not push/force-update it without explicit owner approval.
 - Keep detector/OCR/vision work deferred; it is not a prerequisite for this human moderation workflow.
+
+## MSG-20270101-064 — authoritative small-pilot readiness handoff
+
+**Repository:** `liorab001/MedHooks`  
+**Handoff branch:** `moderation-workflow-dev`  
+**Target:** invite-only, text-only first cohort  
+**Readiness:** not yet ready for new contributor traffic; three bounded patches remain.
+
+### 1. Current branch and patch status
+
+- At the start of this handoff, `moderation-workflow-dev` was at `77b88b0949c76544e7adda3f9350302f16e3f4bb`. Patch 3 (`MODERATION-SIGNAL-DISPOSITION-001`) is implemented and disposable-validated: migration validation #53189042602 passed; Tests #53189042654 passed 248/248. The subsequent docs-head Tests run #53189376552 also passed.
+- `Solo` is the GitHub Pages publishing branch and remains at `2692d66fa13743ecd273ea2b095f1a3acf2f8404`. Do not push or force-update it without separate explicit owner approval.
+- Patch 2's report-resolution migration `20270101020000_atomic_reasoned_report_resolution.sql` and Patch 3's signal-disposition migration `20270101200000_moderation_signal_disposition_001.sql` are validated in disposable environments but are not applied to production. Do not call them deployed.
+- Authenticated browser acceptance remains open. Passing unit tests and disposable SQL replay do not establish the end-to-end member/moderator journey.
+
+### 2. Moderations investigation — what is and is not established
+
+- Production `submit-mnemonic` v18 and `mnemonic-patrol` v21 are active and JWT-protected. Patrol v21 returned HTTP 200, and database read-back showed safety screening complete for 27/27 published posts (0 failed, 0 incomplete). This is a successful existing-library patrol, not proof of the direct submit path.
+- No successful direct submission-specific Moderations call was independently observed in the inspected v18 log windows. The shared key/account succeeding through patrol is supportive but does not replace a submission smoke test.
+- Two historical patrol-v14 calls to `/v1/moderations` returned HTTP 429 "Too Many Requests", with no specific provider error code. Later v21 patrol succeeded. The exact old cause is unresolved; do not spend another patch investigating it unless it recurs with useful provider diagnostics.
+- OpenAI Moderations is documented as free. The $0 API-credit event is separate: it was the Responses image-vision endpoint, whose one recorded image result remains incomplete. Never describe the Moderations 429s as confirmed credit exhaustion; do not purchase credits or enable paid image vision.
+- Submission source has a distinct safety-response validation gap: it accepts any non-empty `results` array and coerces `flagged`. Exact count and schema are not validated. A malformed 2xx response could be interpreted as unflagged, although no malformed response was observed. Fix before new contributor traffic.
+
+### 3. Production image boundary
+
+- The read-only deployment audit found production `submit-mnemonic` v18 sends an image data URL in its Moderations input and retains `autoPublishEnabled = true`; production `mnemonic-patrol` v21 includes a Responses image-vision path. This is not proof every image was sent or auto-published, but it is not sufficient evidence that the current DEC-031 local-first/manual-review invariant is live.
+- The newer `Solo` source and this development branch include the local-first direction: no external image vision, image-bearing submissions held for human review, and unchanged incomplete image work is held rather than pointlessly retried. Production has not been reconciled to this source.
+- For the first cohort, keep image uploads unavailable or rejected/held **server-side**. Do not rely on hiding the upload control. Do not transfer images to OpenAI, Cloudflare or another external provider.
+
+### 4. Next three patches — execute in this order
+
+**Patch 4 — `MODERATION-SUBMISSION-VALIDATION-001` (P0).** Require exact result cardinality and schema validation in `submit-mnemonic`. Each result must be an object with boolean `flagged`, object-shaped categories and category scores, and finite numeric score values. Any non-2xx, timeout, network, JSON, count or schema failure stays incomplete/pending and cannot publish. Add positive/flagged/malformed/empty/wrong-count/429/5xx/network regression tests. Keep no-image/text-only submission as pilot scope. Do not add a paid fallback or unbounded retries.
+
+**Patch 5 — `SMALL-PILOT-STAGING-ACCEPTANCE-001` (P0).** Use a local/disposable Supabase environment and synthetic member/moderator accounts. Browser-test sign-in, text submission, flagged/unavailable/malformed moderation outcomes, browse/search, report intake and reasoned resolution, Manage posts signal discovery, all four signal dispositions, audit attribution, stale-version reopening, visibility independence, moderator-vs-member RLS/RPC denial, server-side image reject/hold and a disposable non-admin account deletion. Do not use production accounts, data or the owner's pending report. Capture reproducible evidence and Actions run IDs.
+
+**Patch 6 — `SMALL-PILOT-PRODUCTION-RECONCILE-001` (P0).** Only after Patch 5 passes and the owner explicitly approves: compare exact source/deployed hashes; apply the validated Patch 2 and Patch 3 migrations; deploy the accepted `submit-mnemonic` and `mnemonic-patrol` source; publish the matching frontend via the Pages branch; confirm images cannot publish or reach any external vision API; run one owner-authorized disposable text-only production submission and read back the status, audit and logs. Stop on any mismatch. Then invite a small cohort and monitor pending reviews, provider failures and reports.
+
+### 5. Explicitly out of the first pilot critical path
+
+- Do not continue OCR/face/barcode detector accuracy loops, source-disjoint image corpus work, semantic copyright vision or medical-accuracy AI as a prerequisite to the text-only cohort.
+- Keep the image-enabled manual-review MVP as a separate follow-on milestone. No-match from an image detector is never clearance.
+- Keep `COPYRIGHT-LEGAL-001` open; qualified Czech/EU counsel review remains necessary before broader public/institutional promotion. Do not make safe-harbor or compliance claims.
+- No production deployment, migration, patrol, live submission, image transfer, secret/provider/billing change or paid API usage without the required explicit owner approval.
+
+### Files to read first
+
+1. `AGENTS.md`
+2. `docs/PROJECT_STATE.md` — this small-pilot readiness decision supersedes older detector-first release ordering for the text-only cohort.
+3. `docs/ROADMAP.md` and `docs/TASKS.md` — Patch 4/5/6 definitions.
+4. `docs/ai-moderation-architecture.md` — Moderations versus Responses audit and validation gap.
+5. `docs/DECISIONS.md` — especially DEC-031 and privacy boundaries.
+6. This handoff and latest `docs/AGENT_LOG.md`.

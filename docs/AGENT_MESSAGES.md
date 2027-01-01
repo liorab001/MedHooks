@@ -621,3 +621,12 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - Moderator UI now includes a signed preview, redacted OCR/metadata/layout/PII evidence, and exact-byte duplicate links. Image-bearing reports hydrate via moderator-only lookup.
 - Do not enable external vision or mark images privacy-cleared until non-text PII detection, OCR confidence/coverage, provider terms, EEA/privacy and explicit image-transfer approval are complete. No auto sanctions.
 - Manual deploy workflow remains unrun; production still submit-mnemonic v18 / mnemonic-patrol v21.
+
+
+## MSG-20270101-040 — wrap-up: perceptual prototype not accepted
+
+- Local OCR synthetic Deno proof passed; hosted Supabase Edge Runtime compatibility is not verified.
+- Perceptual pHash/dHash experiment failed validation: crop/resize dHash instability and a same-layout/different-text hard negative. It is not integrated into moderation. Exact SHA-256 is the only implemented image duplicate detector.
+- The experimental proof was removed from the production deploy gate. Keep it separate until the algorithm has a robust labelled benchmark.
+- Full final-head CI was pending at handoff; check GitHub Actions before claiming green.
+- No production deploy. Production functions remain v18/v21. Image vision remains withheld because non-text PII is not configured.

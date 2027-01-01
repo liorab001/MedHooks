@@ -288,6 +288,41 @@ BEGIN
     RAISE EXCEPTION 'Contributor-removal report did not retain the exact recovery token link';
   END IF;
 
+  -- Report resolution is moderator-only even though authenticated users may execute the RPC.
+  EXECUTE 'RESET ROLE';
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000299"}',
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  v_rejected := false;
+  BEGIN
+    PERFORM public.resolve_report_with_audit(
+      v_report, 'action_taken', 'Non moderator report resolution attempt'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_rejected := true;
+  END;
+  EXECUTE 'RESET ROLE';
+  IF NOT v_rejected OR NOT EXISTS (
+    SELECT 1 FROM public.reports
+    WHERE id = v_report AND status = 'pending'
+      AND reporter_email IS NOT NULL AND reporter_name IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'Non-moderator authenticated user invoked report resolution RPC';
+  END IF;
+
+  -- Restore the moderator identity for the short-rationale and atomicity checks below.
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000298"}',
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+
   -- A short rationale must fail before any state change or privacy-trigger side effect.
   EXECUTE 'RESET ROLE';
   v_rejected := false;

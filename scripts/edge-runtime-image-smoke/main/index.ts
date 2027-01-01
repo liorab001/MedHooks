@@ -40,8 +40,8 @@ Deno.serve(async (request: Request) => {
       noModuleCache: false,
       envVars: [],
       forceCreate: false,
-      cpuTimeSoftLimitMs: 10_000,
-      cpuTimeHardLimitMs: 20_000,
+      cpuTimeSoftLimitMs: 1_500,
+      cpuTimeHardLimitMs: 2_000,
       staticPatterns: [],
       context: { useReadSyncFileAPI: true },
     });

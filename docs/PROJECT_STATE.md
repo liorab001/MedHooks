@@ -704,3 +704,11 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Registered the next image capabilities in `docs/TASKS.md`: bounded local OCR, image-derived PII preflight, layout/transformed-copy detection, moderator image evidence, and semantic vision evaluation.
 - Privacy gate: OCR text is ephemeral/redacted by default; any positive, ambiguous or failed image-PII preflight blocks third-party vision. Cloudflare remains synthetic/public-domain POC only until contractual rights clarification and EEA/privacy review. OpenAI image vision remains quota-blocked; no retry or paid fallback.
 - No production function, database schema, live user image, provider account, secret, billing setting or user-visible moderation decision was changed.
+
+
+### OCR and image-PII preflight foundation — 2027-01-01
+
+- Added `supabase/functions/_shared/image-ocr-screening.mjs`, a pure adapter that will consume OCR text once a local runtime is selected. It reuses deterministic text PII rules and returns redacted signals only. Failed, empty, low-confidence and oversized OCR is incomplete; detected PII is blocked.
+- A clean OCR-text result is not a full image-PII clearance and never permits external vision. Non-text PII and OCR misses remain unresolved.
+- Runtime research: Xberg WASM documents Deno support and Tesseract-WASM but its current published package is a release candidate; Kreuzberg v4 WASM is MIT but its LTS support window ends in 2026. No dependency selected until a reproducible Supabase Edge Runtime test.
+- Tests added for labelled patient identifiers, DOB/name, benign medical text, empty/failed/low-confidence/oversized OCR, redaction and no external-vision permission. CI pending.

@@ -28,7 +28,8 @@ const confidenceUnavailable = elements.some((element: any) => element?.backendMe
 const minConfidence = elements.length && !confidenceUnavailable && confidenceValues.every(Number.isFinite)
   ? Math.min(...confidenceValues)
   : null;
-console.log("OCR element count:", elements.length, "minimum recognition confidence:", minConfidence);
+const aggregateConfidence = extracted?.extractionConfidence?.ocrAggregate ?? null;
+console.log("OCR element count:", elements.length, "minimum recognition confidence:", minConfidence, "aggregate OCR confidence:", aggregateConfidence);
 const result = await inspectImageOcr(png, "image/png", { width: 520, height: 120 });
 if (result.extraction_status !== "complete") {
   throw new Error("Local OCR extraction did not complete.");

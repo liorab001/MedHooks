@@ -1,0 +1,52 @@
+name: MedHooks post-permission image retry
+
+on:
+  push:
+    branches: [Solo]
+    paths:
+      - .github/workflows/medhooks-post-permission-retry.yml
+
+permissions: {}
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PATROL_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - name: Validate service role and retry only the affected image
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${PATROL_KEY}" ]]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY is not configured."
+            exit 1
+          fi
+          echo "::add-mask::${PATROL_KEY}"
+          TOKEN_ROLE="$(python3 - <<'PY'
+          import base64
+          import json
+          import os
+          try:
+              token = os.environ["PATROL_KEY"]
+              parts = token.split(".")
+              if len(parts) != 3:
+                  raise ValueError("not a JWT")
+              payload = parts[1] + "=" * (-len(parts[1]) % 4)
+              claims = json.loads(base64.urlsafe_b64decode(payload))
+              print(claims.get("role", ""))
+          except Exception:
+              print("")
+          PY
+          )"
+          if [[ "${TOKEN_ROLE}" != "service_role" ]]; then
+            echo "::error::PATROL_KEY must be a service_role JWT."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 120 \
+            --request POST "https://nyfmtjewncporixcowcf.supabase.co/functions/v1/mnemonic-patrol" \
+            --header "Authorization: Bearer ${PATROL_KEY}" \
+            --header "apikey: ${PATROL_KEY}" \
+            --header "Content-Type: application/json" \
+            --data '{"postIds":["2c3228e7-e1c6-4195-98ae-7ed43cc5b03b"]}'

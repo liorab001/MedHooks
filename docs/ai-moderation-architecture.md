@@ -251,3 +251,12 @@ This architecture is an implementation contract and task map. It is not a claim 
 - The patrol source now reuses the already downloaded image bytes for hashing, dimensions and vision input, avoiding a second Storage download per image.
 - The notification worker had a scheduled HTTP 401 due to literal JWT/key-string comparison. New source checks the `service_role` claim only after gateway JWT verification; the internal service key remains server-side for privileged database work.
 - Remaining gaps are OCR extraction and text retention, OCR-derived image PII, dedicated image-safety screening during patrol, and a reviewed/evaluated medical-accuracy module. All AI outputs remain advisory; human moderators alone can change post visibility or issue contributor sanctions.
+
+
+## January 1, 2027 — live production boundary
+- Patrol v19 has processed 20 of 27 published rows; 20 carry engine-v1.2 and computed-screening metadata. Seven remain for routine patrol. All 27 remain published; zero published safety and copyright flags were recorded.
+- The semantic image-copyright request was attempted against one real image but OpenAI Responses returned HTTP 401 with provider type `invalid_request_error` and no safe error code. It is persisted as incomplete; this is not a clean result. Verify the Supabase `OPENAI_API_KEY` has permission to call Responses API with `gpt-4.1-mini` before any additional attempts.
+- Authenticated targeted retry by 1–10 distinct published UUIDs is available for operational retries. Similarity matching still uses the complete published set.
+- One image Storage download is reused for hashing, geometry and vision input.
+- The notification worker v4 accepted three report-resolution messages through Resend; provider acceptance is not recipient inbox confirmation.
+- No AI visibility or contributor-sanction action is permitted. OCR, OCR-derived image PII, dedicated image safety and medical accuracy remain inactive.

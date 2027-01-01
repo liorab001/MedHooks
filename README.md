@@ -257,3 +257,8 @@ The first isolated face stress run detected 9/12 derived variants: it missed a 9
 
 
 The TFJS dependency audit found that the current face-detection package resolves MediaPipe, TFJS WebGL and converter peers, plus deprecated transitive packages (inflight 1.0.6, rimraf 3.0.2 and glob 7.2.3). A narrower Apache-2.0 candidate, @tensorflow-models/blazeface 0.1.0, has only TFJS converter/core peers but uses a different 128×128 model and decoder. It remains an unvalidated A/B candidate, not a replacement.
+
+
+### Latest image-runtime status — January 1, 2027
+
+The isolated image-runtime workflow has a failed aggregate result; the ordinary unit tests and health checks pass, but image-runtime acceptance is not complete. The cold face smoke hit the worker CPU hard limit. The clean synthetic barcode matrix detected 10/12 formats (UPC-E and Code 93 missed). The combined OCR/visual preflight returned OCR and text-PII incomplete and recorded one blocked outbound-fetch attempt; wall time was 1540 ms, not CPU time. All privacy output checks passed and external vision remained disabled. The face-PII gate remains incomplete; no-match is not clearance. See the image-vision evaluation plan and latest handoff in docs/AGENT_MESSAGES.md.

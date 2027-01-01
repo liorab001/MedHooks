@@ -79,6 +79,8 @@ Deno.serve(async (request: Request) => {
       image_bytes: imageBytes.length,
       ocr_status: stressOcr?.extraction_status ?? "not_run",
       text_pii_status: stressOcr?.text_pii?.status ?? "not_run",
+      ocr_text_characters: stressOcr?.text_characters ?? 0,
+      ocr_reason: stressOcr?.reason ?? null,
       fingerprint_status: stressFingerprint?.status ?? "not_run",
       fingerprint_regions: stressFingerprint?.fingerprint?.hashes?.length ?? 0,
       visual_pii_status: stressFingerprint?.visual_pii?.status ?? "not_run",

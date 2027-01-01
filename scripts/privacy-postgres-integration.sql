@@ -117,6 +117,7 @@ DECLARE
   v_hash text := repeat('a', 64);
   v_token uuid;
   v_report uuid;
+  v_nonmod_report uuid;
   v_outbox_recipient text;
   v_payload jsonb;
   v_report_name text;
@@ -388,6 +389,47 @@ BEGIN
   IF v_recovery_link IS DISTINCT FROM v_token THEN
     RAISE EXCEPTION 'Contributor-removal report did not retain the exact recovery token link';
   END IF;
+
+  -- An ordinary authenticated member cannot resolve someone else's report.
+  INSERT INTO public.reports (
+    mnemonic_id, post_reference, reason_code, explanation,
+    reporter_name, reporter_email, good_faith_confirmed
+  ) VALUES (
+    v_post, v_post::text, 'other',
+    'synthetic report used only to verify non-moderator denial',
+    'Non-moderator test reporter', 'non-moderator-test@example.invalid', true
+  ) RETURNING id INTO v_nonmod_report;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000299"}',
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  v_rejected := false;
+  BEGIN
+    PERFORM public.resolve_report_with_audit(
+      v_nonmod_report, 'dismissed', 'An ordinary member cannot resolve reports'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_rejected := true;
+  END;
+  EXECUTE 'RESET ROLE';
+  IF NOT v_rejected OR NOT EXISTS (
+    SELECT 1 FROM public.reports
+    WHERE id = v_nonmod_report AND status = 'pending'
+      AND reporter_email = 'non-moderator-test@example.invalid'
+  ) THEN
+    RAISE EXCEPTION 'Non-moderator authenticated user invoked report resolution RPC';
+  END IF;
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000298"}',
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
 
   -- A short rationale must fail before any state change or privacy-trigger side effect.
   EXECUTE 'RESET ROLE';

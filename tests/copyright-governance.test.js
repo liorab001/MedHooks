@@ -249,7 +249,7 @@ test("JPEG comments and EXIF Copyright tags are inspected locally", () => {
   assert.equal(commentResult.status, "complete");
   assert.equal(commentResult.signals[0]?.category, "image_embedded_copyright_metadata");
 
-  const exifText = encoder.encode("Copyright © 2024 Example Press. All rights reserved.\\0");
+  const exifText = encoder.encode("Copyright © 2024 Example Press. All rights reserved.\0");
   const tiff = new Uint8Array(26 + exifText.length);
   tiff.set([0x49, 0x49]);
   const view = new DataView(tiff.buffer);
@@ -261,7 +261,7 @@ test("JPEG comments and EXIF Copyright tags are inspected locally", () => {
   view.setUint32(14, exifText.length, true);
   view.setUint32(18, 26, true);
   tiff.set(exifText, 26);
-  const exifPrefix = encoder.encode("Exif\\0\\0");
+  const exifPrefix = encoder.encode("Exif\0\0");
   const exifData = new Uint8Array(exifPrefix.length + tiff.length);
   exifData.set(exifPrefix);
   exifData.set(tiff, exifPrefix.length);

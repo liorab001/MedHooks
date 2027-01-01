@@ -13,6 +13,7 @@ const EXPECTED_WEIGHTS_SHA256 = "5c3f885a2fd36cb36a6e8bf96a902d9702d486dc7645453
 const EXPECTED_WEIGHTS_BYTES = 1_026_192;
 
 let detectorPromise: Promise<any> | null = null;
+let detectorFailure: { stage: string; error_class: string } | null = null;
 
 function bytesFromBase64(value: string): Uint8Array {
   const normalized = value.replace(/\s/g, "");
@@ -30,11 +31,14 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 }
 
 async function loadDetector() {
+  let stage = "model_checksum";
+  try {
   const modelBytes = new TextEncoder().encode(BLAZEFACE_FULL_MODEL_JSON);
   if (await sha256Hex(modelBytes) !== EXPECTED_MODEL_SHA256) {
     throw new Error("Local face model topology checksum mismatch.");
   }
 
+  stage = "model_metadata";
   const model = JSON.parse(BLAZEFACE_FULL_MODEL_JSON);
   if (model.format !== "graph-model" ||
       model.signature?.inputs?.input?.tensorShape?.dim?.[1]?.size !== "192" ||
@@ -46,16 +50,19 @@ async function loadDetector() {
     throw new Error("Local face model metadata is unexpected.");
   }
 
+  stage = "weights_checksum";
   const weightBytes = bytesFromBase64(BLAZEFACE_FULL_WEIGHTS_BASE64);
   if (weightBytes.byteLength !== EXPECTED_WEIGHTS_BYTES ||
       await sha256Hex(weightBytes) !== EXPECTED_WEIGHTS_SHA256) {
     throw new Error("Local face model weights checksum mismatch.");
   }
 
+  stage = "backend_setup";
   if (!await tf.setBackend("cpu")) throw new Error("TensorFlow.js CPU backend unavailable.");
   await tf.ready();
   if (tf.getBackend() !== "cpu") throw new Error("TensorFlow.js selected an unexpected backend.");
 
+  stage = "graph_model_load";
   const weightData = weightBytes.buffer.slice(
     weightBytes.byteOffset,
     weightBytes.byteOffset + weightBytes.byteLength,
@@ -80,9 +87,19 @@ async function loadDetector() {
       detectorModelUrl: localHandler,
     },
   );
+  } catch (error) {
+    detectorFailure = {
+      stage,
+      error_class: error && typeof error === "object" && "name" in error
+        ? String((error as { name?: unknown }).name || "Error")
+        : "Error",
+    };
+    throw error;
+  }
 }
 
 async function getDetector() {
+  if (detectorFailure) throw new Error("Local face detector is unavailable for this worker.");
   if (!detectorPromise) {
     detectorPromise = loadDetector().catch((error) => {
       detectorPromise = null;
@@ -148,6 +165,8 @@ export async function verifyOfflineFaceDetector() {
       weights_bytes: EXPECTED_WEIGHTS_BYTES,
       elapsed_ms: Math.round(performance.now() - started),
       network_model_fetches: 0,
+      failure_stage: null,
+      failure_class: null,
     };
   } catch {
     return {
@@ -156,6 +175,8 @@ export async function verifyOfflineFaceDetector() {
       backend: tf.getBackend(),
       elapsed_ms: Math.round(performance.now() - started),
       network_model_fetches: 0,
+      failure_stage: detectorFailure?.stage ?? "unknown",
+      failure_class: detectorFailure?.error_class ?? "Error",
     };
   }
 }

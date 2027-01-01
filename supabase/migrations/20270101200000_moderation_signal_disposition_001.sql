@@ -46,7 +46,7 @@ BEGIN
       USING errcode = '22023';
   END IF;
 
-  IF p_outcome NOT IN ('confirmed_concern', 'false_positive', 'corrected', 'needs_follow_up') THEN
+  IF p_outcome IS NULL OR p_outcome NOT IN ('confirmed_concern', 'false_positive', 'corrected', 'needs_follow_up') THEN
     RAISE EXCEPTION 'Unsupported signal disposition outcome.'
       USING errcode = '22023';
   END IF;

@@ -1,4 +1,5 @@
 import { Image } from "jsr:@matmen/imagescript@4.6.0";
+import qrcode from "npm:qrcode-generator@2.0.4";
 import { inspectImagePerceptualFingerprint } from "../supabase/functions/_shared/image-perceptual-runtime.ts";
 import { compareImagePerceptualFingerprints } from "../supabase/functions/_shared/image-perceptual-fingerprint.mjs";
 
@@ -87,6 +88,30 @@ const skippedPiiFingerprint = await inspectImagePerceptualFingerprint(originalBy
   dimensions: { width: 320, height: 240 },
   textPiiStatus: "blocked",
 });
+const qr = qrcode(0, "M");
+qr.addData("DEMO-CODE-12345");
+qr.make();
+const qrScale = 8;
+const qrMargin = 4;
+const qrSize = (qr.getModuleCount() + qrMargin * 2) * qrScale;
+const qrImage = new Image(qrSize, qrSize);
+qrImage.fill(0xffffffff);
+for (let row = 0; row < qr.getModuleCount(); row++) {
+  for (let col = 0; col < qr.getModuleCount(); col++) {
+    if (!qr.isDark(row, col)) continue;
+    for (let y = 0; y < qrScale; y++) {
+      for (let x = 0; x < qrScale; x++) {
+        qrImage.setPixelAt((col + qrMargin) * qrScale + x, (row + qrMargin) * qrScale + y, 0x000000ff);
+      }
+    }
+  }
+}
+const qrBytes = await qrImage.encodePNG();
+const qrScan = await inspectImagePerceptualFingerprint(qrBytes, "image/png", {
+  layoutMetrics: { page_like_candidate: false },
+  dimensions: { width: qrSize, height: qrSize },
+  textPiiStatus: "incomplete",
+});
 console.log("Perceptual fixture dimensions:", { base: [320, 240], crop: [croppedImage.width, croppedImage.height] });
 console.log("Perceptual distances:", {
   resize: resizeMatch.best,
@@ -104,4 +129,11 @@ if (skippedPageFingerprint.status !== "incomplete" || skippedPageFingerprint.fin
 if (skippedPiiFingerprint.status !== "incomplete" || skippedPiiFingerprint.fingerprint !== null) {
   throw new Error("OCR-positive PII images must be excluded from perceptual fingerprint storage.");
 }
-console.log("Synthetic perceptual fingerprint POC passed: resize, re-encode and center-crop matched; hard negative rejected.");
+if (qrScan.visual_pii?.status !== "blocked" ||
+    !qrScan.visual_pii.signals.some((signal) => signal.category === "qr_code_present")) {
+  throw new Error("Synthetic QR code was not flagged by local non-text PII preflight.");
+}
+if (JSON.stringify(qrScan).includes("DEMO-CODE-12345") || qrScan.visual_pii.raw_payload_retained !== false) {
+  throw new Error("QR payload must be discarded and never returned or retained.");
+}
+console.log("Synthetic image screening POC passed: OCR PII gate, QR payload redaction, resize/re-encode and center-crop matching; hard negatives rejected.");

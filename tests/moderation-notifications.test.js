@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { buildModerationEmail } from "../supabase/functions/process-moderation-notifications/notification-templates.mjs";
 import { getJwtRoleFromVerifiedToken } from "../supabase/functions/_shared/verified-service-role.mjs";
 
-const migration = readFileSync(new URL("../supabase/migrations/20261231183000_add_moderation_notification_outbox.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261231220055_add_moderation_notification_outbox.sql", import.meta.url), "utf8");
 const privacyMigration = readFileSync(new URL("../supabase/migrations/20261231220120_erase_reporter_contact_after_resolution.sql", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../supabase/functions/process-moderation-notifications/index.ts", import.meta.url), "utf8");
 const config = readFileSync(new URL("../supabase/config.toml", import.meta.url), "utf8");

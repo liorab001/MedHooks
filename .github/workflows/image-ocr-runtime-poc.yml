@@ -1,4 +1,5 @@
 name: Local image inspection runtime proofs
+# Includes synthetic-only QR, general barcode and offline face-detector privacy proofs.
 
 on:
   push:

@@ -289,6 +289,7 @@ Deno.serve(async (req) => {
       category: "safety_unspecified",
       priority: "human_review",
       explanation: "OpenAI Moderations flagged the submission without a named category.",
+      evidence: "Provider returned flagged=true without a true category field.",
       uncertainty: "Automated safety triage only; a human moderator must assess context.",
     });
   }

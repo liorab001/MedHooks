@@ -10,9 +10,11 @@ import {
 } from "npm:@zxing/library@0.23.0";
 import { createImagePerceptualFingerprint } from "./image-perceptual-fingerprint.mjs";
 import { buildImageVisualPiiScreening, IMAGE_VISUAL_PII_VERSION } from "./image-visual-pii-screening.mjs";
+import initFaceWasm, { detect_faces } from "./face-detector-wasm.js";
+import { FACE_DETECTOR_WASM_BASE64 } from "./face-detector-wasm-base64.mjs";
 export { IMAGE_VISUAL_PII_VERSION };
 
-export const IMAGE_PERCEPTUAL_RUNTIME_VERSION = "image-perceptual-runtime-v1.2.0";
+export const IMAGE_PERCEPTUAL_RUNTIME_VERSION = "image-perceptual-runtime-v1.3.0";
 export const IMAGE_PERCEPTUAL_ENGINE = "@matmen/imagescript@4.6.0 + jsqr@1.4.0 + @zxing/library@0.23.0";
 const decodeQr = ((jsQRModule as any).default || jsQRModule) as (data: Uint8ClampedArray, width: number, height: number, options?: { inversionAttempts?: "dontInvert" | "onlyInvert" | "attemptBoth" | "invertFirst" }) => unknown;
 

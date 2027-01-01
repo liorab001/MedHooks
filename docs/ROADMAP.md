@@ -395,3 +395,15 @@ This closes the worker-hard-timeout propagation test, not the OCR module's own i
 ### TFJS dependency audit
 
 CI resolver logs show the current face-detection 1.0.3 graph initializes MediaPipe face_detection, TFJS WebGL and converter peers, and brings deprecated transitive inflight 1.0.6, rimraf 3.0.2 and glob 7.2.3. A possible lighter candidate is @tensorflow-models/blazeface 0.1.0 (Apache-2.0), whose peer set is only TFJS converter/core. It defaults to a different 128×128 model and decoder, so it is not a drop-in replacement. Do not switch until source-disjoint face accuracy can be compared.
+
+
+### Latest runtime acceptance checkpoint — January 1, 2027
+
+The latest isolated image-runtime workflow run 196 was not green overall (the aggregate failed intentionally). Static source checks, the isolated worker type-check, shell syntax check and perceptual proof passed. Runtime findings:
+
+- The cold face-only smoke exceeded the Edge Runtime CPU hard limit. Earlier two-positive baseline and derived 9/12 stress result remain evidence for only those specific test conditions.
+- The synthetic barcode matrix detected 10/12; UPC-E and Code 93 missed. All payload/privacy assertions, zero outbound attempts and external vision-disabled checks passed for all 12.
+- Combined portrait preflight returned OCR/text-PII incomplete, one blocked outbound-fetch attempt, 1540 ms total wall time (1503 ms visual stage), heap 38.9 MB / external 37.7 MB and unavailable RSS. It did not meet acceptance.
+- Latest ordinary Tests and health checks passed on branch head at checkpoint. These do not replace image-runtime acceptance.
+
+Immediate next work: investigate the cold face CPU limit; debug UPC-E and Code 93 separately; determine why OCR is incomplete and why the combined probe attempted one blocked fetch. Re-run the separate probes and aggregate only after diagnosis. Then acquire genuine independent profile-face sources and anatomy hard negatives, expand degraded barcode tests, and measure full-pipeline resources. No semantic copyright vision, production deployment or external image processing.

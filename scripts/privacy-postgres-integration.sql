@@ -615,6 +615,8 @@ BEGIN
     RAISE EXCEPTION 'Signal disposition did not preserve the exact scope, actor and rationale in the audit ledger';
   END IF;
 
+  EXECUTE 'RESET ROLE';
+
   IF NOT EXISTS (
     SELECT 1 FROM public.mnemonics WHERE id = v_post AND status = 'published'
   ) OR EXISTS (

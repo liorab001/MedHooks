@@ -51,6 +51,10 @@ jobs:
         run: deno check --node-modules-dir=auto scripts/edge-runtime-image-smoke/user/index.ts
       - name: Validate isolated runtime smoke shell syntax
         run: bash -n scripts/run-edge-runtime-image-smoke.sh
+      - name: Isolate OCR module and WASM initialization in Edge Runtime
+        id: ocr_init_probe
+        continue-on-error: true
+        run: bash scripts/run-edge-runtime-image-smoke.sh --ocr-only
       - name: Run offline BlazeFace inside isolated Supabase Edge Runtime
         id: face_probe
         continue-on-error: true
@@ -73,11 +77,11 @@ jobs:
       - name: Aggregate image runtime probe outcomes
         if: always()
         run: |
-          echo "face_probe=${{ steps.face_probe.outcome }}"
+          echo "ocr_init_probe=${{ steps.ocr_init_probe.outcome }}"\n          echo "face_probe=${{ steps.face_probe.outcome }}"
           echo "barcode_matrix=${{ steps.barcode_matrix.outcome }}"
           echo "combined_probe=${{ steps.combined_probe.outcome }}"
           echo "perceptual_proof=${{ steps.perceptual_proof.outcome }}"
-          if [[ "${{ steps.face_probe.outcome }}" != "success" ||
+          if [[ "${{ steps.ocr_init_probe.outcome }}" != "success" ||\n                "${{ steps.face_probe.outcome }}" != "success" ||
                 "${{ steps.barcode_matrix.outcome }}" != "success" ||
                 "${{ steps.combined_probe.outcome }}" != "success" ||
                 "${{ steps.perceptual_proof.outcome }}" != "success" ]]; then

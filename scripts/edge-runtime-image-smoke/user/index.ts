@@ -14,6 +14,94 @@ Deno.serve(async (request: Request) => {
     return new Response("Method not allowed", { status: 405 });
   }
 
+  if (new URL(request.url).pathname === "/image-runtime-ocr-only-smoke") {
+    // Isolate OCR package/WASM initialization from ImageScript, ZXing, QR and face
+    // detection. Only this worker's synthetic PII fixture is processed.
+    const originalFetch = globalThis.fetch;
+    const attemptedFetchTargets: string[] = [];
+    globalThis.fetch = (async (...args: Parameters<typeof fetch>) => {
+      const input = args[0];
+      const rawUrl = input instanceof Request ? input.url : String(input);
+      try {
+        const parsed = new URL(rawUrl, "https://medhooks.invalid");
+        const leaf = parsed.pathname.split("/").filter(Boolean).pop() || "/";
+        attemptedFetchTargets.push(`${parsed.protocol}//${parsed.host}/${leaf}`);
+      } catch {
+        attemptedFetchTargets.push("unparseable-request");
+      }
+      throw new Error("Outbound network is disabled during OCR-only runtime diagnostics.");
+    }) as typeof fetch;
+
+    let moduleImportMs: number | null = null;
+    let extractionWallMs: number | null = null;
+    let moduleImportNetworkAttempts = 0;
+    let extractionNetworkAttempts = 0;
+    let extractionStatus = "not_run";
+    let textPiiStatus = "incomplete";
+    let rawTextRetained = false;
+
+    try {
+      const importStarted = performance.now();
+      const { inspectImageOcr } = await import("../../../supabase/functions/_shared/image-ocr-runtime.ts");
+      moduleImportMs = Math.round(performance.now() - importStarted);
+      moduleImportNetworkAttempts = attemptedFetchTargets.length;
+
+      const extractionStarted = performance.now();
+      const ocr = await inspectImageOcr(
+        piiImageBytes,
+        SYNTHETIC_OCR_PII_IMAGE.mime,
+        { width: SYNTHETIC_OCR_PII_IMAGE.width, height: SYNTHETIC_OCR_PII_IMAGE.height },
+      );
+      extractionWallMs = Math.round(performance.now() - extractionStarted);
+      extractionNetworkAttempts = attemptedFetchTargets.length - moduleImportNetworkAttempts;
+      extractionStatus = ocr.extraction_status;
+      textPiiStatus = ocr.text_pii?.status ?? "incomplete";
+      rawTextRetained = ocr.raw_text_retained !== false;
+
+      const ok = moduleImportNetworkAttempts === 0 &&
+        extractionNetworkAttempts === 0 &&
+        extractionStatus === "complete" &&
+        textPiiStatus === "blocked" &&
+        rawTextRetained === false &&
+        ocr.external_vision_allowed === false;
+
+      return Response.json({
+        ok,
+        module_import_ms: moduleImportMs,
+        extraction_wall_ms: extractionWallMs,
+        module_import_network_attempts: moduleImportNetworkAttempts,
+        extraction_network_attempts: extractionNetworkAttempts,
+        network_attempts: attemptedFetchTargets.length,
+        network_attempt_targets: attemptedFetchTargets,
+        extraction_status: extractionStatus,
+        text_pii_status: textPiiStatus,
+        raw_text_retained: rawTextRetained,
+        external_vision_allowed: ocr.external_vision_allowed === true,
+      });
+    } catch {
+      extractionNetworkAttempts = Math.max(
+        extractionNetworkAttempts,
+        attemptedFetchTargets.length - moduleImportNetworkAttempts,
+      );
+      return Response.json({
+        ok: false,
+        reason: "OCR-only diagnostic did not complete.",
+        module_import_ms: moduleImportMs,
+        extraction_wall_ms: extractionWallMs,
+        module_import_network_attempts: moduleImportNetworkAttempts,
+        extraction_network_attempts: extractionNetworkAttempts,
+        network_attempts: attemptedFetchTargets.length,
+        network_attempt_targets: attemptedFetchTargets,
+        extraction_status: extractionStatus,
+        text_pii_status: textPiiStatus,
+        raw_text_retained: rawTextRetained,
+        external_vision_allowed: false,
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  }
+
   if (new URL(request.url).pathname === "/image-runtime-face-smoke") {
     const originalFetch = globalThis.fetch;
     let networkAttempts = 0;

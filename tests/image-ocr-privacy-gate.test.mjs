@@ -94,6 +94,26 @@ test("offline face smoke measures rotated, small and occluded derivatives withou
 });
 
 
+test("Edge Runtime isolates OCR WASM initialization from other image detectors", () => {
+  const worker = readFileSync(new URL("../scripts/edge-runtime-image-smoke/user/index.ts", import.meta.url), "utf8");
+  const adapter = readFileSync(new URL("../scripts/edge-runtime-image-smoke/main/index.ts", import.meta.url), "utf8");
+  const runner = readFileSync(new URL("../scripts/run-edge-runtime-image-smoke.sh", import.meta.url), "utf8");
+  const workflow = readFileSync(new URL("../.github/workflows/image-ocr-runtime-poc.yml", import.meta.url), "utf8");
+  assert.match(worker, /image-runtime-ocr-only-smoke/);
+  assert.match(worker, /Outbound network is disabled during OCR-only runtime diagnostics/);
+  assert.match(worker, /module_import_network_attempts/);
+  assert.match(worker, /extraction_network_attempts/);
+  assert.match(worker, /inspectImageOcr\(\s*piiImageBytes/);
+  assert.match(worker, /raw_text_retained: rawTextRetained/);
+  assert.match(adapter, /pathname !== "\/image-runtime-ocr-only-smoke"/);
+  assert.match(runner, /--ocr-only/);
+  assert.match(runner, /MEASURED_OCR_ONLY/);
+  assert.match(runner, /result\.module_import_network_attempts === 0/);
+  assert.match(runner, /result\.extraction_network_attempts === 0/);
+  assert.match(workflow, /id: ocr_init_probe/);
+  assert.match(workflow, /steps\.ocr_init_probe\.outcome/);
+});
+
 test("offline image runtime evaluates the full configured ZXing barcode format set with payload suppression", () => {
   const smoke = readFileSync(new URL("../scripts/edge-runtime-image-smoke/user/index.ts", import.meta.url), "utf8");
   const runner = readFileSync(new URL("../scripts/run-edge-runtime-image-smoke.sh", import.meta.url), "utf8");

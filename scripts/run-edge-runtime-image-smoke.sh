@@ -49,6 +49,39 @@ if [[ "$ready" != "true" ]]; then
   exit 1
 fi
 
+if [[ "${1:-}" == "--ocr-only" ]]; then
+  ocr_response="$(curl --silent --show-error --max-time 120 \
+    --header "x-medhooks-force-create: true" \
+    --request POST "http://127.0.0.1:$port/image-runtime-ocr-only-smoke")"
+  printf '%s\\n' "$ocr_response"
+  printf '%s' "$ocr_response" | node --input-type=module -e '
+let raw = "";
+for await (const chunk of process.stdin) raw += chunk;
+const result = JSON.parse(raw);
+const checks = [
+  ["OCR module import made no outbound requests", result.module_import_network_attempts === 0],
+  ["OCR initialization/extraction made no outbound requests", result.extraction_network_attempts === 0],
+  ["synthetic PII OCR extraction completed", result.extraction_status === "complete"],
+  ["synthetic PII was detected", result.text_pii_status === "blocked"],
+  ["raw OCR text was not retained", result.raw_text_retained === false],
+  ["external image vision stayed disabled", result.external_vision_allowed === false],
+];
+for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
+console.log("MEASURED_OCR_ONLY " + JSON.stringify({
+  module_import_ms: result.module_import_ms,
+  extraction_wall_ms: result.extraction_wall_ms,
+  module_import_network_attempts: result.module_import_network_attempts,
+  extraction_network_attempts: result.extraction_network_attempts,
+  network_attempt_targets: result.network_attempt_targets,
+  extraction_status: result.extraction_status,
+  text_pii_status: result.text_pii_status,
+  raw_text_retained: result.raw_text_retained,
+}));
+if (checks.some(([, passed]) => !passed)) process.exit(1);
+'
+  exit $?
+fi
+
 if [[ "${1:-}" == "--face-only" ]]; then
   positive_response="$(curl --silent --show-error --fail-with-body --max-time 120 \
     --header "x-medhooks-force-create: true" \

@@ -813,7 +813,7 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 
 ### Face robustness and barcode matrix harness — 2027-01-01
 
-- Added CI-only isolated Edge Runtime routes for derived face robustness probes and a synthetic ZXing format matrix. The face runner tests 15°/45°/90° rotations, 50%/25% scaling into a 1024×1024 neutral canvas, and a central occlusion band for each of the two existing rights-cleared photographs. The derived cases are correlated transformations, not independent subjects.
+- Added CI-only isolated Edge Runtime routes for derived face robustness probes and a synthetic barcode-format matrix using independently generated SVG fixtures. The face runner tests 15°/45°/90° rotations, 50%/25% scaling into a 1024×1024 neutral canvas, and a central occlusion band for each of the two existing rights-cleared photographs. The derived cases are correlated transformations, not independent subjects.
 - Added per-format synthetic barcode generation and actual local screening for UPC-A/E, EAN-8/13, Code 39/93/128, Codabar, ITF, Data Matrix, Aztec and PDF417. The intended assertions cover presence-only signals, payload suppression, zero outbound network and external vision disabled. CI/runtime results are pending; no accuracy claim is made yet.
 - A genuine Library of Congress profile candidate is documented, but its image bytes are not acquired or evaluated. The candidate must not be described as a benchmark fixture until the binary, SHA-256, provenance and rights notice are verified.
 - Keep face no-match unverified, overall image-derived PII incomplete, external image processing disabled and semantic copyright vision blocked. OCR confidence/coverage and combined full-pipeline resource headroom remain unresolved.

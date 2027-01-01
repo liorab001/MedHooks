@@ -254,6 +254,18 @@ Each case runs as an individual Edge Runtime request to avoid combining multiple
 
 **Interpretation constraint:** these are correlated transformations of two existing source photographs. They test selected robustness failure modes but do not add independent people or establish population-level recall. A genuine profile photograph and more independent subjects are still required. The documented Library of Congress profile candidate has not yet been acquired or evaluated.
 
+### First observed face-variant results
+
+The face portion of isolated runtime workflow run 169 completed before that run stopped at the initial barcode-writer attempt. Across the 12 derived cases:
+
+| Source photograph | Detected | no_match_unverified | Notes |
+| --- | ---: | ---: | --- |
+| Upstream TFJS portrait | 5/6 | 1/6 | 90° rotation was not detected; 15°/45°, both scales and central occlusion were detected. |
+| NASA/scikit-image astronaut | 4/6 | 2/6 | Both 50% and 25% small/distant variants were not detected; all three rotations and central occlusion were detected. |
+| **Total** | **9/12** | **3/12** | Two source photographs only; not a recall estimate. |
+
+Observed per-variant inference times were approximately 384–525 ms. All results retained no face geometry, attempted no outbound requests and kept external image vision disabled. The three no-match outcomes remain unverified and demonstrate why small/distant and 90°-rotated faces cannot be treated as cleared. The barcode portion of run 169 did not execute successfully because ZXing's JavaScript MultiFormatWriter only supports QR_CODE; the harness has since switched to an independent bwip-js SVG generator, with a rerun pending.
+
 ### General barcode-format matrix
 
 A CI-only fixture generator uses bwip-js 4.11.4 (MIT) to create synthetic barcode SVGs outside the Edge Runtime; the isolated worker renders those SVGs locally and sends the resulting pixels through the actual local image-screening path. The generator is independent of the ZXing decoder and is not imported by the deployed application. The matrix covers:

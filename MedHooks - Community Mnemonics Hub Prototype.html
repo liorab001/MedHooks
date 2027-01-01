@@ -3086,6 +3086,62 @@
       }
     }
 
+    async function cloudRecordSignalDisposition(postId, moduleId, category) {
+      const post = cloudModeratorPosts.find(item => item.id === postId);
+      const policy = getPostPolicyScreening(post);
+      const signal = getPostPolicySignals(post).find(item => item.module_id === moduleId && item.category === category);
+      if (!post || !signal) {
+        showToast('This screening signal is no longer available. Refresh the moderator queue.');
+        return;
+      }
+      if (!policy.content_fingerprint || !policy.engine_version || !signal.policy_version) {
+        showToast('This signal lacks an exact screening version and cannot be dispositioned safely.');
+        return;
+      }
+      const rawOutcome = window.prompt(
+        'Choose a human review outcome:\\n1 — Confirmed concern\\n2 — False positive\\n3 — Corrected\\n4 — Needs follow-up'
+      );
+      if (rawOutcome === null) return;
+      const outcomeInput = rawOutcome.trim().toLowerCase().replace(/[\\s-]+/g, '_');
+      const outcomes = {
+        '1': 'confirmed_concern', 'confirmed_concern': 'confirmed_concern',
+        '2': 'false_positive', 'false_positive': 'false_positive',
+        '3': 'corrected', 'corrected': 'corrected',
+        '4': 'needs_follow_up', 'needs_follow_up': 'needs_follow_up'
+      };
+      const disposition = outcomes[outcomeInput];
+      if (!disposition) {
+        showToast('Choose 1, 2, 3 or 4 for the human review outcome.');
+        return;
+      }
+      const reason = window.prompt('Why is this the appropriate outcome? Enter 8–1000 characters. Do not include reporter contact details or unnecessary personal information.');
+      if (reason === null) return;
+      if (reason.trim().length < 8 || reason.trim().length > 1000) {
+        showToast('Enter a review rationale between 8 and 1000 characters.');
+        return;
+      }
+      try {
+        await cloudApi.recordModerationSignalDisposition(postId, {
+          contentFingerprint: policy.content_fingerprint,
+          engineVersion: policy.engine_version,
+          moduleId: signal.module_id,
+          policyVersion: signal.policy_version,
+          signalCategory: signal.category
+        }, disposition, reason, cloudUser);
+        await renderCloudModeratorContent();
+        const labels = {
+          confirmed_concern: 'Confirmed concern',
+          false_positive: 'False positive',
+          corrected: 'Corrected',
+          needs_follow_up: 'Needs follow-up'
+        };
+        showToast('Human outcome saved: ' + labels[disposition] + '.');
+      } catch (error) {
+        console.error('Could not record human signal outcome:', error);
+        showToast(error.message || 'Could not save the human review outcome.');
+      }
+    }
+
     function getPostPolicyScreening(post) {
       return post?.aiModerationCategories?.policy_screening && typeof post.aiModerationCategories.policy_screening === 'object'
         ? post.aiModerationCategories.policy_screening
@@ -3097,9 +3153,30 @@
       return Array.isArray(signals) ? signals : [];
     }
 
+    function getPostSignalDisposition(post, signal) {
+      const policy = getPostPolicyScreening(post);
+      const dispositions = Array.isArray(post?.humanSignalDispositions) ? post.humanSignalDispositions : [];
+      return dispositions.find(item =>
+        item.content_fingerprint === policy.content_fingerprint &&
+        item.engine_version === policy.engine_version &&
+        item.module_id === signal?.module_id &&
+        item.policy_version === signal?.policy_version &&
+        item.signal_category === signal?.category
+      ) || null;
+    }
+
+    function getPostOpenPolicySignals(post) {
+      return getPostPolicySignals(post).filter(signal => {
+        const disposition = getPostSignalDisposition(post, signal);
+        return !disposition || !['false_positive', 'corrected'].includes(disposition.disposition);
+      });
+    }
+
     function hasPostAutomatedReviewSignal(post) {
       const policy = getPostPolicyScreening(post);
-      return Boolean(post?.aiModerationFlagged || post?.copyrightRiskFlagged || policy.review_required || getPostPolicySignals(post).length);
+      const signals = getPostPolicySignals(post);
+      if (signals.length) return getPostOpenPolicySignals(post).length > 0;
+      return Boolean(post?.aiModerationFlagged || post?.copyrightRiskFlagged || policy.review_required);
     }
 
     function getPostIncompletePolicyModules(post) {
@@ -3111,7 +3188,7 @@
 
     function getPostSignalPriority(post) {
       const ranks = { critical: 4, high: 3, medium: 2, human_review: 1, low: 0 };
-      return getPostPolicySignals(post).reduce((highest, signal) =>
+      return getPostOpenPolicySignals(post).reduce((highest, signal) =>
         Math.max(highest, ranks[String(signal?.priority || '').toLowerCase()] ?? 0), 0);
     }
 
@@ -3134,9 +3211,13 @@
         if (status === 'pending' && post.status !== 'pending') return false;
         if (status === 'removed' && post.status !== 'removed') return false;
         if (!query) return true;
-        const signalSearchText = policySignals.flatMap(signal => [
-          signal.module_id, signal.category, signal.priority, signal.explanation, signal.evidence, signal.proposition, signal.uncertainty
-        ]).filter(Boolean);
+        const signalSearchText = policySignals.flatMap(signal => {
+          const disposition = getPostSignalDisposition(post, signal);
+          return [
+            signal.module_id, signal.category, signal.priority, signal.explanation, signal.evidence, signal.proposition, signal.uncertainty,
+            disposition?.disposition, disposition?.reason
+          ];
+        }).filter(Boolean);
         const incompleteSearchText = incompleteModules.map(module => module.module_id || module.status);
         return [post.title, post.hook, post.explanation, post.author, post.copyrightRiskReason || '',
           ...signalSearchText, ...incompleteSearchText, ...(post.tags || [])]
@@ -3160,13 +3241,40 @@
         const statusLabel = post.status === 'published' ? 'Published' : post.status === 'flagged' ? 'Hidden' : post.status === 'pending' ? 'Pending review' : 'Removed';
         const isQaSample = Boolean(!post.copyrightRiskFlagged && post.aiModerationCategories?.copyright_screening?.sampled_unflagged);
         const policySignals = getPostPolicySignals(post);
+        const openPolicySignals = getPostOpenPolicySignals(post);
         const incompleteModules = getPostIncompletePolicyModules(post);
         const flagMarkup =
           (post.moderatorFlagged ? '<span class="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">Moderator flagged</span>' : '') +
           (post.copyrightRiskFlagged ? '<span class="rounded-full bg-rose-100 px-2 py-1 text-[10px] font-bold text-rose-800">Copyright triage signal</span>' : '') +
-          (hasPostAutomatedReviewSignal(post) ? '<span class="rounded-full bg-violet-100 px-2 py-1 text-[10px] font-bold text-violet-800">Automated review' + (policySignals.length ? ' · ' + policySignals.length : '') + '</span>' : '') +
+          (hasPostAutomatedReviewSignal(post) ? '<span class="rounded-full bg-violet-100 px-2 py-1 text-[10px] font-bold text-violet-800">Automated review' + (openPolicySignals.length ? ' · ' + openPolicySignals.length : '') + '</span>' : '') +
           (incompleteModules.length ? '<span class="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">Checks incomplete · ' + incompleteModules.length + '</span>' : '') +
           (isQaSample ? '<span class="rounded-full bg-indigo-100 px-2 py-1 text-[10px] font-bold text-indigo-800">QA sample</span>' : '');
+        const dispositionLabels = {
+          confirmed_concern: 'Confirmed concern',
+          false_positive: 'False positive',
+          corrected: 'Corrected',
+          needs_follow_up: 'Needs follow-up'
+        };
+        const signalMarkup = policySignals.length
+          ? '<section class="space-y-2 border-t border-slate-100 pt-3"><p class="text-xs font-bold text-slate-800">Computed screening · human review</p>' +
+            policySignals.map(signal => {
+              const disposition = getPostSignalDisposition(post, signal);
+              const outcomeLabel = disposition ? (dispositionLabels[disposition.disposition] || disposition.disposition) : 'Awaiting human decision';
+              const canRecord = Boolean(getPostPolicyScreening(post).content_fingerprint && getPostPolicyScreening(post).engine_version && signal.module_id && signal.policy_version && signal.category);
+              const decisionButton = canRecord
+                ? '<button type="button" onclick="cloudRecordSignalDisposition(' + htmlJsArg(post.id) + ', ' + htmlJsArg(signal.module_id) + ', ' + htmlJsArg(signal.category) + ')" class="rounded-lg border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-700">' + (disposition ? 'Update outcome' : 'Record outcome') + '</button>'
+                : '<span class="text-[11px] text-slate-500">Exact screening version unavailable; refresh before recording.</span>';
+              return '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">' +
+                '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs font-bold text-slate-800">' + escapeHtml(signal.module_id || 'Screening') + ' · ' + escapeHtml(signal.category || 'Signal') + '</span><span class="text-[10px] font-semibold text-slate-600">' + escapeHtml(signal.priority || 'Review') + '</span></div>' +
+                (signal.explanation ? '<p class="text-xs text-slate-700">' + escapeHtml(signal.explanation) + '</p>' : '') +
+                (signal.evidence ? '<p class="text-xs text-slate-600">Evidence: ' + escapeHtml(signal.evidence) + '</p>' : '') +
+                (signal.uncertainty ? '<p class="text-xs text-slate-500">Uncertainty: ' + escapeHtml(signal.uncertainty) + '</p>' : '') +
+                '<div class="flex flex-wrap items-center justify-between gap-2 pt-1"><span class="text-xs text-slate-700">Human outcome: <strong>' + escapeHtml(outcomeLabel) + '</strong>' + (disposition?.updated_at ? ' · ' + escapeHtml(formatPostTimestamp(disposition.updated_at)) : '') + '</span>' + decisionButton + '</div>' +
+                (disposition?.reason ? '<p class="text-xs text-slate-600">Moderator rationale: ' + escapeHtml(disposition.reason) + '</p>' : '') +
+                '</div>';
+            }).join('') +
+            '<p class="text-[10px] text-slate-500">False-positive and corrected outcomes close this exact signal version. Confirmed concerns and follow-ups stay visible. A new content fingerprint or screening version creates a fresh review item. These decisions never change post visibility.</p></section>'
+          : '';
         const clearCopyrightBtn = post.copyrightRiskFlagged && post.status !== 'removed'
           ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'clear_copyright_risk\')" class="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-800">Clear copyright signal</button>'
           : '';
@@ -3181,7 +3289,7 @@
           '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm font-bold text-slate-900">' + escapeHtml(post.title) + '</span><div class="flex flex-wrap gap-1.5"><span class="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-700">' + statusLabel + '</span>' + flagMarkup + '</div></div>' +
           '<p class="text-xs text-slate-500">' + (post.isAnonymous ? 'Anonymous · uploader: ' : 'Contributor: ') + escapeHtml(post.author || 'Unknown') + ' · Updated ' + escapeHtml(formatPostTimestamp(post.updatedAt || post.createdAt)) + '</p>' +
           '<p class="text-sm text-slate-700">' + escapeHtml(post.hook || '') + '</p>' +
-          renderCopyrightScreeningMarkup(post) +
+          renderCopyrightScreeningMarkup(post) + signalMarkup +
           '<div class="flex flex-wrap gap-2"><button type="button" onclick="cloudOpenReportedPost(' + htmlJsArg(post.id) + ')" ' + (post.status === 'removed' ? 'disabled' : '') + ' class="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-semibold text-indigo-700 disabled:opacity-40">Open post</button>' + controls + '</div>' +
           (post.moderatorFlagReason ? '<p class="text-xs text-amber-800">Flag reason: ' + escapeHtml(post.moderatorFlagReason) + '</p>' : '') +
           '</article>';

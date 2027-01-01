@@ -302,3 +302,12 @@ No semantic image provider may receive live user uploads until image-derived PII
 The strict synthetic Supabase Edge Runtime proof is now **passed**, superseding the previous pending status: Xberg OCR plus ImageScript/jsQR image checks completed in the official v1.85.0 container with a 1.5-second soft / 2-second hard CPU limit (GitHub Actions run 53149672888, attempt 2). It is a synthetic small-image runtime proof only, not a production deployment or a guarantee for large page scans.
 
 Next: (1) benchmark small/medium/maximum-size synthetic fixtures with CPU/memory and cold/warm timing; (2) add corrupt, malformed, animated and timeout fixtures; (3) implement face and general barcode/visual-identifier screening; (4) broaden the labelled page/illustration/transformed-copy benchmark; (5) improve moderator evidence and obtain owner acceptance. External image vision remains disabled until full image-derived PII, legal/contractual and EEA/privacy gates are approved.
+
+
+### M-04 progress — synthetic image runtime stress benchmark (2027-01-01)
+
+**Passed in CI:** isolated Supabase Edge Runtime v1.85.0 stress workflow now routes a dedicated synthetic benchmark endpoint correctly, separates OCR from visual processing, repeats OCR for cold/warm checks, and exercises visual size tiers up to 6 MP plus 1.56 MP OCR and 5.62 MP visual fixtures. Runtime proof [53150543672](https://github.com/liorab001/MedHooks/actions/runs/53150543672), Tests [53150543697](https://github.com/liorab001/MedHooks/actions/runs/53150543697), health [53150543634](https://github.com/liorab001/MedHooks/actions/runs/53150543634), and Pages [53150542444](https://github.com/liorab001/MedHooks/actions/runs/53150542444) passed.
+
+**Measurement caveat:** the harness records wall-clock time and a post-run memory snapshot where supported; it does not directly measure CPU time or peak memory. The runtime enforces 1.5s soft / 2s hard CPU and 256MB memory limits. This remains a synthetic proof, not managed production-host acceptance.
+
+**Next:** add corrupt/animated/oversized/timeout fixtures and assert incomplete/fail-closed behavior; evaluate face and general-barcode detectors offline; expand source-disjoint page/illustration/transformed-copy hard negatives; improve moderator evidence UX and obtain authenticated owner acceptance. Keep external vision disabled and production functions v18/v21 unchanged.

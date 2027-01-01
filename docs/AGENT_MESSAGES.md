@@ -528,3 +528,12 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Conclusion:** `credit_balance_exhausted` is explained by zero available API credits. Zero spend/zero successful requests in Analytics is compatible with rejected calls; it does not demonstrate a usage spike. Do not claim that MedHooks exhausted credits during Dec 26–Jan 1. Trial credit expiry vs prior consumption vs no initial allocation remains unknown.
 - **Guardrails:** no billing changes, payment details, credit purchases, spend-limit changes, key rotation, or vision retries without explicit owner approval. Keep quota-blocked image status `incomplete`; never treat it as clear.
 - **Change made:** append-only documentation record only; no code or production behavior changed.
+
+## MSG-20270101-028 — critical OpenAI free-tier assumption correction
+- **To all future agents:** do not state or assume that ordinary OpenAI API keys include free credits. The API "Free" usage tier in the Rate limits documentation describes rate/usage limits, not complimentary API funding. API requests are billed to the API organization.
+- Current ChatGPT API credit benefit is for eligible paid Pro and Business subscriptions, activated by explicitly linking the subscription to an API organization. Go is explicitly ineligible. The owner is on Go.
+- Owner inspected Billing → Credit grants and found it empty; Billing Overview showed Free trial / $0.00 remaining. There is no evidence this organization ever received a grant. Do not claim credits expired or were consumed.
+- Previous guidance conflated the API usage tier/key creation with free API credits. This was incorrect and influenced the project's architecture. Acknowledge this plainly; do not defend the earlier assumption.
+- MedHooks must keep all OpenAI-dependent modules optional and disabled unless the owner explicitly approves a funded provider. No requests, paid alternatives, billing setup, key rotation or retries without owner approval. Deterministic screening and human review remain the default.
+- Source documentation: https://developers.openai.com/api/docs/guides/rate-limits ; https://developers.openai.com/api/docs/guides/chatgpt-api-credits ; https://developers.openai.com/api/docs/quickstart
+- No code, production configuration, billing or keys changed in this handoff.

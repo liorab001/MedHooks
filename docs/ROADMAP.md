@@ -367,3 +367,11 @@ This closes the worker-hard-timeout propagation test, not the OCR module's own i
 ### January 1, 2027 — BlazeFace boundary correction
 - Corrected the face detector's pixel guard to accept the exact 1024×1024 maximum produced by the production downscale path. Isolated Edge Runtime v1.85.0 proof 53162151636 passed with the expanded neutral-negative boundary fixture, two existing positives, no outbound requests and no geometry retention.
 - This is an input-boundary fix, not broad detector acceptance. Continue the stratified face-positive and hard-negative evaluation; maintain no_match_unverified and the incomplete visual-PII gate. Barcode multi-format recall, OCR confidence/coverage and TFJS dependency minimization remain open. No production deployment or external image processing.
+
+
+### January 1, 2027 — face robustness and barcode-format harness
+
+- Added isolated CI probes for rotated, scaled/distant and centrally occluded derivatives of both existing rights-cleared face photographs. These test robustness modes but are correlated derivatives, not independent people; the genuine profile-photo candidate is still not acquired.
+- Added synthetic generation and local detection tests for all 12 configured non-QR ZXing formats. QR remains separately tested with jsQR. Runtime results are pending and no real-world recall claim is made.
+- Next: verify CI results; acquire the actual LOC profile fixture and additional independent faces; add anatomy/textbook hard negatives; evaluate barcode degraded/realistic conditions; inspect TFJS dependency bloat; investigate OCR confidence and combined runtime headroom.
+- No-match remains unverified, the visual-PII gate remains incomplete, external image processing remains disabled, and semantic copyright vision remains blocked.

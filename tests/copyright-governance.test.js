@@ -339,7 +339,8 @@ test("contributor UX preserves a single CC BY-SA 4.0 confirmation and uses neutr
 
 test("patrol and submission functions respect AI authority boundary and do not manufacture community reports", () => {
   assert.match(submitMnemonic, /evaluateCopyrightScreening/);
-  assert.match(submitMnemonic, /!copyrightScreening\.flagged/);
+  assert.match(submitMnemonic, /policyScreening\.eligible_under_required_gate/);
+  assert.match(submitMnemonic, /id: "copyright",[\s\S]*?required: true/);
   assert.doesNotMatch(submitMnemonic, /from\("user_roles"\)[^;]*\.(?:update|insert|upsert|delete)\(/);
   assert.doesNotMatch(patrolFunction, /from\("reports"\)\.insert/, "AI patrol must not manufacture fake community reports");
   assert.doesNotMatch(patrolFunction, /from\("user_roles"\)[^;]*\.(?:update|insert|upsert|delete)\(/, "AI patrol must never suspend or block accounts");

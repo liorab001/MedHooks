@@ -3,6 +3,12 @@
 export const IMAGE_COPYRIGHT_SCREENING_VERSION = "image-copyright-vision-v1.0.0";
 export const IMAGE_COPYRIGHT_MODEL = "gpt-4.1-mini";
 
+export function isImageVisionQuotaBlocked(result) {
+  return result?.status === "incomplete" &&
+    (result.provider_error_code === "credit_balance_exhausted" ||
+      result.provider_error_type === "insufficient_quota");
+}
+
 const SYSTEM_PROMPT = `You are a conservative copyright-risk triage assistant for a student mnemonic-sharing platform.
 Identify visual evidence that an uploaded image may reproduce protected educational material.
 High-priority patterns: a photographed/scanned textbook page, cropped page content, commercial study-resource illustration, proprietary diagram, screenshot of a paid question bank or learning platform, or multiple pages assembled into one image.

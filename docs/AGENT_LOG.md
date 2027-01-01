@@ -233,7 +233,7 @@
 - **Request:** Provide a collapsed per-post moderator menu in the browse feed and opened detail view; allow complex cases to be flagged for later; expose immediate moderation and contributor strike actions.
 - **UI:** Added moderator-only `Moderate` details menu to browse cards and post detail. Menu actions: one-click flag, reasoned clear flag/hide/remove/restore, and reasoned contributor strike. Menu events stop propagation so opening/using it does not accidentally open/close the card. Quick flag does not rerender Browse. Manage posts now actually renders the flagged-first array.
 - **Strike backend:** Added `target_user_id` to moderation_actions and SECURITY INVOKER RPC `issue_member_strike_with_audit`. It checks moderator role, exact post-author match, reason length and self-strike; records contributor/source post/reason/moderator/timestamp/before-after count in one transaction. No automatic suspension or posting block.
-- **Production migration:** Applied `20270101001000_add_audited_manual_contributor_strikes`; verified target_user_id exists and RPC grants are anon=false/authenticated=true, SECURITY INVOKER.
+- **Production migration:** Applied `20270101001314_add_audited_manual_contributor_strikes`; verified target_user_id exists and RPC grants are anon=false/authenticated=true, SECURITY INVOKER.
 - **Verification:** Source regression tests and workflow runs pending at log time. No real account has been struck and no post visibility has been changed.
 
 

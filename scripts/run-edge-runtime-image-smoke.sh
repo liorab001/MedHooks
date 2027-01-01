@@ -5,6 +5,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 runtime_image="${SUPABASE_EDGE_RUNTIME_IMAGE:-supabase/edge-runtime:v1.85.0}"
 port="${EDGE_RUNTIME_SMOKE_PORT:-19000}"
 container_name="medhooks-edge-runtime-smoke-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}"
+tmpdir="$(mktemp -d)"
 
 cleanup() {
   local exit_code=$?
@@ -12,6 +13,7 @@ cleanup() {
     docker logs "$container_name" 2>&1 || true
   fi
   docker rm -f "$container_name" >/dev/null 2>&1 || true
+  rm -rf "$tmpdir"
   exit "$exit_code"
 }
 trap cleanup EXIT
@@ -70,3 +72,36 @@ for (const [label, passed] of checks) {
 }
 if (checks.some(([, passed]) => !passed)) process.exit(1);
 '
+
+
+deno run --node-modules-dir=auto --allow-net --allow-read --allow-write \
+  scripts/generate-edge-runtime-stress-fixtures.ts \
+  "$tmpdir/ocr-stress.json" "$tmpdir/visual-stress.json"
+
+for fixture in ocr-stress visual-stress; do
+  response="$(curl --silent --show-error --max-time 120 \
+    --header "Content-Type: application/json" \
+    --request POST \
+    --data-binary @"$tmpdir/$fixture.json" \
+    "http://127.0.0.1:$port/image-runtime-stress")"
+  printf '%s\\n' "$response"
+  printf '%s' "$response" | node --input-type=module -e '
+let raw = "";
+for await (const chunk of process.stdin) raw += chunk;
+const result = JSON.parse(raw);
+const checks = [
+  ["stress worker completed within the 1.5s soft CPU target", result.ok === true && result.total_elapsed_ms <= 1500],
+  ["stress image stayed within the 6MP pixel bound", result.image_pixels <= 6000000],
+  ["external image vision stayed disabled", result.external_vision_allowed === false],
+  ["raw OCR text was not retained", result.raw_text_retained === false],
+  ["raw pixels were not retained", result.raw_pixels_retained === false],
+  ["QR payload was not retained", result.raw_qr_payload_retained === false],
+  ["OCR stress fixture detected synthetic PII when applicable", result.kind !== "ocr" || (result.ocr_status === "complete" && result.text_pii_status === "blocked")],
+  ["visual stress fixture produced regional fingerprints", result.kind !== "visual" || (result.fingerprint_status === "complete" && result.fingerprint_regions > 0)],
+];
+for (const [label, passed] of checks) {
+  console.log((passed ? "PASS " : "FAIL ") + label + (passed ? "" : " — " + JSON.stringify(result)));
+}
+if (checks.some(([, passed]) => !passed)) process.exit(1);
+'
+done

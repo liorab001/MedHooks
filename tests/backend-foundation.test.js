@@ -7,6 +7,7 @@ const authClient = readFileSync(new URL('../backend/supabase-client.js', import.
 const legacyModeration = readFileSync(new URL('../supabase/functions/ai-moderate/index.ts', import.meta.url), 'utf8');
 const submission = readFileSync(new URL('../supabase/functions/submit-mnemonic/index.ts', import.meta.url), 'utf8');
 const setup = readFileSync(new URL('../docs/backend-setup.md', import.meta.url), 'utf8');
+const moderationTestConfig = readFileSync(new URL('../supabase/functions/_shared/moderation-test-config.mjs', import.meta.url), 'utf8');
 
 test('authorization roles are separated from public profile data', () => {
   const profileTable = migration.slice(migration.indexOf('create table public.profiles'), migration.indexOf('create table public.user_roles'));
@@ -30,7 +31,10 @@ test('Google OAuth helper never asks for or embeds a server secret', () => {
 });
 
 test('server submission endpoint performs safety screening without trusting browser state', () => {
-  assert.match(submission, /api\.openai\.com\/v1\/moderations/);
+  assert.match(submission, /resolveOpenAIModerationsEndpoint/);
+  assert.match(submission, /fetch\(moderationEndpoint,/);
+  assert.doesNotMatch(submission, /api\.openai\.com\/v1\/moderations/);
+  assert.match(moderationTestConfig, /DEFAULT_OPENAI_MODERATIONS_ENDPOINT = "https:\/\/api\.openai\.com\/v1\/moderations"/);
   assert.match(submission, /omni-moderation-latest/);
   assert.match(submission, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(submission, /const autoPublishEnabled = true/);

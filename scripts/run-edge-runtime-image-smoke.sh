@@ -48,6 +48,10 @@ response="$(curl --silent --show-error --fail-with-body --max-time 120 \
   --request POST "http://127.0.0.1:$port/image-runtime-smoke")"
 printf '%s\n' "$response"
 
+# Run bounded synthetic image size-tier and cold/warm OCR measurements.
+deno run --node-modules-dir=auto --allow-net --allow-read \
+  scripts/image-resource-benchmark.ts "http://127.0.0.1:$port"
+
 printf '%s' "$response" | node --input-type=module -e '
 let raw = "";
 for await (const chunk of process.stdin) raw += chunk;

@@ -278,3 +278,13 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - The Responses API vision request is blocked by HTTP 401 `invalid_request_error`; safe diagnostic metadata is stored, not raw provider message or key. Owner-side configuration must confirm the Supabase `OPENAI_API_KEY` is authorized for Responses API and `gpt-4.1-mini` before further retries.
 - The notification worker fix is deployed in v4. One live batch accepted all three report-resolution messages via Resend; outbox state is 3 sent, 0 pending, 0 failed. “Sent” denotes provider acceptance only.
 - Remaining implementation gaps: finish v1.2 coverage for seven posts, resolve the OpenAI Responses permission, OCR/text extraction, OCR-derived image PII, dedicated image safety and medical-accuracy triage. No DB/RLS change was made during this follow-up.
+
+
+## January 1, 2027 — final v1.2 production reconciliation
+- Production functions are `submit-mnemonic` v17, `mnemonic-patrol` v19 and `process-moderation-notifications` v4, all ACTIVE; patrol and notification worker retain `verify_jwt=true`.
+- Complete DB result: 27 published; 27 have v1.2 engine metadata, computed screening, deterministic PII complete and deterministic spam/abuse complete. 27/27 remain published; zero published safety and copyright flags.
+- Image vision: 1 image-bearing post and its Responses API request returned HTTP 401 `invalid_request_error` with no safe provider code; DB status remains incomplete. The other 26 posts have no image. The provider/key permission needs owner-side verification before another vision request.
+- Notification queue: all three existing report-resolution events accepted by Resend; DB outbox 3 sent / 0 pending / 0 failed. This is provider acceptance, not confirmation of recipient inbox delivery.
+- Optimization: one Storage download supplies SHA-256, image dimensions and vision input; targeted patrol retry supports 1–10 distinct published IDs; all temporary workflows removed.
+- Final CI on cleanup commit `9c6b766b`: Tests #983 passed 176/176; health #627 passed.
+- Remaining capability work: OCR/text extraction and OCR-derived image PII, dedicated image safety, reviewed medical accuracy; and confirm Responses API credentials before enabling semantic copyright classification in practice. No AI visibility or contributor-sanction action.

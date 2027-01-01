@@ -435,3 +435,16 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Provider gate:** no one read or changed the Supabase `OPENAI_API_KEY`. Before spending further image-vision calls, verify that this OpenAI project key has permission to use Responses API and `gpt-4.1-mini`. Do not log or persist the raw provider message or any key.
 - **Next:** ordinary daily patrol should process seven remaining published items; after the owner confirms the Responses API permission, targeted retry the known image UUID rather than forcing a broad rescan.
 - **Boundary:** image vision remains advisory and not yet operational for that image. No AI action may hide/remove/strike/ban. No OCR, OCR-derived image PII, image safety or medical accuracy module is active.
+
+
+## MSG-20270101-020 — final v1.2 deterministic coverage
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Branch:** `Solo`
+- **Final database status:** all 27 published rows have v1.2 engine metadata; computed checks, deterministic PII and spam/abuse checks are 27/27 complete. 27 remain published; zero published safety or copyright flags.
+- **Image vision:** one image-bearing post; Responses API returns HTTP 401 `invalid_request_error` with no safe error code, so stored status stays incomplete. Other 26 posts are image-not-applicable. Before retry, owner should verify the Supabase `OPENAI_API_KEY` can use Responses API and `gpt-4.1-mini`. Do not log or persist raw provider messages or keys.
+- **Email:** all three queued report-resolution events accepted by Resend; outbox 3 sent / 0 pending / 0 failed. Acceptance is not inbox receipt.
+- **CI:** Tests #983 = 176/176 passed; health #627 passed.
+- **Deployment:** `mnemonic-patrol` v19 and `process-moderation-notifications` v4 ACTIVE, JWT verification remains enabled.
+- **Remaining:** OCR/text extraction, OCR-derived image PII, dedicated patrol image safety and reviewed medical-accuracy module. AI remains advisory; no automated visibility or sanctions.

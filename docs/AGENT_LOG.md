@@ -365,3 +365,13 @@
 - **Efficiency:** one Storage download per image is reused for hash, dimensions and vision input; tests guard against a duplicate download.
 - **Temporary tooling:** one-off patrol, diagnostic retry, targeted retry and email-delivery workflows were removed after use; no temporary scheduled automation remains.
 - **Remaining:** verify the Responses API key permission before another Vision call; let normal daily patrol process the remaining seven published posts; observe regular scheduled email workflow once future notices exist; OCR, OCR-derived image PII, image safety and medical-accuracy triage remain future work.
+
+
+## 2027-01-01 — completed v1.2 deterministic/safety coverage and final CI
+- The final no-image batch processed the seven remaining published posts: checked=7, updated=7, imageVisionCalls=0, no image inspection failures and no safety/copyright/similarity flags.
+- Final production SQL read-back: 27 published posts; 27/27 carry v1.2 engine metadata; 27/27 computed screening present; 27/27 privacy PII checks complete; 27/27 spam/abuse checks complete. Image vision: 0 complete, 1 incomplete (HTTP 401 `invalid_request_error`), 26 not applicable because those posts have no image. Published safety flags=0; published copyright flags=0. All 27 remain published.
+- The one image-bearing post was targeted after the safe diagnostic was deployed. Storage image retrieval/geometry succeeded; OpenAI Responses API returned HTTP 401 with provider type `invalid_request_error`, safe provider code absent. The image remains explicitly incomplete, not cleared. Confirm owner-side that the Supabase `OPENAI_API_KEY` is authorized for Responses API and `gpt-4.1-mini` before retry. No key or raw provider message was read/stored.
+- Notification worker v4 accepted all three existing report-resolution notices through Resend; outbox is 3 sent / 0 pending / 0 processing / 0 failed. Provider acceptance is not recipient inbox confirmation.
+- Latest regression result: Tests #983 passed 176/176, 0 failures; health #627 passed on cleanup commit `9c6b766b`. Earlier test fixture issue (mock omitted HTTP status) was fixed; the subsequent full suite is green.
+- Temporary one-off patrol, vision diagnostic, targeted retry, final seven-post batch and email delivery workflows were removed from the repo. No temporary trigger remains.
+- Remaining: resolve Responses API access; observe the next scheduled notification workflow on a future outbox item. OCR/image PII, dedicated patrol image safety and medical-accuracy triage are not active.

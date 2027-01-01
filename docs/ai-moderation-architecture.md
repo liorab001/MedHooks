@@ -260,3 +260,11 @@ This architecture is an implementation contract and task map. It is not a claim 
 - One image Storage download is reused for hashing, geometry and vision input.
 - The notification worker v4 accepted three report-resolution messages through Resend; provider acceptance is not recipient inbox confirmation.
 - No AI visibility or contributor-sanction action is permitted. OCR, OCR-derived image PII, dedicated image safety and medical accuracy remain inactive.
+
+
+## January 1, 2027 — complete deterministic coverage, image-vision blocker
+- All 27 published posts now have moderation-engine v1.2 metadata and deterministic text checks complete: 27/27 computed screening, 27/27 PII and 27/27 spam/abuse. All 27 remain published; zero published safety/copyright flags.
+- There is one image-bearing post. Its targeted Responses API request returned HTTP 401 `invalid_request_error` (provider code absent); it remains `incomplete`. The other 26 posts are image-not-applicable. Resolve the Supabase `OPENAI_API_KEY` Responses API / `gpt-4.1-mini` permission before another retry.
+- All three queued report-resolution notices were accepted by Resend (outbox 3 sent / 0 pending / 0 failed); provider acceptance is not inbox receipt.
+- The image downloader reuse and authenticated 1–10 ID targeted retry are implemented and covered by tests. No temporary workflow is retained.
+- CI: Tests #983 176/176 passed; health #627 passed. The AI authority boundary remains human-only.

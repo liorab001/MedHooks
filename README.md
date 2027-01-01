@@ -92,3 +92,7 @@ The current source includes the v1.2 moderation envelope, deterministic text PII
 
 ### January 1, 2027 — live moderation verification
 The v1.2 patrol has processed 20 of 27 published posts; all 27 remain published, with no safety or copyright flags. Deterministic PII/spam checks are active. The image-copyright vision integration was exercised on one image, but the OpenAI Responses API returned HTTP 401 (`invalid_request_error`), so the image remains explicitly incomplete—not cleared. Confirm that the Supabase `OPENAI_API_KEY` has Responses API and `gpt-4.1-mini` access before retrying. The notification worker v4 accepted all three queued report-resolution notices through Resend (provider acceptance, not inbox confirmation). See the [agent log](docs/AGENT_LOG.md) and [task register](docs/TASKS.md).
+
+
+### January 1, 2027 — final v1.2 coverage
+All 27 published posts have been processed by v1.2 deterministic/safety screening. Deterministic PII and spam checks are complete for 27/27; all 27 remain published and no safety/copyright flags were raised. The single image-bearing post was sent to copyright vision but the OpenAI Responses API returned HTTP 401 (`invalid_request_error`), so its result remains incomplete—not cleared. Verify the Supabase `OPENAI_API_KEY` has Responses API and `gpt-4.1-mini` access before retrying. All three queued report-resolution emails were accepted by Resend. See [the agent log](docs/AGENT_LOG.md) and [task register](docs/TASKS.md).

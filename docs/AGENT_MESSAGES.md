@@ -1105,3 +1105,14 @@ The current browser adapter's report resolver updates the report row and then in
 3. Complete the separate `IMAGE-LOCAL-REVIEW-MVP-001` acceptance: ordinary-member denial, moderator-only short-lived signed image preview, audited approval/hold/reject, and no image-bearing publication before human approval.
 4. Keep production unchanged unless the owner explicitly approves a separate deployment/migration. Do not call production DDL, deploy functions, trigger patrol, transfer images externally or modify secrets/provider/billing.
 5. Do not resume OCR/barcode/face/semantic-vision accuracy loops as part of this milestone. They are separate backlog, not blockers to finishing the human moderation workflow.
+
+
+## MSG-20270101-063 — disposable migration replay correction
+
+Run #35 [failed](https://github.com/liorab001/MedHooks/actions/runs/53194230105) because the pinned Supabase CLI continued through migrations later than the requested `db reset --version` cutoff. The local demo author fixture was therefore not inserted before the legacy seed migration. This was a test-runner defect, not a failure in the new moderation migration.
+
+**Current runner:** temporarily moves migrations after `20261231015232` out of `supabase/migrations` only in the disposable Actions checkout; runs a clean reset through the schema-only prefix; restores the original migration files unchanged; creates the dummy Auth identity so the existing auth trigger creates its profile; then applies every pending migration with `supabase migration up --local --include-all` and executes the rollback-only PostgreSQL integration. An EXIT trap restores any deferred files if the reset/replay fails. The script has no production DB URL or service credentials.
+
+**Retry:** run [#36](https://github.com/liorab001/MedHooks/actions/runs/53194654448) is in progress. The test suite after the runner change [#1749](https://github.com/liorab001/MedHooks/actions/runs/53194654542) and health [#1347](https://github.com/liorab001/MedHooks/actions/runs/53194654469) succeeded. Do not mark disposable DB validation complete until #36 passes.
+
+Next step remains: inspect #36, fix only bounded disposable-runner/SQL failures, then do moderator/ordinary-member browser acceptance and the separate local-first image review checks. No detector work restart and no production deployment/migration.

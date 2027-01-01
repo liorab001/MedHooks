@@ -966,10 +966,9 @@ The next implementation patches are now centered on making existing computed sig
 - **Next:** finish disposable PostgreSQL migration replay and correct only test-environment defects; then run the authenticated browser acceptance. Detector-accuracy work, new OCR/barcode/face engines and semantic image vision remain separate backlog and are not blockers to the human moderation workflow.
 
 
-### Disposable migration runner correction — January 1, 2027
-- Run #35 showed that the pinned Supabase CLI applied migrations beyond the supplied `db reset --version` cutoff. That first workaround did not create the fixed demo author before its sample-data migration.
-- The runner now temporarily defers all SQL migrations after `20261231015232` inside the disposable GitHub Actions checkout, resets the schema-only prefix, restores the untouched checked-in migration files, creates the local-only Auth fixture, and then applies all pending migrations with `supabase migration up --local --include-all`.
-- This changes no checked-in migration file and is never run against the linked/production database. Run #36 is the verification attempt for this method.
+### Historical disposable-runner experiments — superseded by passing run #40
+- Attempts #35–#38 tried version cutoffs, temporary file deferral and a preamble added to the legacy sample seed. They failed on the fixed demo-author profile prerequisite.
+- Do not resume these approaches. The passing run #40 uses a temporary timestamped fixture migration in the disposable checkout immediately before the legacy demo seed, then removes it in EXIT cleanup. The verified outcome is recorded above.
 
 
 ### Verified disposable migration and PostgreSQL integration — January 1, 2027

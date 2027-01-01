@@ -112,3 +112,16 @@ export function inspectOcrTextForCopyright({ status = "incomplete", text = "" } 
     reason: signals.length ? "Visible publication or rights markers need human review." : "No explicit marker was found; OCR is not a copyright clearance.",
   };
 }
+
+
+// External vision requires all privacy and provider gates, not merely a clean OCR result.
+export function isExternalImageVisionAllowed(screening) {
+  return screening?.status === "complete" &&
+    screening?.external_vision_allowed === true &&
+    screening?.text_pii?.status === "complete" &&
+    screening?.non_text_pii?.status === "complete" &&
+    Array.isArray(screening?.non_text_pii?.signals) &&
+    screening.non_text_pii.signals.length === 0 &&
+    screening?.provider_approved === true &&
+    screening?.image_transfer_approved === true;
+}

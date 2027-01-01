@@ -106,3 +106,11 @@ Preserve one contributor licence confirmation and keep routine uploads frictionl
 - Medical accuracy is not provided by OpenAI Moderations. `docs/medical-accuracy-triage.md` and DEC-029 specify a separate, evidence-grounded advisory module for material errors, dangerous misconceptions or materially misleading omissions only. It must not block publication or change visibility. No model/provider or approved source corpus is selected, and the module remains `not_configured`.
 - Dedicated spam/abuse, privacy/PII, OCR and semantic image detectors remain unconfigured. Keep them separate and independently evaluated.
 - Tasks: MODERATION-SCREEN-RELIABILITY-001 (complete), MODERATION-PLATFORM-001 (v1.1 deployed; policy expansion continues), MODERATION-PROD-RECONCILE-001 (complete), MEDICAL-TRIAGE-001, SPAM-ABUSE-SCREEN-001, PRIVACY-PII-SCREEN-001, IMAGE-CONTENT-SCREEN-001.
+
+
+### January 1, 2027 — operational status correction
+- M-04 deterministic moderation v1.2 coverage is complete across all 27 published posts. Clinical-labelled PII detection is now v1.1.0 (MRN/patient ID, DOB, patient name; generic redacted evidence). Spam rules remain deterministic and zero-cost.
+- Semantic copyright vision is integrated but blocked by OpenAI API quota exhaustion (429 `credit_balance_exhausted` / `insufficient_quota`). It is intentionally left incomplete; patrol v21 suppresses repeated automatic calls until explicit retry after credits restored. No paid calls are made automatically.
+- M-05.2 encrypted backup + restore verification is now proven with a new artifact containing 2/2 actual private Storage images, exact migration history, HMAC and full isolated restore (run #42, 9/9).
+- Migration history is aligned exactly: 31 production applied versions match 31 immutable migration files. No migrations were re-run in production.
+- Remaining work is OCR/image-derived PII, patrol image safety, medical-accuracy triage, legal review, and owner browser acceptance of moderator/account flows.

@@ -86,3 +86,13 @@ Supabase Free projects do not include automatic database backups. MedHooks now u
 - The JWT-protected `delete-account` v3 function removes a member's profile, role row, private Storage objects and Auth identity; eligible published text is detached from the member and displayed as Anonymous. Old posts without a recorded grant are individually reconfirmed at deletion or removed. Administrator accounts cannot use the self-service route. A destructive end-to-end test still needs a disposable non-admin Google account.
 - The email/password provider is disabled (confirmed by the project owner); the generic leaked-password-protection advisor warning is therefore not applicable to the current Google-only login configuration.
 - Never put a service-role key or OpenAI API key in browser JavaScript.
+
+
+## Production copyright screening rollout — 2027-01-01
+
+Production rollout verified:
+- Migration: `20270101005138_copyright_moderation_and_screening_triage`.
+- Active Edge Functions: `submit-mnemonic` v14, `mnemonic-patrol` v13, `submit-report` v26, `process-moderation-notifications` v3.
+- The initial patrol smoke run checked 27 of 27 published posts, sampled five unflagged posts for QA, and returned no safety/copyright flags or failed writes.
+- Moderator RPC remains SECURITY INVOKER with empty `search_path`; anon execute is denied and authenticated execute is granted.
+- The daily patrol schedule remains enabled. Do not remove the service-role secret or expose it in browser code.

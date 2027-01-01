@@ -120,3 +120,34 @@ The only permitted initial action is to add an advisory review signal. No automa
 2. Expand the synthetic/public-domain benchmark with more independent diagrams, page scans and hard negatives.
 3. Measure the current OCR/layout/pHash/QR baselines on that set.
 4. Only then shortlist and evaluate a semantic vision model.
+
+
+## 11. Runtime and local visual-PII candidate notes — 2027-01-01
+
+The isolated Edge Runtime v1.85.0 synthetic proof has passed with a 1.5-second soft / 2-second hard CPU budget, but it covers a small synthetic OCR fixture, a generated QR code and a neutral low-resolution image. It is not a representative performance envelope. Before enabling image screening, benchmark multiple byte/pixel tiers, cold and warm execution, OCR and image decode/fingerprint separately, peak memory where measurable, corrupt and animated formats, timeouts, and every fail-closed path. Keep the 2-second CPU and 256 MB worker limits; do not make a larger test pass by relaxing them. No live user uploads belong in this benchmark.
+
+### Face detection candidate: MediaPipe Tasks Vision / BlazeFace
+
+- The current `@mediapipe/tasks-vision` package is published under Apache-2.0 and exposes a Face Detector task. A small BlazeFace short-range model is listed under Apache-2.0 in the LiteRT community model catalogue.
+- This is a candidate for an isolated proof, not an adopted dependency. The standard examples fetch WASM and model assets from remote hosts; MedHooks would need pinned, locally bundled/self-hosted assets and a proof that inference makes no outbound request.
+- The package privacy notice and upstream discussion around usage/performance metrics require a specific telemetry review. Do not accept the package's default network behavior or assume that a future SDK version remains telemetry-free. The exact package version, WASM files and model weights need independent licence/NOTICE verification.
+- Face detection is only a visual-identifier preflight. It cannot recognize every patient or prove the absence of identifying information. Positive/ambiguous/failed results block external image processing; no-match alone is not clearance.
+
+### General barcode candidate review
+
+- `@undecaf/zbar-wasm` 0.11.0 advertises 1D/2D support including Code 128, Code 39, EAN/UPC, ISBN and QR, and runs in workers/Node/browser environments. Its licence is LGPL-2.1+, so it is not an automatic fit for MedHooks' preferred low-friction dependency model.
+- `@undecaf/barcode-detector-polyfill` is MIT but depends on the LGPL-licensed ZBar WASM implementation; the wrapper's MIT licence does not remove the dependency's obligations.
+- `@zxing/library` covers multiple 1D/2D formats but its maintainers explicitly describe the project as maintenance-mode only. Treat it as a fallback candidate, not an obvious long-term choice.
+- Do not persist decoded barcode contents. A positive detection stores only format/presence and redacted geometry if needed. No-match remains incomplete until detector coverage and benchmark recall are characterized.
+
+### Candidate references
+
+- MediaPipe Tasks Vision package and licence: https://www.npmjs.com/package/@mediapipe/tasks-vision
+- MediaPipe Face Detector API: https://developers.google.com/edge/api/mediapipe/js/tasks-vision
+- BlazeFace model card/licence: https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range
+- MediaPipe SDK telemetry discussion: https://github.com/google-ai-edge/mediapipe/issues/6306
+- ZBar WASM formats/runtime: https://www.npmjs.com/package/@undecaf/zbar-wasm
+- ZBar barcode formats and maintenance-mode ZXing note: https://github.com/zxing-js/library
+- Current hosted Edge Function ceilings: https://supabase.com/docs/guides/functions/limits
+
+No candidate has been installed, downloaded, called, or integrated. The only approved image inputs for future detector experiments remain synthetic/public-domain fixtures with a clear right to test them.

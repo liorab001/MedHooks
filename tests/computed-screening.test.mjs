@@ -31,7 +31,7 @@ test("ordinary medical mnemonic text is not flagged", () => {
 
 test("PII detector catches explicitly labelled patient identifiers, DOB and patient names without retaining values", () => {
   const sensitiveValues = ["MRN: HOSP-839201", "DOB: 1985-04-12", "Patient name: Jane Example"];
-  const signals = detectTextPii(sensitiveValues.join("\\n"));
+  const signals = detectTextPii(sensitiveValues.join("\n"));
   assert.deepEqual(
     signals.map(signal => signal.category).sort(),
     ["possible_patient_date_of_birth", "possible_patient_identifier", "possible_patient_name"],

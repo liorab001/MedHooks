@@ -10,7 +10,7 @@ barcode_fixture_path="$repo_root/scripts/edge-runtime-image-smoke/fixtures/barco
 
 cleanup() {
   local exit_code=$?
-  if [[ $exit_code -ne 0 ]]; then
+  if [[ $exit_code -ne 0 ]] && docker inspect "$container_name" >/dev/null 2>&1; then
     docker logs "$container_name" 2>&1 || true
   fi
   docker rm -f "$container_name" >/dev/null 2>&1 || true

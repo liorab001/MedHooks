@@ -97,13 +97,12 @@ Preserve one contributor licence confirmation and keep routine uploads frictionl
 
 
 ### M-04 additional track — AI moderation coverage
-**Status:** Copyright-specific foundation and the first shared multi-policy result envelope are implemented in Solo source; broader policy modules and production rollout remain outstanding. See DEC-026, DEC-028, and `docs/ai-moderation-architecture.md`.
+**Status:** Copyright/safety screening and shared moderation engine v1.1.0 are deployed; first v1.1 production patrol verified. Medical-accuracy triage is designed but not activated.
 
-- Production now has server-side safety plus copyright screening on new submissions and a paginated, retry-safe daily patrol for published content. Initial rollout checked all 27 published posts.
-- Production migration `20270101005138` and Edge Functions (`submit-mnemonic` v14, `mnemonic-patrol` v13, `submit-report` v26, notification worker v3) are deployed. Initial patrol #1 checked 27/27, sampled five unflagged posts, and produced zero flags.
-- A first shared result-envelope/registry is now integrated in submission and patrol source. Extend it into a complete versioned orchestration layer with independently stateful safety, copyright, medical-accuracy, spam/abuse, and privacy/PII policy modules.
-- Medical accuracy is not provided by OpenAI Moderations. The dedicated design is in `docs/medical-accuracy-triage.md` (DEC-029): only material errors/dangerous misconceptions/materially misleading omissions, with references and uncertainty; advisory only and never blocks visibility. Do not activate until provider, sources, privacy/cost and domain evaluation are approved.
-- Separate text/image validation, geometry, OCR, and semantic image inspection; do not claim geometry checks are OCR.
-- Unreadable image headers are now recorded as incomplete in Solo. Remaining reliability work: patrol pagination, cryptographic/media-aware fingerprints, and retry-safe signal/audit persistence.
-- AI signals only prioritize human review. Human moderators retain all consequential decisions via DEC-024; reports, AI signals, and human action audits remain distinct.
-- Tasks: MODERATION-SCREEN-RELIABILITY-001, MODERATION-PLATFORM-001, MODERATION-PROD-RECONCILE-001, MEDICAL-TRIAGE-001, SPAM-ABUSE-SCREEN-001, PRIVACY-PII-SCREEN-001, IMAGE-CONTENT-SCREEN-001.
+- Production migration `20270101005138` is applied. Active functions: `submit-mnemonic` v15, `mnemonic-patrol` v14, `submit-report` v26, notification worker v3.
+- Both screening functions use the shared v1.1.0 envelope. The latest patrol checked all 27 published posts; database read-back confirms all 27 have v1.1.0 metadata, all remain published, and zero safety/copyright flags were recorded.
+- Patrol pagination, unreadable-image retry state, SHA-256 content/media fingerprints and idempotent audit retries are deployed.
+- The moderator menu now uses a viewport-level body portal to avoid card clipping and flips above/below based on available space. Pages deployment #772 succeeded; authenticated visual owner acceptance remains.
+- Medical accuracy is not provided by OpenAI Moderations. `docs/medical-accuracy-triage.md` and DEC-029 specify a separate, evidence-grounded advisory module for material errors, dangerous misconceptions or materially misleading omissions only. It must not block publication or change visibility. No model/provider or approved source corpus is selected, and the module remains `not_configured`.
+- Dedicated spam/abuse, privacy/PII, OCR and semantic image detectors remain unconfigured. Keep them separate and independently evaluated.
+- Tasks: MODERATION-SCREEN-RELIABILITY-001 (complete), MODERATION-PLATFORM-001 (v1.1 deployed; policy expansion continues), MODERATION-PROD-RECONCILE-001 (complete), MEDICAL-TRIAGE-001, SPAM-ABUSE-SCREEN-001, PRIVACY-PII-SCREEN-001, IMAGE-CONTENT-SCREEN-001.

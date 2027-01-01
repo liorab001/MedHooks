@@ -31,11 +31,36 @@ const resizedBytes = await original.clone().resize({ width: 640, height: 480 }).
 const croppedBytes = await original.extract(32, 24, 256, 192).encodeWebP({ quality: 80 });
 const negativeBytes = await makePattern(1).encodePNG();
 
-const [base, resized, cropped, negative] = await Promise.all([
+function makeTextPage(variant = 0) {
+  const image = new Image(400, 560);
+  image.fill(0xffffffff);
+  // Same page geometry, different synthetic text-line lengths/content.
+  for (let row = 0; row < 20; row++) {
+    const y = 70 + row * 22;
+    const length = variant === 0 ? 300 - ((row * 29) % 115) : 300 - ((row * 43 + 37) % 115);
+    for (let py = y; py < y + 3; py++) {
+      for (let px = 40; px < 40 + length; px++) image.setPixelAt(px, py, 0x111827ff);
+    }
+  }
+  for (let row = 0; row < 15; row++) {
+    const y = 90 + row * 27;
+    const length = variant === 0 ? 145 - ((row * 17) % 65) : 145 - ((row * 31 + 19) % 65);
+    for (let py = y; py < y + 2; py++) {
+      for (let px = 220; px < 220 + length; px++) image.setPixelAt(px, py, 0x111827ff);
+    }
+  }
+  return image;
+}
+const pageA = await makeTextPage(0).encodePNG();
+const pageB = await makeTextPage(1).encodePNG();
+
+const [base, resized, cropped, negative, pageOriginal, pageDifferentText] = await Promise.all([
   inspectImagePerceptualFingerprint(originalBytes, "image/png"),
   inspectImagePerceptualFingerprint(resizedBytes, "image/jpeg"),
   inspectImagePerceptualFingerprint(croppedBytes, "image/webp"),
   inspectImagePerceptualFingerprint(negativeBytes, "image/png"),
+  inspectImagePerceptualFingerprint(pageA, "image/png"),
+  inspectImagePerceptualFingerprint(pageB, "image/png"),
 ]);
 for (const [name, result] of [["base", base], ["resized", resized], ["cropped", cropped], ["negative", negative]]) {
   if (result.status !== "complete" || !result.fingerprint) throw new Error(`Fingerprint failed for ${name} fixture.`);
@@ -44,11 +69,15 @@ for (const [name, result] of [["base", base], ["resized", resized], ["cropped", 
 const resizeMatch = compareImagePerceptualFingerprints(base.fingerprint, resized.fingerprint);
 const cropMatch = compareImagePerceptualFingerprints(base.fingerprint, cropped.fingerprint);
 const negativeMatch = compareImagePerceptualFingerprints(base.fingerprint, negative.fingerprint);
+const pageHardNegative = compareImagePerceptualFingerprints(pageOriginal.fingerprint, pageDifferentText.fingerprint);
 console.log("Perceptual distances:", {
   resize: resizeMatch.best,
   crop: cropMatch.best,
   negative: negativeMatch.best,
+  sameLayoutDifferentText: pageHardNegative.best,
 });
 if (!resizeMatch.match) throw new Error("Resize/re-encode variant was not matched.");
+if (!cropMatch.match) throw new Error("Center-crop/re-encode variant was not matched.");
 if (negativeMatch.match) throw new Error("Visually different negative fixture was incorrectly matched.");
+if (pageHardNegative.match) throw new Error("Same-layout/different-text page fixture was incorrectly matched.");
 console.log("Synthetic perceptual fingerprint POC passed: resize, re-encode and center-crop matched; hard negative rejected.");

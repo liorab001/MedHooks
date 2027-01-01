@@ -826,3 +826,8 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - The parent adapter reports a redacted combined_blocked status if the worker does not return; this is intentionally not called a confirmed CPU timeout without additional evidence. Runtime limits remain 1.5 s soft / 2 s hard CPU / 256 MB.
 - The pinned face-detection package declares MediaPipe, TFJS WebGL, TFJS converter and TFJS core peer dependencies. The MedHooks adapter explicitly imports TFJS core, CPU backend, face-detection and the MediaPipe peer shim; it does not explicitly import WebGL. Actual resolved module graph and worker footprint remain to be measured.
 - Latest-head combined probe and barcode/face matrix have not yet returned CI results. Do not mark the new harnesses passed. No-match remains unverified, overall image-derived PII incomplete, external image processing disabled, semantic copyright vision blocked.
+
+
+### First derived face robustness results
+
+Isolated runtime workflow run 169 completed the face probes before failing at the first non-QR barcode fixture-generation attempt. Across the two existing source photographs, 9/12 derived variants were detected and 3/12 returned no_match_unverified: the portrait at 90° and the astronaut photo at both 50% and 25% scale. All three misses remain unverified, retained no face geometry, made no outbound requests and kept external image vision disabled. This is a stress-test observation over two correlated sources, not a recall estimate. The barcode generator has since been replaced with a separate bwip-js SVG fixture generator; its rerun is pending.

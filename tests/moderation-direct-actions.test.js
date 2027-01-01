@@ -79,6 +79,25 @@ test('moderator can flag a browse card in one click without interrupting the act
   assert.match(managedRenderer, /Number\(Boolean\(b\.moderatorFlagged\)\) - Number\(Boolean\(a\.moderatorFlagged\)\)/);
 });
 
+test('Manage posts exposes computed review signals and incomplete screening as searchable triage filters', () => {
+  assert.match(html, /<option value="review_signals">Automated review signals<\/option>/);
+  assert.match(html, /<option value="screening_incomplete">Failed \/ incomplete checks<\/option>/);
+
+  const helpers = html.slice(html.indexOf('function getPostPolicyScreening'), html.indexOf('function renderCloudModeratorContentResults'));
+  assert.match(helpers, /policy_screening/);
+  assert.match(helpers, /policy\.review_required/);
+  assert.match(helpers, /\['failed', 'incomplete'\]/);
+  assert.match(helpers, /signal\?\.priority/);
+
+  const managedRenderer = html.slice(html.indexOf('function renderCloudModeratorContentResults'), html.indexOf('async function renderCloudModeratorContent'));
+  assert.match(managedRenderer, /status === 'review_signals'/);
+  assert.match(managedRenderer, /status === 'screening_incomplete'/);
+  assert.match(managedRenderer, /signal\.module_id, signal\.category, signal\.priority/);
+  assert.match(managedRenderer, /Number\(hasPostAutomatedReviewSignal\(b\)\) - Number\(hasPostAutomatedReviewSignal\(a\)\)/);
+  assert.match(managedRenderer, /Automated review/);
+  assert.match(managedRenderer, /Checks incomplete/);
+});
+
 
 test('collapsible browse and detail moderation menus include audited contributor strikes', () => {
   assert.match(html, /function renderModeratorPostActions/);

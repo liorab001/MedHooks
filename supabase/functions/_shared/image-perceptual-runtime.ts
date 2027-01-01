@@ -9,7 +9,8 @@ import {
   RGBLuminanceSource,
 } from "npm:@zxing/library@0.23.0";
 import { createImagePerceptualFingerprint } from "./image-perceptual-fingerprint.mjs";
-import { buildImageVisualPiiScreening } from "./image-visual-pii-screening.mjs";
+import { buildImageVisualPiiScreening, IMAGE_VISUAL_PII_VERSION } from "./image-visual-pii-screening.mjs";
+export { IMAGE_VISUAL_PII_VERSION };
 
 export const IMAGE_PERCEPTUAL_RUNTIME_VERSION = "image-perceptual-runtime-v1.1.0";
 export const IMAGE_PERCEPTUAL_ENGINE = "@matmen/imagescript@4.6.0";

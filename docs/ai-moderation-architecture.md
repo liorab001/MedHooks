@@ -268,3 +268,13 @@ This architecture is an implementation contract and task map. It is not a claim 
 - All three queued report-resolution notices were accepted by Resend (outbox 3 sent / 0 pending / 0 failed); provider acceptance is not inbox receipt.
 - The image downloader reuse and authenticated 1–10 ID targeted retry are implemented and covered by tests. No temporary workflow is retained.
 - CI: Tests #983 176/176 passed; health #627 passed. The AI authority boundary remains human-only.
+
+
+## January 1, 2027 — quota-aware image vision and clinical PII v1.1
+- `computed-screening-v1.1.0` adds deterministic labelled MRN/patient ID, DOB and patient-name signals. Evidence is generic/redacted; matched values are not retained. Labelled PHI is removed before phone regex analysis to avoid false positives on dates/IDs.
+- The one published image was sent to Responses API after permission was corrected; provider responded HTTP 429 `credit_balance_exhausted` / `insufficient_quota`. The stored image result remains incomplete. No automatic clear, moderation flag, hide, removal or sanction is performed.
+- Patrol v21 detects same-image quota-blocked results and suppresses scheduled retries/periodic refresh for that unchanged image. Explicit targeted retry by 1–10 published UUIDs or `force:true` remains possible once quota is restored.
+- All 27 published posts have v1.2 moderation metadata and deterministic PII/spam screening complete. 27 remain published; zero published safety/copyright flags.
+- Backup #2 and isolated restore drill #42 proved exact restore of both private Storage objects, 31 migration versions, 27 published rows, RLS/grants and privacy integration. The backup workflow now fails closed if exported Storage object count does not equal DB bucket count.
+- OCR/text extraction, OCR-derived image PII, dedicated patrol image safety, medical-accuracy triage and reviewed/evaluated synthetic false positive/negative sets remain unimplemented.
+- AI signals remain advisory; human moderators alone can alter post visibility or issue contributor sanctions.

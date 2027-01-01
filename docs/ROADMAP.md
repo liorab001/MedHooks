@@ -327,3 +327,11 @@ Next: (1) benchmark small/medium/maximum-size synthetic fixtures with CPU/memory
 A forced CPU-overrun proof is now passing: an isolated synthetic worker deliberately exceeds 2 seconds of CPU, is terminated by Supabase Edge Runtime v1.85.0, and the parent adapter returns a redacted blocked result. The same runtime CI run passes corrupt PNG, unsupported GIF MIME/header and oversized-byte fail-closed assertions. The 1.56 MP and 5.04 MP synthetic OCR fixtures both detect and block synthetic PII; the 5.04 MP fixture completed in 979 ms in the latest run. Visual fingerprinting continues to pass through 6 MP.
 
 This closes the worker-hard-timeout propagation test, not the OCR module's own internal deadline behavior. Valid animated GIF decode behavior, OCR-internal timeout injection, and peak RSS/true CPU measurement remain open. No external vision is enabled and no production deployment occurred. Next priority remains local face/general-barcode detection under outbound-network denial, followed by a broader labelled textbook/illustration/transformed-copy corpus and moderator evidence acceptance.
+
+
+### January 1, 2027 — image-derived PII detector implementation increment
+
+- **Partial source integration:** QR (jsQR), general 1D/2D barcode (@zxing/library) and bundled offline SeetaFace frontal-face WASM now feed the shared visual-PII result envelope. Positive matches block; barcode values and face boxes are discarded.
+- **Critical limitation:** face no-match is `no_match_unverified`; the old frontal-only model is not validated for arbitrary image coverage. The overall image-PII gate therefore remains incomplete. No external vision is permitted.
+- **Verification:** Node Tests and health checks passed on the implementation head. Isolated Supabase Edge Runtime v1.85.0 proof is pending (run 53152651502); no production deploy or live image processing.
+- **Next:** pass the strict runtime proof under existing 1.5s soft / 2s hard CPU and 256MB memory ceilings; validate Code 128 positive/payload suppression and detector no-match behavior; measure face positives/false negatives with rights-cleared synthetic fixtures; improve coverage before considering a complete privacy gate.

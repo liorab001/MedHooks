@@ -106,3 +106,45 @@ test("published-content patrol does not mark unreadable image headers as complet
   );
   assert.match(patrolSource, /id: "image_geometry",[\s\S]*?status:[\s\S]*?"incomplete"/);
 });
+
+test("advisory medical accuracy signals flag for human review without blocking publication", () => {
+  const result = buildModerationEnvelope({
+    modules: [
+      { id: "safety", status: "complete", required: true, signals: [] },
+      { id: "copyright", status: "complete", required: true, signals: [] },
+      {
+        id: "medical_accuracy",
+        status: "complete",
+        required: false,
+        blocksPublicationOnSignal: false,
+        version: "medical-triage-v0.1",
+        signals: [{
+          category: "potentially_dangerous_misconception",
+          priority: "high",
+          explanation: "Possible materially incorrect mechanism; verify against a current source.",
+          evidence: "Specific proposition to inspect.",
+          uncertainty: "Advisory signal only; source verification and human review required.",
+        }],
+      },
+    ],
+  });
+
+  assert.equal(result.review_required, true);
+  assert.equal(result.overall_status, "review_required");
+  assert.equal(result.publication_blocked_by_signals, false);
+  assert.deepEqual(result.blocking_signal_modules, []);
+  assert.equal(result.eligible_under_required_gate, true);
+  assert.equal(result.signals[0].module_id, "medical_accuracy");
+});
+
+test("safety and copyright signals remain publication-blocking by default", () => {
+  const result = buildModerationEnvelope({
+    modules: [
+      { id: "safety", status: "complete", required: true, signals: [{ category: "safety_harassment" }] },
+      { id: "copyright", status: "complete", required: true, signals: [] },
+    ],
+  });
+  assert.equal(result.publication_blocked_by_signals, true);
+  assert.deepEqual(result.blocking_signal_modules, ["safety"]);
+  assert.equal(result.eligible_under_required_gate, false);
+});

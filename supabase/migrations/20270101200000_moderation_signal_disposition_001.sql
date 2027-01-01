@@ -37,7 +37,9 @@ BEGIN
 
   IF p_mnemonic_id IS NULL
      OR p_content_fingerprint IS NULL
-     OR p_content_fingerprint !~ '^sha256:[0-9a-f]{64}$'
+     OR pg_catalog.char_length(p_content_fingerprint) <> 71
+     OR pg_catalog.left(p_content_fingerprint, 7) <> 'sha256:'
+     OR pg_catalog.translate(pg_catalog.substr(p_content_fingerprint, 8), '0123456789abcdef', '') <> ''
      OR v_engine_version IS NULL OR pg_catalog.char_length(v_engine_version) > 120
      OR v_module_id IS NULL OR pg_catalog.char_length(v_module_id) > 80
      OR v_module_version IS NULL OR pg_catalog.char_length(v_module_version) > 120

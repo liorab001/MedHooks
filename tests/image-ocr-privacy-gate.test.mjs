@@ -169,6 +169,7 @@ test("offline image runtime evaluates the full configured ZXing barcode format s
   }
   assert.match(generator, /npm:bwip-js@4\.11\.4/);
   assert.match(generator, /format: "CODE_93", bcid: "code93"[^\n]*includecheck: true/);
+  assert.match(generator, /if \("includecheck" in specification && specification\.includecheck\) options\.includecheck = true;/);
   assert.match(generator, /generator\.toBuffer/);
   assert.match(smoke, /BARCODE_MATRIX_PNG_BASE64/);
   assert.match(smoke, /encodedImage\[0\] !== 0x89/);

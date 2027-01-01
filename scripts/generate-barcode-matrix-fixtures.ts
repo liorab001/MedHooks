@@ -33,6 +33,7 @@ for (const specification of specifications) {
     barcolor: "000000",
   };
   if ("height" in specification) options.height = specification.height;
+  if ("includecheck" in specification && specification.includecheck) options.includecheck = true;
   const png = await generator.toBuffer(options);
   fixtures[specification.format] = Buffer.from(png).toString("base64");
 }

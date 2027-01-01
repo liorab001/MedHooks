@@ -12,8 +12,8 @@ import { createImagePerceptualFingerprint } from "./image-perceptual-fingerprint
 import { buildImageVisualPiiScreening, IMAGE_VISUAL_PII_VERSION } from "./image-visual-pii-screening.mjs";
 export { IMAGE_VISUAL_PII_VERSION };
 
-export const IMAGE_PERCEPTUAL_RUNTIME_VERSION = "image-perceptual-runtime-v1.1.0";
-export const IMAGE_PERCEPTUAL_ENGINE = "@matmen/imagescript@4.6.0";
+export const IMAGE_PERCEPTUAL_RUNTIME_VERSION = "image-perceptual-runtime-v1.2.0";
+export const IMAGE_PERCEPTUAL_ENGINE = "@matmen/imagescript@4.6.0 + jsqr@1.4.0 + @zxing/library@0.23.0";
 const decodeQr = ((jsQRModule as any).default || jsQRModule) as (data: Uint8ClampedArray, width: number, height: number, options?: { inversionAttempts?: "dontInvert" | "onlyInvert" | "attemptBoth" | "invertFirst" }) => unknown;
 
 const MAX_IMAGE_BYTES = 3_600_000;

@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildModerationEmail } from "./notification-templates.mjs";
+import { getJwtRoleFromVerifiedToken } from "../_shared/verified-service-role.mjs";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const MAX_ATTEMPTS = 20;
@@ -59,7 +60,15 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const authorization = req.headers.get("Authorization") || "";
-  if (!serviceRoleKey || authorization !== "Bearer " + serviceRoleKey) {
+  const bearerToken = authorization.startsWith("Bearer ")
+    ? authorization.slice("Bearer ".length).trim()
+    : "";
+  if (!serviceRoleKey) {
+    return json({ error: "Service role database credentials are not configured" }, 503);
+  }
+  // The Edge gateway verifies the JWT signature before this handler (verify_jwt=true).
+  // Authorize by its verified role claim, not by comparing two key strings.
+  if (getJwtRoleFromVerifiedToken(bearerToken) !== "service_role") {
     return json({ error: "Service role authorization required" }, 401);
   }
 

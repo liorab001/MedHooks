@@ -48,6 +48,8 @@ jobs:
           test -f supabase/functions/_shared/copyright-screening.mjs
           test -f supabase/functions/_shared/image-perceptual-fingerprint.mjs
           test -f supabase/functions/_shared/image-perceptual-runtime.ts
+          test -f scripts/edge-runtime-image-smoke/user/index.ts
+          test -f scripts/run-edge-runtime-image-smoke.sh
           echo "Validated repository layout and required shared helpers."
 
       - name: Set up Node
@@ -69,8 +71,14 @@ jobs:
       - name: Verify local OCR and PII redaction on synthetic image
         run: deno run --node-modules-dir=auto --allow-net --allow-read scripts/image-ocr-runtime-smoke.ts
 
-      - name: Verify local perceptual fingerprinting on synthetic images
+      - name: Verify local perceptual fingerprinting and QR redaction on synthetic images
         run: deno run --node-modules-dir=auto --allow-net --allow-read scripts/image-perceptual-fingerprint-smoke.ts
+
+      - name: Type-check the isolated Supabase Edge Runtime smoke worker
+        run: deno check --node-modules-dir=auto scripts/edge-runtime-image-smoke/user/index.ts
+
+      - name: Verify image screening inside the isolated Supabase Edge Runtime
+        run: bash scripts/run-edge-runtime-image-smoke.sh
 
       - name: Set up Supabase CLI v3
         uses: supabase/setup-cli@v3

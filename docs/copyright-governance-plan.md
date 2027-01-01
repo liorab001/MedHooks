@@ -191,3 +191,8 @@ MedHooks should not assume it will have Wikipedia-scale volunteer moderation. Us
 - Prefer existing infrastructure, batch processing, caching, deduplication and low-cost/free options. Do not add a paid model/API or recurring service without explicit owner approval and a realistic usage estimate.
 - Screening failure must be visible and retryable; do not silently treat an unavailable AI service as a clean bill of health. Preserve the existing safe pending/human-review behavior for submissions requiring screening.
 - Respect docs/privacy-architecture.md: do not add IP/device tracking, account-linked browsing surveillance, or unnecessary personal data to moderation logs. Keep evidence access restricted to authorized reviewers.
+
+
+## Platform-wide moderation boundary
+
+Copyright is the first specialized screening policy, not the whole moderation architecture. The shared target, implementation audit, and separation of safety, medical accuracy, spam/abuse, privacy/PII, and image-inspection capabilities are defined in `docs/ai-moderation-architecture.md`. Future agents must read that document before expanding the copyright scanner or introducing another automated policy. Do not treat OpenAI Moderations as copyright or medical-accuracy verification, and do not represent Solo source changes as live production behavior until deployed source and migration state are reconciled.

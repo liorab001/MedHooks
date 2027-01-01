@@ -343,3 +343,10 @@ This closes the worker-hard-timeout propagation test, not the OCR module's own i
 - **Face:** SeetaFace/cv5rust was rejected and removed after missing a rights-cleared frontal-face fixture and contributing to the combined smoke's CPU soft-limit failure. Face detection remains `not_configured`; therefore visual-PII preflight stays incomplete.
 - **Next candidate:** MediaPipe BlazeFace sparse full-range using the TFJS runtime, with Apache-2.0 model assets fully bundled locally via IOHandler. No remote model fetch, telemetry or external image processing. Research only until positive/negative recall and Edge Runtime resource limits are demonstrated.
 - **Do not proceed to semantic copyright vision** until face detection and all other image-derived PII coverage are validated, and contractual/privacy/owner gates are satisfied. No production deployment occurred.
+
+
+### January 1, 2027 — offline BlazeFace POC next gate
+- Barcode positive detection is implemented locally, with synthetic QR and Code 128 payload-suppression proof; multi-format recall remains pending.
+- Face detection remains unconfigured. SeetaFace/cv5rust is rejected and removed. The next candidate is `@tensorflow-models/face-detection@1.0.3` using TFJS full-range sparse and a locally bundled GraphModel through IOHandler.
+- Do not use remote model loading or MediaPipe Tasks Vision metrics. The correct TFJS GraphModel topology/weights are not yet bundled; model acquisition, provenance/checksum verification, offline runtime proof and independent face recall/false-positive evaluation remain open.
+- No external image vision or production deployment until image-derived PII coverage and all privacy/contractual/EEA/owner gates are satisfied.

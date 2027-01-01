@@ -588,3 +588,10 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - CI: prior run 53143797392 passed 186/186; health 53143797344 passed; Pages 53143795935 succeeded. Additional JPEG COM/EXIF and large PNG IDAT-skip tests were then added; latest run 53144027042 was still pending with no jobs assigned. Verify a completed final run before marking full acceptance.
 - Production remains unchanged: submit-mnemonic v18 and mnemonic-patrol v21. Supabase MCP deployment attempts failed to package ../_shared imports and did not alter versions. Deploy using the repository-aware Supabase CLI layout; do not duplicate shared code solely to work around the MCP packager.
 - No live image sent to any provider, no paid provider or secret, no manual patrol, no text moderation request, and no production deployment. Cloudflare stays gated to synthetic/public-domain POC only.
+
+
+## MSG-20270101-035 — exact image-byte reuse is now a computed review signal
+- Copyright triage v1.2.0 compares current SHA-256 with stored hashes in other contributors' posts. Same-author reuse is ignored. The new medium-priority signal is `cross_post_exact_image_duplicate` and links the matching post for moderator comparison.
+- This detects byte-identical reuse only. It does not prove infringement; common, open-licensed or permissioned images may legitimately be reused. Human moderators must inspect both posts and licensing context. No sanctions or visibility changes are automatic.
+- Submission now loads prior post image paths and moderation sidecars; patrol already reads them. No image bytes are re-downloaded for matching, and no external API/service is used.
+- Regression tests added; latest CI run still needs to complete after the sequence of pushes. Production Edge Functions remain submit-mnemonic v18 / mnemonic-patrol v21; source v1.2.0 is not live yet. MCP deployment packaging failed to resolve root ../_shared imports. Use Supabase CLI from the repository root, not copied helper modules.

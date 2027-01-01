@@ -51,6 +51,7 @@ test("visual privacy preflight includes local general barcode detection and leav
   assert.match(visual, /await import\("\.\/image-blazeface-runtime[.]ts"\)/);
   assert.match(visual, /faceStatus = "incomplete"/);
   assert.match(visual, /not_run_after_other_blocking_signal/);
+  assert.match(visual, /skipFaceDetection === true/);
   assert.match(visual, /face_detection: faceStatus/);
   assert.doesNotMatch(visual, /cv5rust|SeetaFace|detect_faces|face-detector-wasm/);
   const faceRuntime = readFileSync(new URL("../supabase/functions/_shared/image-blazeface-runtime.ts", import.meta.url), "utf8");

@@ -292,7 +292,7 @@ Deno.serve(async (request: Request) => {
     ocr_layout_status: ocr.layout_status,
     ocr_raw_text_retained: ocr.raw_text_retained,
     non_text_pii_status: qrScan.visual_pii?.status ?? "incomplete",
-    face_detection_status: qrScan.visual_pii?.detectors?.face_detection ?? "not_configured",
+    face_detection_status: neutralFingerprint.visual_pii?.detectors?.face_detection ?? "incomplete",
     barcode_detection_status: qrScan.visual_pii.detectors.barcode_detection,
     synthetic_barcode_detected: barcodeScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "barcode_present"),
     barcode_payload_absent: !JSON.stringify(barcodeScan).includes(barcodeText),

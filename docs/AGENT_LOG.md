@@ -395,3 +395,10 @@
 - Database read-back: 27 published; 27/27 engine-v1.2 rows; 27/27 `computed-screening-v1.1.0` rows; 27/27 PII complete; 27/27 spam complete. One image remains explicitly incomplete with quota-blocked result; other 26 posts are no-image/not-applicable. Zero published safety/copyright flags; all posts remain published.
 - Quota guard validated in production: imageVisionCalls=0 on the refresh. Existing quota-blocked image was reused as incomplete; no Responses API retry and no additional paid calls.
 - Final CI on branch after temporary trigger removal: Tests #1023 passed 183/183, health #667 passed, Pages #881 deployed successfully.
+
+
+## 2027-01-01 — final branch verification after PII refresh and workflow cleanup
+- **Production patrol:** run #3 `53126905203` checked/updated 27/27, imageVisionCalls=0, sampled 5 for QA, zero safety/copyright/similarity flags. The existing quota-blocked image was reused as incomplete; no Responses call was made.
+- **DB confirmation:** 27/27 published rows have moderation-engine v1.2 and `computed-screening-v1.1.0`; PII 27/27 complete; spam 27/27 complete; one image-vision incomplete due `credit_balance_exhausted`, 26 not applicable. All 27 remain published.
+- **Final commit:** `08f1ce08`; Tests #1030 passed 183/183, health #674 passed, Pages #888 deployed successfully.
+- **Workflow hygiene:** daily patrol push trigger removed; it is again schedule + manual dispatch. No temporary one-off workflows remain.

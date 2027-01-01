@@ -950,3 +950,32 @@ The image-derived PII gate remains incomplete; face evidence is still 9/12 corre
 - Authenticated browser verification with disposable test posts and separate moderator/ordinary-member accounts is pending. Do not alter the owner's live pending report.
 - Verify report resolution, signal outcomes, stale-version reopening, stable false-positive suppression, moderator-only access and no visibility/sanction side effects.
 - Detector work remains deferred. Do not restart OCR/vision accuracy loops as a prerequisite for completing human moderation.
+
+## Small-pilot readiness decision — 2027-01-01
+
+**Decision: not ready yet for new contributor traffic.** The attainable near-term target is an invite-only, text-only pilot. Existing public read-only browsing is distinct from opening new contribution access.
+
+### Confirmed production evidence
+
+- Production `submit-mnemonic` v18 and `mnemonic-patrol` v21 remain active. The read-only audit found the deployed submission path includes image data in its OpenAI Moderations request and has automatic publication enabled; the deployed patrol contains an OpenAI Responses image-vision path. This does not prove that every image was transmitted or that every image-bearing post auto-published, but it does mean the current production deployment cannot be assumed to enforce DEC-031's local-first/manual-image-review invariant.
+- The v21 patrol successfully returned HTTP 200 and the database read-back showed 27/27 published posts with safety screening complete, zero safety failures and zero incomplete safety states. This verifies the patrol's text-safety path on the existing library, not a direct new-submission transaction.
+- Two historical Moderations requests from patrol v14 returned HTTP 429 with message "Too Many Requests", but no specific provider error code. The current v21 patrol later succeeded. The evidence does not establish a persistent outage or prove that the historical 429s were billing failures.
+- OpenAI Moderations is documented as free. The separate $0 credit issue belongs to the billable Responses image-vision path; one image vision result remains incomplete after a credit-balance rejection. Do not conflate those APIs, purchase credits, or reactivate image vision for this pilot.
+- No successful submit-specific Moderations invocation was independently observed in the inspected logs after v18 was deployed. The patrol success demonstrates that the shared key/account could use Moderations at that time, but it does not substitute for an authenticated submission acceptance test.
+- The submission source accepts any non-empty `results` array and Boolean-coerces `flagged`, without exact result-count or field-type validation. A malformed successful response could therefore be treated as clear. No such malformed response was observed; this is a code-level fail-closed gap to fix before new contributors.
+- Historical audit and source findings are documented in the latest OpenAI Moderations review in `docs/AGENT_LOG.md` and `docs/ai-moderation-architecture.md`.
+
+### Development and release state
+
+- `moderation-workflow-dev` contains Patch 3 and the current handoff/documentation. Current head at this checkpoint: `77b88b0949c76544e7adda3f9350302f16e3f4bb`; Tests run `53189376552` succeeded. Patch 3 disposable migration validation `53189042602` succeeded and its 248/248 test run `53189042654` succeeded.
+- `Solo` remains the GitHub Pages publishing branch and is at `2692d66fa13743ecd273ea2b095f1a3acf2f8404`. Patch 3 is not on `Solo`; neither Patch 2's `resolve_report_with_audit` migration nor Patch 3's signal-disposition migration has been applied to production.
+- Authenticated moderator browser acceptance remains pending. The development branch is not a production or staging deployment. Do not treat disposable SQL replay or unit tests as proof of the complete browser journey.
+- The current `Solo` source contains the local-first image hold and external-image-vision disablement, but the live Edge Functions have not been reconciled to that source. Keep image uploads rejected/held server-side until the accepted source is deployed; hiding an upload control in the frontend alone is insufficient.
+
+### Three-patch route to the pilot
+
+1. **Patch 4 — safety submission hardening:** validate exact Moderations result count and schema; malformed, failed, timed-out or unavailable results stay pending. Add regression coverage and keep text-only input.
+2. **Patch 5 — staging end-to-end acceptance:** use a local/disposable stack, synthetic member and moderator accounts, and disposable records to test sign-in, submit, report, moderator queue, signal dispositions, audit/RLS/visibility independence, server-side image hold/reject, and disposable account deletion.
+3. **Patch 6 — controlled production reconciliation:** only after staging passes and the owner explicitly approves, apply the two validated moderation migrations, deploy matching Edge Functions and frontend, verify the local-first image boundary and conduct one disposable text-only production smoke test. Invite a small cohort only after read-back confirms the expected states.
+
+OCR/face/barcode accuracy loops, semantic copyright vision, and medical-accuracy AI are not prerequisites for the text-only pilot. Keep the image-enabled release on a separate track. Czech/EU legal review under `COPYRIGHT-LEGAL-001` remains an outstanding condition before broader public/institutional promotion; no compliance or safe-harbor claim is made here.

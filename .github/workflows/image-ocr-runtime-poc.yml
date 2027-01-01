@@ -1,0 +1,31 @@
+name: Image OCR runtime proof of concept
+
+on:
+  push:
+    branches: ["Solo"]
+    paths:
+      - "scripts/image-ocr-runtime-smoke.ts"
+      - "supabase/functions/_shared/image-ocr-screening.mjs"
+      - ".github/workflows/image-ocr-runtime-poc.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medhooks-image-ocr-poc
+  cancel-in-progress: true
+
+jobs:
+  synthetic-ocr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run local synthetic OCR and redaction proof
+        run: deno run --allow-net --allow-read scripts/image-ocr-runtime-smoke.ts

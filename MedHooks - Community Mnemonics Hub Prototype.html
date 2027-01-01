@@ -2546,41 +2546,103 @@
     }
 
     function renderCopyrightScreeningMarkup(post) {
-      const screening = post?.aiModerationCategories?.copyright_screening;
-      const hasFlag = Boolean(post?.copyrightRiskFlagged || screening?.flagged);
-      const isSample = Boolean(!hasFlag && screening?.sampled_unflagged);
-      if (!hasFlag && !isSample) return '';
+      const categories = post?.aiModerationCategories && typeof post.aiModerationCategories === 'object'
+        ? post.aiModerationCategories
+        : {};
+      const copyright = categories.copyright_screening || {};
+      const policy = categories.policy_screening || {};
+      const policySignals = Array.isArray(policy.signals) ? policy.signals : [];
+      const legacySignals = Array.isArray(copyright.signals)
+        ? copyright.signals.map(signal => ({ ...signal, module_id: signal.module_id || 'copyright' }))
+        : [];
+      const signalsByKey = new Map();
+      for (const signal of [...legacySignals, ...policySignals]) {
+        const key = [signal.module_id || 'other', signal.category || '', signal.policy_version || ''].join(':');
+        if (!signalsByKey.has(key)) signalsByKey.set(key, signal);
+      }
+      const signals = [...signalsByKey.values()];
+      const hasFlag = Boolean(
+        post?.copyrightRiskFlagged ||
+        copyright.flagged ||
+        policy.review_required ||
+        signals.length
+      );
+      const isSample = Boolean(!hasFlag && copyright.sampled_unflagged);
+      const incompleteModules = Object.values(policy.modules || {})
+        .filter(module => ['failed', 'incomplete'].includes(module.status));
+      if (!hasFlag && !isSample && !incompleteModules.length) return '';
 
-      if (isSample) {
+      if (isSample && !incompleteModules.length) {
         return '<div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-950 space-y-1">' +
-          '<div class="flex flex-wrap items-center justify-between gap-2"><strong>QA spot-check sample (unflagged)</strong><span class="text-[10px] font-mono text-indigo-700">' + escapeHtml(screening.screening_version || 'v1') + '</span></div>' +
-          '<p class="text-[11px] leading-relaxed">Selected for periodic human review of unflagged content to help detect missed copyright issues. No automated risk signal fired.</p>' +
+          '<div class="flex flex-wrap items-center justify-between gap-2"><strong>QA spot-check sample (unflagged)</strong><span class="text-[10px] font-mono text-indigo-700">' + escapeHtml(copyright.screening_version || 'v1') + '</span></div>' +
+          '<p class="text-[11px] leading-relaxed">Selected for periodic human review of unflagged content to help estimate missed detections. No automated risk signal fired.</p>' +
           '</div>';
       }
 
-      const signals = Array.isArray(screening?.signals) ? screening.signals : [];
-      const priority = screening?.review_priority || 'medium';
-      const version = screening?.screening_version || 'legacy';
-      const signalItems = signals.length
-        ? '<ul class="space-y-1.5 pt-1">' + signals.map(sig =>
-            '<li class="rounded-lg border border-amber-200/80 bg-white/80 px-2.5 py-1.5 text-[11px] leading-relaxed">' +
-            '<span class="font-semibold text-amber-950">' + escapeHtml(String(sig.category || 'copyright_signal').replaceAll('_', ' ')) + '</span>' +
-            (sig.priority ? ' <span class="uppercase text-[10px] font-bold text-amber-800">(' + escapeHtml(sig.priority) + ')</span>' : '') + ': ' +
-            escapeHtml(sig.explanation || '') +
-            (sig.evidence ? '<span class="block text-[10px] text-slate-600 mt-0.5">Evidence: ' + escapeHtml(sig.evidence) + '</span>' : '') +
-            (sig.uncertainty ? '<span class="block text-[10px] text-slate-500">Uncertainty: ' + escapeHtml(sig.uncertainty) + '</span>' : '') +
-            '</li>'
-          ).join('') + '</ul>'
-        : '<p class="text-[11px] leading-relaxed">' + escapeHtml(post.copyrightRiskReason || screening?.summary || 'Automated copyright review signal — inspect in context.') + '</p>';
-
-      return '<div class="rounded-xl border border-amber-300 bg-amber-50/90 px-3 py-2.5 text-xs text-amber-950 space-y-1.5">' +
-        '<div class="flex flex-wrap items-center justify-between gap-2">' +
-          '<strong>Copyright triage signal (' + escapeHtml(priority) + ' priority)</strong>' +
-          '<span class="text-[10px] font-mono text-amber-800">' + escapeHtml(version) + '</span>' +
-        '</div>' +
-        signalItems +
-        '<p class="text-[10px] text-amber-900/80">Advisory triage signal only — not proof of infringement. Human moderator owns the decision.</p>' +
-      '</div>';
+      const moduleLabels = {
+        safety: 'Safety',
+        image_safety: 'Image safety',
+        copyright: 'Copyright',
+        medical_accuracy: 'Medical accuracy',
+        spam_abuse: 'Spam / abuse',
+        privacy_pii: 'Privacy / personal data',
+        image_geometry: 'Image geometry',
+        image_content: 'Image content'
+      };
+      const moduleStyles = {
+        safety: 'border-rose-200 bg-rose-50 text-rose-950',
+        image_safety: 'border-rose-200 bg-rose-50 text-rose-950',
+        copyright: 'border-amber-200 bg-amber-50 text-amber-950',
+        medical_accuracy: 'border-violet-200 bg-violet-50 text-violet-950',
+        spam_abuse: 'border-orange-200 bg-orange-50 text-orange-950',
+        privacy_pii: 'border-sky-200 bg-sky-50 text-sky-950',
+        image_geometry: 'border-slate-200 bg-slate-50 text-slate-900',
+        image_content: 'border-slate-200 bg-slate-50 text-slate-900'
+      };
+      const groups = new Map();
+      for (const signal of signals) {
+        const moduleId = String(signal.module_id || 'other');
+        if (!groups.has(moduleId)) groups.set(moduleId, []);
+        groups.get(moduleId).push(signal);
+      }
+      const groupMarkup = [...groups.entries()].map(([moduleId, items]) => {
+        const label = moduleLabels[moduleId] || moduleId.replaceAll('_', ' ');
+        const style = moduleStyles[moduleId] || 'border-slate-200 bg-white text-slate-900';
+        const policyVersion = items.find(item => item.policy_version)?.policy_version || '';
+        const itemMarkup = items.map(signal =>
+          '<li class="rounded-lg border border-current/10 bg-white/80 px-2.5 py-1.5 text-[11px] leading-relaxed">' +
+          '<span class="font-semibold">' + escapeHtml(String(signal.category || 'review_signal').replaceAll('_', ' ')) + '</span>' +
+          (signal.priority ? ' <span class="uppercase text-[10px] font-bold">(' + escapeHtml(signal.priority) + ')</span>' : '') + ': ' +
+          escapeHtml(signal.explanation || '') +
+          (signal.proposition ? '<span class="block text-[10px] mt-0.5">Claim: ' + escapeHtml(signal.proposition) + '</span>' : '') +
+          (signal.evidence ? '<span class="block text-[10px] mt-0.5">Evidence: ' + escapeHtml(signal.evidence) + '</span>' : '') +
+          (Array.isArray(signal.references) && signal.references.length
+            ? '<span class="block text-[10px] mt-0.5">References: ' + signal.references.map(ref => escapeHtml(typeof ref === 'string' ? ref : (ref.title || ref.source || 'Reference'))).join('; ') + '</span>'
+            : '') +
+          (signal.uncertainty ? '<span class="block text-[10px] mt-0.5 opacity-80">Uncertainty: ' + escapeHtml(signal.uncertainty) + '</span>' : '') +
+          '</li>'
+        ).join('');
+        const authority = moduleId === 'medical_accuracy'
+          ? 'Possible educational accuracy concern — not a medical verdict. This signal does not change post visibility; a human moderator decides what, if anything, to do.'
+          : moduleId === 'copyright'
+            ? 'Advisory triage only — not proof of infringement. Human moderator owns the decision.'
+            : 'Advisory screening signal only. Human moderator owns the decision.';
+        return '<section class="rounded-xl border px-3 py-2.5 space-y-1.5 ' + style + '">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2"><strong>' + escapeHtml(label) + ' review signal</strong>' +
+          (policyVersion ? '<span class="text-[10px] font-mono opacity-75">' + escapeHtml(policyVersion) + '</span>' : '') + '</div>' +
+          '<ul class="space-y-1.5">' + itemMarkup + '</ul>' +
+          '<p class="text-[10px] leading-relaxed opacity-80">' + escapeHtml(authority) + '</p>' +
+          '</section>';
+      }).join('');
+      const incompleteMarkup = incompleteModules.length
+        ? '<section class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-700"><strong>Screening incomplete</strong><ul class="mt-1 list-disc pl-4 text-[11px]">' +
+          incompleteModules.map(module => '<li>' + escapeHtml(String(module.module_id || 'module').replaceAll('_', ' ')) + ': ' + escapeHtml(module.failure_reason || module.status) + '</li>').join('') +
+          '</ul></section>'
+        : '';
+      const legacyFallback = !signals.length && (post.copyrightRiskFlagged || copyright.flagged)
+        ? '<section class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950"><strong>Copyright review signal</strong><p class="mt-1 text-[11px]">' + escapeHtml(post.copyrightRiskReason || copyright.summary || 'Inspect this post in context.') + '</p><p class="mt-1 text-[10px]">Advisory triage only. Human moderator owns the decision.</p></section>'
+        : '';
+      return '<div class="space-y-2">' + groupMarkup + incompleteMarkup + legacyFallback + '</div>';
     }
 
     function openCloudModerationModal(id, action, reportId = null) {

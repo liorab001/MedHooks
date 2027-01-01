@@ -2598,9 +2598,10 @@
       const imageOcr = categories.image_ocr_screening || {};
       const imageMetadata = categories.image_metadata_screening || {};
       const imageContent = categories.image_content_screening || {};
+      const imagePerceptual = categories.image_perceptual_fingerprint || {};
       const hasImageEvidence = Boolean(
         post?.imageId || post?.imageData || imageOcr.version ||
-        imageMetadata.version || imageContent.version
+        imageMetadata.version || imageContent.version || imagePerceptual.version
       );
       const isSample = Boolean(!hasFlag && copyright.sampled_unflagged);
       const incompleteModules = Object.values(policy.modules || {})
@@ -2626,6 +2627,7 @@
         image_text_pii: 'Image text privacy',
         image_nontext_pii: 'Non-text image privacy',
         image_layout: 'Image layout',
+        image_perceptual_duplicate: 'Perceptual image matching',
         image_content: 'Image content'
       };
       const moduleStyles = {
@@ -2640,6 +2642,7 @@
         image_text_pii: 'border-sky-200 bg-sky-50 text-sky-950',
         image_nontext_pii: 'border-amber-200 bg-amber-50 text-amber-950',
         image_layout: 'border-amber-200 bg-amber-50 text-amber-950',
+        image_perceptual_duplicate: 'border-amber-200 bg-amber-50 text-amber-950',
         image_content: 'border-slate-200 bg-slate-50 text-slate-900'
       };
       const groups = new Map();
@@ -2698,7 +2701,10 @@
       const nonTextPii = imageOcr.non_text_pii || { status: 'not_configured' };
       const layout = imageOcr.layout_metrics || {};
       const duplicateSignals = (Array.isArray(copyright.signals) ? copyright.signals : [])
-        .filter(signal => signal.category === 'cross_post_exact_image_duplicate' && signal.matching_post_id);
+        .filter(signal =>
+          ['cross_post_exact_image_duplicate', 'cross_post_perceptual_image_similarity'].includes(signal.category) &&
+          (signal.matching_post_id || signal.similar_post_id)
+        );
       const imageSignalGroups = [
         ...(Array.isArray(imageMetadata.signals) ? imageMetadata.signals.map(signal => ({ ...signal, source_label: 'Embedded metadata' })) : []),
         ...(Array.isArray(textPii.signals) ? textPii.signals.map(signal => ({ ...signal, source_label: 'OCR privacy scan' })) : []),
@@ -2712,7 +2718,7 @@
           '<div class="flex flex-wrap items-center justify-between gap-2"><strong>' + escapeHtml(String(signal.category || 'image_signal').replaceAll('_', ' ')) + '</strong><span class="text-[10px] text-slate-500">' + escapeHtml(signal.source_label || 'Image evidence') + '</span></div>' +
           (signal.evidence ? '<p class="mt-1 text-slate-600">' + escapeHtml(signal.evidence) + '</p>' : '') +
           (signal.uncertainty ? '<p class="mt-1 text-slate-500">Uncertainty: ' + escapeHtml(signal.uncertainty) + '</p>' : '') +
-          (signal.matching_post_id ? '<button type="button" onclick="cloudOpenReportedPost(' + htmlJsArg(signal.matching_post_id) + ')" class="mt-1 rounded-md border border-indigo-200 px-2 py-1 text-[10px] font-semibold text-indigo-700">Open exact-match post</button>' : '') +
+          ((signal.matching_post_id || signal.similar_post_id) ? '<button type="button" onclick="cloudOpenReportedPost(' + htmlJsArg(signal.matching_post_id || signal.similar_post_id) + ')" class="mt-1 rounded-md border border-indigo-200 px-2 py-1 text-[10px] font-semibold text-indigo-700">' + (signal.category === 'cross_post_exact_image_duplicate' ? 'Open exact-match post' : 'Open similar-image post') + '</button>' : '') +
           '</li>'
         ).join('') + '</ul>'
         : '<p class="mt-2 text-[11px] text-slate-500">No positive metadata, OCR-rights, page-layout or exact-byte duplicate signal was recorded. This is not a copyright or privacy clearance.</p>';
@@ -2728,6 +2734,7 @@
           '<div class="rounded-lg bg-white/80 p-2"><span class="block text-slate-500">Text-derived PII</span><strong>' + escapeHtml(textPii.status || 'not configured') + '</strong><span class="block text-slate-500">' + (Array.isArray(textPii.signals) ? textPii.signals.length : 0) + ' signal(s)</span></div>' +
           '<div class="rounded-lg bg-white/80 p-2"><span class="block text-slate-500">Non-text PII</span><strong>' + escapeHtml(nonTextPii.status || 'not configured') + '</strong><span class="block text-slate-500">Faces / visual identifiers</span></div>' +
           '<div class="rounded-lg bg-white/80 p-2"><span class="block text-slate-500">External vision</span><strong>Withheld · ' + escapeHtml(imageContent.status || 'not run') + '</strong><span class="block text-slate-500">Privacy gate not complete</span></div>' +
+          '<div class="rounded-lg bg-white/80 p-2"><span class="block text-slate-500">Perceptual fingerprint</span><strong>' + escapeHtml(imagePerceptual.status || 'not run') + '</strong><span class="block text-slate-500">' + (Array.isArray(imagePerceptual.fingerprint?.hashes) ? imagePerceptual.fingerprint.hashes.length + ' regional hashes' : 'Not stored for text-dense pages') + '</span></div>' +
           '</div>' +
           '<p class="text-[11px] text-slate-600">Metadata: ' + escapeHtml(imageMetadata.status || 'not run') + ' · ' + (Array.isArray(imageMetadata.signals) ? imageMetadata.signals.length : 0) + ' signal(s)</p>' +
           '<p class="text-[11px] text-slate-600">' + escapeHtml(layoutSummary) + '</p>' +

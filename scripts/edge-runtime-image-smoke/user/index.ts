@@ -109,7 +109,9 @@ Deno.serve(async (request: Request) => {
       : [],
     ocr_layout_status: ocr.layout_status,
     ocr_raw_text_retained: ocr.raw_text_retained,
-    non_text_pii_status: ocr.non_text_pii?.status ?? "not_configured",
+    non_text_pii_status: qrScan.visual_pii?.status ?? "incomplete",
+    face_detection_status: qrScan.visual_pii?.detectors?.face_detection ?? "not_configured",
+    barcode_detection_status: qrScan.visual_pii?.detectors?.barcode_detection ?? "not_configured",
     external_vision_allowed: ocr.external_vision_allowed,
     pii_positive_fingerprint_skipped:
       fingerprintSkippedForPii.status === "incomplete" &&

@@ -301,3 +301,11 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Backup exporter no longer treats metadata-bearing Storage entries without optional IDs as folders; backup workflow refuses to publish if exported Storage object count does not equal DB bucket count.
 - Latest CI: Tests #1014 passed 183/183; health #658 passed. Restore workflow is manual-dispatch only; temporary backup wrapper/one-off runs removed.
 - Remaining implementation: OCR/text extraction and OCR-derived image PII, dedicated image safety, medical-accuracy triage, legal review, plus authenticated browser acceptance of moderator actions/account deletion.
+
+
+## January 1, 2027 — clinical PII v1.1 refresh verified
+- Production daily patrol run `53126905203` checked and updated all 27 published posts; five sampled for QA; zero image-vision calls, zero safety/copyright/similarity flags, zero image inspection failures.
+- SQL read-back: 27/27 moderation-engine v1.2, 27/27 computed-screening v1.1.0, PII 27/27 complete, spam 27/27 complete. One image remains incomplete due HTTP 429 API credit exhaustion; 26 posts have no image. All 27 remain published.
+- Quota guard in patrol v21 prevented retrying the image during refresh; no further Responses API usage. Automatic calls remain paused for this unchanged image until explicit targeted retry after owner restores API credits.
+- Temporary push trigger removed; daily patrol is back to schedule/manual dispatch.
+- Latest final CI: Tests #1023 = 183/183, health #667 passed, Pages #881 deployed.

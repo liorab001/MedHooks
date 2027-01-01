@@ -352,3 +352,16 @@
 - **Patrol efficiency:** changed `mnemonic-patrol` to reuse the first Storage download bytes for SHA-256, dimensions, and Responses API image input. It no longer downloads an image twice in the same post pass.
 - **Regression coverage:** added a one-download source guard and service-role claim tests. Deployment and CI results must be appended after they complete.
 - **Still outstanding:** first v1.2 production patrol and DB read-back; verify the notification queue retries through the five-minute scheduler; OCR extraction/image PII and medical accuracy remain future work.
+
+
+## 2027-01-01 — live v1.2 patrol, targeted retry, and email verification
+- **Production deployment:** `mnemonic-patrol` v19 ACTIVE, `process-moderation-notifications` v4 ACTIVE; both remain `verify_jwt=true`. Shared verified-role parser remains in use.
+- **Patrol batch 1:** 10 posts checked/updated; one image vision call attempted; five posts sampled for QA; zero safety, copyright or similarity flags; no image-download failures.
+- **Patrol batch 2:** another 10 posts checked/updated; zero image-vision calls because that next batch contained no eligible images.
+- **Database read-back after both batches:** 27 published; 20 records have engine v1.2 metadata and computed-screening metadata; 0 vision complete, 1 vision incomplete, 19 vision not applicable among processed rows. Seven published rows have not yet been processed by v1.2. All 27 published posts remain published, and zero safety/copyright flags are present.
+- **Targeted retry:** added an authenticated `postIds` option, capped at 10 distinct UUIDs, to avoid scanning unrelated posts for retries. Invalid lists are rejected; requested IDs must still be published. Similarity comparison remains against the full published library. `mnemonic-patrol` v19 deployed with this capability.
+- **Vision provider result:** targeted retry of the image-bearing post reached OpenAI Responses API but received HTTP 401 with type `invalid_request_error`, no safe provider code. No raw provider error message or key is retained. The result remains `status=incomplete`; it is not treated as safe. Likely next owner-side check: ensure the Supabase `OPENAI_API_KEY` is authorized for the Responses API and model `gpt-4.1-mini`. The key value itself was not read.
+- **Notification queue:** the production worker v4 accepted all three existing report-resolution events through Resend; `claimed=3, sent=3, retrying=0, failed=0`. DB read-back: pending 0, processing 0, sent 3, failed 0. Provider acceptance does not prove inbox delivery.
+- **Efficiency:** one Storage download per image is reused for hash, dimensions and vision input; tests guard against a duplicate download.
+- **Temporary tooling:** one-off patrol, diagnostic retry, targeted retry and email-delivery workflows were removed after use; no temporary scheduled automation remains.
+- **Remaining:** verify the Responses API key permission before another Vision call; let normal daily patrol process the remaining seven published posts; observe regular scheduled email workflow once future notices exist; OCR, OCR-derived image PII, image safety and medical-accuracy triage remain future work.

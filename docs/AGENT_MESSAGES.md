@@ -1071,3 +1071,37 @@ The current browser adapter's report resolver updates the report row and then in
 - Added separate `.github/workflows/migration-validation.yml` plus `scripts/run-migration-validation.sh`. It starts the disposable Supabase Docker stack, replays the checked-in migrations and runs only synthetic SQL tests; no production backup, Supabase production URL/key, secrets or production project is used.
 - **Not yet verified:** first workflow run, full PostgreSQL run, Node suite, actual browser interaction. Do not mark the task accepted until Actions evidence is reviewed.
 - **Do next:** inspect workflow runs triggered by this commit; correct disposable-only failures. Then implement `MODERATION-SIGNAL-DISPOSITION-001`. Never apply the new migration to production without separate explicit owner approval.
+
+
+## MSG-20270101-062 — computed moderation signal dispositions implemented on Solo
+
+**Branch:** `Solo`  
+**Repository:** `liorab001/MedHooks`  
+**Task:** `MODERATION-SIGNAL-DISPOSITION-001`  
+**Status:** source/UI/adapter and regression tests implemented; Node tests and health pass; disposable PostgreSQL replay in progress; authenticated browser acceptance pending.
+
+### Implementation
+- Added `20270101030000_moderation_signal_dispositions.sql`. It stores one current, reasoned human outcome per exact post + SHA-256 content fingerprint + engine version + module + policy version + signal category. Outcomes: `confirmed_concern`, `false_positive`, `corrected`, `needs_follow_up`.
+- Table reads are RLS-limited to active moderators. Direct table writes are not granted; the moderator-only RPC verifies an active moderator, requires an 8–1000 character reason, locks the post, checks the current fingerprint/engine and confirms that the exact signal still exists before upserting.
+- Manage posts now displays signal details and the current human outcome/rationale, and supports recording/updating the four outcomes. False-positive/corrected closes only that exact signal scope from the computed review queue; confirmed concern/needs-follow-up remains open. Any changed fingerprint/engine/module/policy/category is a new scope and can return to review.
+- Machine screening, human signal disposition, community report status, post visibility and contributor enforcement remain separate. This patch does not change the machine observation envelope, `ai_patrol_flag` semantics, `moderation_actions`, post status, contributor roles or strikes.
+
+### Commits
+- Migration: `f9d643bde6df2281a481cad8c31e9512a356b043`.
+- Adapter: `f0f3c4870f6a777ecfdee8583c1b42bac7855d09`.
+- Manage posts UI: `44dd00f54b3addf53141f56481a0723f18abbe40`.
+- Disposable SQL integration: `a9ba3eddec611e3def235c0a347243b3a4adb586`.
+- Isolated migration runner/workflow: `ed4c2f56e853068d2375d79d9c6657c16f8bcc38`, `d88779d8dd7bd58ae7ee3b1f77a0608bce7b0545`.
+
+### Verification
+- Tests run [#1740](https://github.com/liorab001/MedHooks/actions/runs/53194234866): **244/244 passed**.
+- Health [#1338](https://github.com/liorab001/MedHooks/actions/runs/53194234863): passed.
+- Disposable migration/PostgreSQL validation [#35](https://github.com/liorab001/MedHooks/actions/runs/53194230105): still in progress at handoff. A prior clean replay hit a legacy demo-seed prerequisite (fixed sample author UUID without a local Auth profile), before reaching the new migration. The runner was changed to bootstrap that identity in its disposable local stack before resuming the remaining migrations. Inspect the new run carefully; do not claim SQL success until it completes.
+- The synthetic SQL suite includes a direct check that a normal authenticated member cannot invoke report resolution. It also checks signal persistence/upsert, stale fingerprint rejection, non-moderator signal read/write denial and post visibility independence.
+
+### Next agent — continue without restarting detector work
+1. Inspect disposable migration run #35. Confirm it applies all checked-in migrations and the new human-disposition migration, then confirm the rollback-only PostgreSQL script passes. Correct deterministic local runner defects only.
+2. Do authenticated browser/staging acceptance with distinct ordinary-member and moderator accounts and disposable posts/reports: test signal discovery, each decision and rationale, stale fingerprint/version behavior, report resolution, direct post actions and audit/privacy behavior. Do not touch the owner's live pending report.
+3. Complete the separate `IMAGE-LOCAL-REVIEW-MVP-001` acceptance: ordinary-member denial, moderator-only short-lived signed image preview, audited approval/hold/reject, and no image-bearing publication before human approval.
+4. Keep production unchanged unless the owner explicitly approves a separate deployment/migration. Do not call production DDL, deploy functions, trigger patrol, transfer images externally or modify secrets/provider/billing.
+5. Do not resume OCR/barcode/face/semantic-vision accuracy loops as part of this milestone. They are separate backlog, not blockers to finishing the human moderation workflow.

@@ -88,7 +88,7 @@ const checks = [
   ["raw OCR text was not retained", result.ocr_raw_text_retained === false],
   ["external image vision remains disabled", result.external_vision_allowed === false],
   ["QR presence blocks non-text image clearance", result.non_text_pii_status === "blocked"],
-  ["face detector negative remains unverified pending recall evaluation", result.face_detection_status === "no_match_unverified"],
+  ["face detector intentionally excluded from this separate baseline benchmark", result.face_detection_status === "not_configured"],
   ["general barcode detector completed the neutral image", result.barcode_detection_status === "no_match"],
   ["synthetic Code 128 barcode was detected", result.synthetic_barcode_detected === true],
   ["decoded barcode payload was not returned or retained", result.barcode_payload_absent === true],

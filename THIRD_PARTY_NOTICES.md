@@ -1263,3 +1263,8 @@ MedHooks vendors the generated `cv5rust` WebAssembly wrapper and binary from `pu
 
 - `ts-custom-error@3.3.1` — MIT; full text in `third_party_licenses/TS-CUSTOM-ERROR-MIT.txt`.
 - `@zxing/text-encoding@0.9.0` — dual-licensed Unlicense OR Apache-2.0; MedHooks retains the Apache-2.0 licence text in `third_party_licenses/ZXING-TEXT-ENCODING-APACHE-2.0.txt`.
+
+
+## Public-domain face-detector smoke fixture
+
+The isolated Edge Runtime face-presence smoke test uses a small grayscale crop from `skimage.data.astronaut`, sourced from the NASA Great Images database. scikit-image documents that the astronaut sample has no known copyright restrictions and is released into the public domain. The crop is test-only; it is not shipped to users or used as product content. Source: https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.astronaut. NASA source acknowledgement: NASA Great Images database.

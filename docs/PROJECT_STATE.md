@@ -1,3 +1,9 @@
+### 2027-01-01 — invitee image upload source contract covered; launch gates still open (Solo)
+- Source tests now cover the full invitee image-upload contract: optional image control, browser MIME/size/dimension/downscale/WebP processing, authenticated own-folder upload to the private bucket, server path ownership validation, local scans/shared envelope, image pending-only publication, moderator role checks and 300-second private preview.
+- Moderator evidence now presents saved provider-screening status without a blanket external-transfer claim; no-match/incomplete/unavailable are not clearance.
+- Tests #53200041679 passed 252/252; health #53200041569 and Pages #53200040494 passed. Scanner-to-envelope Edge Runtime #53199241868 passed 15/15.
+- Actual submit/patrol handler integration and a signed-in browser upload have not been executed. Production parity remains P0: deployed submit v18 and patrol v21 still contain external image-vision paths; the Solo local-first changes are not deployed. Do not claim production local-only or launch readiness.
+ 
 ### 2027-01-01 — isolated local image scanner-to-envelope proof passed (Solo)
 - Dedicated synthetic-only Edge Runtime workflow #53199241868 passed 15/15 assertions using the real local OCR, visual-PII/perceptual, metadata/copyright and computed-screening modules.
 - A synthetic fake-identifier PNG was locally OCR-scanned; its redacted PII signal reached the shared image_text_pii module, mapped from detector blocked to policy complete, required human review and blocked publication. Unsupported GIF OCR/visual scans stayed incomplete. The image did not auto-publish; text-only auto-publish stayed unchanged.

@@ -92,3 +92,18 @@ test("offline face smoke measures rotated, small and occluded derivatives withou
   assert.match(runner, /MEASURED_FACE_VARIANT/);
   assert.match(runner, /variant is correctly marked as derived, not independent/);
 });
+
+
+test("offline image runtime evaluates the full configured ZXing barcode format set with payload suppression", () => {
+  const smoke = readFileSync(new URL("../scripts/edge-runtime-image-smoke/user/index.ts", import.meta.url), "utf8");
+  const runner = readFileSync(new URL("../scripts/run-edge-runtime-image-smoke.sh", import.meta.url), "utf8");
+  for (const format of ["UPC_A", "UPC_E", "EAN_8", "EAN_13", "CODE_39", "CODE_93", "CODE_128", "CODABAR", "ITF", "DATA_MATRIX", "AZTEC", "PDF_417"]) {
+    assert.match(smoke, new RegExp(format));
+    assert.match(runner, new RegExp(format));
+  }
+  assert.match(smoke, /new ZXing\.MultiFormatWriter\(\)/);
+  assert.match(smoke, /raw_payload_retained: result\.visual_pii\?\.raw_payload_retained/);
+  assert.match(smoke, /!serialized\.includes\(specification\.value\)/);
+  assert.match(runner, /MEASURED_BARCODE_FORMAT/);
+  assert.match(runner, /decoded payload was absent/);
+});

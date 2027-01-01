@@ -15,6 +15,64 @@ Deno.serve(async (request: Request) => {
     return new Response("Method not allowed", { status: 405 });
   }
 
+  if (new URL(request.url).pathname === "/image-runtime-stress") {
+    const body = await request.json().catch(() => ({}));
+    const width = Number(body.width);
+    const height = Number(body.height);
+    const mime = String(body.mime || "");
+    const base64 = typeof body.base64 === "string" ? body.base64 : "";
+    if (!Number.isInteger(width) || !Number.isInteger(height) ||
+        width < 1 || height < 1 || width * height > 6_000_000 ||
+        !["image/png", "image/jpeg", "image/webp"].includes(mime) ||
+        !base64 || base64.length > 4_800_000) {
+      return Response.json({ ok: false, reason: "Invalid bounded stress fixture." }, { status: 400 });
+    }
+    const imageBytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const kind = body.kind === "ocr" ? "ocr" : "visual";
+    const started = performance.now();
+    const stressOcr = await inspectImageOcr(imageBytes, mime, { width, height });
+    const afterOcr = performance.now();
+    const stressFingerprint = await inspectImagePerceptualFingerprint(imageBytes, mime, {
+      dimensions: { width, height },
+      layoutMetrics: stressOcr.layout_metrics,
+      textPiiStatus: stressOcr.text_pii?.status ?? null,
+    });
+    const finished = performance.now();
+    const totalElapsedMs = Math.round(finished - started);
+    const ocrElapsedMs = Math.round(afterOcr - started);
+    const fingerprintElapsedMs = Math.round(finished - afterOcr);
+    const expectedResult = kind === "ocr"
+      ? stressOcr.extraction_status === "complete" && stressOcr.text_pii?.status === "blocked"
+      : stressFingerprint.status === "complete" && Array.isArray(stressFingerprint.fingerprint?.hashes);
+    const ok = expectedResult &&
+      totalElapsedMs <= 1500 &&
+      stressOcr.raw_text_retained === false &&
+      stressOcr.external_vision_allowed === false &&
+      stressFingerprint.raw_pixels_retained === false &&
+      stressFingerprint.visual_pii?.raw_payload_retained === false &&
+      stressFingerprint.visual_pii?.external_vision_allowed === false;
+    return Response.json({
+      ok,
+      kind,
+      image_width: width,
+      image_height: height,
+      image_pixels: width * height,
+      image_bytes: imageBytes.length,
+      ocr_status: stressOcr.extraction_status,
+      text_pii_status: stressOcr.text_pii?.status ?? "incomplete",
+      fingerprint_status: stressFingerprint.status,
+      fingerprint_regions: stressFingerprint.fingerprint?.hashes?.length ?? 0,
+      visual_pii_status: stressFingerprint.visual_pii?.status ?? "incomplete",
+      ocr_elapsed_ms: ocrElapsedMs,
+      fingerprint_elapsed_ms: fingerprintElapsedMs,
+      total_elapsed_ms: totalElapsedMs,
+      external_vision_allowed: false,
+      raw_text_retained: stressOcr.raw_text_retained,
+      raw_pixels_retained: stressFingerprint.raw_pixels_retained,
+      raw_qr_payload_retained: stressFingerprint.visual_pii?.raw_payload_retained ?? false,
+    }, { status: ok ? 200 : 500 });
+  }
+
   const ocr = await inspectImageOcr(piiImageBytes, SYNTHETIC_OCR_PII_IMAGE.mime, {
     width: SYNTHETIC_OCR_PII_IMAGE.width,
     height: SYNTHETIC_OCR_PII_IMAGE.height,

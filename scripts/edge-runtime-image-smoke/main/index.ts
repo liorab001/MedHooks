@@ -25,7 +25,7 @@ Deno.serve(async (request: Request) => {
   if (pathname === "/_internal/health") {
     return Response.json({ status: "ok" });
   }
-  if (pathname !== "/image-runtime-smoke") {
+  if (pathname !== "/image-runtime-smoke" && pathname !== "/image-runtime-stress") {
     return new Response("Not found", { status: 404 });
   }
   if (request.method !== "POST") {

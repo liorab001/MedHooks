@@ -2557,10 +2557,10 @@
         '<div class="' + panelClass + '" onclick="event.stopPropagation()">' +
         '<p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Post actions</p>' +
         '<button type="button" onclick="event.stopPropagation(); cloudQuickFlagPost(' + id + ', this)" class="' + btn + '" ' + (post.moderatorFlagged ? 'disabled' : '') + '>⚑ ' + (post.moderatorFlagged ? 'Already flagged for review' : 'Flag for review') + '</button>' +
-        (post.moderatorFlagged ? '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \\'unflag\\')" class="' + btn + '">Clear moderator flag…</button>' : '') +
-        (!isHidden && !isRemoved ? '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \\'hide\\')" class="' + btn + '">Hide from public browsing…</button>' : '') +
-        (isHidden || isRemoved ? '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \\'publish\\')" class="' + btn + '">Restore / publish…</button>' : '') +
-        (isRemoved ? '' : '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \\'remove\\')" class="' + btn + ' text-rose-700 hover:bg-rose-50">Remove post…</button>') +
+        (post.moderatorFlagged ? '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \'unflag\')" class="' + btn + '">Clear moderator flag…</button>' : '') +
+        (!isHidden && !isRemoved ? '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \'hide\')" class="' + btn + '">Hide from public browsing…</button>' : '') +
+        (isHidden || isRemoved ? '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \'publish\')" class="' + btn + '">Restore / publish…</button>' : '') +
+        (isRemoved ? '' : '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \'remove\')" class="' + btn + ' text-rose-700 hover:bg-rose-50">Remove post…</button>') +
         '<div class="my-1.5 border-t border-slate-100"></div>' +
         '<button type="button" onclick="event.stopPropagation(); openCloudMemberStrikeModal(' + id + ')" class="' + btn + ' text-rose-700 hover:bg-rose-50" ' + (canStrike ? '' : 'disabled title="Contributor account is unavailable"') + '>Issue contributor strike…</button>' +
         '<p class="px-3 pt-1.5 text-[10px] leading-relaxed text-slate-400">Actions are audited. A strike does not automatically block or suspend the account.</p></div></details>';

@@ -41,3 +41,14 @@ test("submission and patrol use the local QR scan as partial non-text PII eviden
   assert.match(patrol, /imagePerceptualScreening\.visual_pii\?\.status/);
   assert.match(patrol, /image_visual_pii: imagePerceptualScreening\.visual_pii/);
 });
+
+
+test("visual privacy preflight includes local general barcode detection and keeps faces unconfigured", () => {
+  const visual = readFileSync(new URL("../supabase/functions/_shared/image-perceptual-runtime.ts", import.meta.url), "utf8");
+  assert.match(visual, /npm:@zxing\\/library@0\\.23\\.0/);
+  assert.match(visual, /BarcodeFormat\\.CODE_128/);
+  assert.match(visual, /barcode_detection: barcodeStatus/);
+  assert.match(visual, /face_detection: "not_configured"/);
+  assert.match(visual, /reader\\.decode\\(binary\\)/);
+  assert.match(visual, /reader\\.reset\\(\\)/);
+});

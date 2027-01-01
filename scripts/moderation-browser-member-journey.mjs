@@ -119,6 +119,15 @@ export async function runMemberBrowserSubmission({ browser, state, rest, waitFor
       { waitUntil: "domcontentloaded", timeout: 60000 },
     );
     await page.locator("#cloudAuthStatus").waitFor({ state: "visible", timeout: 15000 });
+    // The lower-level adapter can validate the restored access token before
+    // initializeCloudMode has populated the page's own cloudUser. Wait for the
+    // actual signed-in header state because switchTab('submit') guards on that
+    // application state, not just on the Supabase session in localStorage.
+    await page.locator("#cloudSignOutBtn").waitFor({ state: "visible", timeout: 20000 });
+    await waitFor(async () => {
+      const status = (await page.locator("#cloudAuthStatus").innerText()).trim();
+      return status && status !== "Community library" ? status : null;
+    }, "the application to finish hydrating the ordinary-member identity");
     const identity = await page.evaluate(async () => window.MedHooksCloud?.getIdentity?.());
     assert.equal(identity?.user?.id, state.approvalMemberId,
       "The browser must restore the separate ordinary-member session.");
@@ -129,7 +138,14 @@ export async function runMemberBrowserSubmission({ browser, state, rest, waitFor
 
     const title = "Synthetic browser upload " + state.approvalMemberId.slice(0, 8);
     await page.locator('#headerInlineNav button[data-tab="submit"]').click();
-    await page.locator("#view-submit").waitFor({ state: "visible" });
+    await waitFor(async () => {
+      if (await page.locator("#view-submit").isVisible()) return true;
+      const toast = await page.locator("#toastMessage").innerText().catch(() => "");
+      if (/Sign in with Google before submitting/i.test(toast)) {
+        throw new Error("Submit navigation was blocked because the app still considers the member signed out: " + toast);
+      }
+      return null;
+    }, "the actual Submit view after member authentication");
     await page.locator("#submitForm").waitFor({ state: "visible" });
     const editorState = await page.evaluate(() => {
       const ids = ["view-submit", "submitForm", "inputTitle", "inputHookEditor", "inputExplanationEditor"];

@@ -78,6 +78,10 @@ const resizeMatch = compareImagePerceptualFingerprints(base.fingerprint, resized
 const cropMatch = compareImagePerceptualFingerprints(base.fingerprint, cropped.fingerprint);
 const negativeMatch = compareImagePerceptualFingerprints(base.fingerprint, negative.fingerprint);
 const pageHardNegative = compareImagePerceptualFingerprints(pageOriginal.fingerprint, pageDifferentText.fingerprint);
+const skippedPageFingerprint = await inspectImagePerceptualFingerprint(originalBytes, "image/png", {
+  layoutMetrics: { page_like_candidate: true },
+  dimensions: { width: 320, height: 240 },
+});
 console.log("Perceptual fixture dimensions:", { base: [320, 240], crop: [croppedImage.width, croppedImage.height] });
 console.log("Perceptual distances:", {
   resize: resizeMatch.best,
@@ -89,4 +93,7 @@ if (!resizeMatch.match) throw new Error("Resize/re-encode variant was not matche
 if (!cropMatch.match) throw new Error("Center-crop/re-encode variant was not matched.");
 if (negativeMatch.match) throw new Error("Visually different negative fixture was incorrectly matched.");
 if (pageHardNegative.match) throw new Error("Same-layout/different-text page fixture was incorrectly matched.");
+if (skippedPageFingerprint.status !== "incomplete" || skippedPageFingerprint.fingerprint !== null) {
+  throw new Error("Text-dense page layouts must be excluded from perceptual matching.");
+}
 console.log("Synthetic perceptual fingerprint POC passed: resize, re-encode and center-crop matched; hard negative rejected.");

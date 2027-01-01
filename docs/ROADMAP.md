@@ -407,3 +407,14 @@ The latest isolated image-runtime workflow run 196 was not green overall (the ag
 - Latest ordinary Tests and health checks passed on branch head at checkpoint. These do not replace image-runtime acceptance.
 
 Immediate next work: investigate the cold face CPU limit; debug UPC-E and Code 93 separately; determine why OCR is incomplete and why the combined probe attempted one blocked fetch. Re-run the separate probes and aggregate only after diagnosis. Then acquire genuine independent profile-face sources and anatomy hard negatives, expand degraded barcode tests, and measure full-pipeline resources. No semantic copyright vision, production deployment or external image processing.
+
+
+### Latest implementation checkpoint — January 1, 2027
+
+The OCR WASM initialization issue has been fixed and proven in an OCR-only Edge Runtime worker: Xberg's pinned local WASM bytes are read through Deno and passed directly to the initializer; the latest test had zero outbound fetch attempts and blocked synthetic PII. The former blocked `file://` target was not external network traffic.
+
+The clean synthetic barcode matrix is now 11/12. Code 93 passed after its bwip-js check-character option was correctly forwarded. UPC-E is still no-match; source inspection of pinned ZXing 0.23.0 found that its UPC-E reader returns only a row offset where the caller expects the offset plus decoded string. Evaluate a properly tested local fork or alternate decoder before treating UPC-E as supported.
+
+The latest face-variant matrix remains 9/12 across only two correlated photographs. The standalone face baseline can pass but recent fresh-worker CPU outcomes are intermittent; the latest combined OCR/visual worker hit the CPU limit and failed closed. Tests passed 231/231 and health passed on commit `52a8259293b3eb69ddaeaadbbe8f455e554ef08f`; the image-runtime aggregate correctly failed because UPC-E and combined CPU acceptance remain unresolved.
+
+Next: address UPC-E at decoder level, improve cold/combined face runtime under unchanged limits, acquire an independently verified profile-photo fixture and source-disjoint face/diagram corpus, then continue OCR confidence/coverage. Keep the visual-PII gate incomplete, external image processing disabled and semantic copyright vision blocked. No production deploy or live moderation action.

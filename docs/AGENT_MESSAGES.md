@@ -829,3 +829,41 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - No production function deployment, live uploads/patrol, database migration, secret/billing changes, paid services or AI moderation/sanction actions.
 - Keep all image screening local-only and preserve raw OCR/pixel/barcode payload/face-geometry non-retention.
 - Messages 053 and 054 above are historical progress notes; this message (055), the latest task register and evaluation plan supersede their earlier "pending CI" statements wherever this message records newer measured results.
+
+
+## MSG-20270101-056 — OCR initialization resolved; barcode root cause narrowed; acceptance still blocked
+
+**Continue on branch:** `Solo`  
+**Repository:** `liorab001/MedHooks`  
+**Code checkpoint before this message:** `52a8259293b3eb69ddaeaadbbe8f455e554ef08f`
+
+### What this continuation changed
+
+- Added a CI-only OCR-only fresh-worker diagnostic to isolate module import and extraction, block outbound `fetch`, and report redacted timing/status only.
+- Fixed Xberg WASM initialization. The formerly blocked target was `file:///xberg_wasm_bg.wasm`, not an external HTTP(S) service. The pinned package resolves locally; the sibling WASM asset is verified/read with Deno and passed as bytes to `init({module_or_path: wasmBytes})`. Runtime version: `image-ocr-runtime-v1.1.0`; no remote fallback.
+- Added local barcode fixture diagnostics and encoder-candidate tests. Corrected Code 93 fixture generation by passing bwip-js `includecheck: true`; the latest Edge Runtime barcode matrix now detects Code 93.
+- Identified a likely pinned ZXing UPC-E implementation defect from the exact v0.23.0 source: `UPCEReader.decodeMiddle()` discards its result builder and returns only a number, while the caller expects an object with `rowOffset` and `resultString`. Five UPC-E fixture input candidates still fail. No production workaround/fork or dropped format was applied.
+
+### Latest measured status — do not overstate
+
+- **OCR-only:** workflow 53170647574, module import 26 ms, extraction 351 ms, zero outbound requests in both phases, extraction complete, synthetic PII blocked, raw text not retained, external vision false. OCR initialization task is complete. OCR confidence/coverage in the combined flow remains unresolved.
+- **Face variants:** 9/12 detected across transformations of only two source photos. Misses remain portrait at 90° and astronaut at 50%/25% scale. Latest standalone baseline passed, but two recent fresh cold runs exceeded Edge CPU soft/hard limits. These transformed cases are correlated and not independent subjects or recall evidence.
+- **Barcode:** latest clean synthetic matrix 11/12. UPC-A, EAN-8/13, Code 39/93/128, Codabar, ITF, Data Matrix, Aztec and PDF417 detected; UPC-E no-match. All cases passed payload non-retention, no outbound network and external vision disabled checks. This is format smoke coverage, not real-world recall.
+- **Combined preflight:** latest combined worker did not return; the logs confirmed CPU hard-limit termination. Adapter returned a redacted fail-closed blocked result. An earlier post-WASM-fix run completed portrait/astronaut at 1650/1181 ms wall time but text-PII status remained incomplete. Later fresh runs were CPU-terminated. Keep exact 1.5 s soft / 2 s hard CPU / 256 MB memory limits.
+- **CI on code checkpoint:** Tests [53170647533](https://github.com/liorab001/MedHooks/actions/runs/53170647533) passed 231/231; health [53170647518](https://github.com/liorab001/MedHooks/actions/runs/53170647518) passed; image-runtime [53170647574](https://github.com/liorab001/MedHooks/actions/runs/53170647574) failed aggregate intentionally because UPC-E remains unresolved and combined preflight exceeded CPU. Perceptual proof passed.
+
+### Immediate next actions
+
+1. Evaluate a reviewed local ZXing fork or alternate decoder for UPC-E, with positive/negative barcode fixtures and the existing no-payload/no-network assertions. Do not monkey-patch node_modules or silently claim UPC-E support.
+2. Investigate BlazeFace cold-start and combined OCR/face cost without relaxing resource limits. Preserve fail-closed blocked behavior.
+3. Acquire actual Library of Congress profile-photo bytes through an auditable route; inspect the content, verify rights statement, dimensions and SHA-256 before adding it. Add more independent frontal/profile positives and separately reported educational-diagram hard negatives.
+4. Continue OCR confidence/coverage evaluation; no-confidence text-PII result remains incomplete.
+5. Keep external image processing disabled, semantic copyright vision blocked, and no production deployment/live uploads/database/secrets/billing/moderation actions.
+
+### Hard boundaries
+
+- No face no-match is privacy clearance; no barcode no-match means absence.
+- The image-derived PII gate remains incomplete. Any positive, ambiguous, failed, unavailable or incomplete result must block external image transmission and remain in human review.
+- Do not send live images or protected OpenStax material to an external vision/LLM service. Do not start semantic copyright vision yet.
+- Do not relax Edge Runtime CPU/memory limits or use a runtime timeout as a detector no-match.
+- No production function, database migration, live upload/patrol, secret, billing, or moderator sanction was changed.

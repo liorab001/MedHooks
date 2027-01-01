@@ -349,3 +349,42 @@ The combined result therefore failed acceptance. Do not treat 1540 ms wall time 
 ### Current stop conditions
 
 No face no-match is clearance; the visual-PII gate remains incomplete. The barcode matrix is partial. OCR confidence/coverage remains unresolved. External image processing stays disabled, and semantic copyright vision must not proceed. No production functions, live uploads, secrets, billing or moderation state were changed by this work.
+
+
+## 20. Follow-up implementation and isolated Edge Runtime results — 2027-01-01
+
+### OCR WASM initialization defect closed
+
+The earlier combined probe's single blocked request was traced to `file:///xberg_wasm_bg.wasm`, not to an external HTTP(S) host. The pinned Xberg wasm-bindgen default initializer attempted a fetch against a local file URL, which the Deno-based Supabase Edge Runtime does not support. The runtime now resolves the pinned `npm:@xberg-io/xberg-wasm@1.5.5` entry with `import.meta.resolve`, verifies the sibling WASM file with a bounded `Deno.stat`, reads it with `Deno.readFile`, and passes bytes directly to `init({module_or_path: wasmBytes})`. The runtime version is now `image-ocr-runtime-v1.1.0`; there is no network fallback.
+
+Latest OCR-only fresh-worker result (workflow run 53170647574): module import 26 ms, OCR extraction 351 ms, zero outbound requests during import or extraction, extraction complete, synthetic patient identifiers blocked, raw OCR text not retained and external image vision disabled. This closes the WASM initialization defect, not the wider OCR acceptance question: OCR confidence/coverage remains incomplete in the combined pipeline.
+
+### Barcode matrix: 11/12, UPC-E unresolved
+
+The CI-only fixture diagnostic decodes the same generated PNG through ImageScript and the same production grayscale conversion, then runs ZXing with both all-format and expected-format-only hints. It exposes only presence/status and symbology, never decoded text. It established that the UPC-E fixture failure is not caused by the multi-format hint set. Five UPC-E candidate inputs (seven-digit, explicit check digit, alternate seven-digit/check values and a compressible UPC-A value) all returned no-match.
+
+The pinned `@zxing/library@0.23.0` source inspection identified a likely definitive implementation defect: `UPCEReader.decodeMiddle()` creates and mutates a `StringBuilder` with the decoded digits/number-system/check data, then discards it and returns only the numeric row offset. The shared `UPCEANReader.decodeRow()` expects a result object containing both `rowOffset` and `resultString`. See the exact pinned sources: [UPCEReader.ts](https://github.com/zxing-js/library/blob/v0.23.0/src/core/oned/UPCEReader.ts) and [UPCEANReader.ts](https://github.com/zxing-js/library/blob/v0.23.0/src/core/oned/UPCEANReader.ts). Do not apply a runtime monkey-patch or change production detection without a reviewed fork/alternate-decoder implementation and test corpus.
+
+Code 93 was a fixture-generation defect: bwip-js requires its check characters for the tested payload. The generator now records `includecheck: true` and passes it into `toBuffer`. Latest isolated Edge Runtime matrix detects Code 93. The result is **11/12** formats, with UPC-E the only no-match. All 12 still pass payload suppression, zero outbound network and external-vision-disabled assertions. This is a synthetic format smoke, not a real-world recall result.
+
+### Face and combined resource findings
+
+Latest face robustness run (53170647574) detected 9/12 transformations of the same two source photographs. Misses remain portrait at 90° and astronaut at 50% and 25% scale. The nine detections took approximately 639–803 ms each. These transformations are correlated; they do not increase the independent source count. The standalone face baseline passed on this latest run, but two preceding fresh-worker runs exceeded CPU soft/hard limits. Cold-start acceptance is therefore intermittent, not established.
+
+The latest combined OCR + face + barcode worker did not return and was terminated by the unchanged Edge Runtime CPU limits. The adapter returned a redacted fail-closed blocked result; no raw OCR text or face geometry was returned. One earlier post-WASM-fix combined run completed the two existing source samples at 1650 ms (portrait) and 1181 ms (astronaut) wall time, but text-PII status remained incomplete. Subsequent fresh runs (53170178050, 53170425938 and 53170647574) hit CPU limits. Wall time is not CPU time; available post-run memory is not peak memory. Do not relax 1.5 s soft / 2 s hard CPU / 256 MB memory.
+
+### CI checkpoint
+
+On commit `52a8259293b3eb69ddaeaadbbe8f455e554ef08f`:
+
+- Tests run [53170647533](https://github.com/liorab001/MedHooks/actions/runs/53170647533): **231/231 passed**.
+- Health run [53170647518](https://github.com/liorab001/MedHooks/actions/runs/53170647518): **passed**.
+- Image-runtime run [53170647574](https://github.com/liorab001/MedHooks/actions/runs/53170647574): type-checks, shell validation, OCR-only probe, standalone face baseline, perceptual proof and fixture diagnostics completed. Aggregate correctly **failed** because UPC-E remains no-match and combined visual preflight hit CPU limits. Do not call image-runtime acceptance green.
+
+### Next work
+
+1. Evaluate a reviewed local ZXing fork or alternate UPC-E decoder; retain an explicit positive test and payload non-retention proof. Do not silently drop UPC-E support.
+2. Diagnose/optimize BlazeFace cold-start and the combined face/OCR workload under the exact existing limits. Keep every failure blocking.
+3. Acquire the actual Library of Congress profile-photo bytes only through an auditable source; verify image content, licence/right statement, dimensions and SHA-256 before fixture admission. Add more source-disjoint positives and independently created diagram/textbook hard negatives.
+4. Continue OCR confidence/coverage work; no-confidence results remain incomplete.
+5. Keep external image processing disabled, semantic copyright vision blocked and all production functions untouched.

@@ -43,7 +43,7 @@ test("submission and patrol use the local QR scan as partial non-text PII eviden
 });
 
 
-test("visual privacy preflight includes local general barcode detection and leaves face detection fail-closed", () => {
+test("visual privacy preflight includes local general barcode detection and leaves face detection fail-closed", () => { // Face fixture checks remain CI-only.
   const visual = readFileSync(new URL("../supabase/functions/_shared/image-perceptual-runtime.ts", import.meta.url), "utf8");
   assert.match(visual, /npm:@zxing[/]library@0[.]23[.]0/);
   assert.match(visual, /BarcodeFormat[.]CODE_128/);

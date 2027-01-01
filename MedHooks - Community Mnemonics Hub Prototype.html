@@ -3175,7 +3175,16 @@
     function hasPostAutomatedReviewSignal(post) {
       const policy = getPostPolicyScreening(post);
       const signals = getPostPolicySignals(post);
-      if (signals.length) return getPostOpenPolicySignals(post).length > 0;
+      if (signals.length) {
+        // A dismissed signal must not stay open merely because the aggregate
+        // AI flag still reflects it, but separate legacy copyright and
+        // incomplete-review states must remain discoverable.
+        return Boolean(
+          getPostOpenPolicySignals(post).length ||
+          post?.copyrightRiskFlagged ||
+          policy.review_required
+        );
+      }
       return Boolean(post?.aiModerationFlagged || post?.copyrightRiskFlagged || policy.review_required);
     }
 

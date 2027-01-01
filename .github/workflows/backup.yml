@@ -89,6 +89,26 @@ jobs:
       - name: Export private Storage objects
         run: node scripts/backup-storage.mjs
 
+      - name: Cross-check private Storage export against the database
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_objects="$(psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -At -c "SELECT count(*) FROM storage.objects WHERE bucket_id = 'medhooks-images';")"
+          exported_objects="$(node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const manifest = JSON.parse(await readFile("private-backup/storage-manifest.json", "utf8"));
+          if (!Array.isArray(manifest.objects) || manifest.objectCount !== manifest.objects.length) {
+            throw new Error("Storage backup manifest count is inconsistent.");
+          }
+          process.stdout.write(String(manifest.objectCount));
+          NODE
+          )"
+          if [[ "$expected_objects" != "$exported_objects" ]]; then
+            echo "::error::Private Storage backup mismatch: database has $expected_objects objects, exporter captured $exported_objects. Refusing to publish an incomplete backup."
+            exit 1
+          fi
+          echo "Private Storage export verified: $exported_objects/$expected_objects objects."
+
       - name: Encrypt and integrity-protect the complete backup
         shell: bash
         run: |

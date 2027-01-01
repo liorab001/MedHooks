@@ -3,6 +3,7 @@ import { buildModerationEnvelope, deterministicAuditUuid } from "../_shared/mode
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
 import { isExternalImageVisionAllowed } from "../_shared/image-ocr-screening.mjs";
 import { inspectImageOcr, IMAGE_OCR_RUNTIME_VERSION } from "../_shared/image-ocr-runtime.ts";
+import { inspectImagePerceptualFingerprint, IMAGE_PERCEPTUAL_RUNTIME_VERSION } from "../_shared/image-perceptual-runtime.ts";
 import { inspectImageForCopyright, IMAGE_COPYRIGHT_SCREENING_VERSION, isImageVisionQuotaBlocked } from "../_shared/image-copyright-vision.mjs";
 import {
   buildModerationInputs,
@@ -13,6 +14,7 @@ import {
   SCREENING_VERSION,
   detectImageMime,
   evaluateCopyrightScreening,
+  findPerceptualDuplicateSignals,
   inspectImageCopyrightMetadata,
   readImageDimensions,
   reconcileWithHumanReview,
@@ -369,6 +371,8 @@ Deno.serve(async (req) => {
     let imageSha256: string | null = null;
     let imageVisionResult: any = null;
     let imageOcrScreening: any = { status: post.image_path ? "incomplete" : "not_applicable", extraction_status: post.image_path ? "incomplete" : "not_applicable", version: IMAGE_OCR_RUNTIME_VERSION, text_pii: { status: post.image_path ? "incomplete" : "not_applicable", signals: [], external_vision_allowed: false }, copyright_signals: [], raw_text_retained: false, external_vision_allowed: false };
+    let imagePerceptualScreening: any = { status: post.image_path ? "incomplete" : "not_applicable", version: IMAGE_PERCEPTUAL_RUNTIME_VERSION, fingerprint: null, raw_pixels_retained: false };
+    let imagePerceptualSignals: any[] = [];
     let imageMetadataScreening: any = { status: post.image_path ? "incomplete" : "not_applicable", version: "image-metadata-copyright-v1.0.0", signals: [], ...(post.image_path ? { reason: "Image bytes were unavailable for metadata inspection." } : {}) };
     if (post.image_path) {
       const download = await admin.storage.from("medhooks-images").download(post.image_path);
@@ -385,6 +389,18 @@ Deno.serve(async (req) => {
         imageStatus = imageDimensions ? "geometry_checked" : "unreadable_headers";
         if (imageBytes && imageMime && imageDimensions) {
           imageOcrScreening = await inspectImageOcr(imageBytes, imageMime, imageDimensions);
+          imagePerceptualScreening = await inspectImagePerceptualFingerprint(imageBytes, imageMime, {
+            layoutMetrics: imageOcrScreening.layout_metrics,
+            dimensions: imageDimensions,
+          });
+          imagePerceptualSignals = findPerceptualDuplicateSignals({
+            fingerprint: imagePerceptualScreening.fingerprint,
+            imageSha256,
+            authorId: post.author_id,
+            postId: post.id,
+            candidates: allPosts,
+            currentLayoutMetrics: imageOcrScreening.layout_metrics,
+          });
         }
       }
     }
@@ -450,6 +466,7 @@ Deno.serve(async (req) => {
       imageMime,
       imageMetadataSignals: imageMetadataScreening.signals,
       imageOcrSignals: [...(imageOcrScreening.copyright_signals || []), ...(imageOcrScreening.layout_signals || [])],
+      imagePerceptualSignals,
       candidates: allPosts,
       enableUnflaggedSampling: true,
       alreadyHumanReviewed: Boolean(post.moderation_reviewed_at),
@@ -460,7 +477,9 @@ Deno.serve(async (req) => {
     const imageCopyrightSignals = Array.isArray(imageVisionResult?.signals) ? imageVisionResult.signals : [];
     const imageOcrCopyrightSignals = Array.isArray(imageOcrScreening.copyright_signals) ? imageOcrScreening.copyright_signals : [];
     const effectiveCopyrightFlag = reconciliation.effectiveCopyrightFlag || imageCopyrightSignals.length > 0;
-    const hasSimilaritySignal = copyrightScreening.signals.some((signal) => signal.category === "cross_post_similarity");
+    const hasSimilaritySignal = copyrightScreening.signals.some((signal) =>
+      ["cross_post_similarity", "cross_post_perceptual_image_similarity"].includes(signal.category)
+    );
     const patrolStatus = ["unavailable", "unreadable_headers"].includes(imageStatus)
       ? "incomplete_image_retry_needed"
       : "patrol_complete";
@@ -532,6 +551,14 @@ Deno.serve(async (req) => {
           summary: post.image_path ? "Page-like layout is assessed with conservative OCR text and geometry heuristics; pixel-level illustration analysis is not yet available." : null,
         },
         {
+          id: "image_perceptual_duplicate",
+          status: !post.image_path ? "not_applicable" : imagePerceptualScreening.status || "incomplete",
+          required: false,
+          version: IMAGE_PERCEPTUAL_RUNTIME_VERSION,
+          signals: imagePerceptualSignals,
+          summary: post.image_path ? "Local multi-crop perceptual fingerprints compare non-page-like images across contributors; similarity is advisory." : null,
+        },
+        {
           id: "copyright",
           status: "complete",
           required: true,
@@ -565,7 +592,7 @@ Deno.serve(async (req) => {
           status: !post.image_path ? "not_applicable" : imageVisionResult?.status === "complete" ? "complete" : "incomplete",
           required: false,
           version: IMAGE_COPYRIGHT_SCREENING_VERSION,
-          signals: [...imageOcrCopyrightSignals, ...(imageOcrScreening.layout_signals || []), ...imageCopyrightSignals],
+          signals: [...imageOcrCopyrightSignals, ...(imageOcrScreening.layout_signals || []), ...imagePerceptualSignals, ...imageCopyrightSignals],
           failureReason: post.image_path && imageVisionResult?.status !== "complete" ? imageVisionResult?.error || "Vision screening incomplete." : null,
         },
       ],
@@ -626,6 +653,7 @@ Deno.serve(async (req) => {
         image_dimensions: imageDimensions,
         image_metadata_screening: imageMetadataScreening,
         image_ocr_screening: imageOcrScreening,
+        image_perceptual_fingerprint: imagePerceptualScreening,
         patrol_at: patrolAt,
         copyright_screening: {
           ...copyrightScreening,

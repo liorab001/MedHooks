@@ -35,7 +35,7 @@ test('the read RPC returns only the latest disposition matching a current signal
   assert.match(readFunction, /private\.is_moderator\(\)/);
   assert.match(readFunction, /jsonb_array_elements/);
   assert.match(readFunction, /policy_version/);
-  assert.match(readFunction, /distinct on/);
+  assert.match(readFunction, /distinct on/i);
   assert.match(readFunction, /a\.created_at desc/);
   assert.match(readFunction, /a\.after_state->>'content_fingerprint'/);
   assert.match(readFunction, /a\.after_state->>'engine_version'/);

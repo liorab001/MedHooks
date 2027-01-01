@@ -49,6 +49,8 @@ jobs:
         run: deno run --node-modules-dir=auto --allow-net --allow-read scripts/image-ocr-runtime-smoke.ts
       - name: Type-check the isolated Edge Runtime smoke worker
         run: deno check --node-modules-dir=auto scripts/edge-runtime-image-smoke/user/index.ts
+      - name: Validate isolated runtime smoke shell syntax
+        run: bash -n scripts/run-edge-runtime-image-smoke.sh
       - name: Run offline BlazeFace inside isolated Supabase Edge Runtime
         run: bash scripts/run-edge-runtime-image-smoke.sh --face-only
       - name: Run OCR and image decode inside Supabase Edge Runtime v1.85.0

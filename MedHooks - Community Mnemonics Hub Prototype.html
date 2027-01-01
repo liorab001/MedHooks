@@ -2679,7 +2679,7 @@
               ? '<p class="mt-2 text-[10px] text-slate-500">Awaiting a human disposition.</p>'
               : '';
           const hasVersionSnapshot = signalIndex >= 0
-            && /^[0-9a-f]{64}$/.test(String(policy.content_fingerprint || ''))
+            && /^sha256:[0-9a-f]{64}$/.test(String(policy.content_fingerprint || ''))
             && typeof policy.engine_version === 'string' && Boolean(policy.engine_version)
             && typeof signal.module_id === 'string' && Boolean(signal.module_id)
             && typeof signal.policy_version === 'string' && Boolean(signal.policy_version)

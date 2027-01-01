@@ -79,18 +79,18 @@ export function inspectOcrTextForCopyright({ status = "incomplete", text = "" } 
     };
   }
 
-  const compatibleOpenLicense = /\\bcc[\\s-]*by[\\s-]*sa\\s*4\\.0\\b|\\bcc0\\b|\\bpublic\\s+domain\\b/i.test(value);
-  const strictRestriction = /\\ball\\s+rights\\s+reserved\\b|\\bno\\s+part\\s+of\\s+this\\s+(?:publication|book|work)\\b|\\bdo\\s+not\\s+(?:copy|reproduce|distribute)\\b/i.test(value);
+  const compatibleOpenLicense = /\bcc[\s-]*by[\s-]*sa\s*4\.0\b|\bcc0\b|\bpublic\s+domain\b/i.test(value);
+  const strictRestriction = /\ball\s+rights\s+reserved\b|\bno\s+part\s+of\s+this\s+(?:publication|book|work)\b|\bdo\s+not\s+(?:copy|reproduce|distribute)\b/i.test(value);
   if (compatibleOpenLicense && !strictRestriction) {
     return { status: "incomplete", version: IMAGE_OCR_COPYRIGHT_VERSION, signals: [], raw_text_retained: false, reason: "Compatible open-licence wording detected; OCR absence of other restrictions is not a clearance." };
   }
 
   const markers = [
-    { pattern: /(?:©|\\bcopyright\\b)\\s*(?:(?:19|20)\\d{2})?/i, category: "visible_copyright_notice", priority: "high", label: "copyright notice" },
-    { pattern: /\\ball\\s+rights\\s+reserved\\b/i, category: "visible_all_rights_reserved", priority: "high", label: "all-rights-reserved notice" },
-    { pattern: /\\bISBN(?:-1[03])?\\s*[:#-]?\\s*(?:97[89][\\s-]?)?[0-9X][0-9X\\s-]{8,20}/i, category: "visible_isbn", priority: "medium", label: "ISBN identifier" },
-    { pattern: /\\b(?:reprinted|reproduced|adapted)\\s+from\\b|\\bused\\s+with\\s+permission\\s+from\\b/i, category: "visible_reproduction_credit", priority: "medium", label: "reproduction or permission credit" },
-    { pattern: /\\bpublished\\s+by\\s+(?:elsevier|pearson|springer(?:\\s+nature)?|mcgraw[- ]hill|wolters\\s+kluwer|lippincott|thieme|oxford\\s+university\\s+press|cambridge\\s+university\\s+press|f\\.?\\s*a\\.?\\s*davis)\\b/i, category: "visible_publisher_credit", priority: "medium", label: "publisher credit" },
+    { pattern: /(?:©|\bcopyright\b)\s*(?:(?:19|20)\d{2})?/i, category: "visible_copyright_notice", priority: "high", label: "copyright notice" },
+    { pattern: /\ball\s+rights\s+reserved\b/i, category: "visible_all_rights_reserved", priority: "high", label: "all-rights-reserved notice" },
+    { pattern: /\bISBN(?:-1[03])?\s*[:#-]?\s*(?:97[89][\s-]?)?[0-9X][0-9X\s-]{8,20}/i, category: "visible_isbn", priority: "medium", label: "ISBN identifier" },
+    { pattern: /\b(?:reprinted|reproduced|adapted)\s+from\b|\bused\s+with\s+permission\s+from\b/i, category: "visible_reproduction_credit", priority: "medium", label: "reproduction or permission credit" },
+    { pattern: /\bpublished\s+by\s+(?:elsevier|pearson|springer(?:\s+nature)?|mcgraw[- ]hill|wolters\s+kluwer|lippincott|thieme|oxford\s+university\s+press|cambridge\s+university\s+press|f\.?\s*a\.?\s*davis)\b/i, category: "visible_publisher_credit", priority: "medium", label: "publisher credit" },
   ];
   const signals = [];
   for (const marker of markers) {

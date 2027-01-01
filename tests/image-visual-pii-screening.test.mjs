@@ -29,3 +29,10 @@ test("detector errors remain incomplete and never become a no-match", () => {
   assert.equal(result.status, "incomplete");
   assert.equal(result.external_vision_allowed, false);
 });
+
+
+test("a face detector no-match remains unverified until coverage is validated", () => {
+  const result = buildImageVisualPiiScreening({ qr_code: "no_match", barcode_detection: "no_match", face_detection: "no_match_unverified" });
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.external_vision_allowed, false);
+});

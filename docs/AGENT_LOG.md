@@ -341,3 +341,14 @@
 - Deployed final active functions: submit-mnemonic v17 and mnemonic-patrol v16, both JWT-protected.
 - Latest GitHub Tests run #942 passed 173/173 with zero failures; health #585 passed. Pages deployment #800 was still pending at the last check.
 - Production DB still reports 27 published posts and zero completed image-vision, computed PII, or spam module records before the new patrol has run. The next daily patrol must be observed; do not claim library re-screen complete.
+
+
+## 2027-01-01 — v1.2 follow-up: notification auth and single image download
+- **Agent:** ChatGPT engineering session
+- **Branch:** `Solo`
+- **CI baseline:** latest prior Tests run #946 passed on `878cf835`; health check #589 passed.
+- **Newly observed delivery issue:** scheduled `process-moderation-notifications` run #2 returned HTTP 401 with the function's own `Service role authorization required` response. The code used literal equality between the incoming `Authorization` header and the function's `SUPABASE_SERVICE_ROLE_KEY`. That is brittle when GitHub and project env credentials differ even though the Supabase gateway has already accepted the JWT. Outbox read-back showed 3 pending, 0 processing, 0 sent, 0 failed; no email was sent by this investigation.
+- **Auth correction:** centralized the role-claim parser in `_shared/verified-service-role.mjs`; the notification worker now checks `role=service_role` only after gateway JWT verification (`verify_jwt=true`). Missing internal database credentials now returns a distinct 503. The GitHub scheduled workflow validates the secret JWT role before invoking the worker and supplies both Authorization and apikey headers. No secret values were read or logged.
+- **Patrol efficiency:** changed `mnemonic-patrol` to reuse the first Storage download bytes for SHA-256, dimensions, and Responses API image input. It no longer downloads an image twice in the same post pass.
+- **Regression coverage:** added a one-download source guard and service-role claim tests. Deployment and CI results must be appended after they complete.
+- **Still outstanding:** first v1.2 production patrol and DB read-back; verify the notification queue retries through the five-minute scheduler; OCR extraction/image PII and medical accuracy remain future work.

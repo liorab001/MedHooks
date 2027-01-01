@@ -740,3 +740,13 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - This establishes that the pinned OCR/image libraries can execute the tested small synthetic workload inside Supabase Edge Runtime v1.85.0 under the configured 2-second CPU ceiling. It does not establish performance for larger/complex user uploads, managed-host cold starts, production throughput or complete privacy coverage.
 - Next acceptance tests: run controlled synthetic size/complexity tiers, measure CPU and peak memory, exercise timeouts/oversized/corrupt formats, and establish fail-closed behavior on every error path. Keep the 2-second ceiling as a regression guard.
 - Production remains untouched: submit-mnemonic v18 / mnemonic-patrol v21. No live uploads, provider calls, patrol run, deployment or user-visible moderation action occurred.
+
+
+## January 1, 2027 — local image runtime stress benchmark
+
+- The isolated synthetic image inspection workflow now exercises the stress route through the main Supabase Edge Runtime adapter; OCR and visual decode/QR/fingerprint work are measured separately so the per-operation timing is interpretable.
+- The CI-only benchmark repeats the small synthetic OCR/PII fixture for cold/warm WASM execution, runs visual size tiers up to 6 MP, and adds a 1.56 MP OCR fixture plus a 5.62 MP visual fixture. No live uploads or external providers are used.
+- Runtime proof run [53150543672](https://github.com/liorab001/MedHooks/actions/runs/53150543672) passed on source/test head `24669e53ca0472d7db44fa4a3a48fb04bf30aeaf`; Tests [53150543697](https://github.com/liorab001/MedHooks/actions/runs/53150543697), health [53150543634](https://github.com/liorab001/MedHooks/actions/runs/53150543634), and Pages [53150542444](https://github.com/liorab001/MedHooks/actions/runs/53150542444) also passed.
+- The harness records wall-clock timings and an available post-run memory snapshot; it does not expose direct CPU-time or peak-memory measurements. The Edge Runtime itself enforces the 1.5-second soft / 2-second hard CPU limits and 256 MB worker memory ceiling. Do not describe wall time as measured CPU time.
+- This is synthetic runtime evidence, not hosted production invocation, representative corpus evaluation, or a full image privacy clearance. Corrupt, animated, timeout and oversized fail-closed cases remain outstanding. OCR no-match remains incomplete because confidence is unavailable; QR no-match remains incomplete because face/general barcode detectors are not configured.
+- Production remains unchanged: `submit-mnemonic` v18 and `mnemonic-patrol` v21. No deployment, patrol, external image-provider call, schema migration or live-image processing occurred.

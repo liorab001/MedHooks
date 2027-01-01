@@ -1048,3 +1048,27 @@ This branch lock does not modify production. The last read-only Supabase inspect
 - Do not interpret detector no-match as clearance or re-start the monolithic combined-worker loop as the top-level task.
 
 **Latest agent log:** see the adjacent entry in `docs/AGENT_LOG.md`; `docs/TASKS.md` tracks `IMAGE-ENGINE-DEPLOY-GATE-001` and `IMAGE-PIPELINE-SPLIT-001`.
+
+
+## MSG-20270101-060 — deployment gate now enforced on default branch too
+
+**Repository:** `liorab001/MedHooks`  
+**Default/published branch:** `Solo`  
+**Development branch:** `feat/image-moderation-isolated`  
+**Status:** deployment lock verified on both branches; feature branch regression green; Edge Runtime acceptance intentionally remains non-green.
+
+### New safety change
+The project-owner-authorized isolation branch remains `feat/image-moderation-isolated`. In addition, the image Edge Function deploy workflow has now been hard-disabled on the actual default/release branch `Solo` (commit `efd767c394b9a103d399d1e06c5b4a2b8878a524`) so selecting `Solo` and ticking the old manual confirmation cannot deploy the experimental engines. The work branch carries the same guard. The job-level condition is `if: ${{ false }}` pending a fresh legal/provenance and runtime release review.
+
+The `Solo` change modified only the GitHub Actions workflow. Regression run [53178933894](https://github.com/liorab001/MedHooks/actions/runs/53178933894) passed 241/241 and health run [53178933830](https://github.com/liorab001/MedHooks/actions/runs/53178933830) passed. No Pages build/deployment run appeared for that workflow-only commit. The website app files were not changed.
+
+### Development verification
+- Regression on `feat/image-moderation-isolated`: [53178977099](https://github.com/liorab001/MedHooks/actions/runs/53178977099), **243/243 passed**, including hard-lock and non-published-branch assertions.
+- Synthetic Edge Runtime proof: [53178806244](https://github.com/liorab001/MedHooks/actions/runs/53178806244) failed the aggregate as expected: isolated OCR succeeded with no outbound requests and synthetic PII blocked; transformed face variant sequence exited before completion; UPC-E remained unresolved (11/12 barcode matrix); combined worker abstained under CPU limit; perceptual proof passed. Do not report the current candidate set as production-ready.
+- The feature-branch push did not start a Pages deployment. Its run list contains Tests and the local image runtime workflow only.
+
+### Critical distinction: existing production code
+This deployment lock prevents future deployments through the repo's image-function deployment workflow; it does not stop or replace already-deployed production functions. Last read-only Supabase inspection found production `submit-mnemonic` v18 and `mnemonic-patrol` v21 with external image-processing code paths. This establishes source-level presence, not proof that each stored image was transmitted on a particular invocation. No production function deploy, patrol, DB/storage mutation, key/provider/billing change or live image transfer was performed. A separate owner-approved mitigation/reconciliation remains open.
+
+### Continue on the development branch
+Keep independent detector jobs, rights-cleared evaluation, package/model/weight provenance, notices and no-network/privacy proofs on `feat/image-moderation-isolated`. Do not merge into `Solo` or remove the hard deployment lock until each asset's exact legal terms, technical acceptance and human-review release criteria are documented and the owner explicitly approves.

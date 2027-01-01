@@ -419,7 +419,7 @@ async function recordModerationSignalDisposition(id, post, signal, outcome, reas
   const moduleId = signal.module_id;
   const moduleVersion = signal.policy_version;
   const signalCategory = signal.category;
-  if (!/^[0-9a-f]{64}$/.test(String(contentFingerprint || ''))
+  if (!/^sha256:[0-9a-f]{64}$/.test(String(contentFingerprint || ''))
       || typeof engineVersion !== 'string' || !engineVersion.trim()
       || typeof moduleId !== 'string' || !moduleId.trim()
       || typeof moduleVersion !== 'string' || !moduleVersion.trim()

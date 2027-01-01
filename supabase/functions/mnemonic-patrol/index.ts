@@ -3,7 +3,7 @@ import { buildModerationEnvelope, deterministicAuditUuid } from "../_shared/mode
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
 import { isExternalImageVisionAllowed } from "../_shared/image-ocr-screening.mjs";
 import { inspectImageOcr, IMAGE_OCR_RUNTIME_VERSION } from "../_shared/image-ocr-runtime.ts";
-import { inspectImagePerceptualFingerprint, IMAGE_PERCEPTUAL_RUNTIME_VERSION } from "../_shared/image-perceptual-runtime.ts";
+import { inspectImagePerceptualFingerprint, IMAGE_PERCEPTUAL_RUNTIME_VERSION, IMAGE_VISUAL_PII_VERSION } from "../_shared/image-perceptual-runtime.ts";
 import { inspectImageForCopyright, IMAGE_COPYRIGHT_SCREENING_VERSION, isImageVisionQuotaBlocked } from "../_shared/image-copyright-vision.mjs";
 import {
   buildModerationInputs,
@@ -394,6 +394,7 @@ Deno.serve(async (req) => {
             dimensions: imageDimensions,
             textPiiStatus: imageOcrScreening.text_pii?.status,
           });
+          imageOcrScreening.non_text_pii = imagePerceptualScreening.visual_pii;
           imagePerceptualSignals = findPerceptualDuplicateSignals({
             fingerprint: imagePerceptualScreening.fingerprint,
             imageSha256,
@@ -537,11 +538,11 @@ Deno.serve(async (req) => {
         },
         {
           id: "image_nontext_pii",
-          status: post.image_path ? "not_configured" : "not_applicable",
+          status: !post.image_path ? "not_applicable" : imagePerceptualScreening.visual_pii?.status || "incomplete",
           required: Boolean(post.image_path),
-          version: "image-nontext-pii-not-configured-v1",
-          signals: [],
-          failureReason: post.image_path ? "No local detector for faces or other non-text visual identifiers is configured; external image processing remains blocked." : null,
+          version: IMAGE_VISUAL_PII_VERSION,
+          signals: imagePerceptualScreening.visual_pii?.signals || [],
+          failureReason: post.image_path ? imagePerceptualScreening.visual_pii?.reason || "Non-text PII screening is incomplete." : null,
         },
         {
           id: "image_layout",
@@ -655,6 +656,7 @@ Deno.serve(async (req) => {
         image_metadata_screening: imageMetadataScreening,
         image_ocr_screening: imageOcrScreening,
         image_perceptual_fingerprint: imagePerceptualScreening,
+        image_visual_pii: imagePerceptualScreening.visual_pii,
         patrol_at: patrolAt,
         copyright_screening: {
           ...copyrightScreening,

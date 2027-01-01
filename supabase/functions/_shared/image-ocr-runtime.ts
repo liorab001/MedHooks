@@ -32,6 +32,9 @@ function incomplete(reason: string, elapsedMs: number | null = null) {
     copyright_status: "incomplete",
     copyright_signals: [],
     raw_text_retained: false,
+    non_text_pii: { status: "not_configured", signals: [] },
+    provider_approved: false,
+    image_transfer_approved: false,
     external_vision_allowed: false,
     reason,
   };
@@ -125,6 +128,9 @@ export async function inspectImageOcr(
       copyright_status: copyright.status,
       copyright_signals: copyright.signals,
       raw_text_retained: false,
+      non_text_pii: { status: "not_configured", signals: [] },
+      provider_approved: false,
+      image_transfer_approved: false,
       external_vision_allowed: false,
       reason: elapsedMs > MAX_OCR_ELAPSED_MS
         ? "OCR exceeded the soft time budget; result remains incomplete."

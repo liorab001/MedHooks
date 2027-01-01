@@ -128,6 +128,9 @@ export function compareImagePerceptualFingerprints(a, b, {
   for (const left of a.hashes) {
     for (const right of b.hashes) {
       const pHashDistance = hammingDistance(left.phash, right.phash);
+      // The short pHash is a cheap coarse gate. Avoid expensive 4096-bit
+      // dHash comparisons unless the low-frequency structure is already close.
+      if (pHashDistance > maxPHashDistance) continue;
       const dHashDistance = hammingDistance(left.dhash, right.dhash);
       const score = pHashDistance + dHashDistance;
       if (!best || score < best.score) {
@@ -141,9 +144,7 @@ export function compareImagePerceptualFingerprints(a, b, {
       }
     }
   }
-  const match = Boolean(best &&
-    best.p_hash_distance <= maxPHashDistance &&
-    best.d_hash_distance <= maxDHashDistance);
+  const match = Boolean(best && best.d_hash_distance <= maxDHashDistance);
   return {
     match,
     status: "complete",

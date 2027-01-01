@@ -146,31 +146,30 @@ export function inspectOcrTextForLayout({ status = "incomplete", text = "", dime
     };
   }
 
-  const lines = text.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
-  const words = text.match(/[\\p{L}\\p{N}][\\p{L}\\p{N}'’-]*/gu) || [];
-  const normalized = text.toLowerCase();
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const words = text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || [];
   const structuralPatterns = [
-    /\\bchapter\\s+\\d+/i,
-    /\\b(?:fig(?:ure)?|table)\\s*\\d+(?:[.\\-]\\d+)?/i,
-    /\\b(?:references|bibliography|further reading)\\b/i,
-    /\\b(?:learning objectives|key points|clinical features|case study)\\b/i,
-    /\\bISBN(?:-1[03])?\\b/i,
-    /(?:©|\\bcopyright\\b)/i,
-    /\\b(?:published by|all rights reserved)\\b/i,
+    /\bchapter\s+\d+/i,
+    /\b(?:fig(?:ure)?|table)\s*\d+(?:[.\-]\d+)?/i,
+    /\b(?:references|bibliography|further reading)\b/i,
+    /\b(?:learning objectives|key points|clinical features|case study)\b/i,
+    /\bISBN(?:-1[03])?\b/i,
+    /(?:©|\bcopyright\b)/i,
+    /\b(?:published by|all rights reserved)\b/i,
   ];
   const structuralMarkerCount = structuralPatterns.filter(pattern => pattern.test(text)).length;
   const resourcePatterns = [
-    /\\bsketchy(?:medical|micro|pharm|path)?\\b/i,
-    /\\bfirst aid(?: for the usmle)?\\b/i,
-    /\\bpathoma\\b/i,
-    /\\bboards?\\s*(?:&|and)\\s*beyond\\b/i,
-    /\\bamboss\\b/i,
-    /\\bosmosis\\b/i,
-    /\\buworld\\b/i,
-    /\\bkaplan\\b/i,
-    /\\blecturio\\b/i,
-    /\\bpicmonic\\b/i,
-    /\\bnetter\\b/i,
+    /\bsketchy(?:medical|micro|pharm|path)?\b/i,
+    /\bfirst aid(?: for the usmle)?\b/i,
+    /\bpathoma\b/i,
+    /\bboards?\s*(?:&|and)\s*beyond\b/i,
+    /\bamboss\b/i,
+    /\bosmosis\b/i,
+    /\buworld\b/i,
+    /\bkaplan\b/i,
+    /\blecturio\b/i,
+    /\bpicmonic\b/i,
+    /\bnetter\b/i,
   ];
   const resourceLabelCount = resourcePatterns.filter(pattern => pattern.test(text)).length;
   const aspectRatio = dimensions.width / dimensions.height;

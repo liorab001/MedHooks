@@ -519,3 +519,12 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Separate errors:** two OpenAI Moderations requests at 01:01:45 and 01:01:54 returned 429 `invalid_request_error` / “Too Many Requests”; these are not evidence of exhausted credits.
 - **Usage screenshot:** project Usage chart displays 0 tokens for Dec 26–Jan 1. This does not reveal prepaid credit balance or guarantee it is the paying organization/project. Before any billing action, verify the selected organization, project/API key association, Organization analytics, filters, Spend and Billing credit grants.
 - **Safety:** no retries, credits, limit changes, code changes or deployments were performed. Deterministic PII/clinical-identifier/spam checks remain local, zero-token operations.
+
+## MSG-20270101-027 — owner confirmed OpenAI API trial balance is zero
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Evidence:** owner screenshot of OpenAI Platform Billing → Overview shows Free trial, Credit remaining $0.00, and asks to add payment details before buying credits.
+- **Conclusion:** `credit_balance_exhausted` is explained by zero available API credits. Zero spend/zero successful requests in Analytics is compatible with rejected calls; it does not demonstrate a usage spike. Do not claim that MedHooks exhausted credits during Dec 26–Jan 1. Trial credit expiry vs prior consumption vs no initial allocation remains unknown.
+- **Guardrails:** no billing changes, payment details, credit purchases, spend-limit changes, key rotation, or vision retries without explicit owner approval. Keep quota-blocked image status `incomplete`; never treat it as clear.
+- **Change made:** append-only documentation record only; no code or production behavior changed.

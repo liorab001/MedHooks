@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildModerationEnvelope, deterministicAuditUuid } from "../_shared/moderation-engine.mjs";
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
+import { inspectImageForCopyright, IMAGE_COPYRIGHT_SCREENING_VERSION } from "../_shared/image-copyright-vision.mjs";
 import {
   buildModerationInputs,
   validateModerationResults,
@@ -35,6 +36,14 @@ function cors(req: Request) {
   };
   if (allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
   return headers;
+}
+
+function bytesToBase64(bytes: Uint8Array) {
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
 }
 
 function json(value: unknown, status = 200, headers: Record<string, string> = {}) {
@@ -317,6 +326,8 @@ Deno.serve(async (req) => {
   const writeFailures: Array<{ id: string; stage: string; message: string }> = [];
   let updatedCount = 0;
   let deduplicatedAlerts = 0;
+  let imageVisionCalls = 0;
+  const maxImageVisionCallsPerPatrol = 10;
 
   for (let i = 0; i < posts.length; i += 1) {
     const post = posts[i];
@@ -330,6 +341,7 @@ Deno.serve(async (req) => {
     let imageDimensions: { width: number; height: number } | null = null;
     let imageBytesLength: number | null = null;
     let imageSha256: string | null = null;
+    let imageVisionResult: any = null;
     if (post.image_path) {
       const download = await admin.storage.from("medhooks-images").download(post.image_path);
       if (download.error || !download.data) {
@@ -346,6 +358,37 @@ Deno.serve(async (req) => {
     }
 
     const computedScreening = buildComputedScreening(post);
+    const previousImageVision = post.ai_moderation_categories?.image_content_screening;
+    if (post.image_path && imageSha256 && previousImageVision?.image_sha256 === imageSha256 &&
+        previousImageVision?.version === IMAGE_COPYRIGHT_SCREENING_VERSION &&
+        previousImageVision?.status === "complete") {
+      imageVisionResult = previousImageVision;
+    } else if (post.image_path && imageMime && imageBytesLength !== null && imageBytesLength <= 3_600_000 &&
+        imageVisionCalls < maxImageVisionCallsPerPatrol) {
+      imageVisionCalls += 1;
+      const imageDownload = await admin.storage.from("medhooks-images").download(post.image_path);
+      if (imageDownload.error || !imageDownload.data) {
+        imageVisionResult = { status: "incomplete", version: IMAGE_COPYRIGHT_SCREENING_VERSION, error: "Image unavailable for vision inspection." };
+      } else {
+        const imageBytes = new Uint8Array(await imageDownload.data.arrayBuffer());
+        imageVisionResult = await inspectImageForCopyright({
+          apiKey: openai,
+          imageDataUrl: `data:${imageMime};base64,${bytesToBase64(imageBytes)}`,
+        });
+        imageVisionResult.image_sha256 = imageSha256;
+      }
+    } else if (post.image_path) {
+      imageVisionResult = {
+        status: "incomplete",
+        version: IMAGE_COPYRIGHT_SCREENING_VERSION,
+        image_sha256: imageSha256,
+        error: imageBytesLength !== null && imageBytesLength > 3_600_000
+          ? "Image exceeds the configured vision-screening size limit."
+          : "Vision patrol budget exhausted; retry in a later bounded patrol.",
+      };
+    } else {
+      imageVisionResult = { status: "not_applicable", version: IMAGE_COPYRIGHT_SCREENING_VERSION, signals: [] };
+    }
     const copyrightScreening = await evaluateCopyrightScreening({
       postId: post.id,
       authorId: post.author_id,
@@ -365,7 +408,8 @@ Deno.serve(async (req) => {
     });
 
     const reconciliation = reconcileWithHumanReview(post, copyrightScreening);
-    const effectiveCopyrightFlag = reconciliation.effectiveCopyrightFlag;
+    const imageCopyrightSignals = Array.isArray(imageVisionResult?.signals) ? imageVisionResult.signals : [];
+    const effectiveCopyrightFlag = reconciliation.effectiveCopyrightFlag || imageCopyrightSignals.length > 0;
     const hasSimilaritySignal = copyrightScreening.signals.some((signal) => signal.category === "cross_post_similarity");
     const patrolStatus = ["unavailable", "unreadable_headers"].includes(imageStatus)
       ? "incomplete_image_retry_needed"
@@ -411,7 +455,7 @@ Deno.serve(async (req) => {
           status: "complete",
           required: true,
           version: SCREENING_VERSION,
-          signals: effectiveCopyrightFlag ? copyrightScreening.signals : [],
+          signals: [...(effectiveCopyrightFlag ? copyrightScreening.signals : []), ...imageCopyrightSignals],
           summary: effectiveCopyrightFlag ? copyrightScreening.summary : null,
         },
         {
@@ -437,9 +481,11 @@ Deno.serve(async (req) => {
         },
         {
           id: "image_content",
-          status: post.image_path ? "not_configured" : "not_applicable",
+          status: !post.image_path ? "not_applicable" : imageVisionResult?.status === "complete" ? "complete" : "incomplete",
           required: false,
-          summary: post.image_path ? "OCR and semantic image-content inspection are not configured." : null,
+          version: IMAGE_COPYRIGHT_SCREENING_VERSION,
+          signals: imageCopyrightSignals,
+          failureReason: post.image_path && imageVisionResult?.status !== "complete" ? imageVisionResult?.error || "Vision screening incomplete." : null,
         },
       ],
     });
@@ -504,6 +550,7 @@ Deno.serve(async (req) => {
         },
         policy_screening: policyScreening,
         computed_screening: computedScreening,
+        image_content_screening: imageVisionResult,
         pending_ai_audit_signal: pendingAuditSignal,
       },
       copyright_risk_flagged: effectiveCopyrightFlag,
@@ -579,6 +626,7 @@ Deno.serve(async (req) => {
 
   const summary = {
     checked: posts.length,
+    imageVisionCalls,
     totalPublished: allPosts.length,
     updated: updatedCount,
     screeningVersion: SCREENING_VERSION,

@@ -7,6 +7,7 @@ import init, {
 import {
   inspectOcrTextForCopyright,
   inspectOcrTextForImagePii,
+  inspectOcrTextForLayout,
 } from "./image-ocr-screening.mjs";
 
 export const IMAGE_OCR_RUNTIME_VERSION = "image-ocr-runtime-v1.0.0";
@@ -31,6 +32,9 @@ function incomplete(reason: string, elapsedMs: number | null = null) {
     text_pii: inspectOcrTextForImagePii({ status: "incomplete" }),
     copyright_status: "incomplete",
     copyright_signals: [],
+    layout_status: "incomplete",
+    layout_metrics: null,
+    layout_signals: [],
     raw_text_retained: false,
     non_text_pii: { status: "not_configured", signals: [] },
     provider_approved: false,
@@ -116,6 +120,11 @@ export async function inspectImageOcr(
       status: "complete",
       text: recognizedText,
     });
+    const layout = inspectOcrTextForLayout({
+      status: "complete",
+      text: recognizedText,
+      dimensions,
+    });
 
     return {
       status: textPii.status === "blocked" ? "blocked" : "incomplete",
@@ -127,6 +136,9 @@ export async function inspectImageOcr(
       text_pii: textPii,
       copyright_status: copyright.status,
       copyright_signals: copyright.signals,
+      layout_status: layout.status,
+      layout_metrics: layout.metrics,
+      layout_signals: layout.signals,
       raw_text_retained: false,
       non_text_pii: { status: "not_configured", signals: [] },
       provider_approved: false,

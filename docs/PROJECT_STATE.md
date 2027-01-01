@@ -267,3 +267,14 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Three moderation notification outbox items were pending; the scheduled delivery workflow had recently returned HTTP 401. The worker auth comparison is being corrected to use the service-role claim from a gateway-verified JWT. No emails were sent during the investigation.
 - Latest source follow-up removes the duplicate Storage image download in patrol. Awaiting CI and production deployment verification.
 - Remaining capability gaps: OCR/text extraction, OCR-derived image PII, dedicated image-safety screening in patrol, medical accuracy agent; no AI visibility actions or contributor sanctions.
+
+
+## January 1, 2027 — v1.2 live verification update
+- Production Edge Functions: `submit-mnemonic` v17, `mnemonic-patrol` v19 and `process-moderation-notifications` v4 are ACTIVE; the two scheduled/service-role functions remain JWT-protected.
+- The one-time production patrol processed 20/27 published records. DB read-back: 20 v1.2 engine rows, 20 computed-screening rows, zero completed image-vision rows, one incomplete image-vision row (HTTP 401; provider type `invalid_request_error`), and 19 not-applicable/no-image results among those processed. Seven published posts remain for routine patrol.
+- All 27 published posts remain published; current published safety and copyright flag counts are both zero. AI still cannot change visibility or contributor status.
+- A targeted retry parameter for 1–10 distinct published mnemonic UUIDs is deployed in patrol v19. This allows targeted retries without processing unrelated no-image posts; similarity comparison still checks the full library.
+- One Storage image download now supplies bytes for hashing, geometry and vision input; the redundant second download was removed.
+- The Responses API vision request is blocked by HTTP 401 `invalid_request_error`; safe diagnostic metadata is stored, not raw provider message or key. Owner-side configuration must confirm the Supabase `OPENAI_API_KEY` is authorized for Responses API and `gpt-4.1-mini` before further retries.
+- The notification worker fix is deployed in v4. One live batch accepted all three report-resolution messages via Resend; outbox state is 3 sent, 0 pending, 0 failed. “Sent” denotes provider acceptance only.
+- Remaining implementation gaps: finish v1.2 coverage for seven posts, resolve the OpenAI Responses permission, OCR/text extraction, OCR-derived image PII, dedicated image safety and medical-accuracy triage. No DB/RLS change was made during this follow-up.

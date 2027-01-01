@@ -191,3 +191,5 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Fixed the Manage posts renderer to actually render its flagged-first `prioritized` list (it had computed that order but rendered the unsorted list).
 - Production schema migration `20270101001000_add_audited_manual_contributor_strikes` applied and function/grant metadata verified: SECURITY INVOKER, anon execute denied, authenticated execute granted.
 - Remaining verification: CI, health, Pages deployment, plus authenticated browser acceptance for browse-card and detail menus. No contributor strike or post action has been issued against a real account.
+
+- Verification update for commit `5757ce2d06f88e5540ff8c2ce4ca1d21898c5bcc`: [Tests #824](https://github.com/liorab001/MedHooks/actions/runs/53061174427) passed 145/145; [health #467](https://github.com/liorab001/MedHooks/actions/runs/53061174343) passed; [Pages #682](https://github.com/liorab001/MedHooks/actions/runs/53061173064) deployed successfully. Authenticated browser acceptance remains owner-dependent.

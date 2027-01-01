@@ -291,3 +291,12 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Strike safety:** Strike is a persistent audit event linked to the exact contributor and source post. It does not automatically block or suspend. AI cannot issue strikes. The policy and DEC-027 document this.
 - **Production schema:** Migration applied; RPC security/grants verified. No actual user or post moderation actions were executed.
 - **Next:** Verify tests, health, Pages deployment; then owner checks the menu from both the card and opened detail. Use a disposable contributor/post to exercise strike flow if desired.
+
+
+## MSG-20270101-007 — Contextual moderator menu CI and deployment passed
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Task:** MODERATION-CONTEXT-MENU-001
+- **Verification:** Tests #824 passed 145/145; health #467 passed; Pages #682 deployed commit `5757ce2d06f88e5540ff8c2ce4ca1d21898c5bcc`.
+- **Remaining:** authenticated owner browser acceptance only. Check both card and opened-detail menus, then use a disposable contributor/post for a strike test. No production contributor sanction has been issued.

@@ -235,3 +235,11 @@
 - **Strike backend:** Added `target_user_id` to moderation_actions and SECURITY INVOKER RPC `issue_member_strike_with_audit`. It checks moderator role, exact post-author match, reason length and self-strike; records contributor/source post/reason/moderator/timestamp/before-after count in one transaction. No automatic suspension or posting block.
 - **Production migration:** Applied `20270101001000_add_audited_manual_contributor_strikes`; verified target_user_id exists and RPC grants are anon=false/authenticated=true, SECURITY INVOKER.
 - **Verification:** Source regression tests and workflow runs pending at log time. No real account has been struck and no post visibility has been changed.
+
+
+## 2027-01-01 — Contextual moderator menu verification
+- **Task:** MODERATION-CONTEXT-MENU-001
+- **Tests:** [Run #824](https://github.com/liorab001/MedHooks/actions/runs/53061174427) passed 145/145.
+- **Health:** [Run #467](https://github.com/liorab001/MedHooks/actions/runs/53061174343) passed.
+- **Deployment:** [Pages run #682](https://github.com/liorab001/MedHooks/actions/runs/53061173064) succeeded for commit `5757ce2d06f88e5540ff8c2ce4ca1d21898c5bcc`.
+- **Remaining:** owner browser acceptance from a real moderator session: open a post card and verify the collapsed menu is available both on the card and in the detail view; flag a harmless post; optionally exercise a strike on a disposable contributor/post. No real user has been struck and no live post action has been executed by the agent.

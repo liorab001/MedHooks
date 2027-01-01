@@ -30,7 +30,7 @@ Deno.serve(async (request: Request) => {
     }, { status: 500 });
   }
 
-  if (new URL(request.url).pathname === "/image-runtime-stress")
+  if (new URL(request.url).pathname === "/image-runtime-stress") {
     const body = await request.json().catch(() => ({}));
     const width = Number(body.width);
     const height = Number(body.height);

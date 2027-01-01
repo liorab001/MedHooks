@@ -1161,3 +1161,9 @@
 - **Checks:** latest pre-documentation code head `0ec7c76e5cf304d5e50b817127356d7ad9be09ed` had Tests 53155645130 (223/223), health 53155645100 (4/4), Pages 53155643833 successful. Latest pre-session-doc head `79aea18455fb6e80f55a56b9d9957e825be3d821` had Tests 53155732661 and health 53155732787 successful. No tests were run locally because this session made documentation/research-only changes; inspect CI for the final documentation head.
 - **No production action:** no application code/dependency, database migration, production Edge Function deployment, live patrol, provider/API call, live image processing, secret or billing change, paid service, or moderation action occurred.
 - **Remaining:** obtain and checksum the exact TFJS GraphModel assets; implement the offline IOHandler and no-network proof; independently evaluate face recall/false positives across rights-cleared positives and hard negatives; preserve fail-closed visual-PII status until acceptance. Do not restore SeetaFace or advance to semantic copyright vision yet.
+
+
+## 2027-01-01 — task-table formatting correction
+
+- Corrected the newline separator around the new `IMAGE-BLAZEFACE-OFFLINE-POC-001` row in `docs/TASKS.md`; verified it now occupies its own Markdown table row immediately before `IMAGE-FACE-DETECT-001`.
+- Commit: `5811d03dee1fffa01892075e8690d5884d55bb79`. Documentation-only correction; no application code or runtime behavior changed. No tests run.

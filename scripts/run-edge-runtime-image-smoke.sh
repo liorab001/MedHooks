@@ -123,7 +123,7 @@ if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result));
     barcode_response="$(curl --silent --show-error --max-time 120 \
       --header "x-medhooks-force-create: true" \
       --request POST "http://127.0.0.1:$port/image-runtime-barcode-matrix?format=$format")"
-    printf '%s\\n' "$barcode_response"
+    printf '%s\n' "$barcode_response"
     if printf '%s' "$barcode_response" | node --input-type=module -e '
 let raw = "";
 for await (const chunk of process.stdin) raw += chunk;

@@ -87,7 +87,7 @@ Deterministic text PII/spam screening is active. Semantic copyright-image triage
 
 
 ### January 1, 2027 — v1.2 moderation follow-up
-The current source includes the v1.2 moderation envelope, deterministic text PII/spam checks, and a conservative image-copyright vision triage module. Vision is capped at 10 calls per patrol, cached by the image SHA-256, and is advisory only. The first v1.2 patrol still needs production execution and database read-back; the earlier v1.1 patrol is not evidence that the new vision module has screened the current library. OCR extraction and complete image-derived PII coverage remain incomplete; a local BlazeFace face-presence POC now passes one rights-cleared positive and a blank negative in isolated Edge Runtime, but its no-match remains unverified and it is not production-deployed. Dedicated patrol image-safety moderation and medical-accuracy triage are not active. Moderation worker authentication and single-download image reuse have follow-up fixes in progress; see [the agent log](docs/AGENT_LOG.md) and [task register](docs/TASKS.md).
+The current source includes the v1.2 moderation envelope, deterministic text PII/spam checks, and a conservative image-copyright vision triage module. Vision is capped at 10 calls per patrol, cached by the image SHA-256, and is advisory only. The first v1.2 patrol still needs production execution and database read-back; the earlier v1.1 patrol is not evidence that the new vision module has screened the current library. OCR extraction and complete image-derived PII coverage remain incomplete; a local BlazeFace face-presence POC now passes two rights-cleared positive photographs and a blank negative in isolated Edge Runtime, but its no-match remains unverified and it is not production-deployed. Dedicated patrol image-safety moderation and medical-accuracy triage are not active. Moderation worker authentication and single-download image reuse have follow-up fixes in progress; see [the agent log](docs/AGENT_LOG.md) and [task register](docs/TASKS.md).
 
 
 ### January 1, 2027 — live moderation verification
@@ -223,7 +223,7 @@ The next work is local OCR and image-derived PII preflight, then page/layout and
 
 The current `Solo` source includes bounded local WASM OCR, redacted OCR-derived PII and copyright signals, conservative page-like layout heuristics, embedded metadata checks and exact-byte duplicate matching. OCR text is transient and never stored. Moderator review includes a short-lived signed image preview and redacted detector evidence.
 
-**Privacy boundary:** image-derived PII coverage is not complete. A local BlazeFace POC detects one reference portrait, but its negative recall is unvalidated and cannot clear an image. External image vision is therefore disabled; image-bearing submissions remain pending manual review. Text-only moderation continues. This is advisory screening, not an infringement determination.
+**Privacy boundary:** image-derived PII coverage is not complete. A local BlazeFace POC detects two rights-cleared reference photographs, but its negative recall is unvalidated and cannot clear an image. External image vision is therefore disabled; image-bearing submissions remain pending manual review. Text-only moderation continues. This is advisory screening, not an infringement determination.
 
 The OCR runtime is pinned and its upstream licence notices are in `THIRD_PARTY_NOTICES.md`. Production deployment remains a separate manual, explicitly confirmed workflow.
 

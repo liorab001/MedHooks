@@ -110,6 +110,7 @@ test("offline image runtime evaluates the full configured ZXing barcode format s
   assert.match(runner, /MEASURED_BARCODE_FORMAT/);
   assert.match(runner, /barcode_failures=0/);
   assert.match(runner, /x-medhooks-force-create: true/);
+  assert.match(runner, /exit 0\\nfi/);
   assert.match(runner, /decoded payload was absent/);
   assert.match(runner, /!serialized\.includes\(expectedPayload\)/);
   assert.match(runner, /external_vision_disabled === true/);

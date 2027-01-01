@@ -334,3 +334,10 @@
 - Tests added: `tests/computed-screening.test.mjs`, `tests/image-copyright-vision.test.mjs`. Tests run #934 passed after computed checks; verify the subsequent vision test suite run in Actions before declaring final full suite pass.
 - Deployed `submit-mnemonic` v16 and `mnemonic-patrol` v15, both ACTIVE/JWT-protected. No database migration required; screening state uses existing JSONB metadata. No schema/RLS changes.
 - Outstanding: invoke production v15 patrol and verify actual Responses API behavior, DB metadata, false positives and latency; inspect vision budget consumption; add OCR text extraction / PII image scan; avoid repeat downloads; improve skip-unchanged selection and test it explicitly. No existing post was automatically hidden/removed.
+
+
+## 2027-01-01 — Final v1.2 engine and regression verification
+- Bumped shared moderation engine to v1.2.0 to trigger one-time re-screening for the new image-content module. The patrol selector now considers missing/incomplete/outdated image-vision results and retains the existing content-fingerprint skip for unchanged posts; completed vision results are cached by actual image SHA-256.
+- Deployed final active functions: submit-mnemonic v17 and mnemonic-patrol v16, both JWT-protected.
+- Latest GitHub Tests run #942 passed 173/173 with zero failures; health #585 passed. Pages deployment #800 was still pending at the last check.
+- Production DB still reports 27 published posts and zero completed image-vision, computed PII, or spam module records before the new patrol has run. The next daily patrol must be observed; do not claim library re-screen complete.

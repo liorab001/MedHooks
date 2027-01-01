@@ -520,6 +520,8 @@ export async function evaluateCopyrightScreening({
     "visible_isbn",
     "visible_reproduction_credit",
     "visible_publisher_credit",
+    "image_textbook_page_structure",
+    "commercial_educational_resource_page_candidate",
   ]);
   if (Array.isArray(imageOcrSignals)) {
     for (const signal of imageOcrSignals.slice(0, 5)) {

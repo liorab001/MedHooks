@@ -197,7 +197,9 @@ test("moderator screening UI labels the local image policy modules", () => {
   }
   assert.match(html, /Image evidence & privacy checks/);
   assert.match(html, /OCR text is not retained or displayed/);
-  assert.match(html, /No image was sent to an external vision provider/);
+  assert.match(html, /Saved provider-screening status/);
+  assert.match(html, /no-match is not proof of originality or privacy clearance/);
+  assert.doesNotMatch(html, /No image was sent to an external vision provider/);
 });
 
 test("submission and patrol persist the shared per-policy result envelope", () => {

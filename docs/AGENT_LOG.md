@@ -1458,3 +1458,10 @@
 - Same-origin proxy now restores browser Auth. Previous run #53211654743 reached UI setup but failed on the offscreen nav-sidebar button.
 - Commit 5d7b0f selects the responsive header moderator tab at the desktop acceptance viewport; it is hidden only below 768px.
 - Tests #53212102295 passed 260/260; health #53212102275 passed; disposable run #53212102329 pending.
+## 2027-01-01 — browser signal disposition failure instrumented
+
+- Latest branch baseline: 40f56fc659cf9150e66b6f50f103a16199201445.
+- Source tests #53212876728 and health #53212876690 passed; exact source test count to verify. Disposable run #53212876753 in progress.
+- Actual handler and Storage tests remain green; actual pending-targeted retry 404/no audit, published targeted retry exactly one audit, privacy-gated status and signed preview are tested.
+- Browser auth, visible header nav, Manage posts evidence and private image preview reached successfully. First signal disposition timed out in prior run #53212102329. 40f56fc now reads all dispositions for the post, filters exact scope and provides prompt/toast/card/console/network diagnostics.
+- Gate 3 open; Gate 1/2 passed; Gate 4 not authorized. No production operations.

@@ -1333,3 +1333,13 @@ No production deployment, migration, live patrol, live-data change, external ima
 - Commit 5d7b0f replaces that selector with the actual visible header tab #headerInlineNav .mod-nav-btn for the 1440px desktop browser test. The browser does not directly set activeTab or fabricate UI state.
 - Tests #53212102295 passed 260/260; health #53212102275 passed; full disposable handler/Storage/Playwright run #53212102329 is in progress. Do not claim browser acceptance yet.
 - Gate 1/2 verified. Gate 3 open. After moderator browser passes, decide whether to cover the contributor file-picker upload in a member browser context. Production parity v18/v21 remains owner-approval only.
+
+## MSG-20270101-079 — browser signal disposition diagnosis checkpoint
+
+- Latest branch head: `40f56fc659cf9150e66b6f50f103a16199201445`.
+- Handler/Storage gates are verified, including pending-image targeted retry refusal/no audit, permitted retry one moderator audit, private Storage permissions and signed moderator preview.
+- Browser same-origin Auth and visible header navigation now work; Manage posts computed evidence and private signed preview render. The last browser run #53212102329 failed at the first signal disposition after accepting prompts, timing out waiting for `Needs follow-up`.
+- The earlier failure message alone did not establish whether the RPC was never called, rejected, or saved but not shown. Current 40f56fc instrumentation queries all post dispositions and filters exact scope, compares pre/post toast, logs prompts/card/console/network on timeout, and recognizes a changed toast as a surfaced outcome.
+- Current CI: tests #53212876728 passed (exact count to verify); health #53212876690 passed; disposable run #53212876753 is in progress.
+- Next: read run #53212876753. Use actual diagnostics and fix first concrete failure only. Gate 3 remains open until all four outcomes, stale-signal rejection, audited Hide and independent report resolution pass in the browser.
+- Do not touch production accounts/data/reports/Storage. Gate 4 v18/v21 parity and rollout require explicit owner approval.

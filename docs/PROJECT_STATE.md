@@ -1085,3 +1085,32 @@ Run #53211654743 confirmed that the same-origin proxy restored the real syntheti
 The newest commit 5d7b0f changes the browser test to use the visible header moderator tab at the 1440px viewport: #headerInlineNav .mod-nav-btn. The header nav is only hidden below 768px; this acceptance page is desktop-sized. It still uses the real UI navigation path.
 
 Tests #53212102295 passed 260/260; health #53212102275 passed. Disposable run #53212102329 is in progress. Do not mark Gate 3 closed until the complete browser journey is green. Gate 1 and Gate 2 are verified. Member-browser file-picker remains an optional extra after the moderator path passes. Gate 4 production parity v18/v21 remains unauthorized without separate owner approval.
+## Current authoritative handoff — 2027-01-01, branch 40f56fc
+
+Current `Solo` head at this doc update: `40f56fc659cf9150e66b6f50f103a16199201445`.
+
+### Completed and evidenced
+- Actual `submit-mnemonic` and `mnemonic-patrol` HTTP handler integration with clean disposable Supabase: positive/benign/incomplete/unsupported image cases, text-only publication regression, redacted image evidence, no image payload to text Moderations stub, audited approval, patrol persistence, privacy-gated incomplete image vision.
+- Targeted patrol retry guard: pending image retry is rejected with HTTP 404 and no visibility/audit change. Approved published-image targeted retry writes exactly one moderator-attributed audit row and preserves explicit incomplete/manual-review state.
+- Storage HTTP: owner/member/anonymous authorization, path traversal/foreign path rejection, signed moderator preview TTL/fetch, private-before-approval and public-after-audited-approval.
+- Browser Auth same-origin proxy is working, synthetic moderator identity and role restore; visible header moderator tab selected at desktop test viewport; Manage posts computed evidence and signed private image preview render successfully.
+
+### Current failure
+- Run #53212102329 reached the signal outcome UI but timed out waiting for `Human outcome: Needs follow-up` after clicking Record outcome. That was not proof the RPC failed or the UI refresh failed; prior test did not preserve enough diagnostics.
+- Commit 0bc4f added prompt/toast/db/network diagnostic scaffolding. Latest code commit 40f56fc reworks disposition polling: read all rows for the synthetic post, filter exact fingerprint/engine/module/policy/category scope, compare changed toast with pre-action toast, collect prompt count/messages, card text, console errors and failed requests if it times out. This also ensures a single-scope query mismatch is not mistaken for a missing database write.
+- Latest source/health: Tests #53212876728 succeeded; health #53212876690 succeeded. Verify exact test count through job logs. Disposable run #53212876753 remains in progress at the time of this note.
+
+### Gate truth
+- Gate 1: passed by actual Edge Function HTTP handler tests, including pending hold and targeted retry audit.
+- Gate 2: passed by actual authenticated Storage HTTP tests and 300-second signed moderator preview.
+- Gate 3: open. Auth and navigation work; Manage posts and image preview work; signal disposition write/render is under diagnosis. Do not mark the human moderation workflow or launch ready.
+- Gate 4: not started/not authorized. Production submit v18 and patrol v21 require privacy/code parity review. Any production operations require separate explicit owner approval.
+
+### Next agent instructions
+1. Inspect disposable run #53212876753. It uses exact-scope post-wide disposition filtering and logs toast/prompt/DB/UI/console/network diagnostics on timeout.
+2. If the `needs_follow_up` outcome is persisted but card does not refresh, fix the actual moderator library reload/render path; if the RPC rejects, use the HTTP response/toast or changed error and correct the specific scope/auth/data mismatch. If no prompt fires, fix the click/event path. Do not use a direct service-role write to simulate UI success.
+3. Once first outcome succeeds, complete all four outcomes, check exactly one scoped row per outcome, stale-signal conflict, then audited Hide and independent report dismissal/contact erasure. Keep signal dispositions separate from post visibility and report resolution.
+4. Decide whether to add member-browser file picker after moderator workflow; actual member image upload and submission already proven via Edge handler/Storage HTTP.
+5. Only after Gates 1–3 pass prepare the read-only production parity diff; no deploy/migration/live data/provider/secrets/billing change without explicit approval.
+
+Scope remains frozen: local computed results advisory, human review required; no external image vision; all image-bearing posts private/pending until human approval; no detector-tuning loop.

@@ -37,14 +37,14 @@ function makeTextPage(variant = 0) {
   // Same page geometry, different synthetic text-line lengths/content.
   for (let row = 0; row < 20; row++) {
     const y = 70 + row * 22;
-    const length = variant === 0 ? 300 - ((row * 29) % 115) : 300 - ((row * 43 + 37) % 115);
+    const length = variant === 0 ? 300 - ((row * 29) % 115) : 80 + ((row * 43 + 37) % 220);
     for (let py = y; py < y + 3; py++) {
       for (let px = 40; px < 40 + length; px++) image.setPixelAt(px, py, 0x111827ff);
     }
   }
   for (let row = 0; row < 15; row++) {
     const y = 90 + row * 27;
-    const length = variant === 0 ? 145 - ((row * 17) % 65) : 145 - ((row * 31 + 19) % 65);
+    const length = variant === 0 ? 145 - ((row * 17) % 65) : 45 + ((row * 31 + 19) % 135);
     for (let py = y; py < y + 2; py++) {
       for (let px = 220; px < 220 + length; px++) image.setPixelAt(px, py, 0x111827ff);
     }

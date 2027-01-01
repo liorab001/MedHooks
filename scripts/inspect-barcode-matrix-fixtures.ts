@@ -134,6 +134,8 @@ const bwipjs = (bwipjsModule as any).default || bwipjsModule;
 const candidateSpecifications = [
   { label: "upce-seven-digit", format: "UPC_E", bcid: "upce", text: "0123456" },
   { label: "upce-explicit-check", format: "UPC_E", bcid: "upce", text: "01234565" },
+  { label: "upce-alt-seven-digit", format: "UPC_E", bcid: "upce", text: "0123455" },
+  { label: "upce-alt-explicit-check", format: "UPC_E", bcid: "upce", text: "01234558" },
   { label: "upce-compressible-upca", format: "UPC_E", bcid: "upce", text: "042100005264" },
   { label: "code93-default", format: "CODE_93", bcid: "code93", text: "MEDHOOKS123" },
   { label: "code93-explicit-check", format: "CODE_93", bcid: "code93", text: "MEDHOOKS123", includecheck: true },

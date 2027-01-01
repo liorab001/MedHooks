@@ -11,7 +11,7 @@ const specifications = [
   { format: "EAN_8", bcid: "ean8", text: "96385074", height: 16 },
   { format: "EAN_13", bcid: "ean13", text: "5901234123457", height: 16 },
   { format: "CODE_39", bcid: "code39", text: "MEDHOOKS123", height: 16 },
-  { format: "CODE_93", bcid: "code93", text: "MEDHOOKS123", height: 16 },
+  { format: "CODE_93", bcid: "code93", text: "MEDHOOKS123", height: 16, includecheck: true },
   { format: "CODE_128", bcid: "code128", text: "MEDHOOKS123", height: 16 },
   { format: "CODABAR", bcid: "rationalizedCodabar", text: "A123456B", height: 16 },
   { format: "ITF", bcid: "interleaved2of5", text: "1234567890", height: 16 },

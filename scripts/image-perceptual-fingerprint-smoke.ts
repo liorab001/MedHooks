@@ -33,7 +33,10 @@ const croppedImage = new Image(256, 192);
 for (let y = 0; y < 192; y++) {
   for (let x = 0; x < 256; x++) croppedImage.setPixelAt(x, y, cropSource.getPixelAt(x + 32, y + 24));
 }
-const croppedBytes = await croppedImage.encodeWebP({ quality: 90 });
+const cropPixelSource = cropSource.getPixelAt(32, 24);
+const cropPixelCopy = croppedImage.getPixelAt(0, 0);
+console.log("Crop pixel equality:", cropPixelSource === cropPixelCopy, cropPixelSource, cropPixelCopy);
+const croppedBytes = await croppedImage.encodePNG();
 const negativeBytes = await makePattern(1).encodePNG();
 
 function makeTextPage(variant = 0) {

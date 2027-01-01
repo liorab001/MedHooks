@@ -67,7 +67,7 @@ const checks = [
   ["general barcode detector completed the neutral image", result.barcode_detection_status === "no_match"],
   ["synthetic Code 128 barcode was detected", result.synthetic_barcode_detected === true],
   ["decoded barcode payload was not returned or retained", result.barcode_payload_absent === true],
-  ["synthetic frontal face was detected", result.synthetic_face_detected === true],
+  ["public-domain frontal face was detected", result.synthetic_face_detected === true],
   ["face evidence remains redacted", result.face_data_absent === true],
   ["PII-positive image skipped perceptual storage", result.pii_positive_fingerprint_skipped === true],
   ["ImageScript decoded a neutral synthetic image", result.neutral_image_decoded === true],

@@ -81,7 +81,7 @@ function detectGeneralBarcode(bitmap: Uint8Array, width: number, height: number)
     const source = new RGBLuminanceSource(new Uint8ClampedArray(bitmap), width, height);
     const binary = new BinaryBitmap(new HybridBinarizer(source));
     // The decoded value is intentionally never read, logged, or returned.
-    reader.decode(binary);
+    reader.decodeWithState(binary);
     return "detected";
   } catch (error) {
     if (error && typeof error === "object" && (error as { name?: string }).name === "NotFoundException") {

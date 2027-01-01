@@ -84,7 +84,7 @@ for fixture in ocr-stress visual-stress; do
     --request POST \
     --data-binary @"$tmpdir/$fixture.json" \
     "http://127.0.0.1:$port/image-runtime-stress")"
-  printf '%s\\n' "$response"
+  printf '%s\n' "$response"
   printf '%s' "$response" | node --input-type=module -e '
 let raw = "";
 for await (const chunk of process.stdin) raw += chunk;

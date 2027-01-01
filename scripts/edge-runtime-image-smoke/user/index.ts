@@ -1,4 +1,5 @@
 import { Image } from "jsr:@matmen/imagescript@4.6.0";
+import qrcode from "npm:qrcode-generator@2.0.4";
 import { inspectImageOcr } from "../../../supabase/functions/_shared/image-ocr-runtime.ts";
 import { inspectImagePerceptualFingerprint } from "../../../supabase/functions/_shared/image-perceptual-runtime.ts";
 import { SYNTHETIC_OCR_PII_IMAGE } from "../../../tests/fixtures/synthetic-ocr-pii-image.mjs";
@@ -50,6 +51,31 @@ Deno.serve(async (request: Request) => {
     },
   );
 
+  const qr = qrcode(0, "M");
+  qr.addData("DEMO-CODE-12345");
+  qr.make();
+  const qrScale = 8;
+  const qrMargin = 4;
+  const qrSize = (qr.getModuleCount() + qrMargin * 2) * qrScale;
+  const qrImage = new Image(qrSize, qrSize);
+  qrImage.fill(0xffffffff);
+  for (let row = 0; row < qr.getModuleCount(); row++) {
+    for (let col = 0; col < qr.getModuleCount(); col++) {
+      if (!qr.isDark(row, col)) continue;
+      for (let y = 0; y < qrScale; y++) {
+        for (let x = 0; x < qrScale; x++) {
+          qrImage.setPixelAt((col + qrMargin) * qrScale + x, (row + qrMargin) * qrScale + y, 0x000000ff);
+        }
+      }
+    }
+  }
+  const qrBytes = await qrImage.encodePNG();
+  const qrScan = await inspectImagePerceptualFingerprint(qrBytes, "image/png", {
+    dimensions: { width: qrSize, height: qrSize },
+    layoutMetrics: { page_like_candidate: false },
+    textPiiStatus: "incomplete",
+  });
+
   const containsRawFixtureValues =
     /TEST123456|1985-04-12/.test(JSON.stringify(ocr));
   const ok =
@@ -66,7 +92,10 @@ Deno.serve(async (request: Request) => {
     neutralFingerprint.status === "complete" &&
     neutralFingerprint.raw_pixels_retained === false &&
     Array.isArray(neutralFingerprint.fingerprint?.hashes) &&
-    neutralFingerprint.fingerprint.hashes.length > 0;
+    neutralFingerprint.fingerprint.hashes.length > 0 &&
+    qrScan.visual_pii?.status === "blocked" &&
+    qrScan.visual_pii.signals.some((signal: { category?: string }) => signal.category === "qr_code_present") &&
+    !JSON.stringify(qrScan).includes("DEMO-CODE-12345");
 
   // Return only aggregate statuses and signal categories; never OCR text or raw hashes.
   const safeResult = {
@@ -87,6 +116,9 @@ Deno.serve(async (request: Request) => {
     perceptual_engine: neutralFingerprint.engine,
     neutral_image_decoded: neutralFingerprint.status === "complete",
     neutral_image_hash_regions: neutralFingerprint.fingerprint?.hashes?.length ?? 0,
+    qr_detector_status: qrScan.visual_pii?.detectors?.qr_code ?? "incomplete",
+    qr_detected: qrScan.visual_pii?.status === "blocked",
+    qr_payload_absent: !JSON.stringify(qrScan).includes("DEMO-CODE-12345"),
     raw_fixture_values_absent: !containsRawFixtureValues,
   };
   return Response.json(safeResult, { status: ok ? 200 : 500 });

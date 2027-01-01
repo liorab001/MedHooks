@@ -77,3 +77,18 @@ test("offline face smoke covers the exact 1024px square downscale boundary", () 
   assert.match(smoke, /new Image\(1024, 1024\)/);
   assert.match(smoke, /negative\.status === "no_match_unverified"/);
 });
+
+
+test("offline face smoke measures rotated, small and occluded derivatives without treating them as independent positives", () => {
+  const smoke = readFileSync(new URL("../scripts/edge-runtime-image-smoke/user/index.ts", import.meta.url), "utf8");
+  const runner = readFileSync(new URL("../scripts/run-edge-runtime-image-smoke.sh", import.meta.url), "utf8");
+  for (const variant of ["rotate-15", "rotate-45", "rotate-90", "small-50", "small-25", "occlude-eyes"]) {
+    assert.ok(smoke.includes(variant), `missing face robustness variant: ${variant}`);
+    assert.ok(runner.includes(variant), `runner does not execute face robustness variant: ${variant}`);
+  }
+  assert.match(smoke, /derived_from_existing_fixture: true/);
+  assert.match(smoke, /raw_face_data_retained: result.raw_face_data_retained/);
+  assert.match(smoke, /network_attempts: networkAttempts/);
+  assert.match(runner, /MEASURED_FACE_VARIANT/);
+  assert.match(runner, /variant is correctly marked as derived, not independent/);
+});

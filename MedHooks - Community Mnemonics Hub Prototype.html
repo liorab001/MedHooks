@@ -2595,10 +2595,17 @@
         policy.review_required ||
         signals.length
       );
+      const imageOcr = categories.image_ocr_screening || {};
+      const imageMetadata = categories.image_metadata_screening || {};
+      const imageContent = categories.image_content_screening || {};
+      const hasImageEvidence = Boolean(
+        post?.imageId || post?.imageData || imageOcr.version ||
+        imageMetadata.version || imageContent.version
+      );
       const isSample = Boolean(!hasFlag && copyright.sampled_unflagged);
       const incompleteModules = Object.values(policy.modules || {})
-        .filter(module => ['failed', 'incomplete'].includes(module.status));
-      if (!hasFlag && !isSample && !incompleteModules.length) return '';
+        .filter(module => ['failed', 'incomplete', 'not_configured'].includes(module.status));
+      if (!hasFlag && !isSample && !incompleteModules.length && !hasImageEvidence) return '';
 
       if (isSample && !incompleteModules.length) {
         return '<div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-950 space-y-1">' +
@@ -2615,6 +2622,10 @@
         spam_abuse: 'Spam / abuse',
         privacy_pii: 'Privacy / personal data',
         image_geometry: 'Image geometry',
+        image_ocr: 'Image OCR',
+        image_text_pii: 'Image text privacy',
+        image_nontext_pii: 'Non-text image privacy',
+        image_layout: 'Image layout',
         image_content: 'Image content'
       };
       const moduleStyles = {
@@ -2625,6 +2636,10 @@
         spam_abuse: 'border-orange-200 bg-orange-50 text-orange-950',
         privacy_pii: 'border-sky-200 bg-sky-50 text-sky-950',
         image_geometry: 'border-slate-200 bg-slate-50 text-slate-900',
+        image_ocr: 'border-slate-200 bg-slate-50 text-slate-900',
+        image_text_pii: 'border-sky-200 bg-sky-50 text-sky-950',
+        image_nontext_pii: 'border-amber-200 bg-amber-50 text-amber-950',
+        image_layout: 'border-amber-200 bg-amber-50 text-amber-950',
         image_content: 'border-slate-200 bg-slate-50 text-slate-900'
       };
       const groups = new Map();
@@ -2670,7 +2685,56 @@
       const legacyFallback = !signals.length && (post.copyrightRiskFlagged || copyright.flagged)
         ? '<section class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950"><strong>Copyright review signal</strong><p class="mt-1 text-[11px]">' + escapeHtml(post.copyrightRiskReason || copyright.summary || 'Inspect this post in context.') + '</p><p class="mt-1 text-[10px]">Advisory triage only. Human moderator owns the decision.</p></section>'
         : '';
-      return '<div class="space-y-2">' + groupMarkup + incompleteMarkup + legacyFallback + '</div>';
+      const imageUrl = typeof post.imageData === 'string' && /^https:\/\//i.test(post.imageData)
+        ? post.imageData
+        : null;
+      const imagePreview = imageUrl
+        ? '<img src="' + escapeHtml(imageUrl) + '" alt="Attached image for moderator inspection" loading="lazy" referrerpolicy="no-referrer" class="max-h-72 w-full rounded-lg border border-slate-200 bg-slate-50 object-contain">' +
+          '<a href="' + escapeHtml(imageUrl) + '" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-indigo-700 underline">Open original image</a>'
+        : post.imageId
+          ? '<p class="text-[11px] text-slate-500">Image is attached, but its secure preview is not loaded here. Open the full post to inspect it.</p>'
+          : '';
+      const textPii = imageOcr.text_pii || {};
+      const nonTextPii = imageOcr.non_text_pii || { status: 'not_configured' };
+      const layout = imageOcr.layout_metrics || {};
+      const duplicateSignals = (Array.isArray(copyright.signals) ? copyright.signals : [])
+        .filter(signal => signal.category === 'cross_post_exact_image_duplicate' && signal.matching_post_id);
+      const imageSignalGroups = [
+        ...(Array.isArray(imageMetadata.signals) ? imageMetadata.signals.map(signal => ({ ...signal, source_label: 'Embedded metadata' })) : []),
+        ...(Array.isArray(textPii.signals) ? textPii.signals.map(signal => ({ ...signal, source_label: 'OCR privacy scan' })) : []),
+        ...(Array.isArray(imageOcr.copyright_signals) ? imageOcr.copyright_signals.map(signal => ({ ...signal, source_label: 'OCR rights markers' })) : []),
+        ...(Array.isArray(imageOcr.layout_signals) ? imageOcr.layout_signals.map(signal => ({ ...signal, source_label: 'OCR page-layout heuristic' })) : []),
+        ...duplicateSignals.map(signal => ({ ...signal, source_label: 'Exact-image comparison' }))
+      ];
+      const imageSignalMarkup = imageSignalGroups.length
+        ? '<ul class="mt-2 space-y-1.5">' + imageSignalGroups.slice(0, 10).map(signal =>
+          '<li class="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] leading-relaxed">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2"><strong>' + escapeHtml(String(signal.category || 'image_signal').replaceAll('_', ' ')) + '</strong><span class="text-[10px] text-slate-500">' + escapeHtml(signal.source_label || 'Image evidence') + '</span></div>' +
+          (signal.evidence ? '<p class="mt-1 text-slate-600">' + escapeHtml(signal.evidence) + '</p>' : '') +
+          (signal.uncertainty ? '<p class="mt-1 text-slate-500">Uncertainty: ' + escapeHtml(signal.uncertainty) + '</p>' : '') +
+          (signal.matching_post_id ? '<button type="button" onclick="cloudOpenReportedPost(' + htmlJsArg(signal.matching_post_id) + ')" class="mt-1 rounded-md border border-indigo-200 px-2 py-1 text-[10px] font-semibold text-indigo-700">Open exact-match post</button>' : '') +
+          '</li>'
+        ).join('') + '</ul>'
+        : '<p class="mt-2 text-[11px] text-slate-500">No positive metadata, OCR-rights, page-layout or exact-byte duplicate signal was recorded. This is not a copyright or privacy clearance.</p>';
+      const layoutSummary = imageOcr.layout_status === 'complete' && layout
+        ? 'OCR layout: ' + Number(layout.word_count || 0) + ' words · ' + Number(layout.line_count || 0) + ' lines · aspect ' + escapeHtml(String(layout.aspect_ratio ?? '—')) + ' · page-like candidate: ' + (layout.page_like_candidate ? 'yes' : 'no')
+        : 'OCR layout metrics unavailable.';
+      const imageEvidenceMarkup = hasImageEvidence
+        ? '<section class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-2">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2"><strong class="text-xs text-indigo-950">Image evidence & privacy checks</strong><span class="text-[10px] text-slate-500">' + escapeHtml(imageOcr.engine || 'Local OCR not run') + '</span></div>' +
+          (imagePreview ? '<div class="space-y-1.5">' + imagePreview + '</div>' : '') +
+          '<div class="grid grid-cols-2 gap-2 text-[11px]">' +
+          '<div class="rounded-lg bg-white/80 p-2"><span class="block text-slate-500">OCR extraction</span><strong>' + escapeHtml(imageOcr.extraction_status || 'not run') + '</strong><span class="block text-slate-500">' + Number(imageOcr.text_characters || 0) + ' characters · ' + Number(imageOcr.elapsed_ms || 0) + ' ms</span></div>' +
+          '<div class="rounded-lg bg-white/80 p-2"><span class="block text-slate-500">Text-derived PII</span><strong>' + escapeHtml(textPii.status || 'not configured') + '</strong><span class="block text-slate-500">' + (Array.isArray(textPii.signals) ? textPii.signals.length : 0) + ' signal(s)</span></div>' +
+          '<div class="rounded-lg bg-white/80 p-2"><span class="block text-slate-500">Non-text PII</span><strong>' + escapeHtml(nonTextPii.status || 'not configured') + '</strong><span class="block text-slate-500">Faces / visual identifiers</span></div>' +
+          '<div class="rounded-lg bg-white/80 p-2"><span class="block text-slate-500">External vision</span><strong>Withheld</strong><span class="block text-slate-500">Privacy gate not complete</span></div>' +
+          '</div>' +
+          '<p class="text-[11px] text-slate-600">' + escapeHtml(layoutSummary) + '</p>' +
+          '<details class="rounded-lg border border-indigo-100 bg-white/80 p-2"><summary class="cursor-pointer text-[11px] font-semibold text-indigo-900">Detector evidence (' + imageSignalGroups.length + ')</summary>' + imageSignalMarkup + '</details>' +
+          '<p class="text-[10px] leading-relaxed text-slate-500">OCR text is not retained or displayed. Positive matches are advisory; no match is proof of originality, and a moderator must inspect the image and verify rights. No image was sent to an external vision provider.</p>' +
+          '</section>'
+        : '';
+      return '<div class="space-y-2">' + imageEvidenceMarkup + groupMarkup + incompleteMarkup + legacyFallback + '</div>';
     }
 
     function openCloudModerationModal(id, action, reportId = null) {

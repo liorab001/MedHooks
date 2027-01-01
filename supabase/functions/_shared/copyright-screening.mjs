@@ -369,7 +369,7 @@ export function findPerceptualDuplicateSignals({
     if (previousSidecar?.status !== "complete" || previousFingerprint?.status !== "complete") continue;
     if (categories.image_ocr_screening?.layout_metrics?.page_like_candidate === true) continue;
 
-    const previousSha = categories.image_content_screening?.image_sha256 || null;
+    const previousSha = categories.copyright_screening?.image_sha256 || categories.image_content_screening?.image_sha256 || null;
     if (imageSha256 && previousSha && imageSha256 === previousSha) continue;
 
     const comparison = compareImagePerceptualFingerprints(fingerprint, previousFingerprint);

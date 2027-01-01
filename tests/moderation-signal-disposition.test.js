@@ -13,7 +13,7 @@ test('signal dispositions are moderator-only, reasoned and bound to the exact cu
   assert.match(migration, /private\.is_moderator\(\)/);
   assert.match(migration, /for update/i);
   assert.match(migration, /content_fingerprint/);
-  assert.match(migration, /sha256:\\[0-9a-f\\]\\{64\\}/);
+  assert.ok(migration.includes("^sha256:[0-9a-f]{64}$"));
   assert.match(migration, /engine_version/);
   assert.match(migration, /module_version/);
   assert.match(migration, /signal_category/);
@@ -50,7 +50,7 @@ test('moderator adapter loads current dispositions and records a reasoned outcom
   assert.match(cloud, /async function recordModerationSignalDisposition\(/);
   assert.match(cloud, /client\.rpc\('record_moderation_signal_disposition'/);
   assert.match(cloud, /p_content_fingerprint: contentFingerprint/);
-  assert.match(cloud, /sha256:\\[0-9a-f\\]\\{64\\}/);
+  assert.ok(cloud.includes("/^sha256:[0-9a-f]{64}$/"));
   assert.match(cloud, /p_engine_version: engineVersion/);
   assert.match(cloud, /p_module_version: moduleVersion/);
   assert.match(cloud, /p_signal_category: signalCategory/);

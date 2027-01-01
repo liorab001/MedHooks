@@ -29,6 +29,7 @@ const submitReport = read("../supabase/functions/submit-report/index.ts");
 const forwardMigration = read("../supabase/migrations/20270101005138_copyright_moderation_and_screening_triage.sql");
 const contentLicense = read("../CONTENT-LICENSE.md");
 const imageStorageMigration = read("../supabase/migrations/20261230225856_harden_rls_and_published_images.sql");
+const imageStorageBootstrapMigration = read("../supabase/migrations/20261230225445_initial_medhooks_backend.sql");
 
 test("synthetic evaluation set: permitted original mnemonics, ABCDE acronyms, open-license notes, and mere resource mentions are NOT flagged", async () => {
   const permittedCases = [
@@ -566,7 +567,7 @@ test("contributor UX preserves a single CC BY-SA 4.0 confirmation and uses neutr
 
 test("patrol and submission functions respect AI authority boundary and do not manufacture community reports", () => {
   assert.match(submitMnemonic, /evaluateCopyrightScreening/);
-  assert.match(submitMnemonic, /policyScreening\.eligible_under_required_gate/);
+  assert.match(read("../supabase/functions/_shared/moderation-engine.mjs"), /policyScreening\?\.eligible_under_required_gate === true/);
   assert.match(submitMnemonic, /id: "copyright",[\s\S]*?required: true/);
   assert.doesNotMatch(submitMnemonic, /from\("user_roles"\)[^;]*\.(?:update|insert|upsert|delete)\(/);
   assert.doesNotMatch(patrolFunction, /from\("reports"\)\.insert/, "AI patrol must not manufacture fake community reports");
@@ -586,7 +587,7 @@ test("DEC-031 keeps all image submissions in audited human review and disables t
   assert.match(patrolFunction, /image_privacy_retry_requested/);
   assert.match(cloud, /createSignedUrl\(row\.image_path, 3600\)/);
   assert.match(cloud, /moderate_mnemonic_with_audit/);
-  assert.match(imageStorageMigration, /insert into storage\.buckets[\s\S]*?values/);
+  assert.match(imageStorageBootstrapMigration, /insert into storage\.buckets[\s\S]*?values/);
   assert.match(imageStorageMigration, /Published mnemonic images and owners may read/);
   assert.match(imageStorageMigration, /private\.is_moderator/);
   assert.match(imageStorageMigration, /m\.status/);

@@ -1070,3 +1070,13 @@
 - Verification on head `5dcc9e7`: 208/208 Node tests pass; synthetic Deno OCR POC passes; health checks pass; Pages build/deployment passes.
 - Still not implemented: non-text PII/face detection, pixel-level illustration classification, transformed-copy perceptual hash, and semantic vision benchmark. Hosted Supabase Edge Runtime compatibility must be verified before production deployment.
 - No live user images were sent externally; no manual patrol, production deployment, schema migration, secrets change or paid provider call occurred.
+
+
+## 2027-01-01 — wrap-up and perceptual prototype validation
+
+- Reviewed final branch head after OCR and moderator-evidence work. Local OCR synthetic proof succeeded in the latest completed OCR runtime job: the synthetic MRN/DOB fixture was recognized and redacted. This validates the Deno/WASM proof only, not hosted Supabase Edge Runtime compatibility.
+- The newly explored perceptual pHash/dHash prototype did **not** pass its validation. Resize/re-encode and center-crop fixtures produced unstable dHash distances; a same-layout/different-text hard negative also produced a near-identical perceptual result. The prototype is therefore not safe for moderation decisions and is **not integrated into submission/patrol or persisted as a screening sidecar**. Exact SHA-256 remains the only implemented duplicate-image detector.
+- Removed the experimental perceptual smoke test from the production deployment workflow so an unvalidated, unused experiment cannot block the separately gated OCR/metadata deployment. The standalone experimental workflow remains useful as a failing research signal; do not lower thresholds or claim crop/resize detection without a stronger benchmark.
+- Updated `docs/TASKS.md` to distinguish the experimental prototype from production capabilities.
+- Latest branch CI was still queued/running during wrap-up; the final head must be checked before declaring all tests green. A prior completed run showed OCR smoke passed, perceptual smoke failed. Do not report the full runtime proof workflow as passed.
+- Production remains unchanged: `submit-mnemonic` v18 and `mnemonic-patrol` v21. The manual deployment workflow has not been run. No live image was sent externally, no manual patrol, schema migration, secret change, or paid provider call occurred.

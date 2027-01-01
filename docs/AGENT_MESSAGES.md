@@ -630,3 +630,13 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - The experimental proof was removed from the production deploy gate. Keep it separate until the algorithm has a robust labelled benchmark.
 - Full final-head CI was pending at handoff; check GitHub Actions before claiming green.
 - No production deploy. Production functions remain v18/v21. Image vision remains withheld because non-text PII is not configured.
+
+
+## MSG-20270101-041 — Supabase Edge Runtime OCR proof and QR privacy update
+
+- This message supersedes the older current-state statements in MSG-040: later Solo commits refined and integrated pHash/dHash into submission/patrol, with a limited synthetic resize/re-encode/crop suite and negative controls. Treat it as experimental and advisory only; broad precision/recall is still unknown and it is not legal proof.
+- Xberg WASM OCR 1.5.5 passed synthetic MRN/DOB detection and redaction in a worker inside the official local Supabase Edge Runtime v1.85.0 container. Hosted project deployment and managed resource-limit acceptance remain separate.
+- QR-code presence detection now runs locally via jsQR. It discards the decoded payload, stores only a presence signal, and skips perceptual fingerprinting. QR no-match is not privacy clearance; face and general barcode/visual-identifier detection are not configured.
+- Commit `bb6d7c2` tightens the Edge Runtime smoke to 1.5s soft / 2s hard CPU. Check that run before claiming hosted-budget suitability. Larger, representative inputs and memory/latency distribution remain to be tested.
+- Safe next work: complete CPU/resource tests; broaden visual-PII coverage and test fixtures; build an evidence-labelled synthetic/public-domain benchmark for page/book scans, commercial educational diagrams, benign originals, modified copies, and difficult negatives; review moderator evidence clarity and acceptance.
+- Do not enable external vision. Do not transmit live user uploads. Cloudflare/OpenAI terms, EEA/privacy and image-derived PII gates remain open. No paid fallback, automatic sanction, legal infringement decision or AI visibility action. Production functions remain v18/v21 unless separately approved and deployed through the guarded workflow.

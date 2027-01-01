@@ -43,6 +43,23 @@ The shared helper is currently a copyright-specific policy implementation, not a
 
 It does **not** establish whether a work is legally infringing. Image checks are currently geometry/header heuristics rather than OCR, text extraction, perceptual matching, or full visual analysis.
 
+### 2.5 Shared result envelope now present in Solo
+
+The current branch now writes an additive `ai_moderation_categories.policy_screening` object for new submissions and existing-library patrol results. The legacy top-level fields remain for backwards compatibility.
+
+The engine registry currently distinguishes `safety`, `image_safety`, `copyright`, `medical_accuracy`, `spam_abuse`, `privacy_pii`, `image_geometry`, and `image_content`. The output marks unimplemented modules `not_configured`; it does not call them clear. The common result tracks module versions, signals and provenance, aggregate status, required-module completion, review requirement, and whether the currently configured required gate is clear.
+
+Current Solo behavior:
+- Safety and copyright are configured on new submissions.
+- Image safety is checked on eligible images during submission; the patrol currently screens text only and marks image safety as not configured for posts with images.
+- Image geometry/header inspection is tracked separately and is required for an attached image to count as complete in the patrol.
+- Medical accuracy, dedicated spam/abuse, dedicated privacy/PII, OCR, and semantic image-content inspection remain not configured.
+- The existing automatic-publication path now uses the shared required-module gate for the checks currently considered mandatory. Optional modules that are not configured are visible as incomplete coverage and do not silently become "clear."
+
+`shouldRescreenPost` now also checks the moderation-engine version, so previously screened rows are eligible for a new patrol after this engine version is deployed. The moderator UI does not yet expose the full per-module envelope; legacy safety/copyright flags continue to drive current queue behavior.
+
+This shared envelope is a first platform-wide architecture increment, not a claim that all policy categories are implemented or live in production.
+
 ### 2.4 Other moderation categories
 
 | Category | Audited status |
@@ -57,10 +74,7 @@ It does **not** establish whether a work is legally infringing. Image checks are
 
 ## 3. Source-versus-production boundary
 
-The latest audited source commit is:
-
-- `43880cc81ce8ccfa2d698386466d179ce17075fa`
-- [Copyright implementation commit](https://github.com/liorab001/MedHooks/commit/43880cc81ce8ccfa2d698386466d179ce17075fa)
+The copyright implementation baseline was `43880cc81ce8ccfa2d698386466d179ce17075fa`; the shared result-envelope integration now continues through [commit `5a5835b`](https://github.com/liorab001/MedHooks/commit/5a5835bf4e8d0eb7b921526e064a19345fa3f97e). The latest verification run for the latter was pending at the time of this documentation edit.
 
 GitHub Actions reported successful **Tests**, **MedHooks health checks**, and **Isolated MedHooks restore drill** workflows for that commit.
 
@@ -79,7 +93,7 @@ No production function, migration, post, report, or contributor record was chang
 
 ### 4.1 Shared pipeline, independent policy modules
 
-Create a small shared orchestration layer. Policy modules should be independently versioned and return the same result envelope. The orchestrator owns scheduling, input normalization, fingerprints, result aggregation, retries, deduplication, and observability; each policy owns its own detection logic.
+A first shared result-envelope utility now exists in Solo at `supabase/functions/_shared/moderation-engine.mjs` and is integrated into both `submit-mnemonic` and `mnemonic-patrol`. It provides a fixed policy-module registry, independent state/version/signal records, aggregate status, required-module gating, and an explicit authority note. This is a useful foundation, **not yet the complete orchestration system**: scheduling, retry-safe signal persistence, durable per-module history, moderator UI rendering, and some image/policy modules remain separate work. Extend the contract without silently changing existing publication or audit semantics.
 
 Proposed conceptual result envelope:
 
@@ -173,7 +187,7 @@ The current patrol records `ai_patrol_flag` events in `moderation_actions`. Befo
 These should be fixed and regression-tested before describing the patrol as a dependable long-term coverage system:
 
 1. **500-row selection ceiling:** `mnemonic-patrol` reads at most 500 published posts. A larger library can leave rows beyond that window unvisited. Add keyset pagination/checkpoints rather than relying on a fixed first page.
-2. **Unreadable image state:** patrol distinguishes `unavailable` and `unreadable_headers`, but currently marks the patrol incomplete only for `unavailable`. An unreadable image must not be recorded as fully inspected.
+2. **Unreadable image state:** fixed in Solo source: patrol now treats both `unavailable` and `unreadable_headers` as incomplete and records the image-geometry module as incomplete. Latest regression run is pending; verify after CI.
 3. **Fingerprint quality:** current FNV-based fingerprint is non-cryptographic and uses the storage path instead of image bytes/content. Use SHA-256 over canonical text/tags and stable media digest/version; do not log private Storage paths.
 4. **Audit retry semantics:** patrol updates screening metadata before writing a newly required audit signal. If the metadata update succeeds but the audit insert fails, a later run may consider the post up to date and fail to recreate the missing alert. Make signal persistence idempotent and retry-safe, or commit metadata plus signal atomically.
 5. **Module state:** one shared top-level status currently mixes the safety and copyright work. Introduce independent module statuses so a successful safety result cannot imply a successful copyright/image/PII result.
@@ -200,7 +214,8 @@ These should be fixed and regression-tested before describing the patrol as a de
 
 ## 9. Verified boundaries and outstanding acceptance
 
-- Solo source commit `43880cc81ce8ccfa2d698386466d179ce17075fa`: Tests, health, and isolated restore workflows succeeded.
+- Copyright baseline commit `43880cc81ce8ccfa2d698386466d179ce17075fa`: Tests, health, and isolated restore workflows succeeded.
+- Shared result-envelope integration commit `5a5835bf4e8d0eb7b921526e064a19345fa3f97e`: a prior commit in this sequence passed the Tests and health workflows; the latest fallback-shape follow-up was pending re-verification when this document was updated.
 - The new copyright migration is not applied to production.
 - Live Edge Functions do not match the newer Solo screening source.
 - No Pages deployment for the copyright commit was confirmed in the workflow results inspected.

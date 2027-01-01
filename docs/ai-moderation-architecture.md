@@ -229,3 +229,13 @@ Remaining platform work includes durable module-specific signal history/retry st
 - The moderator dropdown portal fix is deployed in Pages [#772](https://github.com/liorab001/MedHooks/actions/runs/53066187410); authenticated visual browser acceptance remains to be confirmed by the owner.
 
 This architecture is an implementation contract and task map. It is not a claim of legal compliance or medical verification.
+
+
+## 2027-01-01 — Computed screening and first copyright vision rollout
+
+- Added `computed-screening-v1.0.0`: deterministic email/phone-like/credential-label checks with redacted evidence; deterministic promotional phrase and excessive-link checks. Integrated into both `submit-mnemonic` and `mnemonic-patrol`; outputs are non-blocking advisory signals and do not call an AI model.
+- Added `image-copyright-vision-v1.0.0`: OpenAI Responses API vision inspection using `gpt-4.1-mini`, `store:false`, strict output validation, image/page/illustration/screenshot classification, and explicit human-review uncertainty. It never makes a legal finding or changes visibility.
+- Patrol image vision is capped at 10 calls per invocation and caches completed results against actual image SHA-256. Images over the configured size limit, provider failures, malformed responses, and budget-deferred items remain incomplete/retryable rather than being marked clear.
+- Deployed `submit-mnemonic` v16 and `mnemonic-patrol` v15; both remain ACTIVE and JWT-protected. Patrol source includes the new vision helper. The daily patrol schedule remains unchanged.
+- Added mocked tests for deterministic PII/spam and vision response validation. GitHub Tests run #934 succeeded after the computed screening tests were added; the later vision test file was included in the run on the final code SHA. Production patrol has not yet been invoked with v15, so existing library coverage and live model behavior remain unverified.
+- OCR is not yet separately extracted/stored as text; current vision capability is image-level semantic copyright triage. No automatic post hiding/removal/sanction is permitted.

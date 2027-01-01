@@ -345,7 +345,15 @@ async function getModeratorLibrary() {
     .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,copyright_risk_flagged,copyright_risk_reason,moderator_flagged,moderator_flag_reason,moderator_flagged_at,moderator_flagged_by,moderation_reviewed_at,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
     .order('updated_at', { ascending: false })
     .limit(250)) || [];
-  return Promise.all(rows.map(row => mapMnemonic(row, new Set(), new Map(), true)));
+  const posts = await Promise.all(rows.map(row => mapMnemonic(row, new Set(), new Map(), true)));
+  if (!rows.length) return posts;
+  const dispositions = unwrap(await client.rpc('get_moderation_signal_dispositions', {
+    p_mnemonic_ids: rows.map(row => row.id)
+  })) || [];
+  return posts.map(post => ({
+    ...post,
+    signalDispositions: dispositions.filter(disposition => disposition.mnemonic_id === post.id)
+  }));
 }
 async function getModeratorAuditLog() {
   assertConfigured();
@@ -397,6 +405,42 @@ async function resolveReport(id, status, reason, user) {
   return unwrap(await client.rpc('resolve_report_with_audit', {
     p_report_id: id,
     p_status: status,
+    p_reason: cleanReason
+  }));
+}
+async function recordModerationSignalDisposition(id, post, signal, outcome, reason, user) {
+  assertConfigured();
+  if (!user?.id || !id || post?.id !== id || !signal || typeof signal !== 'object') {
+    throw new Error('A signed-in moderator and the current post signal are required.');
+  }
+  const policy = post.aiModerationCategories?.policy_screening || {};
+  const contentFingerprint = policy.content_fingerprint;
+  const engineVersion = policy.engine_version;
+  const moduleId = signal.module_id;
+  const moduleVersion = signal.policy_version;
+  const signalCategory = signal.category;
+  if (!/^[0-9a-f]{64}$/.test(String(contentFingerprint || ''))
+      || typeof engineVersion !== 'string' || !engineVersion.trim()
+      || typeof moduleId !== 'string' || !moduleId.trim()
+      || typeof moduleVersion !== 'string' || !moduleVersion.trim()
+      || typeof signalCategory !== 'string' || !signalCategory.trim()) {
+    throw new Error('This signal has no complete version snapshot. Refresh screening before recording a disposition.');
+  }
+  if (!['confirmed_concern', 'false_positive', 'corrected', 'needs_follow_up'].includes(outcome)) {
+    throw new Error('Choose a valid signal outcome.');
+  }
+  const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+  if (cleanReason.length < 8 || cleanReason.length > 1000) {
+    throw new Error('Enter a signal-disposition rationale between 8 and 1000 characters.');
+  }
+  return unwrap(await client.rpc('record_moderation_signal_disposition', {
+    p_mnemonic_id: id,
+    p_content_fingerprint: contentFingerprint,
+    p_engine_version: engineVersion,
+    p_module_id: moduleId,
+    p_module_version: moduleVersion,
+    p_signal_category: signalCategory,
+    p_outcome: outcome,
     p_reason: cleanReason
   }));
 }
@@ -557,7 +601,7 @@ function onAuthStateChange(callback) {
 const api = Object.freeze({
   isConfigured: configured, hasGoogleClientId: Boolean(googleClientId),
   getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, getAccountDeletionPreview, deleteAccount, sendWelcomeEmailIfNew, runPatrol, toggleVote,
-  createReport, getModeratorQueue, getModeratorMnemonic, getModeratorLibrary, getModeratorAuditLog, moderateMnemonic, issueMemberStrike, resolveReport,
+  createReport, getModeratorQueue, getModeratorMnemonic, getModeratorLibrary, getModeratorAuditLog, moderateMnemonic, issueMemberStrike, resolveReport, recordModerationSignalDisposition,
   renderGoogleSignInButton, signInWithGoogleRedirect, signInWithGoogle, signOut, onAuthStateChange
 });
 window.MedHooksCloud = api;

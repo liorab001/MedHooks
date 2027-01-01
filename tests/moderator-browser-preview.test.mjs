@@ -56,9 +56,9 @@ test('member browser uses the actual file picker, form and local submit Edge Fun
   assert.ok(memberJourney.includes('page.locator("#mediaInput").setInputFiles'));
   assert.ok(memberJourney.includes('page.locator("#legalCheckbox").check()'));
   assert.ok(memberJourney.includes('page.locator("#submitMnemonicBtn").click()'));
-  assert.ok(memberJourney.includes('memberBrowserPost.status, "pending_review"'));
+  assert.ok(memberJourney.includes('post.status, "pending_review"'));
   assert.ok(memberJourney.includes("memberOwnRead.ok"));
-  assert.ok(memberJourney.includes("!privateMemberRead.ok"));
+  assert.ok(memberJourney.includes("!anonymousRead.ok"));
   assert.ok(memberJourney.includes("browserImagePayloadAttempts, 0"));
   assert.ok(memberJourney.includes("browserModerationRequests.every((item) => item.textOnly && !item.hasImageMaterial)"));
 });
@@ -72,7 +72,7 @@ test('same-origin browser proxy routes only submit-mnemonic to the disposable Ed
 test('moderator approves the exact post created through the member browser session', () => {
   assert.ok(browserJourney.includes("runMemberBrowserSubmission({ browser, state, rest, waitFor })"));
   assert.ok(browserJourney.includes("memberBrowserSubmission.post"));
-  assert.ok(browserJourney.includes("state.approvalMemberId"));
+  assert.ok(memberJourney.includes("state.approvalMemberId"));
   assert.ok(browserJourney.includes('getByRole("button", { name: "Approve & publish" })'));
   assert.ok(browserJourney.includes("action_type=eq.mnemonic_publish"));
   assert.ok(browserJourney.includes("/storage/v1/object/authenticated/medhooks-images/"));

@@ -69,6 +69,16 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
 const pageErrors = [];
 const consoleErrors = [];
 const failedRequests = [];
+const httpErrorResponses = [];
+page.on("response", (response) => {
+  if (response.status() >= 400) {
+    httpErrorResponses.push({
+      status: response.status(),
+      method: response.request().method(),
+      url: response.url(),
+    });
+  }
+});
 page.on("pageerror", (error) => pageErrors.push(error.message));
 page.on("console", (message) => {
   if (message.type() === "error") consoleErrors.push(message.text());
@@ -318,7 +328,8 @@ try {
   assert.deepEqual(
     expectedStaleRequestConsoleErrors,
     ["Failed to load resource: the server responded with a status of 500 (Internal Server Error)"],
-    "Only the deliberately stale signal RPC may produce an HTTP 500 browser console message.",
+    "Only the deliberately stale signal RPC may produce an HTTP 500 browser console message. " +
+      "HTTP error responses observed: " + JSON.stringify(httpErrorResponses),
   );
   assert.equal(stalePromptMessages.length, 2);
   assert.match(stalePromptMessages[0], /^Choose a human review outcome:/);

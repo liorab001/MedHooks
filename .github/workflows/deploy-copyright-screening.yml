@@ -62,7 +62,7 @@ jobs:
           deno-version: v2.x
 
       - name: Type-check Supabase Edge Function entrypoints
-        run: deno check --node-modules-dir=auto supabase/functions/submit-mnemonic/index.ts supabase/functions/mnemonic-patrol/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/_shared/image-ocr-runtime.ts supabase/functions/_shared/image-perceptual-runtime.ts
 
       - name: Verify local OCR and PII redaction on synthetic image
         run: deno run --node-modules-dir=auto --allow-net --allow-read scripts/image-ocr-runtime-smoke.ts

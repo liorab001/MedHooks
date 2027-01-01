@@ -5,14 +5,39 @@ export GOOGLE_CLIENT_ID="${GOOGLE_CLIENT_ID:-local-migration-validation-placehol
 export GOOGLE_CLIENT_SECRET="${GOOGLE_CLIENT_SECRET:-local-migration-validation-placeholder}"
 
 supabase start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit
-cleanup() { supabase stop --no-backup || true; }
+DEFERRED_MIGRATIONS="$(mktemp -d)"
+restore_deferred_migrations() {
+  shopt -s nullglob
+  local migration
+  for migration in "$DEFERRED_MIGRATIONS"/*.sql; do
+    mv "$migration" supabase/migrations/
+  done
+  rmdir "$DEFERRED_MIGRATIONS" 2>/dev/null || true
+  DEFERRED_MIGRATIONS=""
+}
+cleanup() {
+  if [[ -n "${DEFERRED_MIGRATIONS:-}" && -d "$DEFERRED_MIGRATIONS" ]]; then
+    restore_deferred_migrations || true
+  fi
+  supabase stop --no-backup || true
+}
 trap cleanup EXIT
 
-# A pre-existing published sample-data migration references this fixed author UUID.
-# Stop immediately before that data migration, insert only its disposable local auth
-# fixture (the normal auth trigger creates the profile), then replay every remaining
-# checked-in migration. No production database or credentials are involved.
-supabase db reset --local --version 20261231015232 --no-seed
+# One legacy sample-data migration assumes a fixed author already exists in Auth.
+# Temporarily defer migrations after the last schema-only migration preceding it;
+# this affects only the disposable checkout used by this runner. The files are
+# restored before pending migrations are applied and are never edited.
+BOOTSTRAP_CUTOFF="20261231015232"
+while IFS= read -r migration; do
+  filename="$(basename "$migration")"
+  version="${filename%%_*}"
+  if [[ "$version" -gt "$BOOTSTRAP_CUTOFF" ]]; then
+    mv "$migration" "$DEFERRED_MIGRATIONS/$filename"
+  fi
+done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
+
+supabase db reset --local --no-seed
+restore_deferred_migrations
 STATUS_ENV="$(supabase status -o env)"
 DB_URL="$(printf '%s\n' "$STATUS_ENV" | sed -n 's/^DB_URL="\?\([^"]*\)"\?$/\1/p' | head -n 1)"
 if [[ -z "$DB_URL" ]]; then
@@ -41,6 +66,6 @@ INSERT INTO auth.users (
 ON CONFLICT (id) DO NOTHING;
 SQL
 
-# Resume and apply every remaining migration, including the new moderation migrations.
-supabase migration up --local
+# Apply every deferred checked-in migration after the disposable Auth fixture exists.
+supabase migration up --local --include-all
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/privacy-postgres-integration.sql

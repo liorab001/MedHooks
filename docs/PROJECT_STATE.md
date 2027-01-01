@@ -856,3 +856,41 @@ Workflow run 196 (commit 35918857a60ec01b05c8e789b3d1ab616b546d95) ran all image
 - **Combined pipeline:** latest combined OCR/visual worker was CPU-terminated; adapter returned fail-closed blocked status. One earlier run after the WASM fix completed samples at 1650 ms / 1181 ms wall time, but text-PII remained incomplete. Later fresh runs failed CPU limits. Resource acceptance is not reliable.
 - **CI on `52a8259293b3eb69ddaeaadbbe8f455e554ef08f`:** Tests 53170647533 passed 231/231; health 53170647518 passed; image-runtime 53170647574 correctly failed aggregate on UPC-E and combined CPU limit. Perceptual proof passed. No production deployment or external image transfer.
 - **Stop conditions:** image-derived PII remains incomplete; no-match is not clearance; external image processing stays disabled; semantic copyright vision stays blocked. Keep 1.5 s soft / 2 s hard CPU / 256 MB unchanged.
+
+
+## Authoritative image moderation direction — January 1, 2027 (DEC-031)
+
+This section supersedes earlier "immediate next steps" that made full local image-PII preflight a prerequisite for any image-enabled release. Older test results remain historical evidence.
+
+### Current implementation facts
+- The current `Solo` source has local OCR, redacted OCR-PII checks, QR/barcode, offline BlazeFace, image metadata, exact SHA-256 and experimental perceptual/page-layout signals. These are not a complete or validated privacy/copyright classifier.
+- OCR WASM initialization is fixed and its isolated OCR-only synthetic test passed: 26 ms module import, 351 ms extraction, zero outbound requests, synthetic PII blocked and raw OCR text not retained. Clean OCR no-match remains incomplete because confidence/coverage is not validated.
+- Barcode is 11/12 on a clean synthetic matrix; UPC-E remains unresolved in the pinned JavaScript ZXing path. The current proposed POC is `zxing-wasm/reader`, not an ad-hoc patch of ZXing internals.
+- Face detection remains a local TFJS BlazeFace POC, 9/12 transformed variants from only two source photos, with intermittent cold CPU-limit failures. The variants are correlated and not independent recall evidence. No-match stays unverified.
+- The combined OCR/face/barcode Edge worker has hit Supabase CPU limits. Supabase documents 2 seconds maximum actual CPU per worker and 256 MB memory. Do not weaken the limit. Prefer separately bounded detector jobs and a result aggregator.
+- The latest recorded image-runtime aggregate is not accepted: OCR-only passed, but UPC-E and combined runtime remain unresolved. Tests/health success does not override image-runtime failure.
+
+### Production/source mismatch — P0
+A prior read-only production audit on January 1, 2027 observed active `submit-mnemonic` v18 and `mnemonic-patrol` v21 using OpenAI image-processing paths, while the newer `Solo` image flow withholds external processing behind local privacy checks. Independently re-confirm exact live deployed source before any claim or production action. No deployment, live patrol, database change or secret change was performed by this planning update. Treat parity and explicit owner approval as a release gate.
+
+### New release strategy
+The first controlled image-enabled release is local-first and human-reviewed:
+- private Storage only while pending;
+- image-bearing posts/attachments remain pending until an authenticated human moderator inspects the image and approves using the audited moderation path;
+- no third-party image transfer, no semantic vision;
+- local detectors supply redacted advisory evidence only;
+- no detector no-match clears the image or auto-publishes it;
+- text-only moderation continues independently.
+
+A candidate patrol issue also needs review: unchanged images held by an incomplete privacy gate may be reprocessed repeatedly because non-complete image status is treated as eligible for another screen. Confirm `shouldRescreenPost` and `selectPatrolBatch` on current source, then add a stable held state and explicit retry conditions if the behavior remains.
+
+### Current task order
+1. `IMAGE-PRODUCTION-PRIVACY-PARITY-001` — read-only comparison and controlled reconciliation plan.
+2. `IMAGE-LOCAL-REVIEW-MVP-001` — private pending image + authenticated human review, no external processor.
+3. `IMAGE-PRIVACY-RETRY-STATE-001` — stop same-image no-progress patrol loops.
+4. `IMAGE-PIPELINE-SPLIT-001` — prove separate bounded detector jobs.
+5. `IMAGE-BARCODE-WASM-POC-001` and `IMAGE-OCR-ENGINE-COMPARE-001` — evaluate mature permissive engines; do not integrate before proof.
+6. `IMAGE-EVAL-CORPUS-001` — rights-cleared, source-disjoint evaluation and freeze criteria.
+7. Semantic vision remains P3 / optional, not a prerequisite.
+
+See `DEC-031`, `docs/ROADMAP.md`, `docs/TASKS.md`, `docs/image-vision-evaluation-plan.md`, `docs/IMAGE-TOOLING-LICENSE-REVIEW.md` and latest `MSG-20270101-057`.

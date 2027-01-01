@@ -1,0 +1,388 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  SCREENING_VERSION,
+  computeContentFingerprint,
+  detectImageMime,
+  evaluateCopyrightScreening,
+  readImageDimensions,
+  reconcileWithHumanReview,
+  selectPatrolBatch,
+  shouldRescreenPost,
+} from "../supabase/functions/_shared/copyright-screening.mjs";
+import { buildModerationEmail } from "../supabase/functions/process-moderation-notifications/notification-templates.mjs";
+
+const read = (relativePath) => readFileSync(new URL(relativePath, import.meta.url), "utf8");
+const html = read("../MedHooks - Community Mnemonics Hub Prototype.html");
+const cloud = read("../backend/supabase-client.js");
+const submitMnemonic = read("../supabase/functions/submit-mnemonic/index.ts");
+const patrolFunction = read("../supabase/functions/mnemonic-patrol/index.ts");
+const submitReport = read("../supabase/functions/submit-report/index.ts");
+const forwardMigration = read("../supabase/migrations/20270101001500_copyright_moderation_and_screening_triage.sql");
+const contentLicense = read("../CONTENT-LICENSE.md");
+
+test("synthetic evaluation set: permitted original mnemonics, ABCDE acronyms, open-license notes, and mere resource mentions are NOT flagged", () => {
+  const permittedCases = [
+    {
+      label: "original MUDPILES metabolic acidosis mnemonic",
+      input: {
+        title: "High anion gap metabolic acidosis — MUDPILES",
+        hook: "MUDPILES: Methanol, Uremia, DKA, Propylene glycol, Isoniazid/Iron, Lactic acidosis, Ethylene glycol, Salicylates",
+        explanation: "Use MUDPILES when serum Na - (Cl + HCO3) exceeds 12 mEq/L to recall classic organic acid causes.",
+        tags: ["nephrology", "acid-base"],
+      },
+    },
+    {
+      label: "lettered ABCDE melanoma mnemonic must not be mistaken for a multiple-choice question",
+      input: {
+        title: "Melanoma warning features — ABCDE",
+        hook: "A. Asymmetry\nB. Border irregularity\nC. Color variegation\nD. Diameter > 6 mm\nE. Evolving over time",
+        explanation: "Pigmented lesions showing progressive ABCDE changes warrant dermoscopic assessment and excisional biopsy.",
+        tags: ["dermatology", "oncology"],
+      },
+    },
+    {
+      label: "mere mention of Sketchy and First Aid in an independently written text mnemonic",
+      input: {
+        title: "Macrolide adverse effects — MACRO",
+        hook: "MACRO: Motility issues, Arrhythmia (QT prolongation), Cholestatic hepatitis, Rash, Ototoxicity",
+        explanation: "My own quick acronym written while reviewing macrolides after watching SketchyPharm and checking First Aid.",
+        tags: ["pharmacology", "antibiotics"],
+      },
+    },
+    {
+      label: "compatible CC BY-SA 4.0 / Wikimedia Commons attribution without proprietary restrictions",
+      input: {
+        title: "Cranial nerve exit foramina summary",
+        hook: "Cribriform (I), Optic canal (II), Superior orbital fissure (III, IV, V1, VI)",
+        explanation: "Adapted from my anatomy notes; diagram adapted from © 2023 OpenAnatomy author under CC BY-SA 4.0 via Wikimedia Commons.",
+        tags: ["neuroanatomy"],
+      },
+    },
+    {
+      label: "compact square original student diagram dimensions",
+      input: {
+        title: "Nephron transport quick sketch",
+        hook: "PCT reabsorbs bulk isotonic fluid; thick ascending limb is impermeable to water",
+        explanation: "Hand-drawn summary of Na-K-2Cl cotransport in the loop of Henle.",
+        tags: ["renal", "physiology"],
+        imagePath: "user-1/diagram.webp",
+        imageDimensions: { width: 900, height: 820 },
+        imageMime: "image/webp",
+      },
+    },
+  ];
+
+  for (const item of permittedCases) {
+    const result = evaluateCopyrightScreening(item.input);
+    assert.equal(result.flagged, false, `Expected no copyright flag for permitted case: ${item.label}`);
+    assert.equal(result.signals.length, 0, `Expected zero risk signals for: ${item.label}`);
+    assert.equal(result.review_priority, "none");
+  }
+
+  const sketchyMentionResult = evaluateCopyrightScreening(permittedCases[2].input);
+  assert.ok(
+    sketchyMentionResult.context_notes.some((note) => /Sketchy/i.test(note) && /not flagged/i.test(note)),
+    "Mere commercial resource mention should record a non-blocking context note rather than a risk signal",
+  );
+});
+
+test("synthetic evaluation set: obvious infringements and high-risk reproductions trigger structured explainable signals", () => {
+  // 1. Proprietary copyright / ISBN / All rights reserved marker
+  const proprietary = evaluateCopyrightScreening({
+    title: "Renal tubular acidosis overview",
+    hook: "Type 1 distal, Type 2 proximal, Type 4 aldosterone deficiency",
+    explanation: "© 2025 Elsevier Inc. All rights reserved. ISBN 978-0-323-60984-5. Do not distribute.",
+    tags: ["nephrology"],
+  });
+  assert.equal(proprietary.flagged, true);
+  assert.equal(proprietary.review_priority, "high");
+  assert.ok(proprietary.signals.some((s) => s.category === "copyright_or_watermark_marker" && s.evidence && s.uncertainty));
+
+  // 2. Copied question-bank MCQ vignette + options
+  const qbank = evaluateCopyrightScreening({
+    title: "Cardiology shock question",
+    hook: "A 64-year-old man presents with crushing substernal chest pain and hypotension. Which of the following is the most appropriate next step in management?",
+    explanation: "(A) Intravenous metoprolol\n(B) Immediate coronary angiography\n(C) High-dose corticosteroids\n(D) Pericardiocentesis\n(E) Observation\nEducational Objective: Right ventricular myocardial infarction causes preload-dependent hypotension.",
+    tags: ["cardiology"],
+  });
+  assert.equal(qbank.flagged, true);
+  assert.equal(qbank.review_priority, "high");
+  assert.ok(qbank.signals.some((s) => s.category === "question_bank_reproduction"));
+
+  // 3. Explicit screenshot/scan admission
+  const screenshotAdmission = evaluateCopyrightScreening({
+    title: "Aminoglycoside toxicity",
+    hook: "Nephrotoxicity, ototoxicity, teratogenicity",
+    explanation: "Screenshot from SketchyPharm aminoglycosides scene showing the ear and kidney symbols.",
+    tags: ["pharmacology"],
+  });
+  assert.equal(screenshotAdmission.flagged, true);
+  assert.ok(screenshotAdmission.signals.some((s) => s.category === "commercial_resource_reproduction_context" && s.priority === "high"));
+
+  // 4. Visual commercial resource named WITH an uploaded image
+  const resourceWithImage = evaluateCopyrightScreening({
+    title: "Staph aureus virulence factors",
+    hook: "Protein A binds Fc-IgG",
+    explanation: "Summary inspired by SketchyMicro staph aureus.",
+    tags: ["microbiology"],
+    imagePath: "user-1/upload.webp",
+    imageDimensions: { width: 960, height: 720 },
+  });
+  assert.equal(resourceWithImage.flagged, true);
+  assert.ok(resourceWithImage.signals.some((s) => s.category === "commercial_resource_reproduction_context" && s.priority === "medium"));
+
+  // 5. Full-page A4/Letter textbook scan geometry
+  const pageScan = evaluateCopyrightScreening({
+    title: "Brachial plexus branches",
+    hook: "MARMU terminal branches",
+    explanation: "Cords and terminal nerves of the brachial plexus.",
+    tags: ["anatomy"],
+    imagePath: "user-1/page.webp",
+    imageDimensions: { width: 1654, height: 2339 },
+    imageBytesLength: 1_450_000,
+    imageMime: "image/webp",
+  });
+  assert.equal(pageScan.flagged, true);
+  assert.ok(pageScan.signals.some((s) => s.category === "page_scan_or_screenshot_geometry" && /1654×2339/.test(s.evidence)));
+
+  // 6. Cross-contributor verbatim phrase overlap (different author, ignored for same author)
+  const existingPost = {
+    id: "post-original-1",
+    author_id: "author-a",
+    title: "Cranial nerves sensory motor mnemonic",
+    hook: "Some Say Marry Money But My Brother Says Big Brains Matter Most",
+    explanation: "Maps cranial nerves one through twelve smoothly across pure sensory, pure motor, and mixed nerves in anatomical sequence.",
+  };
+  const copiedByOther = evaluateCopyrightScreening({
+    postId: "post-copy-2",
+    authorId: "author-b",
+    title: existingPost.title,
+    hook: existingPost.hook,
+    explanation: existingPost.explanation,
+    tags: ["neurology"],
+    candidates: [existingPost],
+  });
+  assert.equal(copiedByOther.flagged, true);
+  assert.ok(copiedByOther.signals.some((s) => s.category === "cross_post_similarity" && s.similar_post_id === "post-original-1"));
+
+  const editedBySameAuthor = evaluateCopyrightScreening({
+    postId: "post-copy-2",
+    authorId: "author-a",
+    title: existingPost.title,
+    hook: existingPost.hook,
+    explanation: existingPost.explanation,
+    tags: ["neurology"],
+    candidates: [existingPost],
+  });
+  assert.equal(editedBySameAuthor.flagged, false, "Same-author drafts/edits must not self-flag for cross-contributor similarity");
+
+  // 7. Long dense verbatim textbook prose with figure reference
+  const longProse = Array.from(
+    { length: 8 },
+    (_, idx) =>
+      `Sentence ${idx + 1} describes the detailed glomerular basement membrane ultrastructure, podocyte foot-process effacement, and charge-selective filtration barrier dynamics illustrated in Figure 14-2 of the renal pathology chapter.`,
+  ).join(" ");
+  const textbookProse = evaluateCopyrightScreening({
+    title: "Glomerular filtration barrier notes",
+    hook: "Endothelium, GBM, podocytes",
+    explanation: longProse,
+    tags: ["pathology"],
+  });
+  assert.equal(textbookProse.flagged, true);
+  assert.ok(textbookProse.signals.some((s) => s.category === "long_verbatim_textbook_prose"));
+});
+
+test("versioned rescreening, human-clearance deduplication, patrol batching, and unflagged QA sampling behave deterministically", () => {
+  const basePost = {
+    id: "00000000-0000-4000-8000-000000000501",
+    title: " Virchow triad ",
+    hook: "Stasis, endothelial injury, hypercoagulability",
+    explanation: "Three primary contributors to venous thrombosis.",
+    tags: ["hematology"],
+    image_path: null,
+  };
+  const fingerprint = computeContentFingerprint({
+    title: basePost.title,
+    hook: basePost.hook,
+    explanation: basePost.explanation,
+    tags: basePost.tags,
+    imagePath: basePost.image_path,
+  });
+
+  // Unscreened post requires immediate rescreening.
+  assert.equal(shouldRescreenPost(basePost).rescreen, true);
+
+  const screenedPost = {
+    ...basePost,
+    copyright_risk_flagged: false,
+    ai_moderation_categories: {
+      status: "patrol_complete",
+      copyright_screening: {
+        screening_version: SCREENING_VERSION,
+        screened_at: new Date().toISOString(),
+        content_fingerprint: fingerprint,
+        flagged: false,
+        signals: [],
+      },
+    },
+  };
+  assert.equal(shouldRescreenPost(screenedPost).rescreen, false);
+
+  // Content edit invalidates fingerprint and triggers rescreening.
+  assert.equal(
+    shouldRescreenPost({ ...screenedPost, explanation: "Edited explanation with new text." }).rescreen,
+    true,
+  );
+  // Screening version bump triggers rescreening.
+  assert.equal(
+    shouldRescreenPost(screenedPost, { currentVersion: "copyright-triage-v2.0.0" }).rescreen,
+    true,
+  );
+  // Failed/incomplete prior safety screen remains retryable.
+  assert.equal(
+    shouldRescreenPost({
+      ...screenedPost,
+      ai_moderation_categories: { ...screenedPost.ai_moderation_categories, status: "unavailable" },
+    }).rescreen,
+    true,
+  );
+
+  // Prior human clearance suppresses duplicate re-flagging on unchanged content and signal categories.
+  const humanClearedPost = {
+    ...basePost,
+    moderation_reviewed_at: "2027-01-01T00:00:00Z",
+    copyright_risk_flagged: false,
+    ai_moderation_categories: {
+      status: "patrol_complete",
+      copyright_screening: {
+        content_fingerprint: fingerprint,
+        signals: [{ category: "page_scan_or_screenshot_geometry" }],
+      },
+    },
+  };
+  const repeatedSignal = {
+    content_fingerprint: fingerprint,
+    flagged: true,
+    signals: [{ category: "page_scan_or_screenshot_geometry" }],
+  };
+  const clearanceCheck = reconcileWithHumanReview(humanClearedPost, repeatedSignal);
+  assert.equal(clearanceCheck.effectiveCopyrightFlag, false);
+  assert.equal(clearanceCheck.shouldEmitAuditAlert, false);
+  assert.equal(clearanceCheck.suppressedByHumanClearance, true);
+
+  // A materially new signal category reopens human review even on previously reviewed content.
+  const newCategoryCheck = reconcileWithHumanReview(humanClearedPost, {
+    content_fingerprint: fingerprint,
+    flagged: true,
+    signals: [{ category: "question_bank_reproduction" }],
+  });
+  assert.equal(newCategoryCheck.effectiveCopyrightFlag, true);
+  assert.equal(newCategoryCheck.shouldEmitAuditAlert, true);
+
+  // Patrol batch selection prioritizes unscreened posts over fresh up-to-date posts.
+  const batch = selectPatrolBatch([screenedPost, basePost], { limit: 1 });
+  assert.equal(batch.length, 1);
+  assert.equal(batch[0].post.id, basePost.id);
+
+  // Deterministic unflagged QA sampling marks a subset of unflagged posts without setting flagged=true.
+  let sampledCount = 0;
+  for (let i = 1; i <= 100; i += 1) {
+    const sampleScreen = evaluateCopyrightScreening({
+      postId: `qa-post-${i}`,
+      title: `Original mnemonic ${i}`,
+      hook: `Hook ${i}`,
+      explanation: `Concise original study explanation ${i}`,
+      tags: ["anatomy"],
+      enableUnflaggedSampling: true,
+      alreadyHumanReviewed: false,
+      samplingSalt: "2027-01",
+      sampleRatePercent: 10,
+    });
+    assert.equal(sampleScreen.flagged, false, "QA sampling must never mark an unflagged post as an infringement flag");
+    if (sampleScreen.sampled_unflagged) {
+      sampledCount += 1;
+      assert.equal(sampleScreen.review_priority, "sample");
+    }
+  }
+  assert.ok(sampledCount >= 3 && sampledCount <= 20, `Expected bounded ~10% QA sample out of 100 posts, got ${sampledCount}`);
+});
+
+test("PNG header parser in shared screening module extracts exact dimensions", () => {
+  // 1x1 valid PNG
+  const pngBytes = Uint8Array.from(
+    Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r7sAAAAASUVORK5CYII=", "base64"),
+  );
+  const mime = detectImageMime(pngBytes);
+  assert.equal(mime, "image/png");
+  assert.deepEqual(readImageDimensions(pngBytes, mime), { width: 1, height: 1 });
+});
+
+test("contributor UX preserves a single CC BY-SA 4.0 confirmation and uses neutral review feedback", () => {
+  const submitSectionStart = html.indexOf('id="mnemonicForm"') !== -1
+    ? html.indexOf('id="mnemonicForm"')
+    : html.indexOf('handleMnemonicSubmit(event)');
+  const submitSectionEnd = html.indexOf("<!-- ===== VIEW: MODERATOR QUEUE =====", submitSectionStart);
+  const submitSection = html.slice(submitSectionStart, submitSectionEnd);
+  const checkboxMatches = submitSection.match(/type="checkbox"/g) || [];
+  // Exactly two checkboxes exist in the form: optional "Post anonymously" and the single "legalCheckbox".
+  assert.equal(checkboxMatches.length, 2, "Upload form must retain only anonymity + one single licence checkbox");
+  assert.doesNotMatch(submitSection, /sourceUrl|proofOfRights|copyrightQuestionnaire/i);
+
+  assert.match(submitMnemonic, /This upload needs a quick review before it can be published\./);
+  assert.match(html, /This upload needs a quick review before it can be published\./);
+  assert.match(contentLicense, /mentioning a commercial study resource in an independently\s+written mnemonic does not, by itself, make the mnemonic infringing/i);
+});
+
+test("patrol and submission functions respect AI authority boundary and do not manufacture community reports", () => {
+  assert.match(submitMnemonic, /evaluateCopyrightScreening/);
+  assert.match(submitMnemonic, /!copyrightScreening\.flagged/);
+  assert.doesNotMatch(submitMnemonic, /from\("user_roles"\)[^;]*\.(?:update|insert|upsert|delete)\(/);
+  assert.doesNotMatch(patrolFunction, /from\("reports"\)\.insert/, "AI patrol must not manufacture fake community reports");
+  assert.doesNotMatch(patrolFunction, /from\("user_roles"\)[^;]*\.(?:update|insert|upsert|delete)\(/, "AI patrol must never suspend or block accounts");
+  assert.match(patrolFunction, /selectPatrolBatch/);
+  assert.match(patrolFunction, /reconcileWithHumanReview/);
+});
+
+test("rights-holder intake distinguishes rights-holders from community flags and preserves privacy boundaries", () => {
+  assert.match(submitReport, /"Rights-holder copyright complaint"/);
+  assert.match(submitReport, /allowedCopyrightRoles/);
+  assert.match(submitReport, /copyrightChallengedMaterial/);
+  assert.match(submitReport, /reportExplanation\.length > 3000/);
+  assert.match(submitReport, /not a statutory DMCA\/DSA notice/);
+  assert.match(submitReport, /reporter_user_id: null/);
+
+  assert.match(html, /openReportModal\('', 'Rights-holder copyright complaint'\)/);
+  assert.match(html, /id="reportCopyrightRole"/);
+  assert.match(html, /id="reportCopyrightLocation"/);
+  assert.match(html, /Rights-holder copyright notice — human escalation/);
+  assert.match(cloud, /copyrightReporterRole:/);
+  assert.match(cloud, /copyrightChallengedMaterial:/);
+});
+
+test("moderator copyright triage distinguishes suspicion from finding, clears resolved signals atomically, and emails reconsideration guidance", () => {
+  assert.match(forwardMigration, /p_action not in \('publish', 'hide', 'remove', 'flag', 'unflag', 'clear_copyright_risk'\)/);
+  assert.match(forwardMigration, /security invoker/i);
+  assert.match(forwardMigration, /set search_path = ''/i);
+  assert.match(forwardMigration, /when p_action in \('publish', 'clear_copyright_risk'\) then false/);
+  assert.match(forwardMigration, /mnemonics_copyright_risk_flagged_idx/);
+
+  assert.match(html, /id="moderationActionClassification"/);
+  assert.match(html, /Suspected copyright concern — pending verification \/ clarification/);
+  assert.match(html, /Substantiated copyright finding — unauthorized third-party material/);
+  assert.match(html, /Clear copyright signal/);
+  assert.match(cloud, /'clear_copyright_risk'/);
+
+  const hiddenNotice = buildModerationEmail({
+    event_type: "contributor_post_review",
+    payload: {
+      status: "hidden",
+      title: "Brachial plexus sketch",
+      mnemonic_id: "00000000-0000-4000-8000-000000000101",
+    },
+  });
+  assert.match(hiddenNotice.text, /00000000-0000-4000-8000-000000000101/);
+  assert.match(hiddenNotice.text, /authorship or licensing context to request human reconsideration/i);
+  assert.match(hiddenNotice.text, /does not guarantee automatic restoration/i);
+});

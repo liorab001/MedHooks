@@ -28,6 +28,7 @@ export function buildModerationEmail(event) {
   let subject;
   let heading;
   let detail;
+  let reconsiderationNote = "";
 
   if (event.event_type === "report_resolution") {
     subject = "Update on your MedHooks report";
@@ -36,28 +37,44 @@ export function buildModerationEmail(event) {
       "” was " + outcome + ".";
   } else if (event.event_type === "contributor_post_review") {
     const title = String(payload.title ?? "your mnemonic");
+    const mnemonicRef = typeof payload.mnemonic_id === "string" && payload.mnemonic_id.trim()
+      ? " (Post ID: " + payload.mnemonic_id.trim() + ")"
+      : "";
     subject = status === "published"
       ? "Your MedHooks mnemonic is published"
       : "An update about your MedHooks mnemonic";
     heading = "Your mnemonic has been reviewed";
-    detail = "“" + title + "” was " + outcome + ".";
+    detail = "“" + title + "”" + mnemonicRef + " was " + outcome + ".";
+    if (status === "hidden" || status === "removed") {
+      reconsiderationNote =
+        "If this contribution is your own original work, public-domain material, or shared under a CC BY-SA 4.0-compatible permission, " +
+        "you may reply or email " + CONTACT_EMAIL + " with the post ID and relevant authorship or licensing context to request human reconsideration. " +
+        "Providing clarification does not guarantee automatic restoration; please do not include patient-identifiable information.";
+    }
   } else {
     throw new Error("Unsupported moderation notification event type");
   }
 
   const safeHeading = escapeHtml(heading);
   const safeDetail = escapeHtml(detail);
+  const safeReconsideration = reconsiderationNote ? escapeHtml(reconsiderationNote) : "";
   const safeContact = escapeHtml(CONTACT_EMAIL);
-  const text = [
+  const textLines = [
     heading,
     "",
     detail,
+  ];
+  if (reconsiderationNote) {
+    textLines.push("", reconsiderationNote);
+  }
+  textLines.push(
     "",
     "For questions or to appeal a moderation decision, contact " + CONTACT_EMAIL + ".",
     "MedHooks: " + APP_URL,
     "",
     "This is a service email about a report or contribution you submitted to MedHooks.",
-  ].join("\n");
+  );
+  const text = textLines.join("\n");
   const html = [
     "<!doctype html>",
     '<html lang="en"><body style="font-family:Arial,sans-serif;color:#172033;line-height:1.55">',
@@ -65,12 +82,13 @@ export function buildModerationEmail(event) {
     '<p style="font-size:13px;font-weight:700;letter-spacing:.08em;color:#0f766e">MEDHOOKS</p>',
     "<h1 style=\"font-size:22px\">" + safeHeading + "</h1>",
     "<p>" + safeDetail + "</p>",
+    safeReconsideration ? "<p>" + safeReconsideration + "</p>" : "",
     '<p>For questions or to appeal a moderation decision, contact <a href="mailto:' +
       safeContact + '">' + safeContact + "</a>.</p>",
     '<p><a href="' + APP_URL + '">Open MedHooks</a></p>',
     '<p style="font-size:12px;color:#64748b">This is a service email about a report or contribution you submitted to MedHooks.</p>',
     "</main></body></html>",
-  ].join("");
+  ].filter(Boolean).join("");
 
   return { subject, text, html };
 }

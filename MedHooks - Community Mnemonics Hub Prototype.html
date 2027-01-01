@@ -1631,7 +1631,7 @@
       <div id="modPanelContent" class="hidden space-y-4">
         <div class="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
           <h2 class="text-sm font-bold text-indigo-950">Direct content moderation</h2>
-          <p class="mt-1 text-xs leading-relaxed text-indigo-900/80">Find and act on any post, whether or not a community member reported it. Flagging marks a post for moderator follow-up without hiding it. Hiding removes it from public browsing; removing is a soft removal that preserves the audit trail. Every action requires a reason and is recorded separately from community reports.</p>
+          <p class="mt-1 text-xs leading-relaxed text-indigo-900/80">Find and act on any post, whether or not a community member reported it. Flagging marks a post for moderator follow-up without hiding it. Hiding removes it from public browsing; removing is a soft removal that preserves the audit trail. Automated copyright/safety flags are triage signals only — moderators record the actual decision and reason separately from community reports.</p>
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="moderatorPostSearch" type="search" oninput="renderCloudModeratorContentResults()" placeholder="Search titles, hooks, explanations, tags, or contributor…" class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
@@ -1642,6 +1642,8 @@
             <option value="pending">Pending review</option>
             <option value="removed">Removed</option>
             <option value="flagged">Moderator-flagged</option>
+            <option value="copyright_risk">Copyright risk signal</option>
+            <option value="qa_sample">QA spot-check sample (unflagged)</option>
           </select>
         </div>
         <div id="moderatorContentResults" class="space-y-3">
@@ -1700,6 +1702,22 @@
             <button type="button" onclick="closeCloudModerationModal()" aria-label="Close" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100">✕</button>
           </div>
           <p id="moderationActionHelp" class="text-sm text-slate-600">This action is recorded in the moderator audit log. It does not create a community report.</p>
+          <div>
+            <label for="moderationActionClassification" class="block text-xs font-semibold text-slate-700 mb-1">Decision category (distinguish suspicion from finding)</label>
+            <select id="moderationActionClassification" onchange="syncModerationClassificationTemplate()" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+              <option value="general">General moderation / community policy</option>
+              <option value="copyright_suspected">Suspected copyright concern — pending verification / clarification</option>
+              <option value="copyright_confirmed">Substantiated copyright finding — unauthorized third-party material</option>
+              <option value="copyright_cleared">Copyright review cleared — confirmed original, factual, or compatibly licensed</option>
+            </select>
+          </div>
+          <div id="moderationClarificationTemplateBox" class="hidden rounded-xl border border-teal-200 bg-teal-50/70 p-3 space-y-2 text-xs text-teal-950">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold">Contributor clarification / notice template</span>
+              <button type="button" onclick="copyModerationClarificationTemplate()" class="rounded-lg border border-teal-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-teal-800 hover:bg-teal-50">Copy message</button>
+            </div>
+            <p id="moderationClarificationTemplateText" class="text-[11px] leading-relaxed text-slate-700"></p>
+          </div>
           <label for="moderationActionReason" class="block text-xs font-semibold text-slate-700">Reason (required)</label>
           <textarea id="moderationActionReason" rows="4" maxlength="1000" placeholder="Explain what you observed and why this action is appropriate (8–1000 characters)." class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
           <div class="flex items-center justify-between gap-3">
@@ -1745,17 +1763,22 @@
         </div>
 
         <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
-          <h2 class="text-base font-bold text-slate-900">3. Prohibited Content &amp; Notice-and-Takedown</h2>
+          <h2 class="text-base font-bold text-slate-900">3. Copyright Rules &amp; Notice-and-Action</h2>
           <p class="text-sm text-slate-600 leading-relaxed">
-            Do not upload scanned textbook pages, paid/commercial illustrations, or verbatim compilations copied from a book. Only original hooks, original diagrams, or widely shared factual acronyms are permitted.
+            <strong>Welcome:</strong> Original mnemonics, explanations, wording, and hand-drawn diagrams created by you; independently written study aids based on facts, concepts, or clinical knowledge learned from textbooks or lectures; and material shared under a CC BY-SA 4.0-compatible licence, documented permission, or reliable public-domain status.
           </p>
           <p class="text-sm text-slate-600 leading-relaxed">
-            Informal wording or mild profanity may be acceptable when it is genuinely useful to a mnemonic. Gratuitously offensive, discriminatory, threatening, targeted, sexually explicit, or unrelated language may be restricted. Automated wording checks are only a first-pass aid: flagged mnemonics are reviewed in context, and a flag alone is not a finding of misconduct.
+            <strong>Do not submit:</strong> Scanned textbook pages, photographs or screenshots of paid courseware or question banks, commercial educational illustrations without permission, lightly relabelled third-party diagrams, or third-party images merely because they appear online with attribution. Medical facts, ideas, and common acronyms are not protected in the same way as a specific illustration or verbatim passage — learning from a textbook or mentioning a study resource (such as Sketchy or First Aid) in your own independently written mnemonic is not itself copyright infringement.
           </p>
           <p class="text-sm text-slate-600 leading-relaxed">
-            To report suspected infringement, inaccurate information, or inappropriate content, use the
+            Informal wording or mild profanity may be acceptable when it is genuinely useful to a mnemonic. Gratuitously offensive, discriminatory, threatening, targeted, sexually explicit, or unrelated language may be restricted. Automated screening checks are only a first-pass triage aid: flagged mnemonics are reviewed in context by a human moderator, and an automated flag alone is never a legal verdict or finding of misconduct.
+          </p>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            To submit a rights-holder copyright complaint, use
+            <button type="button" onclick="openReportModal('', 'Rights-holder copyright complaint')" class="text-indigo-600 hover:underline font-semibold">Copyright concern</button>,
+            or report general community concerns via
             <button type="button" onclick="openReportModal('')" class="text-indigo-600 hover:underline font-medium">Report a Post</button>
-            form linked in the footer. Moderators assess reports in context and record their decisions. The form also accepts contributor requests to remove specific posts and privacy or identity concerns. Those requests are reviewed by a human moderator and are not automatically acted on merely because a form was submitted.
+            in the footer. Moderators assess notices in context and record their decisions. The form also accepts contributor requests to remove specific posts and privacy or identity concerns. Those requests are reviewed by a human moderator and are not automatically acted on merely because a form was submitted.
           </p>
         </div>
 
@@ -1765,26 +1788,26 @@
             Keep posts focused on medical learning. Do not submit spam, unrelated or misleading tags, copied textbook pages or protected artwork, abusive or discriminatory content, threats, harassment, impersonation, private personal data, or patient-identifiable information. A mnemonic may simplify material, but it must not teach a materially false or dangerously misleading medical concept. Automated screening is only a first-pass signal; moderators review context and do not treat a flag as proof of misconduct.
           </p>
           <p class="text-sm text-slate-600 leading-relaxed">
-            An authorized human moderator reviews reports in context. Depending on the evidence and seriousness, a moderator may dismiss a report, request a correction, correct tags, hide or remove content, issue a warning, or restrict posting access. Decisions should be proportionate. Not every removal is a copyright strike, and MedHooks does not use an automatic three-strike rule.
+            An authorized human moderator reviews reports in context. Depending on the evidence and seriousness, a moderator may dismiss a report, request clarification or a correction, correct tags, hide or remove content, issue a warning, or restrict posting access. Decisions should be proportionate. Not every removal is a copyright strike, and MedHooks does not use an automatic three-strike rule.
           </p>
           <p class="text-sm text-slate-600 leading-relaxed">
-            To appeal a moderation decision, email <a class="text-indigo-600 underline" href="mailto:abk6.yt@gmail.com">abk6.yt@gmail.com</a> with the post or case reference and why you believe the decision should be reconsidered. Appeals are reviewed by a moderator or the project operator; sending an appeal does not guarantee restoration. Do not include patient details.
+            If your post is hidden or removed and you can share authorship clarification or compatible licensing/permission context, or wish to appeal a moderation decision, email <a class="text-indigo-600 underline" href="mailto:abk6.yt@gmail.com">abk6.yt@gmail.com</a> with the post or case reference and why you believe the decision should be reconsidered. Appeals are reviewed by a moderator or the project operator; sending an appeal does not guarantee restoration. Do not include patient details.
           </p>
         </div>
         <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
           <h2 class="text-base font-bold text-slate-900">5. Repeat-Infringer Policy</h2>
           <p class="text-sm text-slate-600 leading-relaxed">
-            MedHooks currently uses Google sign-in and case-by-case human moderation. There is no active automated three-strike system. A moderator may hide or remove content after review and may restrict an account where justified; the contributor should be told the reason and how to contact the moderation team. Reports about medical accuracy, tags, spam or conduct are not automatically treated as copyright strikes.
+            MedHooks currently uses Google sign-in and case-by-case human moderation. There is no active automated three-strike system. Ordinary policy edits or good-faith misunderstandings are distinguished from substantiated copyright infringement. A moderator may hide or remove content after review and may apply proportionate upload restrictions or account suspension where repeated, substantiated infringement is established; the contributor should be told the reason and how to contact the moderation team. Reports about medical accuracy, tags, spam or conduct are not automatically treated as copyright strikes.
           </p>
         </div>
 
         <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
           <h2 class="text-base font-bold text-slate-900">6. Hosting &amp; Notice Process</h2>
           <p class="text-sm text-slate-600 leading-relaxed">
-            MedHooks is intended to provide a student-run platform for member contributions. The hosting organization does not endorse every contribution. A notice should identify the material, explain the concern, provide its exact location, and include a way to contact the reporter. Notices are reviewed by an authorized moderator, relevant material may be restricted while it is assessed, and the decision is recorded.
+            MedHooks is intended to provide a student-run platform for member contributions. The hosting organization does not endorse every contribution. A copyright complaint should identify the exact MedHooks post URL or ID, identify the original work, describe the challenged material and where it appears in the post, state whether the requester is the rights-holder or authorized to act for them, and include contact details for follow-up. Notices are evaluated by a human moderator; credible high-risk claims may be temporarily restricted while assessed, incomplete or unsupported claims may be declined or clarified, and the decision is recorded without publishing complainant contact details.
           </p>
           <p class="text-sm text-slate-600 leading-relaxed">
-            The Report a Post form is the electronic channel for community notices. Include the exact post URL or ID, the reason and a clear explanation; copyright reports also ask you to identify the original work and confirm your authority to report it. Reports are reviewed by a human moderator. This form is a community notice channel, not a representation that MedHooks has a designated U.S. DMCA agent or that every report is a formal statutory notice. For formal legal correspondence, use <a class="text-indigo-600 underline" href="mailto:abk6.yt@gmail.com">abk6.yt@gmail.com</a>.
+            The Report a Post / Copyright concern form is the electronic channel for platform and community notices. Include the exact post URL or ID, the reason and a clear explanation; copyright reports also ask you to identify the original work and your relationship/authority. Reports are reviewed by a human moderator. This form is a platform intake channel, not a representation that MedHooks has a designated U.S. DMCA agent, that statutory safe-harbor/DSA exemptions automatically apply, or that every in-app report is a formal statutory notice. For formal legal notices requiring additional statutory declarations, email <a class="text-indigo-600 underline" href="mailto:abk6.yt@gmail.com">abk6.yt@gmail.com</a>.
           </p>
         </div>
 
@@ -1929,6 +1952,7 @@
         <button type="button" onclick="switchTab('about')" class="hover:text-teal-700 transition" data-i18n="navAbout">About</button>
         <button type="button" onclick="openStorageModal()" class="hover:text-indigo-700 transition" data-i18n="navSavedData">Saved Data &amp; Media</button>
         <button type="button" onclick="switchTab('legal')" class="hover:text-slate-800 transition" data-i18n="navTerms">Terms &amp; Policies</button>
+        <button type="button" onclick="openReportModal('', 'Rights-holder copyright complaint')" class="hover:text-amber-700 font-medium transition">Copyright concern</button>
         <button type="button" onclick="openReportModal('')" class="hover:text-rose-600 transition">Report a Post</button>
         <button type="button" onclick="showWelcomeGate()" class="hover:text-slate-800 transition">Welcome Info</button>
       </div>
@@ -1995,6 +2019,7 @@
         <div>
           <label for="reportReason" class="block text-xs font-semibold text-slate-700 mb-1">Reason <span class="text-rose-500">*</span></label>
           <select id="reportReason" required onchange="updateReportReasonNotices()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 bg-white">
+            <option value="Rights-holder copyright complaint">Rights-holder copyright complaint</option>
             <option value="Copyrighted text or commercial art">Copyrighted text or commercial art</option>
             <option value="Scanned textbook page">Scanned textbook page</option>
             <option value="Inaccurate medical info">Inaccurate medical info</option>
@@ -2015,12 +2040,26 @@
           </div>
           <div id="contributorRemovalNotice" class="hidden mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700">Use this option if you contributed the post or are authorised to act for the contributor and want MedHooks to review its removal. Explain the reason and identify the exact post. A human moderator reviews the request; the post is not automatically hidden when a form is submitted.</div>
           <div id="privacyRightsNotice" class="hidden mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700">Use this for concerns about personal information, attribution, anonymity or another privacy right. Identify the exact material and what should be reviewed. Requests are verified and assessed by a human; do not include passwords, patient details or identity documents.</div>
-          <div id="copyrightNotice" class="hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-xs leading-relaxed text-amber-950 space-y-2">
-            <p class="font-semibold">Copyright notice details</p>
-            <p>Identify the original work you believe is infringed. This report is sent to the MedHooks moderation contact for review; it is not represented as a formal DMCA notice or legal finding.</p>
-            <label for="reportCopyrightWork" class="block font-semibold">Original work (title, creator, edition, URL or other identifying details) *</label>
-            <textarea id="reportCopyrightWork" rows="2" maxlength="2000" placeholder="Identify the original work..." class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm"></textarea>
-            <label class="flex items-start gap-2">
+          <div id="copyrightNotice" class="hidden mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-xs leading-relaxed text-amber-950 space-y-2.5">
+            <p class="font-semibold">Copyright concern details</p>
+            <p>A human moderator evaluates copyright concerns. This in-app form is a platform review intake, not a representation of formal statutory DMCA/DSA notice compliance. For formal legal notices requiring additional statutory declarations, email <a href="mailto:abk6.yt@gmail.com" class="underline font-medium">abk6.yt@gmail.com</a>.</p>
+            <div>
+              <label for="reportCopyrightRole" class="block font-semibold mb-1">Your relationship to the work *</label>
+              <select id="reportCopyrightRole" onchange="syncCopyrightRoleFields()" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm">
+                <option value="rights_holder">I am the copyright owner / rights-holder</option>
+                <option value="authorized_agent">I am authorized to act on behalf of the rights-holder</option>
+                <option id="reportCopyrightRoleCommunityOption" value="community_member">Community member flagging a suspected copyright issue</option>
+              </select>
+            </div>
+            <div>
+              <label for="reportCopyrightWork" class="block font-semibold mb-1">Original work (title, creator/rightsholder, edition, URL or reference) *</label>
+              <textarea id="reportCopyrightWork" rows="2" maxlength="1200" placeholder="Identify the original textbook, illustration, or work..." class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm"></textarea>
+            </div>
+            <div>
+              <label for="reportCopyrightLocation" class="block font-semibold mb-1">Challenged material &amp; where it appears in this post <span id="reportCopyrightLocationRequired" class="text-rose-600">*</span></label>
+              <input id="reportCopyrightLocation" type="text" maxlength="800" placeholder="e.g., Attached diagram, hook text, or paragraph 2 of explanation" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm" />
+            </div>
+            <label id="reportCopyrightAuthorityRow" class="flex items-start gap-2 pt-0.5">
               <input id="reportCopyrightAuthority" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-amber-400" />
               <span>I am the copyright owner or authorized to report on the owner's behalf, and the information I provided is accurate.</span>
             </label>
@@ -2467,8 +2506,85 @@
       }
     }
 
+    const MODERATION_CLASSIFICATION_PREFIXES = {
+      general: '',
+      copyright_suspected: '[Copyright — suspected / pending verification] ',
+      copyright_confirmed: '[Copyright — substantiated finding] ',
+      copyright_cleared: '[Copyright — cleared] '
+    };
+
+    function syncModerationClassificationTemplate() {
+      const select = document.getElementById('moderationActionClassification');
+      const box = document.getElementById('moderationClarificationTemplateBox');
+      const textEl = document.getElementById('moderationClarificationTemplateText');
+      if (!select || !box || !textEl) return;
+      const classification = select.value || 'general';
+      const postId = pendingCloudModeration?.id || 'POST-ID';
+      const post = cloudModeratorPosts.find(item => item.id === postId) || state.mnemonics.find(item => item.id === postId);
+      const title = post?.title ? `“${post.title}”` : 'your MedHooks post';
+      if (classification === 'copyright_suspected') {
+        textEl.textContent = `Hello — ${title} (Post ID: ${postId}) needs a quick copyright clarification. Could you confirm whether the wording/diagram is your own original work or share where compatible CC BY-SA 4.0 permission/licensing can be verified? Reply to abk6.yt@gmail.com with Post ID ${postId}.`;
+        box.classList.remove('hidden');
+      } else if (classification === 'copyright_confirmed') {
+        textEl.textContent = `Hello — ${title} (Post ID: ${postId}) was restricted after moderator review because it appears to reproduce third-party copyrighted material without documented CC BY-SA 4.0-compatible permission. If you have authorship or licensing documentation for reconsideration, email abk6.yt@gmail.com with Post ID ${postId}.`;
+        box.classList.remove('hidden');
+      } else {
+        textEl.textContent = '';
+        box.classList.add('hidden');
+      }
+    }
+
+    async function copyModerationClarificationTemplate() {
+      const text = document.getElementById('moderationClarificationTemplateText')?.textContent?.trim() || '';
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Clarification template copied to clipboard.');
+      } catch {
+        showToast('Could not copy automatically — select and copy the template text.');
+      }
+    }
+
+    function renderCopyrightScreeningMarkup(post) {
+      const screening = post?.aiModerationCategories?.copyright_screening;
+      const hasFlag = Boolean(post?.copyrightRiskFlagged || screening?.flagged);
+      const isSample = Boolean(!hasFlag && screening?.sampled_unflagged);
+      if (!hasFlag && !isSample) return '';
+
+      if (isSample) {
+        return '<div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-950 space-y-1">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2"><strong>QA spot-check sample (unflagged)</strong><span class="text-[10px] font-mono text-indigo-700">' + escapeHtml(screening.screening_version || 'v1') + '</span></div>' +
+          '<p class="text-[11px] leading-relaxed">Selected for periodic human review of unflagged content to help detect missed copyright issues. No automated risk signal fired.</p>' +
+          '</div>';
+      }
+
+      const signals = Array.isArray(screening?.signals) ? screening.signals : [];
+      const priority = screening?.review_priority || 'medium';
+      const version = screening?.screening_version || 'legacy';
+      const signalItems = signals.length
+        ? '<ul class="space-y-1.5 pt-1">' + signals.map(sig =>
+            '<li class="rounded-lg border border-amber-200/80 bg-white/80 px-2.5 py-1.5 text-[11px] leading-relaxed">' +
+            '<span class="font-semibold text-amber-950">' + escapeHtml(String(sig.category || 'copyright_signal').replaceAll('_', ' ')) + '</span>' +
+            (sig.priority ? ' <span class="uppercase text-[10px] font-bold text-amber-800">(' + escapeHtml(sig.priority) + ')</span>' : '') + ': ' +
+            escapeHtml(sig.explanation || '') +
+            (sig.evidence ? '<span class="block text-[10px] text-slate-600 mt-0.5">Evidence: ' + escapeHtml(sig.evidence) + '</span>' : '') +
+            (sig.uncertainty ? '<span class="block text-[10px] text-slate-500">Uncertainty: ' + escapeHtml(sig.uncertainty) + '</span>' : '') +
+            '</li>'
+          ).join('') + '</ul>'
+        : '<p class="text-[11px] leading-relaxed">' + escapeHtml(post.copyrightRiskReason || screening?.summary || 'Automated copyright review signal — inspect in context.') + '</p>';
+
+      return '<div class="rounded-xl border border-amber-300 bg-amber-50/90 px-3 py-2.5 text-xs text-amber-950 space-y-1.5">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<strong>Copyright triage signal (' + escapeHtml(priority) + ' priority)</strong>' +
+          '<span class="text-[10px] font-mono text-amber-800">' + escapeHtml(version) + '</span>' +
+        '</div>' +
+        signalItems +
+        '<p class="text-[10px] text-amber-900/80">Advisory triage signal only — not proof of infringement. Human moderator owns the decision.</p>' +
+      '</div>';
+    }
+
     function openCloudModerationModal(id, action, reportId = null) {
-      if (!cloudUser || !id || !['publish', 'hide', 'remove', 'flag', 'unflag'].includes(action)) {
+      if (!cloudUser || !id || !['publish', 'hide', 'remove', 'flag', 'unflag', 'clear_copyright_risk'].includes(action)) {
         showToast('Moderator access is required.');
         return;
       }
@@ -2479,18 +2595,32 @@
         hide: 'Hide post',
         remove: 'Remove post',
         flag: 'Flag for moderator follow-up',
-        unflag: 'Clear moderator flag'
+        unflag: 'Clear moderator flag',
+        clear_copyright_risk: 'Clear copyright triage signal'
       };
       document.getElementById('moderationActionTitle').textContent = labels[action] || 'Record moderation action';
       document.getElementById('moderationActionPost').textContent = post ? post.title : 'Post ID: ' + id;
       document.getElementById('moderationActionReason').value = '';
+      const classificationSelect = document.getElementById('moderationActionClassification');
+      if (classificationSelect) {
+        if (action === 'clear_copyright_risk' || (action === 'publish' && post?.copyrightRiskFlagged)) {
+          classificationSelect.value = 'copyright_cleared';
+        } else if ((action === 'hide' || action === 'flag') && post?.copyrightRiskFlagged) {
+          classificationSelect.value = 'copyright_suspected';
+        } else {
+          classificationSelect.value = 'general';
+        }
+      }
       document.getElementById('moderationActionHelp').textContent = action === 'flag'
         ? 'This adds an internal moderator flag for follow-up. It does not hide the post or create a community report.'
         : action === 'unflag'
           ? 'This clears the current internal moderator flag. The historical flag action remains in the audit log.'
-          : action === 'remove'
-            ? 'This is a soft removal from public browsing. The post and audit history remain in the database.'
-            : 'This action is recorded in the moderator audit log. It does not create a community report.';
+          : action === 'clear_copyright_risk'
+            ? 'This clears the automated copyright triage signal after human inspection without changing post visibility.'
+            : action === 'remove'
+              ? 'This is a soft removal from public browsing. The post and audit history remain in the database.'
+              : 'This action is recorded in the moderator audit log. It does not create a community report.';
+      syncModerationClassificationTemplate();
       document.getElementById('moderationActionModal').classList.remove('hidden');
       setTimeout(() => document.getElementById('moderationActionReason')?.focus(), 0);
     }
@@ -2507,11 +2637,16 @@
 
     async function cloudConfirmModerationAction() {
       if (!pendingCloudModeration) return;
-      const reason = document.getElementById('moderationActionReason')?.value?.trim() || '';
-      if (reason.length < 8 || reason.length > 1000) {
+      const rawReason = document.getElementById('moderationActionReason')?.value?.trim() || '';
+      if (rawReason.length < 8 || rawReason.length > 1000) {
         showToast('Enter a reason between 8 and 1000 characters.');
         return;
       }
+      const classification = document.getElementById('moderationActionClassification')?.value || 'general';
+      const prefix = MODERATION_CLASSIFICATION_PREFIXES[classification] || '';
+      const reason = (prefix && !rawReason.startsWith('[Copyright'))
+        ? (prefix + rawReason).slice(0, 1000)
+        : rawReason;
       const button = document.getElementById('moderationActionConfirm');
       const pending = { ...pendingCloudModeration };
       if (button) { button.disabled = true; button.textContent = 'Saving…'; }
@@ -2531,7 +2666,14 @@
           await renderCloudModeratorContent();
           await renderCloudModeratorAudit();
           if (state.activeTab === 'browse') window.scrollTo(0, scrollY);
-          const labels = { publish: 'Post published/restored.', hide: 'Post hidden.', remove: 'Post removed.', flag: 'Post flagged for moderator follow-up.', unflag: 'Moderator flag cleared.' };
+          const labels = {
+            publish: 'Post published/restored.',
+            hide: 'Post hidden.',
+            remove: 'Post removed.',
+            flag: 'Post flagged for moderator follow-up.',
+            unflag: 'Moderator flag cleared.',
+            clear_copyright_risk: 'Copyright triage signal cleared.'
+          };
           showToast(labels[pending.action] || 'Moderation action recorded.');
         }
       } catch (error) {
@@ -2558,6 +2700,7 @@
         '<p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Post actions</p>' +
         '<button type="button" onclick="event.stopPropagation(); cloudQuickFlagPost(' + id + ', this)" class="' + btn + '" ' + (post.moderatorFlagged ? 'disabled' : '') + '>⚑ ' + (post.moderatorFlagged ? 'Already flagged for review' : 'Flag for review') + '</button>' +
         (post.moderatorFlagged ? '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \'unflag\')" class="' + btn + '">Clear moderator flag…</button>' : '') +
+        (post.copyrightRiskFlagged && !isRemoved ? '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \'clear_copyright_risk\')" class="' + btn + ' text-teal-800">Clear copyright signal…</button>' : '') +
         (!isHidden && !isRemoved ? '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \'hide\')" class="' + btn + '">Hide from public browsing…</button>' : '') +
         (isHidden || isRemoved ? '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \'publish\')" class="' + btn + '">Restore / publish…</button>' : '') +
         (isRemoved ? '' : '<button type="button" onclick="event.stopPropagation(); cloudModeratePost(' + id + ', \'remove\')" class="' + btn + ' text-rose-700 hover:bg-rose-50">Remove post…</button>') +
@@ -2576,7 +2719,12 @@
       document.getElementById('moderationActionTitle').textContent = 'Issue contributor strike';
       document.getElementById('moderationActionPost').textContent = (post.author || 'Contributor') + ' · ' + post.title;
       document.getElementById('moderationActionReason').value = '';
+      const classificationSelect = document.getElementById('moderationActionClassification');
+      if (classificationSelect) {
+        classificationSelect.value = post.copyrightRiskFlagged ? 'copyright_confirmed' : 'general';
+      }
       document.getElementById('moderationActionHelp').textContent = 'Record a formal strike against this post’s contributor. Use this for a substantiated serious or repeated violation and explain the history. This does not automatically suspend or block the account.';
+      syncModerationClassificationTemplate();
       document.getElementById('moderationActionModal').classList.remove('hidden');
       setTimeout(() => document.getElementById('moderationActionReason')?.focus(), 0);
     }
@@ -2653,19 +2801,23 @@
       const query = (document.getElementById('moderatorPostSearch')?.value || '').trim().toLowerCase();
       const status = document.getElementById('moderatorPostStatusFilter')?.value || 'all';
       const filtered = cloudModeratorPosts.filter(post => {
+        const isQaSample = Boolean(!post.copyrightRiskFlagged && post.aiModerationCategories?.copyright_screening?.sampled_unflagged);
         if (status === 'flagged' && !post.moderatorFlagged) return false;
+        if (status === 'copyright_risk' && !post.copyrightRiskFlagged) return false;
+        if (status === 'qa_sample' && !isQaSample) return false;
         if (status === 'published' && post.status !== 'published') return false;
         if (status === 'hidden' && post.status !== 'flagged') return false;
         if (status === 'pending' && post.status !== 'pending') return false;
         if (status === 'removed' && post.status !== 'removed') return false;
         if (!query) return true;
-        return [post.title, post.hook, post.explanation, post.author, ...(post.tags || [])]
+        return [post.title, post.hook, post.explanation, post.author, post.copyrightRiskReason || '', ...(post.tags || [])]
           .join(' ').toLowerCase().includes(query);
       });
-      // Internal moderator flags always rise to the top, independent of status
-      // or the active search query, so patrol findings are easy to revisit.
+      // Internal moderator flags rise to the top first, followed by active copyright
+      // triage signals, then most recently updated items.
       const prioritized = [...filtered].sort((a, b) =>
         Number(Boolean(b.moderatorFlagged)) - Number(Boolean(a.moderatorFlagged)) ||
+        Number(Boolean(b.copyrightRiskFlagged)) - Number(Boolean(a.copyrightRiskFlagged)) ||
         new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()
       );
       if (!prioritized.length) {
@@ -2674,19 +2826,26 @@
       }
       panel.innerHTML = prioritized.map(post => {
         const statusLabel = post.status === 'published' ? 'Published' : post.status === 'flagged' ? 'Hidden' : post.status === 'pending' ? 'Pending review' : 'Removed';
-        const flagMarkup = post.moderatorFlagged
-          ? '<span class="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">Moderator flagged</span>'
+        const isQaSample = Boolean(!post.copyrightRiskFlagged && post.aiModerationCategories?.copyright_screening?.sampled_unflagged);
+        const flagMarkup =
+          (post.moderatorFlagged ? '<span class="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">Moderator flagged</span>' : '') +
+          (post.copyrightRiskFlagged ? '<span class="rounded-full bg-rose-100 px-2 py-1 text-[10px] font-bold text-rose-800">Copyright triage signal</span>' : '') +
+          (isQaSample ? '<span class="rounded-full bg-indigo-100 px-2 py-1 text-[10px] font-bold text-indigo-800">QA sample</span>' : '');
+        const clearCopyrightBtn = post.copyrightRiskFlagged && post.status !== 'removed'
+          ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'clear_copyright_risk\')" class="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-800">Clear copyright signal</button>'
           : '';
         const controls = post.status === 'removed'
           ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'publish\')" class="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-700">Restore & publish</button>'
           : '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'flag\')" ' + (post.moderatorFlagged ? 'disabled' : '') + ' class="rounded-lg border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-800 disabled:opacity-40">Flag</button>' +
             (post.moderatorFlagged ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'unflag\')" class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">Clear flag</button>' : '') +
+            clearCopyrightBtn +
             (post.status !== 'flagged' ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'hide\')" class="rounded-lg border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-800">Hide</button>' : '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'publish\')" class="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-700">Restore & publish</button>') +
             '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'remove\')" class="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700">Remove</button>';
         return '<article class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">' +
           '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-sm font-bold text-slate-900">' + escapeHtml(post.title) + '</span><div class="flex flex-wrap gap-1.5"><span class="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-700">' + statusLabel + '</span>' + flagMarkup + '</div></div>' +
           '<p class="text-xs text-slate-500">' + (post.isAnonymous ? 'Anonymous · uploader: ' : 'Contributor: ') + escapeHtml(post.author || 'Unknown') + ' · Updated ' + escapeHtml(formatPostTimestamp(post.updatedAt || post.createdAt)) + '</p>' +
           '<p class="text-sm text-slate-700">' + escapeHtml(post.hook || '') + '</p>' +
+          renderCopyrightScreeningMarkup(post) +
           '<div class="flex flex-wrap gap-2"><button type="button" onclick="cloudOpenReportedPost(' + htmlJsArg(post.id) + ')" ' + (post.status === 'removed' ? 'disabled' : '') + ' class="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-semibold text-indigo-700 disabled:opacity-40">Open post</button>' + controls + '</div>' +
           (post.moderatorFlagReason ? '<p class="text-xs text-amber-800">Flag reason: ' + escapeHtml(post.moderatorFlagReason) + '</p>' : '') +
           '</article>';
@@ -2715,7 +2874,7 @@
         body.innerHTML = rows.length ? rows.map(row => {
           const actor = row.profiles?.handle
             ? (String(row.profiles.handle).startsWith('@') ? row.profiles.handle : '@' + row.profiles.handle)
-            : row.profiles?.display_name || 'Former moderator';
+            : row.profiles?.display_name || (row.actor_id ? 'Former moderator' : 'Automated screening');
           const title = row.mnemonics?.title || (row.mnemonic_id ? 'Post unavailable' : '—');
           const action = String(row.action_type || '').replace(/^mnemonic_/, 'Post: ').replace(/^report_/, 'Report: ').replace(/^member_strike$/, 'Contributor strike').replaceAll('_', ' ');
           const targetName = row.target_profile?.handle
@@ -2730,7 +2889,12 @@
           const beforeFlag = Boolean(row.before_state?.moderator_flagged);
           const afterFlag = Boolean(row.after_state?.moderator_flagged);
           const flagChange = beforeFlag !== afterFlag ? (afterFlag ? 'Flag added' : 'Flag cleared') : '';
-          const changeSummary = [statusChange, flagChange].filter(Boolean).join(' · ');
+          const beforeCopyFlag = Boolean(row.before_state?.copyright_risk_flagged);
+          const afterCopyFlag = Boolean(row.after_state?.copyright_risk_flagged);
+          const copyFlagChange = beforeCopyFlag !== afterCopyFlag
+            ? (afterCopyFlag ? 'Copyright signal added' : 'Copyright signal cleared')
+            : '';
+          const changeSummary = [statusChange, flagChange, copyFlagChange].filter(Boolean).join(' · ');
           return '<tr class="border-t border-slate-100">' +
             '<td class="px-5 py-3 text-xs whitespace-nowrap">' + escapeHtml(formatPostTimestamp(row.created_at)) + '</td>' +
             '<td class="px-5 py-3 text-xs"><span class="font-semibold">' + escapeHtml(title) + '</span><span class="block text-[10px] text-slate-400 break-all">' + escapeHtml(row.mnemonic_id || '') + '</span></td>' +
@@ -2745,6 +2909,50 @@
       }
     }
 
+    let moderatorReportCategoryFilter = 'all';
+    function setModeratorReportCategoryFilter(filterValue) {
+      moderatorReportCategoryFilter = filterValue || 'all';
+      renderCloudModeratorQueue();
+    }
+
+    function classifyReportCase(report) {
+      const reason = String(report?.reason_code || '');
+      const explanation = String(report?.explanation || '');
+      if (
+        reason === 'Rights-holder copyright complaint' ||
+        /Rights-holder\/authorized-agent declaration:\s*confirmed by reporter/i.test(explanation)
+      ) {
+        return {
+          key: 'rights_holder',
+          priority: 3,
+          badgeText: 'Rights-holder copyright notice — human escalation',
+          badgeClass: 'bg-amber-100 text-amber-900 border border-amber-300'
+        };
+      }
+      if (reason === 'Copyrighted text or commercial art' || reason === 'Scanned textbook page') {
+        return {
+          key: 'community_copyright',
+          priority: 2,
+          badgeText: 'Community copyright concern',
+          badgeClass: 'bg-amber-50 text-amber-800'
+        };
+      }
+      if (reason === 'Contributor request to remove a post' || reason === 'Personal data, privacy, or identity concern') {
+        return {
+          key: 'contributor_privacy',
+          priority: 1,
+          badgeText: 'Contributor / privacy request',
+          badgeClass: 'bg-teal-50 text-teal-800'
+        };
+      }
+      return {
+        key: 'community',
+        priority: 0,
+        badgeText: 'Community report',
+        badgeClass: 'bg-rose-50 text-rose-700'
+      };
+    }
+
     async function renderCloudModeratorQueue() {
       const panel = document.getElementById('modPanelReports');
       if (!panel) return;
@@ -2756,7 +2964,7 @@
       document.getElementById('modPanelStrikes').classList.add('hidden');
       document.getElementById('modTabStrikes').classList.add('hidden');
       const desc = document.querySelector('#view-moderator h1 + p');
-      if (desc) desc.textContent = 'Review community reports, browse any post for direct moderation, and inspect the audit trail. Every action is recorded.';
+      if (desc) desc.textContent = 'Review rights-holder notices and community reports, browse any post for direct moderation, and inspect the audit trail. Every action is recorded.';
       try {
         const queue = await cloudApi.getModeratorQueue();
         cloudReports = await Promise.all((queue.reports || []).map(async report => {
@@ -2804,13 +3012,28 @@
             '<p class="text-sm leading-relaxed text-slate-600">' + renderRichValue(post.explanation, []) + '</p>' +
             '<p class="text-xs text-slate-500">' + uploader + '</p>' +
             aiScreenMarkup +
+            renderCopyrightScreeningMarkup(post) +
             '<div class="flex flex-wrap gap-1.5">' + post.tags.map(tag => '<span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] text-slate-600">#' + escapeHtml(tag) + '</span>').join('') + '</div>' +
             '<div class="flex flex-wrap gap-2 pt-1"><button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'publish\')" class="rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700">Approve & publish</button>' +
             '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'hide\')" class="rounded-xl border border-amber-300 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50">Keep hidden</button>' +
             '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'remove\')" class="rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">Remove</button></div>' +
             '</article>';
         }).join('');
-        const reportsHtml = cloudReports.map(report => {
+
+        const sortedReports = [...cloudReports].sort((a, b) =>
+          classifyReportCase(b).priority - classifyReportCase(a).priority ||
+          new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime()
+        );
+        const visibleReports = sortedReports.filter(report => {
+          const info = classifyReportCase(report);
+          if (moderatorReportCategoryFilter === 'rights_holder') return info.key === 'rights_holder';
+          if (moderatorReportCategoryFilter === 'copyright_all') return info.key === 'rights_holder' || info.key === 'community_copyright';
+          if (moderatorReportCategoryFilter === 'contributor_privacy') return info.key === 'contributor_privacy';
+          return true;
+        });
+
+        const reportsHtml = visibleReports.map(report => {
+          const caseInfo = classifyReportCase(report);
           const reportedPost = report.mnemonics || null;
           const postId = report.mnemonic_id || null;
           const postStatus = reportedPost?.status || 'unavailable';
@@ -2829,10 +3052,14 @@
               '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(postId) + ', \'remove\', ' + htmlJsArg(report.id) + ')" class="rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">Remove reported post</button>' +
               '</div>'
             : '';
-          return '<article class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">' +
-          '<div class="flex flex-wrap items-center justify-between gap-2"><span class="rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700">Community report</span><span class="text-[11px] text-slate-400">' + escapeHtml(formatPostTimestamp(report.created_at)) + '</span></div>' +
+          const rightsHolderGuidance = caseInfo.key === 'rights_holder'
+            ? '<div class="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] leading-relaxed text-amber-950"><strong>Rights-holder escalation:</strong> Verify original work details, challenged material location, and authority. Where credible risk warrants temporary restriction during assessment, hide the post first. Do not expose complainant contact details publicly.</div>'
+            : '';
+          return '<article class="rounded-2xl border ' + (caseInfo.key === 'rights_holder' ? 'border-amber-300' : 'border-slate-200') + ' bg-white p-4 sm:p-5 space-y-3">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2"><span class="rounded-full ' + caseInfo.badgeClass + ' px-2.5 py-1 text-[11px] font-bold">' + escapeHtml(caseInfo.badgeText) + '</span><span class="text-[11px] text-slate-400">' + escapeHtml(formatPostTimestamp(report.created_at)) + '</span></div>' +
           '<h3 class="font-semibold text-slate-900">' + escapeHtml(report.reason_code) + '</h3>' +
-          '<p class="text-sm leading-relaxed text-slate-600">' + escapeHtml(report.explanation) + '</p>' +
+          '<p class="text-sm leading-relaxed text-slate-600 whitespace-pre-line">' + escapeHtml(report.explanation) + '</p>' +
+          rightsHolderGuidance +
           postReviewMarkup +
           '<p class="text-xs text-slate-500">Reporter: ' + escapeHtml(report.reporter_name || 'Not provided') + (report.reporter_email ? ' · ' + escapeHtml(report.reporter_email) : '') + '</p>' +
           '<p class="break-all text-[11px] text-slate-400">Reference: ' + escapeHtml(report.post_reference) + '</p>' +
@@ -2843,11 +3070,18 @@
           '<button type="button" onclick="cloudResolveReport(' + htmlJsArg(report.id) + ', \'duplicate\')" class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Mark duplicate</button></div>' +
           '</article>';
         }).join('');
+        const reportFilterSelect =
+          '<select id="moderatorReportCategoryFilter" onchange="setModeratorReportCategoryFilter(this.value)" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700">' +
+            '<option value="all"' + (moderatorReportCategoryFilter === 'all' ? ' selected' : '') + '>All pending (' + cloudReports.length + ')</option>' +
+            '<option value="rights_holder"' + (moderatorReportCategoryFilter === 'rights_holder' ? ' selected' : '') + '>Rights-holder notices</option>' +
+            '<option value="copyright_all"' + (moderatorReportCategoryFilter === 'copyright_all' ? ' selected' : '') + '>All copyright concerns</option>' +
+            '<option value="contributor_privacy"' + (moderatorReportCategoryFilter === 'contributor_privacy' ? ' selected' : '') + '>Contributor & privacy</option>' +
+          '</select>';
         panel.innerHTML =
           '<section class="space-y-3"><div class="flex items-center justify-between gap-3"><h2 class="text-sm font-extrabold text-slate-900">Pending submissions</h2><span class="text-xs text-slate-500">' + queue.pending.length + '</span></div>' +
           (pendingHtml || '<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No submissions waiting for review.</div>') + '</section>' +
-          '<section class="mt-7 space-y-3"><div class="flex items-center justify-between gap-3"><h2 class="text-sm font-extrabold text-slate-900">Pending reports</h2><span class="text-xs text-slate-500">' + cloudReports.length + '</span></div>' +
-          (reportsHtml || '<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No pending reports.</div>') + '</section>';
+          '<section class="mt-7 space-y-3"><div class="flex flex-wrap items-center justify-between gap-3"><h2 class="text-sm font-extrabold text-slate-900">Pending reports</h2>' + reportFilterSelect + '</div>' +
+          (reportsHtml || '<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No pending reports match this filter.</div>') + '</section>';
       } catch (error) {
         console.error('Could not load moderator queue:', error);
         panel.innerHTML = '<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">' + escapeHtml(error.message || 'Could not load the moderator queue.') + '</div>';
@@ -5668,8 +5902,8 @@
               : 'Mnemonic published successfully.');
           } else {
             showToast(payload.editingPostId
-              ? 'Changes saved and returned to the moderator review queue.'
-              : 'Mnemonic submitted for moderator review. It is not public yet.');
+              ? 'Changes saved — this update needs a quick review before it appears publicly.'
+              : (saved.note || 'This upload needs a quick review before it can be published.'));
           }
           if (state.activeTab === 'profile') openProfile(getCurrentDemoAuthor());
           else switchTab('browse');
@@ -5950,6 +6184,33 @@
       try { return window.turnstile.getResponse(reportTurnstileWidgetId) || ''; } catch { return ''; }
     }
     // Report Modal
+    function syncCopyrightRoleFields() {
+      const reason = document.getElementById('reportReason').value;
+      const isRightsHolderReason = reason === 'Rights-holder copyright complaint';
+      const copyrightReason = isRightsHolderReason || reason === 'Copyrighted text or commercial art' || reason === 'Scanned textbook page';
+      const roleSelect = document.getElementById('reportCopyrightRole');
+      const communityOption = document.getElementById('reportCopyrightRoleCommunityOption');
+      const authorityRow = document.getElementById('reportCopyrightAuthorityRow');
+      const authorityCheckbox = document.getElementById('reportCopyrightAuthority');
+      const locationInput = document.getElementById('reportCopyrightLocation');
+      const locationRequiredMark = document.getElementById('reportCopyrightLocationRequired');
+
+      if (communityOption) communityOption.disabled = isRightsHolderReason;
+      if (isRightsHolderReason && roleSelect && roleSelect.value === 'community_member') {
+        roleSelect.value = 'rights_holder';
+      }
+      const role = roleSelect?.value || (isRightsHolderReason ? 'rights_holder' : 'community_member');
+      const claimsAuthority = copyrightReason && (role === 'rights_holder' || role === 'authorized_agent');
+
+      if (authorityRow) authorityRow.classList.toggle('hidden', !claimsAuthority);
+      if (authorityCheckbox) {
+        authorityCheckbox.required = claimsAuthority;
+        if (!claimsAuthority) authorityCheckbox.checked = false;
+      }
+      if (locationInput) locationInput.required = copyrightReason && isRightsHolderReason;
+      if (locationRequiredMark) locationRequiredMark.classList.toggle('hidden', !isRightsHolderReason);
+    }
+
     function updateReportReasonNotices() {
       const reason = document.getElementById('reportReason').value;
       document.getElementById('medicalAccuracyNotice').classList.toggle('hidden', reason !== 'Inaccurate medical info');
@@ -5961,16 +6222,30 @@
       if (!contributorRemoval) document.getElementById('reportRecoveryCode').value = '';
       document.getElementById('contributorRemovalNotice').classList.toggle('hidden', !contributorRemoval);
       document.getElementById('privacyRightsNotice').classList.toggle('hidden', !privacyRights);
-      const copyrightReason = reason === 'Copyrighted text or commercial art' || reason === 'Scanned textbook page';
+      const isRightsHolderReason = reason === 'Rights-holder copyright complaint';
+      const copyrightReason = isRightsHolderReason || reason === 'Copyrighted text or commercial art' || reason === 'Scanned textbook page';
       document.getElementById('copyrightNotice').classList.toggle('hidden', !copyrightReason);
       document.getElementById('reportCopyrightWork').required = copyrightReason;
-      document.getElementById('reportCopyrightAuthority').required = copyrightReason;
+      const roleSelect = document.getElementById('reportCopyrightRole');
+      if (roleSelect && copyrightReason) {
+        roleSelect.value = isRightsHolderReason ? 'rights_holder' : 'community_member';
+      }
+      if (!copyrightReason) {
+        document.getElementById('reportCopyrightWork').value = '';
+        const locationInput = document.getElementById('reportCopyrightLocation');
+        if (locationInput) locationInput.value = '';
+      }
+      syncCopyrightRoleFields();
     }
 
-    function openReportModal(postId) {
+    function openReportModal(postId, presetReason = '') {
       document.getElementById('reportForm').classList.remove('hidden');
       document.getElementById('reportConfirmation').classList.add('hidden');
       document.getElementById('reportForm').reset();
+      const reasonSelect = document.getElementById('reportReason');
+      if (reasonSelect) {
+        reasonSelect.value = presetReason || 'Copyrighted text or commercial art';
+      }
       const postReferenceInput = document.getElementById('reportPostId');
       postReferenceInput.value = postId || '';
       postReferenceInput.readOnly = Boolean(postId);
@@ -6016,7 +6291,9 @@
             reporterEmail: document.getElementById('reportEmail').value.trim(),
             goodFaithConfirmed: document.getElementById('reportGoodFaith').checked,
             recoveryCode: document.getElementById('reportRecoveryCode').value.trim(),
+            copyrightReporterRole: document.getElementById('reportCopyrightRole')?.value || '',
             copyrightWorkDescription: document.getElementById('reportCopyrightWork').value.trim(),
+            copyrightChallengedMaterial: document.getElementById('reportCopyrightLocation')?.value?.trim() || '',
             copyrightAuthorityConfirmed: document.getElementById('reportCopyrightAuthority').checked,
             website: document.getElementById('reportWebsite').value,
             turnstileToken
@@ -6574,10 +6851,15 @@
 
     async function runAiPatrol() {
       try {
-        showToast('AI patrol running over published posts…');
+        showToast('AI safety & copyright patrol running over published posts…');
         const result = await cloudApi.runPatrol(cloudUser);
         await refreshCloudContent();
-        showToast(`Patrol checked ${result.checked} posts · ${result.safetyFlags} safety flags · ${result.similarityFlags} similarity flags`);
+        if (state.activeModTab === 'content') await renderCloudModeratorContent();
+        if (state.activeModTab === 'audit') await renderCloudModeratorAudit();
+        if (state.activeModTab === 'reports') await renderCloudModeratorQueue();
+        const copyrightCount = result.copyrightFlags ?? result.similarityFlags ?? 0;
+        const qaCount = result.sampledForQa ?? 0;
+        showToast(`Patrol checked ${result.checked} posts · ${copyrightCount} copyright signals · ${result.safetyFlags} safety flags · ${qaCount} QA samples`);
       } catch (error) { console.error('AI patrol failed:', error); showToast(error.message || 'AI patrol failed.'); }
     }
 

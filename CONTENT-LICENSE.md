@@ -22,8 +22,22 @@ treated as a recorded acceptance if the server never stored that event.
 - Adaptations must be distributed under the same licence.
 - The licence does not grant rights in third-party material that the
   contributor was not entitled to license.
-- Contributors must not upload textbook scans, paid illustrations, copied
-  question-bank material, or material they do not have permission to share.
+- Contributors must not upload textbook scans, screenshots of paid courseware
+  or question banks, paid commercial illustrations, or other material they do
+  not have permission to share under CC BY-SA 4.0.
+- Medical facts, concepts, and standard acronyms are not protected in the same
+  way as a particular textbook passage or illustration: learning from a
+  textbook or mentioning a commercial study resource in an independently
+  written mnemonic does not, by itself, make the mnemonic infringing.
+
+## Copyright concerns and reconsideration
+
+Rights-holders (or authorized representatives) and community members may submit
+copyright concerns through the in-app **Copyright concern** / **Report a Post**
+channel, or send formal legal correspondence to `abk6.yt@gmail.com`. Automated
+screening is used only as a triage aid; human moderators review claims in
+context, record decisions in the moderation audit trail, and consider focused
+authorship or licensing clarification from contributors where appropriate.
 
 ## Account deletion and attribution
 
@@ -46,4 +60,3 @@ reasonable context explaining their connection to it. MedHooks uses human
 review and does not demand impossible documentary proof for an original idea
 that may never have existed in a written draft. Account deletion cannot recall
 copies already redistributed by others.
-

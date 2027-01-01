@@ -1,0 +1,561 @@
+// Shared zero-cost copyright and content-risk screening engine for MedHooks.
+// Governing direction: DEC-025, DEC-026, and docs/copyright-governance-plan.md.
+//
+// Authority boundary (mandatory):
+// - Signals returned here are explainable human-review triage aids ONLY.
+// - Never treat these signals as final copyright findings, strikes, bans, or automatic deletions.
+// - Mere mention of a textbook or commercial study resource in an independently written
+//   mnemonic is NOT itself a copyright risk signal.
+
+export const SCREENING_VERSION = "copyright-triage-v1.0.0";
+
+const COMMERCIAL_RESOURCES = [
+  { name: "Sketchy", pattern: /\bsketchy(?:\s*(?:micro|pharm|path|medical))?\b/i, visual: true },
+  { name: "First Aid", pattern: /\bfirst\s+aid\s+(?:for\s+the\s+usmle|step\s*[123]|team)\b|\bfirst\s+aid\b(?=[\s\S]{0,60}\b(?:usmle|step\s*[12]|page|diagram|table|edition)\b)/i, visual: true },
+  { name: "UWorld", pattern: /\buworld\b/i, visual: true },
+  { name: "AMBOSS", pattern: /\bamboss\b/i, visual: true },
+  { name: "Pathoma", pattern: /\bpathoma\b/i, visual: true },
+  { name: "Boards and Beyond", pattern: /\bboards\s*(?:&|and)\s*beyond\b/i, visual: true },
+  { name: "Pixorize", pattern: /\bpixorize\b/i, visual: true },
+  { name: "Osmosis", pattern: /\bosmosis\.org\b|\bosmosis\s+video\b/i, visual: true },
+  { name: "Netter", pattern: /\bnetter(?:'s)?\s+(?:atlas|plate|illustration|diagram)\b|\bnetter(?:'s)?\b(?=[\s\S]{0,40}\b(?:plate|atlas|figure|diagram)\b)/i, visual: true },
+  { name: "Robbins", pattern: /\brobbins\s+(?:&|and)?\s*(?:cotran|basic\s+pathology|pathology)\b/i, visual: false },
+];
+
+const OPEN_LICENSE_PATTERN =
+  /\b(?:cc[\s-]*by(?:[\s-]*sa)?(?:\s*[1-4]\.\d)?|cc0|creative\s+commons|public\s+domain|wikimedia\s+commons)\b/i;
+
+const STRICT_PROPRIETARY_PATTERN =
+  /\b(?:all\s+rights\s+reserved|do\s+not\s+(?:distribute|reproduce|copy)|proprietary\s+and\s+confidential|unauthorized\s+reproduction)\b/i;
+
+const COPYRIGHT_MARKER_PATTERNS = [
+  { label: "copyright symbol/assertion", regex: /(?:©|\(c\)\s*\d{4}|\bcopyright\s+(?:©|\(c\)\s*)?(?:19|20)\d{2}\b)/i },
+  { label: "all-rights-reserved notice", regex: STRICT_PROPRIETARY_PATTERN },
+  { label: "book ISBN identifier", regex: /\bISBN(?:-1[03])?\s*[:#]?\s*[0-9X-]{10,17}\b/i },
+  {
+    label: "publisher reproduction credit",
+    regex: /\b(?:reprinted\s+(?:with\s+permission\s+)?from|reproduced\s+from|courtesy\s+of\s+(?:uptodate|elsevier|wolters\s+kluwer|mcgraw[- ]hill|springer|wiley|nejm|amboss|uworld|sketchy))\b/i,
+  },
+];
+
+const DIRECT_REPRODUCTION_ADMISSION_PATTERN =
+  /\b(?:screenshot(?:ted)?\s+(?:from|of)|scanned?\s+(?:from|page)|photo(?:graph)?\s+of\s+(?:my\s+|the\s+)?(?:textbook|book|page|slide|screen)|copied\s+(?:verbatim\s+|directly\s+)?from|taken\s+directly\s+from)\b/i;
+
+const QBANK_METADATA_PATTERN =
+  /\b(?:question\s*id\s*[:#]?\s*\d{3,}|educational\s+objective\s*:|correct\s+answer\s*:\s*[A-G]\b|\d{1,2}%\s+answered\s+correctly)\b/i;
+
+const CLINICAL_STEM_QUESTION_PATTERN =
+  /\b(?:which\s+of\s+the\s+following\s+is\s+the\s+most\s+(?:likely|appropriate|common)|most\s+appropriate\s+next\s+step\s+in\s+(?:management|diagnosis)|(?:\d{1,2}-year-old|\d{1,2}\s*yo)\s+(?:man|woman|boy|girl|patient|infant)\s+(?:presents|comes|is\s+brought))\b[\s\S]{10,900}\?/i;
+
+const MCQ_CHOICE_LINE_PATTERN =
+  /(?:^|\n)\s*(?:\([A-G]\)|[A-G][.)])\s+[A-Za-z0-9][^\n]{2,140}/g;
+
+const TEXTBOOK_CITATION_MARKER_PATTERN =
+  /\b(?:fig(?:ure)?\.?\s*\d+[.-]\d+|table\s+\d+[.-]\d+|chapter\s+\d+\s*,\s*pp?\.?\s*\d+)\b/i;
+
+export function stripPlainText(value) {
+  return String(value ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0*39;|&apos;/gi, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function normalizeScreeningText(value) {
+  return stripPlainText(value)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function fnv1a32(input, seed = 0x811c9dc5) {
+  let hash = seed >>> 0;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash >>> 0;
+}
+
+export function computeContentFingerprint({
+  title = "",
+  hook = "",
+  explanation = "",
+  tags = [],
+  imagePath = null,
+} = {}) {
+  const normalizedTags = Array.isArray(tags)
+    ? [...tags].map((tag) => normalizeScreeningText(tag)).filter(Boolean).sort()
+    : [];
+  const canonical = JSON.stringify([
+    normalizeScreeningText(title),
+    normalizeScreeningText(hook),
+    normalizeScreeningText(explanation),
+    normalizedTags,
+    typeof imagePath === "string" ? imagePath.trim() : "",
+  ]);
+  const hi = fnv1a32(canonical, 0x811c9dc5).toString(16).padStart(8, "0");
+  const lo = fnv1a32(canonical + "|medhooks-v1", 0x9e3779b9).toString(16).padStart(8, "0");
+  return `${hi}${lo}`;
+}
+
+export function buildShingles(text, size = 5) {
+  const words = normalizeScreeningText(text).split(" ").filter(Boolean);
+  const out = new Set();
+  for (let i = 0; i + size <= words.length; i += 1) {
+    out.add(words.slice(i, i + size).join(" "));
+  }
+  return out;
+}
+
+export function computeShingleSimilarity(a, b) {
+  if (!a?.size || !b?.size) return 0;
+  // Require at least 3 five-word shingles so short factual titles/acronyms do not collide.
+  if (Math.min(a.size, b.size) < 3) return 0;
+  let overlap = 0;
+  for (const item of a) {
+    if (b.has(item)) overlap += 1;
+  }
+  return overlap / Math.min(a.size, b.size);
+}
+
+export function detectImageMime(bytes) {
+  if (!(bytes instanceof Uint8Array)) return null;
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+    bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
+  ) return "image/png";
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (
+    bytes.length >= 12 &&
+    String.fromCharCode(...bytes.subarray(0, 4)) === "RIFF" &&
+    String.fromCharCode(...bytes.subarray(8, 12)) === "WEBP"
+  ) return "image/webp";
+  return null;
+}
+
+export function readImageDimensions(bytes, mime) {
+  if (!(bytes instanceof Uint8Array) || !mime) return null;
+  if (mime === "image/png") {
+    if (bytes.length < 24) return null;
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const width = view.getUint32(16, false);
+    const height = view.getUint32(20, false);
+    return width > 0 && height > 0 ? { width, height } : null;
+  }
+
+  if (mime === "image/jpeg") {
+    const sofMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+    let offset = 2;
+    while (offset + 4 < bytes.length) {
+      if (bytes[offset] !== 0xff) { offset += 1; continue; }
+      while (offset < bytes.length && bytes[offset] === 0xff) offset += 1;
+      const marker = bytes[offset++];
+      if (marker === 0xd9 || marker === 0xda) break;
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (offset + 2 > bytes.length) return null;
+      const segmentLength = (bytes[offset] << 8) | bytes[offset + 1];
+      if (segmentLength < 2 || offset + segmentLength > bytes.length) return null;
+      if (sofMarkers.has(marker)) {
+        if (segmentLength < 7) return null;
+        const height = (bytes[offset + 3] << 8) | bytes[offset + 4];
+        const width = (bytes[offset + 5] << 8) | bytes[offset + 6];
+        return width > 0 && height > 0 ? { width, height } : null;
+      }
+      offset += segmentLength;
+    }
+    return null;
+  }
+
+  if (mime === "image/webp") {
+    if (bytes.length < 30) return null;
+    const chunk = String.fromCharCode(...bytes.subarray(12, 16));
+    if (chunk === "VP8X") {
+      const width = 1 + bytes[24] + (bytes[25] << 8) + (bytes[26] << 16);
+      const height = 1 + bytes[27] + (bytes[28] << 8) + (bytes[29] << 16);
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    if (chunk === "VP8L" && bytes[20] === 0x2f) {
+      const width = 1 + bytes[21] + ((bytes[22] & 0x3f) << 8);
+      const height = 1 + ((bytes[22] & 0xc0) >> 6) + (bytes[23] << 2) + ((bytes[24] & 0x0f) << 10);
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    if (chunk === "VP8 " && bytes[23] === 0x9d && bytes[24] === 0x01 && bytes[25] === 0x2a) {
+      const width = (bytes[26] | (bytes[27] << 8)) & 0x3fff;
+      const height = (bytes[28] | (bytes[29] << 8)) & 0x3fff;
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+  }
+
+  return null;
+}
+
+function excerptAround(text, matchIndex, matchLength, radius = 48) {
+  const clean = stripPlainText(text);
+  const start = Math.max(0, matchIndex - radius);
+  const end = Math.min(clean.length, matchIndex + matchLength + radius);
+  const prefix = start > 0 ? "…" : "";
+  const suffix = end < clean.length ? "…" : "";
+  return `${prefix}${clean.slice(start, end).trim()}${suffix}`.slice(0, 180);
+}
+
+export function isDeterministicQualitySample(postId, salt = "2027-01", sampleRatePercent = 10) {
+  if (!postId || sampleRatePercent <= 0) return false;
+  const bucket = fnv1a32(`qa-sample:${salt}:${postId}`) % 100;
+  return bucket < Math.min(100, Math.max(1, Math.floor(sampleRatePercent)));
+}
+
+function highestPriority(signals) {
+  if (signals.some((signal) => signal.priority === "high")) return "high";
+  if (signals.some((signal) => signal.priority === "medium")) return "medium";
+  if (signals.some((signal) => signal.priority === "low")) return "low";
+  return "none";
+}
+
+export function evaluateCopyrightScreening({
+  postId = null,
+  authorId = null,
+  title = "",
+  hook = "",
+  explanation = "",
+  tags = [],
+  imagePath = null,
+  imageDimensions = null,
+  imageBytesLength = null,
+  imageMime = null,
+  candidates = [],
+  enableUnflaggedSampling = false,
+  alreadyHumanReviewed = false,
+  samplingSalt = "2027-01",
+  sampleRatePercent = 10,
+} = {}) {
+  const plainTitle = stripPlainText(title);
+  const plainHook = stripPlainText(hook);
+  const plainExplanation = stripPlainText(explanation);
+  const rawCombined = [String(title ?? ""), String(hook ?? ""), String(explanation ?? "")]
+    .map((part) => part.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(?:p|div|li)>/gi, "\n").replace(/<[^>]*>/g, " "))
+    .join("\n\n");
+  const plainCombined = [plainTitle, plainHook, plainExplanation].filter(Boolean).join("\n\n");
+  const hasImage = Boolean((typeof imagePath === "string" && imagePath.trim()) || imageDimensions);
+  const hasCompatibleOpenLicenseNote = OPEN_LICENSE_PATTERN.test(plainCombined);
+  const hasStrictProprietaryMarker = STRICT_PROPRIETARY_PATTERN.test(plainCombined);
+
+  const signals = [];
+  const contextNotes = [];
+
+  // 1. Copyright notices, ISBNs, publisher credits, or proprietary watermarks in text.
+  for (const marker of COPYRIGHT_MARKER_PATTERNS) {
+    const match = marker.regex.exec(plainCombined);
+    if (!match) continue;
+    if (hasCompatibleOpenLicenseNote && !hasStrictProprietaryMarker) {
+      contextNotes.push(
+        `Compatible open-license attribution noted (${excerptAround(plainCombined, match.index, match[0].length)}).`,
+      );
+      continue;
+    }
+    signals.push({
+      category: "copyright_or_watermark_marker",
+      priority: "high",
+      explanation: `Contains a ${marker.label} suggesting copied third-party text or publisher material.`,
+      evidence: excerptAround(plainCombined, match.index, match[0].length),
+      uncertainty: "Medium — verify whether the material has documented CC BY-SA 4.0-compatible permission.",
+    });
+    break;
+  }
+
+  // 2. Question-bank stem + multiple-choice options or proprietary Q-bank objective markers.
+  const qbankMetaMatch = QBANK_METADATA_PATTERN.exec(plainCombined);
+  const choiceMatches = rawCombined.match(MCQ_CHOICE_LINE_PATTERN) || [];
+  const stemQuestionMatch = CLINICAL_STEM_QUESTION_PATTERN.exec(plainCombined);
+  if (qbankMetaMatch || (choiceMatches.length >= 4 && stemQuestionMatch)) {
+    const evidenceText = qbankMetaMatch
+      ? excerptAround(plainCombined, qbankMetaMatch.index, qbankMetaMatch[0].length)
+      : `${choiceMatches.length} multiple-choice options following clinical question stem`;
+    signals.push({
+      category: "question_bank_reproduction",
+      priority: "high",
+      explanation: "Resembles a copied question-bank vignette, multiple-choice answer block, or educational objective.",
+      evidence: evidenceText,
+      uncertainty: "Medium — could be an author-written practice question, but commercial question-bank text is not permitted.",
+    });
+  }
+
+  // 3. Unusually long, dense textbook-like prose with textbook figure/table citations or lacking mnemonic structure.
+  const sentences = plainExplanation
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence.length >= 25);
+  const wordCount = plainExplanation.split(/\s+/).filter(Boolean).length;
+  const avgWordsPerSentence = sentences.length > 0 ? wordCount / sentences.length : 0;
+  const citationMatch = TEXTBOOK_CITATION_MARKER_PATTERN.exec(plainCombined);
+  if (
+    (plainExplanation.length >= 950 && citationMatch && sentences.length >= 5) ||
+    (plainExplanation.length >= 1350 && sentences.length >= 7 && avgWordsPerSentence >= 20)
+  ) {
+    signals.push({
+      category: "long_verbatim_textbook_prose",
+      priority: "medium",
+      explanation: "Unusually long, dense academic prose that may be copied verbatim from a textbook or course handout.",
+      evidence: citationMatch
+        ? `Length ${plainExplanation.length} chars with figure/table reference (${citationMatch[0]})`
+        : `Length ${plainExplanation.length} chars across ${sentences.length} dense formal sentences`,
+      uncertainty: "High — thorough original student explanations are welcome; human reviewer should check whether the phrasing is original.",
+    });
+  }
+
+  // 4. Known commercial study resources: contextual signal ONLY, never a blanket ban on mentions.
+  const mentionedResources = COMMERCIAL_RESOURCES.filter((resource) => resource.pattern.test(plainCombined));
+  const reproductionAdmission = DIRECT_REPRODUCTION_ADMISSION_PATTERN.exec(plainCombined);
+  if (reproductionAdmission) {
+    const namedList = mentionedResources.map((r) => r.name).join(", ");
+    signals.push({
+      category: "commercial_resource_reproduction_context",
+      priority: "high",
+      explanation: namedList
+        ? `Text describes a screenshot, scan, or direct copy involving ${namedList}.`
+        : "Text describes a screenshot, textbook scan, or direct copy of external study material.",
+      evidence: excerptAround(plainCombined, reproductionAdmission.index, reproductionAdmission[0].length),
+      uncertainty: "Medium — confirm whether the uploaded expression/media is original or compatibly licensed.",
+    });
+  } else if (hasImage && mentionedResources.some((resource) => resource.visual)) {
+    const visualNames = mentionedResources.filter((r) => r.visual).map((r) => r.name).join(", ");
+    signals.push({
+      category: "commercial_resource_reproduction_context",
+      priority: "medium",
+      explanation: `References commercial visual resource (${visualNames}) alongside an attached image.`,
+      evidence: `Resource context: ${visualNames}; attached image present`,
+      uncertainty: "High — mentioning a resource is permitted; human reviewer should simply verify the attached image is an original diagram rather than a screenshot.",
+    });
+  } else if (mentionedResources.length > 0) {
+    // Explicit DEC-025 / Plan §5 rule: a mere mention in an independently written mnemonic is NOT flagged.
+    contextNotes.push(
+      `Mentions study resource (${mentionedResources.map((r) => r.name).join(", ")}) without copying indicators — permitted context, not flagged.`,
+    );
+  }
+
+  // 5. Image page-scan or full-screen/scrolling capture geometry heuristics.
+  if (imageDimensions && imageDimensions.width > 0 && imageDimensions.height > 0) {
+    const { width, height } = imageDimensions;
+    const minSide = Math.min(width, height);
+    const maxSide = Math.max(width, height);
+    const pageRatio = maxSide / minSide;
+    const verticalRatio = height / width;
+    const pixels = width * height;
+
+    const looksLikeDocumentPage =
+      minSide >= 1000 &&
+      maxSide >= 1350 &&
+      pixels >= 1_400_000 &&
+      pageRatio >= 1.26 &&
+      pageRatio <= 1.46;
+
+    const looksLikeTallScrollingCapture =
+      height >= 1450 &&
+      width >= 450 &&
+      verticalRatio >= 1.95;
+
+    if (looksLikeDocumentPage || looksLikeTallScrollingCapture) {
+      const sizeKb = Number.isFinite(imageBytesLength) && imageBytesLength > 0
+        ? `, ${Math.round(imageBytesLength / 1024)} KB`
+        : "";
+      signals.push({
+        category: "page_scan_or_screenshot_geometry",
+        priority: "medium",
+        explanation: looksLikeDocumentPage
+          ? "Attached image dimensions match full-page document/textbook scan proportions."
+          : "Attached image dimensions match a tall scrolling screen capture.",
+        evidence: `${width}×${height}px (aspect ratio ${pageRatio.toFixed(2)}${imageMime ? `, ${imageMime}` : ""}${sizeKb})`,
+        uncertainty: "High — exported tablet notes and original full-page diagrams can share these dimensions; human visual check required.",
+      });
+    }
+  }
+
+  // 6. Cross-contributor phrase-shingle overlap.
+  if (Array.isArray(candidates) && candidates.length > 0) {
+    const sourceShingles = buildShingles(plainCombined);
+    let bestMatch = null;
+    for (const candidate of candidates) {
+      if (!candidate || (postId && candidate.id === postId)) continue;
+      if (authorId && candidate.author_id && candidate.author_id === authorId) continue;
+      const candidateText = [candidate.title, candidate.hook, candidate.explanation]
+        .map((value) => stripPlainText(value))
+        .filter(Boolean)
+        .join(" ");
+      const score = computeShingleSimilarity(sourceShingles, buildShingles(candidateText));
+      if (score >= 0.72 && (!bestMatch || score > bestMatch.score)) {
+        bestMatch = { id: candidate.id, score };
+      }
+    }
+    if (bestMatch) {
+      signals.push({
+        category: "cross_post_similarity",
+        priority: "medium",
+        explanation: "High five-word phrase overlap with another contributor's mnemonic.",
+        evidence: `Overlap ${(bestMatch.score * 100).toFixed(0)}% with post ${bestMatch.id}`,
+        uncertainty: "Medium — overlap can reflect standard medical lists or copied expression; compare both posts before acting.",
+        similar_post_id: bestMatch.id,
+        similarity_score: Number(bestMatch.score.toFixed(3)),
+      });
+    }
+  }
+
+  const flagged = signals.length > 0;
+  const sampledUnflagged =
+    !flagged &&
+    enableUnflaggedSampling === true &&
+    !alreadyHumanReviewed &&
+    isDeterministicQualitySample(postId, samplingSalt, sampleRatePercent);
+
+  const reviewPriority = flagged
+    ? highestPriority(signals)
+    : (sampledUnflagged ? "sample" : "none");
+
+  const summary = flagged
+    ? signals.map((signal) => signal.explanation).join(" ")
+    : (sampledUnflagged
+        ? "Unflagged post selected for periodic human quality-assurance spot check (no risk signal detected)."
+        : null);
+
+  const contentFingerprint = computeContentFingerprint({
+    title,
+    hook,
+    explanation,
+    tags,
+    imagePath,
+  });
+
+  return {
+    screening_version: SCREENING_VERSION,
+    screened_at: new Date().toISOString(),
+    content_fingerprint: contentFingerprint,
+    flagged,
+    review_priority: reviewPriority,
+    summary,
+    signals,
+    context_notes: contextNotes,
+    sampled_unflagged: sampledUnflagged,
+    authority_note: "Advisory triage signal only — human moderators retain all publication and copyright decisions.",
+  };
+}
+
+export function shouldRescreenPost(post, {
+  currentVersion = SCREENING_VERSION,
+  force = false,
+} = {}) {
+  if (force) return { rescreen: true, reason: "forced" };
+  const categories = post?.ai_moderation_categories && typeof post.ai_moderation_categories === "object"
+    ? post.ai_moderation_categories
+    : {};
+  const safetyStatus = categories.status || "";
+  if (!["complete", "patrol_complete"].includes(safetyStatus)) {
+    return { rescreen: true, reason: "prior_safety_screen_incomplete" };
+  }
+  const previous = categories.copyright_screening;
+  if (!previous || typeof previous !== "object") {
+    return { rescreen: true, reason: "missing_copyright_screen" };
+  }
+  const currentFingerprint = computeContentFingerprint({
+    title: post?.title,
+    hook: post?.hook,
+    explanation: post?.explanation,
+    tags: post?.tags,
+    imagePath: post?.image_path,
+  });
+  if (previous.content_fingerprint !== currentFingerprint) {
+    return { rescreen: true, reason: "content_changed" };
+  }
+  if (previous.screening_version !== currentVersion) {
+    return { rescreen: true, reason: "screening_version_updated" };
+  }
+  return { rescreen: false, reason: "up_to_date", contentFingerprint: currentFingerprint };
+}
+
+export function reconcileWithHumanReview(post, newScreening) {
+  const categories = post?.ai_moderation_categories && typeof post.ai_moderation_categories === "object"
+    ? post.ai_moderation_categories
+    : {};
+  const previous = categories.copyright_screening;
+  const hadHumanClearance =
+    Boolean(post?.moderation_reviewed_at) &&
+    post?.copyright_risk_flagged === false;
+
+  if (!newScreening.flagged) {
+    return {
+      effectiveCopyrightFlag: false,
+      shouldEmitAuditAlert: false,
+      suppressedByHumanClearance: false,
+    };
+  }
+
+  const prevCategories = new Set(
+    Array.isArray(previous?.signals) ? previous.signals.map((signal) => signal.category) : [],
+  );
+  const newCategories = newScreening.signals.map((signal) => signal.category);
+  const hasMateriallyNewCategory = newCategories.some((category) => !prevCategories.has(category));
+  const sameContentAsPrevious = previous?.content_fingerprint === newScreening.content_fingerprint;
+
+  // Respect prior human clearance on unchanged content unless a materially new signal category emerged.
+  if (hadHumanClearance && sameContentAsPrevious && !hasMateriallyNewCategory) {
+    return {
+      effectiveCopyrightFlag: false,
+      shouldEmitAuditAlert: false,
+      suppressedByHumanClearance: true,
+    };
+  }
+
+  // Deduplicate repeated patrol alerts when the post is already flagged for the same content & categories.
+  const alreadyFlaggedSameSignals =
+    post?.copyright_risk_flagged === true &&
+    sameContentAsPrevious &&
+    !hasMateriallyNewCategory;
+
+  return {
+    effectiveCopyrightFlag: true,
+    shouldEmitAuditAlert: !alreadyFlaggedSameSignals,
+    suppressedByHumanClearance: false,
+  };
+}
+
+export function selectPatrolBatch(posts, {
+  limit = 60,
+  refreshAfterMs = 14 * 24 * 60 * 60 * 1000,
+  nowMs = Date.now(),
+  force = false,
+} = {}) {
+  if (!Array.isArray(posts) || limit <= 0) return [];
+  const needsImmediate = [];
+  const needsPeriodicRefresh = [];
+
+  for (const post of posts) {
+    const decision = shouldRescreenPost(post, { force });
+    const categories = post?.ai_moderation_categories && typeof post.ai_moderation_categories === "object"
+      ? post.ai_moderation_categories
+      : {};
+    const lastScreenedIso =
+      categories.copyright_screening?.screened_at ||
+      categories.patrol_at ||
+      null;
+    const lastScreenedMs = lastScreenedIso ? Date.parse(lastScreenedIso) : 0;
+    const sortTime = Number.isFinite(lastScreenedMs) ? lastScreenedMs : 0;
+
+    if (decision.rescreen) {
+      needsImmediate.push({ post, sortTime, reason: decision.reason });
+    } else if (!lastScreenedMs || nowMs - lastScreenedMs >= refreshAfterMs) {
+      needsPeriodicRefresh.push({ post, sortTime, reason: "periodic_refresh" });
+    }
+  }
+
+  needsImmediate.sort((a, b) => a.sortTime - b.sortTime);
+  needsPeriodicRefresh.sort((a, b) => a.sortTime - b.sortTime);
+
+  return [...needsImmediate, ...needsPeriodicRefresh]
+    .slice(0, limit)
+    .map((entry) => ({ post: entry.post, reason: entry.reason }));
+}

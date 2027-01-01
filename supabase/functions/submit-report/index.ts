@@ -10,6 +10,7 @@ const allowedOrigins = new Set([
   "http://localhost:8000",
 ]);
 const allowedReasons = new Set([
+  "Rights-holder copyright complaint",
   "Copyrighted text or commercial art",
   "Scanned textbook page",
   "Inaccurate medical info",
@@ -18,6 +19,11 @@ const allowedReasons = new Set([
   "Spam or off-topic",
   "Contributor request to remove a post",
   "Personal data, privacy, or identity concern",
+]);
+const allowedCopyrightRoles = new Set([
+  "rights_holder",
+  "authorized_agent",
+  "community_member",
 ]);
 
 // Launch-phase reporting allowance: support concentrated moderation without removing abuse controls.
@@ -177,13 +183,69 @@ Deno.serve(async (req) => {
   if (reporterEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reporterEmail)) return json({ error: "Enter a valid contact email address." }, 400, corsHeaders);
   if (body.goodFaithConfirmed !== true) return json({ error: "Confirm that your report is accurate and submitted in good faith." }, 400, corsHeaders);
 
-  const isCopyrightNotice = reason === "Copyrighted text or commercial art" || reason === "Scanned textbook page";
+  const isRightsHolderReason = reason === "Rights-holder copyright complaint";
+  const isCopyrightNotice =
+    isRightsHolderReason ||
+    reason === "Copyrighted text or commercial art" ||
+    reason === "Scanned textbook page";
+  const rawRole = typeof body.copyrightReporterRole === "string" ? body.copyrightReporterRole.trim() : "";
+  const copyrightReporterRole = rawRole
+    ? rawRole
+    : (isRightsHolderReason || body.copyrightAuthorityConfirmed === true ? "rights_holder" : "community_member");
   const copyrightWorkDescription = typeof body.copyrightWorkDescription === "string" ? body.copyrightWorkDescription.trim() : "";
-  if (isCopyrightNotice && (copyrightWorkDescription.length < 10 || copyrightWorkDescription.length > 3000)) {
-    return json({ error: "For copyright reports, identify the original work (10–3,000 characters)." }, 400, corsHeaders);
+  const copyrightChallengedMaterial = typeof body.copyrightChallengedMaterial === "string" ? body.copyrightChallengedMaterial.trim() : "";
+
+  if (isCopyrightNotice) {
+    if (!allowedCopyrightRoles.has(copyrightReporterRole)) {
+      return json({ error: "Select whether you are the rights-holder, an authorized representative, or a community member." }, 400, corsHeaders);
+    }
+    if (isRightsHolderReason && copyrightReporterRole === "community_member") {
+      return json({ error: "Rights-holder copyright complaints must be submitted by the rights-holder or an authorized representative. Community members can choose 'Copyrighted text or commercial art' or 'Scanned textbook page'." }, 400, corsHeaders);
+    }
+    if (copyrightWorkDescription.length < 10 || copyrightWorkDescription.length > 1200) {
+      return json({ error: "For copyright reports, identify the original work (10–1,200 characters)." }, 400, corsHeaders);
+    }
+    if (isRightsHolderReason && (copyrightChallengedMaterial.length < 5 || copyrightChallengedMaterial.length > 800)) {
+      return json({ error: "Describe the exact material challenged and where it appears in the MedHooks post (5–800 characters)." }, 400, corsHeaders);
+    }
+    if (!isRightsHolderReason && copyrightChallengedMaterial.length > 800) {
+      return json({ error: "Challenged material location must be 800 characters or fewer." }, 400, corsHeaders);
+    }
+    const claimsAuthority = copyrightReporterRole === "rights_holder" || copyrightReporterRole === "authorized_agent";
+    if (claimsAuthority && body.copyrightAuthorityConfirmed !== true) {
+      return json({ error: "Confirm that you are the copyright owner or authorized to act on their behalf." }, 400, corsHeaders);
+    }
   }
-  if (isCopyrightNotice && body.copyrightAuthorityConfirmed !== true) {
-    return json({ error: "For copyright reports, confirm that you are the rights holder or authorized to report on their behalf." }, 400, corsHeaders);
+
+  let reportExplanation = explanation;
+  if (isCopyrightNotice) {
+    const claimsAuthority = copyrightReporterRole === "rights_holder" || copyrightReporterRole === "authorized_agent";
+    const intakeLabel = claimsAuthority
+      ? "Rights-holder / authorized-agent copyright complaint (platform human review; not a statutory DMCA/DSA notice)"
+      : "Community copyright concern (informal community flag for moderator review)";
+    const roleLabel = copyrightReporterRole === "rights_holder"
+      ? "Rights-holder (copyright owner)"
+      : copyrightReporterRole === "authorized_agent"
+        ? "Authorized representative acting for rights-holder"
+        : "Community member (does not claim rights-holder authority)";
+    const parts = [
+      explanation,
+      `Intake type: ${intakeLabel}`,
+      `Requester relationship: ${roleLabel}`,
+      `Original work identified by reporter: ${copyrightWorkDescription}`,
+    ];
+    if (copyrightChallengedMaterial) {
+      parts.push(`Challenged material & location in post: ${copyrightChallengedMaterial}`);
+    }
+    parts.push(
+      claimsAuthority
+        ? "Rights-holder/authorized-agent declaration: confirmed by reporter."
+        : "Authority status: informal community notice; no rights-holder authority claimed.",
+    );
+    reportExplanation = parts.join("\n\n");
+  }
+  if (reportExplanation.length > 3000) {
+    return json({ error: "Combined report and copyright details must be 3,000 characters or fewer." }, 400, corsHeaders);
   }
 
   // Validate an attached session when present, but never persist the account ID.
@@ -269,11 +331,6 @@ Deno.serve(async (req) => {
     }
     recoveryTokenId = verified.data;
   }
-
-  const reportExplanation = isCopyrightNotice
-    ? explanation + "\n\nOriginal work identified by reporter: " + copyrightWorkDescription
-      + "\n\nRights-holder/authorized-agent declaration: confirmed by reporter."
-    : explanation;
 
   const inserted = await admin.from("reports").insert({
     mnemonic_id: mnemonicId,

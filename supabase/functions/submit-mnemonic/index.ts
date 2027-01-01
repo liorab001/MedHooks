@@ -1,7 +1,13 @@
 // Server-authoritative MedHooks submission pipeline.
 // The browser may upload an image to its own user folder, but it cannot decide
-// whether a mnemonic is published or claim that AI screening passed.
+// whether a mnemonic is published or claim that AI/copyright screening passed.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  SCREENING_VERSION,
+  detectImageMime,
+  evaluateCopyrightScreening,
+  readImageDimensions,
+} from "../_shared/copyright-screening.mjs";
 
 const allowedOrigins = new Set([
   "https://medhooks.netlify.app",
@@ -37,79 +43,6 @@ function bytesToBase64(bytes: Uint8Array) {
     binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
   }
   return btoa(binary);
-}
-
-function detectImageMime(bytes: Uint8Array): string | null {
-  if (
-    bytes.length >= 8 &&
-    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
-    bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
-  ) return "image/png";
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
-  if (
-    bytes.length >= 12 &&
-    String.fromCharCode(...bytes.subarray(0, 4)) === "RIFF" &&
-    String.fromCharCode(...bytes.subarray(8, 12)) === "WEBP"
-  ) return "image/webp";
-  return null;
-}
-
-function readImageDimensions(bytes: Uint8Array, mime: string): { width: number; height: number } | null {
-  if (mime === "image/png") {
-    if (bytes.length < 24) return null;
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const width = view.getUint32(16, false);
-    const height = view.getUint32(20, false);
-    return width > 0 && height > 0 ? { width, height } : null;
-  }
-
-  if (mime === "image/jpeg") {
-    const sofMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
-    let offset = 2;
-    while (offset + 4 < bytes.length) {
-      if (bytes[offset] !== 0xff) { offset++; continue; }
-      while (offset < bytes.length && bytes[offset] === 0xff) offset++;
-      const marker = bytes[offset++];
-      if (marker === 0xd9 || marker === 0xda) break;
-      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
-      if (offset + 2 > bytes.length) return null;
-      const segmentLength = (bytes[offset] << 8) | bytes[offset + 1];
-      if (segmentLength < 2 || offset + segmentLength > bytes.length) return null;
-      if (sofMarkers.has(marker)) {
-        if (segmentLength < 7) return null;
-        const height = (bytes[offset + 3] << 8) | bytes[offset + 4];
-        const width = (bytes[offset + 5] << 8) | bytes[offset + 6];
-        return width > 0 && height > 0 ? { width, height } : null;
-      }
-      offset += segmentLength;
-    }
-    return null;
-  }
-
-  if (mime === "image/webp") {
-    if (bytes.length < 30) return null;
-    const chunk = String.fromCharCode(...bytes.subarray(12, 16));
-    if (chunk === "VP8X") {
-      const width = 1 + bytes[24] + (bytes[25] << 8) + (bytes[26] << 16);
-      const height = 1 + bytes[27] + (bytes[28] << 8) + (bytes[29] << 16);
-      return width > 0 && height > 0 ? { width, height } : null;
-    }
-    if (chunk === "VP8L" && bytes[20] === 0x2f) {
-      const width = 1 + bytes[21] + ((bytes[22] & 0x3f) << 8);
-      const height = 1 + ((bytes[22] & 0xc0) >> 6) + (bytes[23] << 2) + ((bytes[24] & 0x0f) << 10);
-      return width > 0 && height > 0 ? { width, height } : null;
-    }
-    if (
-      chunk === "VP8 " &&
-      bytes[23] === 0x9d && bytes[24] === 0x01 && bytes[25] === 0x2a
-    ) {
-      const width = (bytes[26] | (bytes[27] << 8)) & 0x3fff;
-      const height = (bytes[28] | (bytes[29] << 8)) & 0x3fff;
-      return width > 0 && height > 0 ? { width, height } : null;
-    }
-  }
-
-  return null;
 }
 
 type SubmissionBody = {
@@ -200,7 +133,7 @@ Deno.serve(async (req) => {
       .eq("id", editingId)
       .maybeSingle();
     if (lookup.error || !lookup.data || lookup.data.author_id !== user.id || !["pending_review", "published"].includes(lookup.data.status)) {
-      return json({ error: "Only your own submissions awaiting review can be edited" }, 403, corsHeaders);
+      return json({ error: "Only your own active submissions can be edited" }, 403, corsHeaders);
     }
     existing = lookup.data;
   }
@@ -243,21 +176,25 @@ Deno.serve(async (req) => {
   const moderationText = [title, hook, explanation].join("\n\n");
   const inputs: Array<Record<string, unknown>> = [{ type: "text", text: moderationText }];
   let imageStatus = "no_image";
+  let imageMime: string | null = null;
+  let imageDimensions: { width: number; height: number } | null = null;
+  let imageBytesLength: number | null = null;
   if (imagePath) {
     const download = await admin.storage.from("medhooks-images").download(imagePath);
     if (download.error || !download.data) {
       imageStatus = "unavailable";
     } else {
       const fileBytes = new Uint8Array(await download.data.arrayBuffer());
-      const imageMime = detectImageMime(fileBytes);
+      imageBytesLength = fileBytes.byteLength;
+      imageMime = detectImageMime(fileBytes);
       if (!imageMime) {
         return json({ error: "The uploaded image is not a valid PNG, JPEG or WebP file." }, 400, corsHeaders);
       } else {
-        const dimensions = readImageDimensions(fileBytes, imageMime);
-        if (!dimensions) {
+        imageDimensions = readImageDimensions(fileBytes, imageMime);
+        if (!imageDimensions) {
           return json({ error: "The image dimensions could not be verified. Please re-save the image and upload it again." }, 400, corsHeaders);
         }
-        if (dimensions.width * dimensions.height > 12_000_000) {
+        if (imageDimensions.width * imageDimensions.height > 12_000_000) {
           return json({ error: "Images must be 12 megapixels or smaller. Resize the image and upload it again." }, 413, corsHeaders);
         }
       }
@@ -272,6 +209,31 @@ Deno.serve(async (req) => {
       }
     }
   }
+
+  // Load recent community mnemonics for zero-cost cross-contributor phrase-overlap triage.
+  const candidateLookup = await admin.from("mnemonics")
+    .select("id,author_id,title,hook,explanation")
+    .in("status", ["published", "pending_review"])
+    .order("created_at", { ascending: false })
+    .limit(150);
+  const similarityCandidates = !candidateLookup.error && Array.isArray(candidateLookup.data)
+    ? candidateLookup.data
+    : [];
+
+  const copyrightScreening = evaluateCopyrightScreening({
+    postId: editingId,
+    authorId: user.id,
+    title,
+    hook,
+    explanation,
+    tags,
+    imagePath,
+    imageDimensions,
+    imageBytesLength,
+    imageMime,
+    candidates: similarityCandidates,
+    enableUnflaggedSampling: false,
+  });
 
   let moderationStatus = "unavailable";
   let flagged = false;
@@ -307,11 +269,12 @@ Deno.serve(async (req) => {
   }
 
   // User-approved automatic publication policy: publish only after a complete,
-  // unflagged safety screen and a successful screen of every attached image.
-  // This is server-side code; the browser cannot override the decision.
+  // unflagged safety screen, unflagged copyright triage screen, and a successful
+  // screen of every attached image. AI flags are triage signals only, not verdicts.
   const autoPublishEnabled = true;
   const imageSafeToPublish = imageStatus === "no_image" || imageStatus === "screened";
-  const autoPublish = autoPublishEnabled && moderationStatus === "complete" && !flagged && imageSafeToPublish;
+  const safetyClear = moderationStatus === "complete" && !flagged && imageSafeToPublish;
+  const autoPublish = autoPublishEnabled && safetyClear && !copyrightScreening.flagged;
   const status = autoPublish ? "published" : "pending_review";
   const now = new Date().toISOString();
   const values = {
@@ -327,13 +290,18 @@ Deno.serve(async (req) => {
     content_license: "CC-BY-SA-4.0",
     license_accepted_at: now,
     ai_moderation_flagged: flagged,
+    copyright_risk_flagged: copyrightScreening.flagged,
+    copyright_risk_reason: copyrightScreening.flagged ? copyrightScreening.summary : null,
     ai_moderation_categories: {
       status: moderationStatus,
       model: moderationStatus === "complete" ? "omni-moderation-latest" : null,
+      screening_version: SCREENING_VERSION,
       categories,
       scores,
       results_processed: resultsProcessed,
       image_status: imageStatus,
+      image_dimensions: imageDimensions,
+      copyright_screening: copyrightScreening,
     },
     published_at: autoPublish ? now : null,
     moderation_reviewed_at: null,
@@ -345,11 +313,11 @@ Deno.serve(async (req) => {
     const update = await admin.from("mnemonics").update(values)
       .eq("id", existing.id)
       .eq("author_id", user.id)
-      .eq("status", "pending_review")
+      .in("status", ["pending_review", "published"])
       .select("id,status")
       .single();
     if (update.error) {
-      console.error("Pending submission update failed", update.error.message);
+      console.error("Submission update failed", update.error.message);
       return json({ error: "Could not save submission" }, 500, corsHeaders);
     }
     saved = update.data;
@@ -365,23 +333,41 @@ Deno.serve(async (req) => {
   if (existing?.image_path && existing.image_path !== imagePath) {
     await admin.storage.from("medhooks-images").remove([existing.image_path]);
   }
+
+  const auditReason = moderationStatus !== "complete"
+    ? "AI safety screening unavailable; held for human review"
+    : flagged && copyrightScreening.flagged
+      ? "AI safety and copyright triage signals; held for human review"
+      : flagged
+        ? "AI safety flag; held for human review"
+        : copyrightScreening.flagged
+          ? `Copyright triage signal (${copyrightScreening.review_priority} priority); held for human review`
+          : !imageSafeToPublish
+            ? `Image check incomplete (${imageStatus}); held for human review`
+            : `AI safety and copyright triage clear; image status: ${imageStatus}`;
+
   await admin.from("moderation_actions").insert({
     mnemonic_id: saved.id,
     actor_id: null,
     action_type: autoPublish ? "mnemonic_ai_auto_published" : "mnemonic_ai_screened",
-    reason: moderationStatus === "complete"
-      ? (flagged ? "AI safety flag; held for human review" : `AI safety clear; image status: ${imageStatus}`)
-      : "AI safety screening unavailable; held for human review",
-    after_state: { status, ai_moderation_flagged: flagged, ai_moderation_categories: values.ai_moderation_categories }
+    reason: auditReason,
+    after_state: {
+      status,
+      ai_moderation_flagged: flagged,
+      copyright_risk_flagged: copyrightScreening.flagged,
+      ai_moderation_categories: values.ai_moderation_categories,
+    },
   });
 
   return json({
     id: saved.id,
     status: saved.status,
     aiModerationFlagged: flagged,
+    copyrightRiskFlagged: copyrightScreening.flagged,
     aiModerationCategories: values.ai_moderation_categories,
+    // DEC-025 / Plan §4.4: neutral, non-accusatory contributor review explanation.
     note: autoPublish
       ? "Published automatically after successful safety screening."
-      : "Saved for human moderation review.",
+      : "This upload needs a quick review before it can be published.",
   }, 200, corsHeaders);
 });

@@ -77,6 +77,9 @@ async function mapMnemonic(row, votedIds, voteCounts, moderatorView = false) {
     aiModerationCategories: row.ai_moderation_categories && typeof row.ai_moderation_categories === 'object'
       ? row.ai_moderation_categories
       : {},
+    copyrightRiskFlagged: Boolean(row.copyright_risk_flagged),
+    copyrightRiskReason: row.copyright_risk_reason || null,
+    moderationReviewedAt: row.moderation_reviewed_at || null,
     moderatorFlagged: Boolean(row.moderator_flagged),
     moderatorFlagReason: row.moderator_flag_reason || null,
     moderatorFlaggedAt: row.moderator_flagged_at || null,
@@ -133,7 +136,7 @@ async function fetchMnemonics() {
     // The safe public projection deliberately masks anonymous identities.
     // Moderators may use the protected base-table query to see the real uploader.
     moderatorPublishedRows = unwrap(await client.from('mnemonics')
-      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,created_at,updated_at,published_at,is_demo,profiles!mnemonics_author_id_fkey(display_name,handle)')
+      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,copyright_risk_flagged,copyright_risk_reason,moderator_flagged,moderator_flag_reason,moderator_flagged_at,created_at,updated_at,published_at,is_demo,profiles!mnemonics_author_id_fkey(display_name,handle)')
       .eq('status', 'published')
       .order('created_at', { ascending: false })
       .limit(250)) || [];
@@ -245,7 +248,13 @@ async function saveMnemonic(payload, user) {
       }
     });
     if (error || !data || data.error) throw error || new Error(data?.error || 'Submission failed');
-    return { id: data.id, status: data.status, aiModerationFlagged: data.aiModerationFlagged };
+    return {
+      id: data.id,
+      status: data.status,
+      aiModerationFlagged: Boolean(data.aiModerationFlagged),
+      copyrightRiskFlagged: Boolean(data.copyrightRiskFlagged),
+      note: typeof data.note === 'string' ? data.note : null
+    };
   } catch (error) {
     const readableError = await readableFunctionError(error, 'Could not submit this mnemonic.');
     if (newImagePath) await removeImage(newImagePath);
@@ -274,7 +283,9 @@ async function createReport(payload, user) {
       reporterName: String(payload.reporterName || '').trim(),
       reporterEmail: String(payload.reporterEmail || '').trim(),
       goodFaithConfirmed: Boolean(payload.goodFaithConfirmed),
+      copyrightReporterRole: String(payload.copyrightReporterRole || '').trim(),
       copyrightWorkDescription: String(payload.copyrightWorkDescription || '').trim(),
+      copyrightChallengedMaterial: String(payload.copyrightChallengedMaterial || '').trim(),
       copyrightAuthorityConfirmed: Boolean(payload.copyrightAuthorityConfirmed),
       website: String(payload.website || ''),
       turnstileToken: String(payload.turnstileToken || ''),
@@ -293,7 +304,7 @@ async function getModeratorQueue() {
   }
   const results = await Promise.all([
     client.from('mnemonics')
-      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
+      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,copyright_risk_flagged,copyright_risk_reason,moderator_flagged,moderator_flag_reason,moderator_flagged_at,moderation_reviewed_at,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
       .eq('status', 'pending_review').order('created_at', { ascending: true }).limit(100),
     client.from('reports')
       .select('id,mnemonic_id,post_reference,reason_code,explanation,reporter_name,reporter_email,reporter_user_id,status,created_at,mnemonics(id,title,hook,explanation,tags,status,image_path,is_anonymous,author_id)')
@@ -313,7 +324,7 @@ async function getModeratorMnemonic(id) {
     throw new Error('Moderator access is required.');
   }
   const row = unwrap(await client.from('mnemonics')
-    .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
+    .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,copyright_risk_flagged,copyright_risk_reason,moderator_flagged,moderator_flag_reason,moderator_flagged_at,moderation_reviewed_at,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
     .eq('id', id)
     .maybeSingle());
   if (!row) throw new Error('The reported post no longer exists.');
@@ -326,7 +337,7 @@ async function getModeratorLibrary() {
     throw new Error('Moderator access is required.');
   }
   const rows = unwrap(await client.from('mnemonics')
-    .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,moderator_flagged,moderator_flag_reason,moderator_flagged_at,moderator_flagged_by,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
+    .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,copyright_risk_flagged,copyright_risk_reason,moderator_flagged,moderator_flag_reason,moderator_flagged_at,moderator_flagged_by,moderation_reviewed_at,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
     .order('updated_at', { ascending: false })
     .limit(250)) || [];
   return Promise.all(rows.map(row => mapMnemonic(row, new Set(), new Map(), true)));
@@ -357,7 +368,7 @@ async function issueMemberStrike(targetUserId, mnemonicId, reason, user) {
 }
 async function moderateMnemonic(id, action, reason, user, reportId = null) {
   assertConfigured();
-  if (!user?.id || !['publish', 'hide', 'remove', 'flag', 'unflag'].includes(action)) {
+  if (!user?.id || !['publish', 'hide', 'remove', 'flag', 'unflag', 'clear_copyright_risk'].includes(action)) {
     throw new Error('Invalid moderation action.');
   }
   const cleanReason = typeof reason === 'string' ? reason.trim() : '';

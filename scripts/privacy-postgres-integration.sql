@@ -183,6 +183,46 @@ BEGIN
     RAISE EXCEPTION 'Expected five direct moderation audit entries, got %', v_action_count;
   END IF;
 
+  -- Exercise copyright triage flag clearance and publish clearance without creating reports.
+  EXECUTE 'RESET ROLE';
+  UPDATE public.mnemonics
+  SET status = 'published',
+      copyright_risk_flagged = true,
+      copyright_risk_reason = 'Synthetic automated copyright triage signal'
+  WHERE id = v_other_post;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000298"}',
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+
+  v_action_result := public.moderate_mnemonic_with_audit(
+    v_other_post,
+    'clear_copyright_risk',
+    '[Copyright — cleared] Verified original student diagram and wording',
+    null
+  );
+  IF (v_action_result->>'copyright_risk_flagged')::boolean IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'clear_copyright_risk did not clear copyright_risk_flagged';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.moderation_actions
+    WHERE mnemonic_id = v_other_post
+      AND actor_id = v_moderator
+      AND report_id IS NULL
+      AND action_type = 'mnemonic_clear_copyright_risk'
+      AND (before_state->>'copyright_risk_flagged')::boolean = true
+      AND (after_state->>'copyright_risk_flagged')::boolean = false
+  ) THEN
+    RAISE EXCEPTION 'clear_copyright_risk did not record before/after copyright flag state in moderation_actions';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.reports WHERE mnemonic_id = v_other_post) THEN
+    RAISE EXCEPTION 'Copyright risk clearance created a synthetic community report';
+  END IF;
+
   EXECUTE 'RESET ROLE';
   PERFORM set_config(
     'request.jwt.claims',

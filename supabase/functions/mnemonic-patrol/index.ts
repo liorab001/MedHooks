@@ -1,33 +1,41 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { buildModerationInputs, validateModerationResults, getJwtRoleFromVerifiedToken } from "./moderation-utils.mjs";
+import {
+  buildModerationInputs,
+  validateModerationResults,
+  getJwtRoleFromVerifiedToken,
+} from "./moderation-utils.mjs";
+import {
+  SCREENING_VERSION,
+  detectImageMime,
+  evaluateCopyrightScreening,
+  readImageDimensions,
+  reconcileWithHumanReview,
+  selectPatrolBatch,
+} from "../_shared/copyright-screening.mjs";
 
-const allowedOrigins = new Set(["https://medhooks.netlify.app", "https://liorab001.github.io", "https://medhooks.app", "https://www.medhooks.app", "http://127.0.0.1:8000", "http://localhost:8000"]);
+const allowedOrigins = new Set([
+  "https://medhooks.netlify.app",
+  "https://liorab001.github.io",
+  "https://medhooks.app",
+  "https://www.medhooks.app",
+  "http://127.0.0.1:8000",
+  "http://localhost:8000",
+]);
+
 function cors(req: Request) {
   const origin = req.headers.get("Origin") || "";
   const headers: Record<string, string> = {
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin", "Content-Type": "application/json",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+    "Content-Type": "application/json",
   };
   if (allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
   return headers;
 }
+
 function json(value: unknown, status = 200, headers: Record<string, string> = {}) {
   return new Response(JSON.stringify(value), { status, headers });
-}
-function normalize(text: string) {
-  return text.toLowerCase().replace(/<[^>]*>/g, " ").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-}
-function shingles(text: string, size = 5) {
-  const words = normalize(text).split(" ").filter(Boolean);
-  const out = new Set<string>();
-  for (let i = 0; i + size <= words.length; i++) out.add(words.slice(i, i + size).join(" "));
-  return out;
-}
-function similarity(a: Set<string>, b: Set<string>) {
-  if (!a.size || !b.size) return 0;
-  let overlap = 0;
-  for (const item of a) if (b.has(item)) overlap++;
-  return overlap / Math.min(a.size, b.size);
 }
 
 async function requestModerationBatch(inputs: string[], batchNumber: number) {
@@ -196,6 +204,7 @@ Deno.serve(async (req) => {
   const url = Deno.env.get("SUPABASE_URL"), anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), openai = Deno.env.get("OPENAI_API_KEY");
   if (!url || !anon || !service || !openai) return json({ error: "Patrol secrets are not configured" }, 503, headers);
+
   // Supabase's gateway verifies the JWT signature before this handler (verify_jwt=true).
   // Read its role claim only after that verification to recognize the scheduled service caller.
   const bearerToken = authHeader.slice("Bearer ".length).trim();
@@ -211,12 +220,58 @@ Deno.serve(async (req) => {
     patrolActorId = userData.user.id;
   }
 
-  const { data: posts, error: postsError } = await admin.from("mnemonics")
-    .select("id,author_id,title,hook,explanation,tags,status,ai_moderation_flagged,ai_moderation_categories,copyright_risk_flagged,copyright_risk_reason")
-    .eq("status", "published").order("updated_at", { ascending: false }).limit(100);
-  if (postsError) return json({ error: "Could not load published mnemonics" }, 503, headers);
-  if (!posts?.length) return json({ checked: 0, safetyFlags: 0, similarityFlags: 0, note: "No published posts to patrol." });
+  let requestOptions: { force?: unknown; limit?: unknown } = {};
+  try {
+    const parsed = await req.json();
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      requestOptions = parsed as { force?: unknown; limit?: unknown };
+    }
+  } catch {
+    // Empty body is valid for scheduled runs.
+  }
+  const forceRescreen = requestOptions.force === true;
+  const requestedLimit = Number(requestOptions.limit);
+  const batchLimit = Number.isInteger(requestedLimit) && requestedLimit >= 1 && requestedLimit <= 100
+    ? requestedLimit
+    : 60;
 
+  // Order deterministically by created_at ASC so every post in the library can be reached,
+  // avoiding the updated_at DESC loop where patrol updates perpetually re-sorted the same batch.
+  const { data: allPosts, error: postsError } = await admin.from("mnemonics")
+    .select("id,author_id,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,copyright_risk_flagged,copyright_risk_reason,moderation_reviewed_at,created_at,updated_at")
+    .eq("status", "published")
+    .order("created_at", { ascending: true })
+    .limit(500);
+  if (postsError) return json({ error: "Could not load published mnemonics" }, 503, headers);
+  if (!allPosts?.length) {
+    return json({
+      checked: 0,
+      totalPublished: 0,
+      safetyFlags: 0,
+      copyrightFlags: 0,
+      similarityFlags: 0,
+      sampledForQa: 0,
+      screeningVersion: SCREENING_VERSION,
+      note: "No published posts to patrol.",
+    }, 200, headers);
+  }
+
+  const selectedEntries = selectPatrolBatch(allPosts, { limit: batchLimit, force: forceRescreen });
+  if (!selectedEntries.length) {
+    return json({
+      checked: 0,
+      totalPublished: allPosts.length,
+      upToDate: allPosts.length,
+      safetyFlags: 0,
+      copyrightFlags: 0,
+      similarityFlags: 0,
+      sampledForQa: 0,
+      screeningVersion: SCREENING_VERSION,
+      note: "All published posts are already screened with the current screening version.",
+    }, 200, headers);
+  }
+
+  const posts = selectedEntries.map((entry) => entry.post);
   const moderationResults: any[] = [];
   for (let start = 0; start < posts.length; start += 20) {
     const batch = posts.slice(start, start + 20);
@@ -239,32 +294,88 @@ Deno.serve(async (req) => {
     moderationResults.push(...moderationBatch.results);
   }
 
-  const shinglesById = new Map(posts.map(p => [p.id, shingles([p.title, p.hook, p.explanation].join(" "))]));
-  const safetyFlags: string[] = [], similarityFlags: string[] = [];
+  const samplingSalt = new Date().toISOString().slice(0, 7);
+  const safetyFlags: string[] = [];
+  const copyrightFlags: string[] = [];
+  const similarityFlags: string[] = [];
+  const sampledIds: string[] = [];
+  const imageInspectionFailures: string[] = [];
   const writeFailures: Array<{ id: string; stage: string; message: string }> = [];
   let updatedCount = 0;
-  for (let i = 0; i < posts.length; i++) {
-    const post = posts[i], result = moderationResults[i] || {};
+  let deduplicatedAlerts = 0;
+
+  for (let i = 0; i < posts.length; i += 1) {
+    const post = posts[i];
+    const result = moderationResults[i] || {};
     const flags = Boolean(result.flagged);
     const categories = result.categories || {};
     const scores = result.category_scores || {};
-    let similarityMatch: { id: string; score: number } | null = null;
-    const sourceShingles = shinglesById.get(post.id)!;
-    for (const candidate of posts) {
-      if (candidate.id === post.id || candidate.author_id === post.author_id) continue;
-      const score = similarity(sourceShingles, shinglesById.get(candidate.id)!);
-      if (score >= 0.72 && (!similarityMatch || score > similarityMatch.score)) similarityMatch = { id: candidate.id, score };
+
+    let imageStatus = "no_image";
+    let imageMime: string | null = null;
+    let imageDimensions: { width: number; height: number } | null = null;
+    let imageBytesLength: number | null = null;
+    if (post.image_path) {
+      const download = await admin.storage.from("medhooks-images").download(post.image_path);
+      if (download.error || !download.data) {
+        imageStatus = "unavailable";
+        imageInspectionFailures.push(post.id);
+      } else {
+        const bytes = new Uint8Array(await download.data.arrayBuffer());
+        imageBytesLength = bytes.byteLength;
+        imageMime = detectImageMime(bytes);
+        imageDimensions = imageMime ? readImageDimensions(bytes, imageMime) : null;
+        imageStatus = imageDimensions ? "geometry_checked" : "unreadable_headers";
+      }
     }
-    const copyrightFlag = Boolean(similarityMatch);
-    const reasons = [];
+
+    const copyrightScreening = evaluateCopyrightScreening({
+      postId: post.id,
+      authorId: post.author_id,
+      title: post.title,
+      hook: post.hook,
+      explanation: post.explanation,
+      tags: post.tags,
+      imagePath: post.image_path,
+      imageDimensions,
+      imageBytesLength,
+      imageMime,
+      candidates: allPosts,
+      enableUnflaggedSampling: true,
+      alreadyHumanReviewed: Boolean(post.moderation_reviewed_at),
+      samplingSalt,
+    });
+
+    const reconciliation = reconcileWithHumanReview(post, copyrightScreening);
+    const effectiveCopyrightFlag = reconciliation.effectiveCopyrightFlag;
+    const hasSimilaritySignal = copyrightScreening.signals.some((signal) => signal.category === "cross_post_similarity");
+    const patrolStatus = imageStatus === "unavailable" ? "incomplete_image_retry_needed" : "patrol_complete";
+    const patrolAt = new Date().toISOString();
+
+    const reasons: string[] = [];
     if (flags) reasons.push("OpenAI safety moderation flagged this published mnemonic; moderator review recommended.");
-    if (copyrightFlag) reasons.push("High phrase-shingle overlap with another contributor's mnemonic (possible copying; similarity is a signal, not a copyright determination).");
+    if (effectiveCopyrightFlag && copyrightScreening.summary) reasons.push(copyrightScreening.summary);
+
     const { error: updateError } = await admin.from("mnemonics").update({
       ai_moderation_flagged: flags,
-      ai_moderation_categories: { status: "patrol_complete", model: "omni-moderation-latest", categories, scores, patrol_at: new Date().toISOString() },
-      copyright_risk_flagged: copyrightFlag,
-      copyright_risk_reason: copyrightFlag ? reasons[reasons.length - 1] : null,
+      ai_moderation_categories: {
+        status: patrolStatus,
+        model: "omni-moderation-latest",
+        screening_version: SCREENING_VERSION,
+        categories,
+        scores,
+        image_status: imageStatus,
+        image_dimensions: imageDimensions,
+        patrol_at: patrolAt,
+        copyright_screening: {
+          ...copyrightScreening,
+          suppressed_by_prior_human_clearance: reconciliation.suppressedByHumanClearance,
+        },
+      },
+      copyright_risk_flagged: effectiveCopyrightFlag,
+      copyright_risk_reason: effectiveCopyrightFlag ? copyrightScreening.summary : null,
     }).eq("id", post.id).eq("status", "published");
+
     if (updateError) {
       console.error("Patrol update failed for", post.id, updateError.message);
       writeFailures.push({ id: post.id, stage: "mnemonic_update", message: updateError.message });
@@ -273,49 +384,54 @@ Deno.serve(async (req) => {
 
     updatedCount += 1;
     if (flags) safetyFlags.push(post.id);
-    if (copyrightFlag) similarityFlags.push(post.id);
+    if (effectiveCopyrightFlag) copyrightFlags.push(post.id);
+    if (effectiveCopyrightFlag && hasSimilaritySignal) similarityFlags.push(post.id);
+    if (copyrightScreening.sampled_unflagged) sampledIds.push(post.id);
 
-    if (flags || copyrightFlag) {
+    const safetyNewlyFlagged = flags && !post.ai_moderation_flagged;
+    const shouldWriteAudit = safetyNewlyFlagged || reconciliation.shouldEmitAuditAlert;
+    if ((flags || effectiveCopyrightFlag) && !shouldWriteAudit) {
+      deduplicatedAlerts += 1;
+    }
+
+    // DEC-024 / DEC-026: write a deduplicated screening audit signal without manufacturing
+    // a fake community report row or synthetic reporter email in public.reports.
+    if (shouldWriteAudit) {
       const { error: actionError } = await admin.from("moderation_actions").insert({
-        mnemonic_id: post.id, actor_id: patrolActorId, action_type: "ai_patrol_flag",
-        reason: reasons.join(" "),
-        after_state: { safety_flagged: flags, copyright_similarity_flagged: copyrightFlag, similar_post_id: similarityMatch?.id || null, similarity: similarityMatch?.score || null },
+        mnemonic_id: post.id,
+        actor_id: patrolActorId,
+        action_type: "ai_patrol_flag",
+        reason: reasons.join(" ") || "Automated patrol flagged item for human review.",
+        after_state: {
+          safety_flagged: flags,
+          copyright_risk_flagged: effectiveCopyrightFlag,
+          screening_version: SCREENING_VERSION,
+          review_priority: copyrightScreening.review_priority,
+          signals: copyrightScreening.signals,
+        },
       });
       if (actionError) {
         console.error("Patrol moderation action insert failed for", post.id, actionError.message);
         writeFailures.push({ id: post.id, stage: "moderation_action", message: actionError.message });
-      }
-
-      // Route flagged published posts into the existing moderator report queue,
-      // but never remove a post automatically based on a similarity signal.
-      const existingReport = await admin.from("reports").select("id")
-        .eq("mnemonic_id", post.id).eq("reason_code", "ai_patrol").eq("status", "pending").limit(1);
-
-      if (existingReport.error) {
-        console.error("Patrol report lookup failed for", post.id, existingReport.error.message);
-        writeFailures.push({ id: post.id, stage: "report_lookup", message: existingReport.error.message });
-      } else if (!(existingReport.data || []).length) {
-        const { error: reportError } = await admin.from("reports").insert({
-          mnemonic_id: post.id, post_reference: post.id, reason_code: "ai_patrol",
-          explanation: reasons.join(" "),
-          reporter_name: "MedHooks AI Patrol", reporter_email: "abk6.yt@gmail.com",
-          good_faith_confirmed: true, status: "pending",
-        });
-        if (reportError) {
-          console.error("Patrol report insert failed for", post.id, reportError.message);
-          writeFailures.push({ id: post.id, stage: "report_insert", message: reportError.message });
-        }
       }
     }
   }
 
   const summary = {
     checked: posts.length,
+    totalPublished: allPosts.length,
     updated: updatedCount,
+    screeningVersion: SCREENING_VERSION,
     safetyFlags: safetyFlags.length,
+    copyrightFlags: copyrightFlags.length,
     similarityFlags: similarityFlags.length,
+    sampledForQa: sampledIds.length,
+    deduplicatedAlerts,
+    imageInspectionFailures: imageInspectionFailures.length,
     safetyFlaggedIds: safetyFlags,
+    copyrightFlaggedIds: copyrightFlags,
     similarityFlaggedIds: similarityFlags,
+    sampledPostIds: sampledIds,
   };
 
   if (writeFailures.length) {
@@ -324,12 +440,12 @@ Deno.serve(async (req) => {
       error: "Patrol completed with database write failures; some records may already have been updated.",
       failedWrites: writeFailures.length,
       writeFailures,
-      note: "A retry is safe for the mnemonic flag fields; inspect failed audit/report writes before retrying.",
+      note: "A retry is safe for the mnemonic screening fields; inspect failed audit writes before retrying.",
     }, 503, headers);
   }
 
   return json({
     ...summary,
-    note: "Patrol results are risk signals only. It does not remove posts or make a legal copyright determination.",
-  });
+    note: "Patrol results are explainable triage signals only. Human moderators retain all publication and copyright decisions.",
+  }, 200, headers);
 });

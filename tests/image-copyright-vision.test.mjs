@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { inspectImageForCopyright, IMAGE_COPYRIGHT_SCREENING_VERSION } from "../supabase/functions/_shared/image-copyright-vision.mjs";
 
 function response(payload, status = 200) {
-  return { ok: status >= 200 && status < 300, headers: new Headers({ "x-request-id": "req_test" }), json: async () => payload };
+  return { ok: status >= 200 && status < 300, status, headers: new Headers({ "x-request-id": "req_test" }), json: async () => payload };
 }
 
 test("vision inspector returns advisory signal for textbook page cues", async () => {

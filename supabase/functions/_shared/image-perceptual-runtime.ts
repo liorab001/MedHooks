@@ -10,7 +10,7 @@ import {
 } from "npm:@zxing/library@0.23.0";
 import { createImagePerceptualFingerprint } from "./image-perceptual-fingerprint.mjs";
 import { buildImageVisualPiiScreening, IMAGE_VISUAL_PII_VERSION } from "./image-visual-pii-screening.mjs";
-import initFaceWasm, { detect_faces } from "./face-detector-wasm.js";
+import { initSync as initFaceWasm, detect_faces } from "./face-detector-wasm.js";
 import { FACE_DETECTOR_WASM_BASE64 } from "./face-detector-wasm-base64.mjs";
 export { IMAGE_VISUAL_PII_VERSION };
 

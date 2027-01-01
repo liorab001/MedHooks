@@ -98,6 +98,9 @@ DECLARE
   v_moderator uuid := '00000000-0000-4000-8000-000000000298';
   v_action_result jsonb;
   v_action_count bigint;
+  v_disposition_count bigint;
+  v_disposition_outcome text;
+  v_disposition_result jsonb;
   v_hash text := repeat('a', 64);
   v_token uuid;
   v_report uuid;
@@ -427,6 +430,263 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Report resolution unexpectedly changed the linked post visibility';
   END IF;
+
+  -- Install an entirely synthetic, versioned signal snapshot for Patch 3.
+  UPDATE public.mnemonics
+  SET ai_moderation_categories = pg_catalog.jsonb_build_object(
+    'policy_screening', pg_catalog.jsonb_build_object(
+      'content_fingerprint', v_hash,
+      'engine_version', 'moderation-engine-v1.2.0',
+      'modules', pg_catalog.jsonb_build_object(
+        'copyright', pg_catalog.jsonb_build_object('policy_version', 'synthetic-copyright-v1')
+      ),
+      'signals', pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
+        'module_id', 'copyright',
+        'policy_version', 'synthetic-copyright-v1',
+        'category', 'copyright_image_metadata_marker',
+        'priority', 'medium',
+        'explanation', 'Synthetic copyright signal for disposition integration.',
+        'evidence', 'Synthetic marker only.',
+        'uncertainty', 'Synthetic validation fixture.'
+      ))
+    )
+  )
+  WHERE id = v_post;
+
+  IF has_function_privilege(
+       'anon',
+       'public.record_moderation_signal_disposition(uuid,text,text,text,text,text,text,text)',
+       'EXECUTE'
+     )
+     OR NOT has_function_privilege(
+       'authenticated',
+       'public.record_moderation_signal_disposition(uuid,text,text,text,text,text,text,text)',
+       'EXECUTE'
+     )
+     OR has_function_privilege('anon', 'public.get_moderation_signal_dispositions(uuid[])', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.get_moderation_signal_dispositions(uuid[])', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Signal disposition RPC grants are not restricted to authenticated users';
+  END IF;
+
+  -- An ordinary authenticated account must not record a moderator disposition.
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000299"}',
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  v_rejected := false;
+  BEGIN
+    PERFORM public.record_moderation_signal_disposition(
+      v_post, v_hash, 'moderation-engine-v1.2.0', 'copyright',
+      'synthetic-copyright-v1', 'copyright_image_metadata_marker',
+      'false_positive', 'Synthetic non-moderator attempt'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_rejected := true;
+  END;
+  EXECUTE 'RESET ROLE';
+  IF NOT v_rejected OR EXISTS (
+    SELECT 1 FROM public.moderation_actions
+    WHERE mnemonic_id = v_post AND action_type = 'signal_disposition'
+  ) THEN
+    RAISE EXCEPTION 'Non-moderator authenticated user recorded a signal disposition';
+  END IF;
+
+  -- Restore the moderator identity for validation and disposition writes.
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000298"}',
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.record_moderation_signal_disposition(
+      v_post, v_hash, 'moderation-engine-v1.2.0', 'copyright',
+      'synthetic-copyright-v1', 'copyright_image_metadata_marker',
+      'false_positive', 'short'
+    );
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Signal disposition accepted a too-short rationale';
+  END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.record_moderation_signal_disposition(
+      v_post, repeat('b', 64), 'moderation-engine-v1.2.0', 'copyright',
+      'synthetic-copyright-v1', 'copyright_image_metadata_marker',
+      'false_positive', 'Synthetic stale fingerprint test'
+    );
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Signal disposition accepted a stale content fingerprint';
+  END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.record_moderation_signal_disposition(
+      v_post, v_hash, 'moderation-engine-v0.9.0', 'copyright',
+      'synthetic-copyright-v1', 'copyright_image_metadata_marker',
+      'false_positive', 'Synthetic stale engine version test'
+    );
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Signal disposition accepted a stale engine version';
+  END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.record_moderation_signal_disposition(
+      v_post, v_hash, 'moderation-engine-v1.2.0', 'copyright',
+      'synthetic-copyright-v0', 'copyright_image_metadata_marker',
+      'false_positive', 'Synthetic stale module version test'
+    );
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Signal disposition accepted a stale module policy version';
+  END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.record_moderation_signal_disposition(
+      v_post, v_hash, 'moderation-engine-v1.2.0', 'copyright',
+      'synthetic-copyright-v1', 'fabricated_signal_category',
+      'false_positive', 'Synthetic fabricated signal test'
+    );
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Signal disposition accepted a category absent from the current screening result';
+  END IF;
+
+  v_disposition_result := public.record_moderation_signal_disposition(
+    v_post, v_hash, 'moderation-engine-v1.2.0', 'copyright',
+    'synthetic-copyright-v1', 'copyright_image_metadata_marker',
+    'false_positive', 'Synthetic signal reviewed as an unrelated metadata marker'
+  );
+  IF v_disposition_result->>'outcome' IS DISTINCT FROM 'false_positive' THEN
+    RAISE EXCEPTION 'Signal disposition RPC returned an unexpected outcome';
+  END IF;
+
+  SELECT count(*), max(outcome)
+  INTO v_disposition_count, v_disposition_outcome
+  FROM public.get_moderation_signal_dispositions(ARRAY[v_post]);
+  IF v_disposition_count <> 1 OR v_disposition_outcome IS DISTINCT FROM 'false_positive' THEN
+    RAISE EXCEPTION 'Current signal disposition was not returned for the exact screening snapshot';
+  END IF;
+
+  -- Repeated reads must not turn a reviewed, unchanged false positive back into an alert.
+  SELECT count(*)
+  INTO v_disposition_count
+  FROM public.get_moderation_signal_dispositions(ARRAY[v_post]);
+  IF v_disposition_count <> 1 THEN
+    RAISE EXCEPTION 'Unchanged reviewed signal was not stably suppressed';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.moderation_actions
+    WHERE id = (v_disposition_result->>'id')::uuid
+      AND mnemonic_id = v_post
+      AND actor_id = v_moderator
+      AND report_id IS NULL
+      AND action_type = 'signal_disposition'
+      AND reason = 'Synthetic signal reviewed as an unrelated metadata marker'
+      AND after_state->>'outcome' = 'false_positive'
+      AND after_state->>'content_fingerprint' = v_hash
+      AND after_state->>'engine_version' = 'moderation-engine-v1.2.0'
+      AND after_state->>'module_id' = 'copyright'
+      AND after_state->>'module_version' = 'synthetic-copyright-v1'
+      AND after_state->>'signal_category' = 'copyright_image_metadata_marker'
+  ) THEN
+    RAISE EXCEPTION 'Signal disposition did not preserve the exact scope, actor and rationale in the audit ledger';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.mnemonics WHERE id = v_post AND status = 'published'
+  ) OR EXISTS (
+    SELECT 1 FROM public.moderation_actions
+    WHERE mnemonic_id = v_post AND action_type IN ('mnemonic_hide', 'mnemonic_remove', 'member_strike')
+  ) OR EXISTS (
+    SELECT 1 FROM public.user_roles
+    WHERE user_id = v_owner AND (is_suspended OR posting_blocked)
+  ) THEN
+    RAISE EXCEPTION 'Recording a signal disposition changed visibility or contributor permissions';
+  END IF;
+
+  -- Changed content invalidates the old decision and reopens the current signal.
+  EXECUTE 'RESET ROLE';
+  UPDATE public.mnemonics
+  SET ai_moderation_categories = pg_catalog.jsonb_set(
+    ai_moderation_categories,
+    '{policy_screening,content_fingerprint}',
+    pg_catalog.to_jsonb(repeat('b', 64)),
+    false
+  )
+  WHERE id = v_post;
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000298"}',
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  SELECT count(*) INTO v_disposition_count
+  FROM public.get_moderation_signal_dispositions(ARRAY[v_post]);
+  IF v_disposition_count <> 0 THEN
+    RAISE EXCEPTION 'A changed content fingerprint incorrectly reused an old signal disposition';
+  END IF;
+
+  -- Restore the content fingerprint but change the module version: that also reopens.
+  EXECUTE 'RESET ROLE';
+  UPDATE public.mnemonics
+  SET ai_moderation_categories = pg_catalog.jsonb_set(
+    pg_catalog.jsonb_set(
+      ai_moderation_categories,
+      '{policy_screening,content_fingerprint}',
+      pg_catalog.to_jsonb(v_hash),
+      false
+    ),
+    '{policy_screening,modules,copyright,policy_version}',
+    pg_catalog.to_jsonb('synthetic-copyright-v2'::text),
+    false
+  )
+  WHERE id = v_post;
+  UPDATE public.mnemonics
+  SET ai_moderation_categories = pg_catalog.jsonb_set(
+    ai_moderation_categories,
+    '{policy_screening,signals,0,policy_version}',
+    pg_catalog.to_jsonb('synthetic-copyright-v2'::text),
+    false
+  )
+  WHERE id = v_post;
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000298"}',
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  SELECT count(*) INTO v_disposition_count
+  FROM public.get_moderation_signal_dispositions(ARRAY[v_post]);
+  IF v_disposition_count <> 0 THEN
+    RAISE EXCEPTION 'A changed module policy version incorrectly reused an old signal disposition';
+  END IF;
+  EXECUTE 'RESET ROLE';
+
 
   -- Exercise the real retention function against synthetic expired rows. Its
   -- effects are rolled back with the entire test transaction.

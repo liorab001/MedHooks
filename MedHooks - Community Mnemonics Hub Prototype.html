@@ -2552,17 +2552,45 @@
       const copyright = categories.copyright_screening || {};
       const policy = categories.policy_screening || {};
       const policySignals = Array.isArray(policy.signals) ? policy.signals : [];
-      const legacySignals = Array.isArray(copyright.signals)
+      const legacyCopyrightSignals = Array.isArray(copyright.signals)
         ? copyright.signals.map(signal => ({ ...signal, module_id: signal.module_id || 'copyright' }))
         : [];
+      const safetyCategories = categories.categories && typeof categories.categories === 'object'
+        ? categories.categories
+        : {};
+      const legacySafetySignals = Object.entries(safetyCategories)
+        .filter(([, flagged]) => Boolean(flagged))
+        .map(([category]) => ({
+          module_id: 'safety',
+          category: 'safety_' + category,
+          priority: 'human_review',
+          explanation: 'OpenAI Moderations returned a positive ' + category + ' safety signal.',
+          uncertainty: 'Automated safety triage only; a human moderator must assess context.'
+        }));
+      if (post?.aiModerationFlagged && !legacySafetySignals.length &&
+          !policySignals.some(signal => signal.module_id === 'safety')) {
+        legacySafetySignals.push({
+          module_id: 'safety',
+          category: 'safety_unspecified',
+          priority: 'human_review',
+          explanation: 'The legacy safety screen flagged this post without a stored category.',
+          uncertainty: 'Automated safety triage only; human review required.'
+        });
+      }
       const signalsByKey = new Map();
-      for (const signal of [...legacySignals, ...policySignals]) {
-        const key = [signal.module_id || 'other', signal.category || '', signal.policy_version || ''].join(':');
+      for (const signal of [...legacyCopyrightSignals, ...legacySafetySignals, ...policySignals]) {
+        const key = [
+          signal.module_id || 'other',
+          signal.category || '',
+          signal.explanation || '',
+          signal.evidence || ''
+        ].join(':');
         if (!signalsByKey.has(key)) signalsByKey.set(key, signal);
       }
       const signals = [...signalsByKey.values()];
       const hasFlag = Boolean(
         post?.copyrightRiskFlagged ||
+        post?.aiModerationFlagged ||
         copyright.flagged ||
         policy.review_required ||
         signals.length

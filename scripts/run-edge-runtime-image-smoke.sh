@@ -111,6 +111,32 @@ if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result));
 '
     done
   done
+  # Synthetic barcode-format recall matrix. Payloads are test-only and the
+  # detector result must never echo or retain them.
+  for format in UPC_A UPC_E EAN_8 EAN_13 CODE_39 CODE_93 CODE_128 CODABAR ITF DATA_MATRIX AZTEC PDF_417; do
+    barcode_response="$(curl --silent --show-error --fail-with-body --max-time 120 \
+      --request POST "http://127.0.0.1:$port/image-runtime-barcode-matrix?format=$format")"
+    printf '%s\\n' "$barcode_response"
+    printf '%s' "$barcode_response" | node --input-type=module -e '
+let raw = "";
+for await (const chunk of process.stdin) raw += chunk;
+const result = JSON.parse(raw);
+const checks = [
+  ["barcode format was detected", result.ok === true && result.status === "detected" && result.signal_present === true],
+  ["decoded payload was absent", result.payload_absent === true && result.raw_payload_retained === false],
+  ["no outbound network was attempted", result.network_attempts === 0],
+  ["external image vision stayed disabled", result.external_vision_allowed === true],
+];
+for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
+console.log("MEASURED_BARCODE_FORMAT " + JSON.stringify({
+  format: result.format,
+  status: result.status,
+  detected: result.signal_present,
+  payload_absent: result.payload_absent,
+}));
+if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result)); process.exit(1); }
+'
+  done
   exit 0
 fi
 

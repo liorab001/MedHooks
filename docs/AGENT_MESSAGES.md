@@ -1224,3 +1224,28 @@ The harness composes scanner modules into the shared envelope but does not invok
 5. No production deployment/migration/live patrol/live-data mutation/external image transfer/provider or billing change without separate explicit owner approval.
 
 Semantic vision, face 12/12, UPC-E, detector accuracy/recall tuning, OCR engine comparisons and broad worker benchmarking remain out of scope.
+
+
+## MSG-20270101-070 — invitee upload source contract covered; actual handlers/browser and production parity remain P0
+
+**Branch:** Solo  
+**Current verified suite:** [Tests #53200041679 — 252/252](https://github.com/liorab001/MedHooks/actions/runs/53200041679), [Health #53200041569](https://github.com/liorab001/MedHooks/actions/runs/53200041569), [Pages #53200040494](https://github.com/liorab001/MedHooks/actions/runs/53200040494). The dedicated local scanner integration remains [Edge Runtime #53199241868 — 15/15](https://github.com/liorab001/MedHooks/actions/runs/53199241868).
+
+### Newly verified source contract
+- The invitee form exposes an optional PNG/JPG/JPEG/WebP file input; upload is not hidden or locked behind the moderator role.
+- Browser preprocessing checks MIME and 5 MB size, decodes image, rejects >40 MP, scales to <=2400 px longest edge, encodes WebP, and uploads to private `medhooks-images` as `{userId}/{uuid}.webp`.
+- Bucket is configured `public=false`, 5 MB max. INSERT RLS enforces own user-id folder; read RLS allows owner, moderator or published-object readers.
+- `saveMnemonic` requires authenticated user and license acceptance, uploads before invoking `submit-mnemonic`, passes only the object path, and removes the newly uploaded object if submit fails.
+- Submit validates the path's owner prefix, fetches image from private Storage, runs local scanners and shared envelope, then keeps image submissions pending for human approval. Moderator list/detail methods require moderator/admin role; signed preview is 300 seconds for non-published states.
+- The moderator evidence panel now shows saved provider status without asserting universally that no image was sent; no-match/incomplete is explicitly not clearance.
+
+### Important deployment privacy boundary
+The P0 read-only audit still records deployed `submit-mnemonic` v18 with an OpenAI Moderations image-data-URL path and deployed `mnemonic-patrol` v21 with an OpenAI Responses image-vision path. Solo's local-first source changes have not been deployed. Therefore keep the public disclosure conservative and do not claim production is local-only. This is separate P0 `IMAGE-PRODUCTION-PRIVACY-PARITY-001`; no deployment or live provider action was performed.
+
+### Next agent — execute, do not restart detector tuning
+1. Add/run actual `submit-mnemonic` and `mnemonic-patrol` HTTP handler tests in the existing disposable local Supabase stack. Use synthetic member/moderator users, fake identifiers and a loopback-only text Moderations stub. Do not send text or image bytes to OpenAI. If adding a local moderation URL override, enforce both Supabase URL and override as loopback and preserve the fixed production endpoint.
+2. Assert successful image upload through authenticated Storage API, exact persisted shared image module envelope, `pending_review` status, no auto-publication, patrol persistence/retry state, and unchanged text-only behavior.
+3. Then use an authenticated browser to perform the invitee flow with a normal contributor and separate moderator: upload succeeds; ordinary non-owner cannot fetch private object; moderator receives a 300-second preview; signal dispositions remain separate from report state; moderator can approve/hold/reject via audited actions; post is never public before approval.
+4. Production parity/redeployment requires a separate explicit owner decision. Do not deploy, migrate, run live patrol, change Secrets, or transfer live images. If staging credentials/browser cannot be provided, document precisely and keep P0 open.
+
+Semantic vision, face 12/12, UPC-E, detector accuracy/recall tuning, OCR engine comparison and broad worker benchmarking remain out of scope.

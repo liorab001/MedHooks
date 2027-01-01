@@ -1,4 +1,4 @@
-import init, { WasmExtractInput, extract } from "npm:@xberg-io/xberg-wasm@1.5.5";
+import init, { WasmExtractInput, WasmExtractionConfig, WasmOcrConfig, extract } from "npm:@xberg-io/xberg-wasm@1.5.5";
 import { inspectOcrTextForImagePii } from "../supabase/functions/_shared/image-ocr-screening.mjs";
 
 // Experimental runtime proof only: package is pinned to Xberg WASM 2.0.0-rc.1.
@@ -9,15 +9,17 @@ const SYNTHETIC_PNG_BASE64 = "iVBORw0KGgoAAAANSUhEUgAAAggAAAB4AQAAAAC/OjcmAAADOE
 const png = Uint8Array.from(atob(SYNTHETIC_PNG_BASE64), (char) => char.charCodeAt(0));
 await init();
 
+const ocr = WasmOcrConfig.default();
+ocr.enabled = true;
+ocr.backend = "tesseract";
+ocr.language = ["eng"];
+
+const config = WasmExtractionConfig.default();
+config.ocr = ocr;
+
 const output = await extract(
   WasmExtractInput.fromBytes(png, "image/png", "synthetic-patient-labels.png"),
-  {
-    ocr: {
-      enabled: true,
-      backend: "tesseract",
-      language: ["eng"],
-    },
-  },
+  config,
 );
 const recognizedText = String(output?.results?.[0]?.content ?? "");
 if (!recognizedText.trim()) throw new Error("OCR produced no text from the synthetic fixture.");

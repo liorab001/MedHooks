@@ -1514,3 +1514,14 @@
 - First member browser run #53217060510 failed at hidden #inputHookEditor after opening Submit. 08c13ce adds computed style/ancestor diagnostics; 4353144 ensures edits to the new helper trigger the disposable workflow.
 - Tests #53217746479 passed 271/271; health #53217746577 passed; Pages #53217745558 pending; disposable #53217746570 running.
 - Remaining: fix the specific editor visibility issue from the diagnostic, pass the actual member browser run, then read-only production parity review and explicit owner approval. Do not widen detector scope or alter the throttle.
+
+
+## 2027-01-01T23:52:33.722Z — current stale-signal browser 404 diagnostic checkpoint
+
+- Branch: `Solo` at `8d677b5f4aef8282f58d3d671ea94d33d98274cd`.
+- Task IDs: MODERATION-LIVE-ACCEPTANCE-001, MODERATION-MEMBER-BROWSER-ACCEPTANCE-001, MODERATION-REMOVE-BROWSER-ACCEPTANCE-001, MODERATION-PENDING-IMAGE-APPROVAL-001.
+- The prior member-helper auth hydration fix (`25ff32a`) and fade-in readiness fix (`fb2c934`) are in the current source. #53218572973 passed the real handler/Storage stage, then failed at the moderator browser assertion because two additional HTTP 404s appeared alongside the expected stale-signal 500.
+- Commit `8d677b5` adds response telemetry (status, method, URL) so the next disposable run can identify the exact 404s. It does not weaken the assertion or whitelist 404.
+- Latest disposable rerun #53218912986 is in progress. Tests #53218912972, health #53218913061 and Pages #53218911410 passed.
+- Updated taskflow, project state, roadmap, README and next-agent handoff with this exact failure and the narrow diagnostic next step.
+- No application, SQL, production function, live data/Storage, secret, provider or billing change was performed in this documentation update.

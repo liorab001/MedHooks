@@ -568,3 +568,11 @@ All four are deferred. No code, UI, demo records, email templates, sender settin
 - The first browser attempt exposed a hidden rich-text editor after navigation. Commit 08c13ce adds runtime visibility diagnostics; 4353144 adds the helper to the disposable CI path filter.
 - Tests #53217746479 passed 271/271; health #53217746577 passed; Pages #53217745558 pending. Disposable #53217746570 is in progress. Gate 3 stays open until it passes.
 - No detector scope expansion or production operation is authorized.
+
+## Human moderation workflow — current member-browser verification (2027-01-02)
+
+- Moderator journey is verified in #53215520586; Hide→Remove and its audited state transition are verified in #53215892945.
+- Actual submit/patrol handler and authenticated Storage checks passed in #53218572973 before browser failure.
+- #53218572973 failed at the moderator stale-signal negative-path assertion: the intended 500 was accompanied by two other HTTP 404 console errors. Commit `8d677b5` now records response URL, method and status; disposable rerun #53218912986 is in progress.
+- Member-browser journey code includes auth hydration (`25ff32a`) and fade-in readiness (`fb2c934`) fixes but has not yet been reached in the full acceptance run. Gate 3 stays open until actual member file selection, submit, pending/private state and same-post moderator approval pass.
+- After Gate 3, produce a read-only production parity diff for submit v18 / patrol v21. Deployment and live testing require separate owner approval.

@@ -1406,3 +1406,18 @@ These are deferred and must not block or be mixed into the current computed mode
 - First runtime #53217060510 passed handler/Storage but failed on hidden #inputHookEditor. Commit 08c13ce adds precise visibility/ancestor diagnostics; 4353144 adds the helper file to disposable workflow path filter.
 - Tests #53217746479 passed 271/271; health #53217746577 passed; Pages #53217745558 and disposable #53217746570 pending.
 - Next: inspect #53217746570. Use editorState diagnostic if it still fails; do not make hidden inputs visible or bypass real form. Do not change throttling, detector scope, or production settings. Gate 3 remains open until member browser flow passes.
+
+
+## MSG-20270102-086 — authoritative handoff after stale-signal browser 404s
+
+- **Current Solo head:** `8d677b5f4aef8282f58d3d671ea94d33d98274cd`.
+- **Verified:** handler/Storage stages passed before the browser failure in #53218572973. Moderator computed-signal/report/approval journey passed in #53215520586. Direct audited Hide→Remove passed in #53215892945.
+- **Latest failure:** #53218572973 failed at the moderator browser's intentional stale-signal conflict assertion. Expected SQLSTATE 40001 / HTTP 500 occurred, but two HTTP 404 console messages also appeared. The browser step fails before the member-browser helper is called.
+- **Diagnostic patch:** `8d677b5` stores every HTTP >=400 response's method, status and URL in `httpErrorResponses` and appends it to the assertion failure message. Do not whitelist arbitrary 404s; inspect and repair their actual target.
+- **Current rerun:** #53218912986 in progress. Current tests #53218912972 passed, health #53218913061 passed, Pages #53218911410 passed.
+- **Member flow readiness:** helper `scripts/moderation-browser-member-journey.mjs` already uses a separate ordinary-member session, actual `#mediaInput` PNG file picker and Submit form, local submit Edge Function proxy, private Storage and strict loopback text-only Moderations stub. Auth hydration fix `25ff32a` and fade-in wait `fb2c934` are in place, but this helper has not yet been reached in the full journey.
+- **Next action:** inspect #53218912986 terminal result. If it fails at the same assertion, use `httpErrorResponses` to identify the two 404 URLs/methods and fix the route/resource (not a blanket exemption). Then let the full browser run reach the member file-picker/submit path and moderator approval of that exact post. Close Gate 3 only after all read-backs pass.
+- **Do not repeat:** no need to redo signal outcomes, report resolution or Hide→Remove absent new evidence. Keep real auth/RLS, egress guards, image privacy and 5/minute throttle unchanged. No detector research loop.
+- **Action semantics:** RPC supports `publish`, `hide`, `remove`, `flag`, `unflag`, `clear_copyright_risk`; no dedicated Hold/Reject. Pending review is held.
+- **Gate 4:** production submit v18 / patrol v21 parity remains unresolved. Read-only diff first; explicit owner approval before production change. No deployment, migration, live patrol/data/Storage change, provider/secrets/billing change or external image transfer is authorized.
+- A push to `Solo` triggers GitHub Pages deployment to `medhooks.app`; account for that side effect.

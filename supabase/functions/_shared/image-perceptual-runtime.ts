@@ -29,8 +29,6 @@ function incomplete(reason: string, elapsedMs: number | null = null, visualPii: 
     fingerprint: null,
     visual_pii: visualPii || {
       status: "incomplete",
-      version: IMAGE_VISUAL_PII_VERSION,
-      signals: [],
       ...buildImageVisualPiiScreening({ qr_code: "incomplete", barcode_detection: "incomplete", face_detection: "not_configured" }),
     },
     reason,

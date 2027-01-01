@@ -507,7 +507,7 @@ BEGIN
   v_rejected := false;
   BEGIN
     PERFORM public.record_moderation_signal_disposition(
-      v_post, v_hash, 'moderation-engine-v1.2.0', 'copyright',
+      v_post, v_fingerprint, 'moderation-engine-v1.2.0', 'copyright',
       'synthetic-copyright-v1', 'copyright_image_metadata_marker',
       'false_positive', 'short'
     );
@@ -535,7 +535,7 @@ BEGIN
   v_rejected := false;
   BEGIN
     PERFORM public.record_moderation_signal_disposition(
-      v_post, v_hash, 'moderation-engine-v0.9.0', 'copyright',
+      v_post, v_fingerprint, 'moderation-engine-v0.9.0', 'copyright',
       'synthetic-copyright-v1', 'copyright_image_metadata_marker',
       'false_positive', 'Synthetic stale engine version test'
     );
@@ -549,7 +549,7 @@ BEGIN
   v_rejected := false;
   BEGIN
     PERFORM public.record_moderation_signal_disposition(
-      v_post, v_hash, 'moderation-engine-v1.2.0', 'copyright',
+      v_post, v_fingerprint, 'moderation-engine-v1.2.0', 'copyright',
       'synthetic-copyright-v0', 'copyright_image_metadata_marker',
       'false_positive', 'Synthetic stale module version test'
     );
@@ -563,7 +563,7 @@ BEGIN
   v_rejected := false;
   BEGIN
     PERFORM public.record_moderation_signal_disposition(
-      v_post, v_hash, 'moderation-engine-v1.2.0', 'copyright',
+      v_post, v_fingerprint, 'moderation-engine-v1.2.0', 'copyright',
       'synthetic-copyright-v1', 'fabricated_signal_category',
       'false_positive', 'Synthetic fabricated signal test'
     );
@@ -575,7 +575,7 @@ BEGIN
   END IF;
 
   v_disposition_result := public.record_moderation_signal_disposition(
-    v_post, v_hash, 'moderation-engine-v1.2.0', 'copyright',
+    v_post, v_fingerprint, 'moderation-engine-v1.2.0', 'copyright',
     'synthetic-copyright-v1', 'copyright_image_metadata_marker',
     'false_positive', 'Synthetic signal reviewed as an unrelated metadata marker'
   );
@@ -607,7 +607,7 @@ BEGIN
       AND action_type = 'signal_disposition'
       AND reason = 'Synthetic signal reviewed as an unrelated metadata marker'
       AND after_state->>'outcome' = 'false_positive'
-      AND after_state->>'content_fingerprint' = v_hash
+      AND after_state->>'content_fingerprint' = v_fingerprint
       AND after_state->>'engine_version' = 'moderation-engine-v1.2.0'
       AND after_state->>'module_id' = 'copyright'
       AND after_state->>'module_version' = 'synthetic-copyright-v1'
@@ -660,7 +660,7 @@ BEGIN
     pg_catalog.jsonb_set(
       ai_moderation_categories,
       '{policy_screening,content_fingerprint}',
-      pg_catalog.to_jsonb(v_hash),
+      pg_catalog.to_jsonb(v_fingerprint),
       false
     ),
     '{policy_screening,modules,copyright,policy_version}',

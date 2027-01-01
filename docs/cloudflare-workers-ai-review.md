@@ -88,7 +88,22 @@ MedHooks' existing community policy prohibits patient-identifiable information, 
 
 A contributor checkbox alone is not sufficient technical control for inadvertent uploads. The initial proof of concept must use synthetic or public-domain test images only.
 
-## 5. Production acceptance gates
+## 5. Additional content-rights blocker in Cloudflare's upcoming terms
+
+Cloudflare published a revised Self-Serve Subscription Agreement scheduled to take effect **January 15, 2027** (after this review date). The published revision states that:
+- Customer must obtain all necessary rights, releases and permissions to provide Customer Content to Cloudflare, and the content/transfer must comply with applicable law.
+- Customer represents that Customer Content does not infringe third-party rights.
+- The Free Services restrictions prohibit use to store or transmit HIPAA-defined protected health information without Cloudflare's written consent.
+
+This creates a specific unresolved issue for MedHooks: the intended model is supposed to inspect images that may be unauthorized textbook scans or copied commercial illustrations. Those are exactly the items most likely to raise the non-infringement warranty. An uploader's generic CC BY-SA checkbox or assertion does not prove that the uploader actually had the rights to a copied page.
+
+**Do not send suspected infringing user uploads to Workers AI until Cloudflare or qualified counsel confirms that using Workers AI to perform rights-enforcement/moderation analysis on such content is permitted under the applicable agreement, or a different lawful basis/permission route is established.** This may be a contractual blocker independent of GDPR. POC with synthetic/public-domain examples is unaffected.
+
+The new terms also say no HIPAA-defined PHI may be stored/transmitted through Free Services without written consent. MedHooks already prohibits patient-identifiable information; maintain a hard technical gate so clinical records, patient images and identifiers are not sent.
+
+The revised agreement is not effective until January 15, 2027, but any production rollout after that date must account for it. The exact agreement in force on any account-creation date must be rechecked at acceptance.
+
+## 6. Production acceptance gates
 
 Do not enable the provider in production until every item is satisfied:
 
@@ -104,7 +119,7 @@ Do not enable the provider in production until every item is satisfied:
 10. Add regression tests proving the budget, cache, error behaviour, image-PII gate and human-only moderation authority.
 11. Owner explicitly approves the live rollout after reviewing the POC and privacy changes.
 
-## 6. Implementation boundary for the first phase
+## 7. Implementation boundary for the first phase
 
 The first phase is a **non-production POC only**:
 - No production API key/secret.
@@ -122,6 +137,8 @@ The first phase is a **non-production POC only**:
 - Workers AI data use: https://developers.cloudflare.com/workers-ai/platform/data-usage/
 - Cloudflare DPA: https://www.cloudflare.com/cloudflare-customer-dpa/
 - Cloudflare Workers AI subprocessors: https://www.cloudflare.com/gdpr/subprocessors/cloudflare-services/
+- Cloudflare announced the Self-Serve Subscription Agreement update effective January 15, 2027: https://blog.cloudflare.com/terms-and-privacy-policy-update/
+- Published revised Self-Serve Subscription Agreement: https://www.cloudflare.com/terms-update/
 - Cloudflare Data Localization Suite compatibility: https://developers.cloudflare.com/data-localization/compatibility/
 - Cloudflare SOC 2: https://www.cloudflare.com/trust-hub/compliance-resources/soc-2/
 - Cloudflare ISO certifications: https://www.cloudflare.com/trust-hub/compliance-resources/iso-certifications/

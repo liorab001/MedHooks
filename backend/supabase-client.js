@@ -338,9 +338,22 @@ async function getModeratorAuditLog() {
     throw new Error('Moderator access is required.');
   }
   return unwrap(await client.from('moderation_actions')
-    .select('id,mnemonic_id,report_id,actor_id,action_type,reason,before_state,after_state,created_at,profiles!moderation_actions_actor_id_fkey(display_name,handle),mnemonics!moderation_actions_mnemonic_id_fkey(title)')
+    .select('id,mnemonic_id,report_id,actor_id,target_user_id,action_type,reason,before_state,after_state,created_at,profiles!moderation_actions_actor_id_fkey(display_name,handle),target_profile:profiles!moderation_actions_target_user_id_fkey(display_name,handle),mnemonics!moderation_actions_mnemonic_id_fkey(title)')
     .order('created_at', { ascending: false })
     .limit(100)) || [];
+}
+async function issueMemberStrike(targetUserId, mnemonicId, reason, user) {
+  assertConfigured();
+  if (!user?.id || !targetUserId || !mnemonicId || targetUserId === user.id) {
+    throw new Error('A different, linked contributor account and source post are required.');
+  }
+  const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+  if (cleanReason.length < 8 || cleanReason.length > 1000) {
+    throw new Error('Enter a moderation reason between 8 and 1000 characters.');
+  }
+  return unwrap(await client.rpc('issue_member_strike_with_audit', {
+    p_target_user_id: targetUserId, p_mnemonic_id: mnemonicId, p_reason: cleanReason
+  }));
 }
 async function moderateMnemonic(id, action, reason, user, reportId = null) {
   assertConfigured();
@@ -532,7 +545,7 @@ function onAuthStateChange(callback) {
 const api = Object.freeze({
   isConfigured: configured, hasGoogleClientId: Boolean(googleClientId),
   getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, getAccountDeletionPreview, deleteAccount, sendWelcomeEmailIfNew, runPatrol, toggleVote,
-  createReport, getModeratorQueue, getModeratorMnemonic, getModeratorLibrary, getModeratorAuditLog, moderateMnemonic, resolveReport,
+  createReport, getModeratorQueue, getModeratorMnemonic, getModeratorLibrary, getModeratorAuditLog, moderateMnemonic, issueMemberStrike, resolveReport,
   renderGoogleSignInButton, signInWithGoogleRedirect, signInWithGoogle, signOut, onAuthStateChange
 });
 window.MedHooksCloud = api;

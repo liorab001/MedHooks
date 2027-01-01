@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const migration = readFileSync(new URL('../supabase/migrations/20261231233354_moderator_direct_actions_and_atomic_audit.sql', import.meta.url), 'utf8');
+const strikeMigration = readFileSync(new URL('../supabase/migrations/20270101001000_add_audited_manual_contributor_strikes.sql', import.meta.url), 'utf8');
 const cloud = readFileSync(new URL('../backend/supabase-client.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../MedHooks - Community Mnemonics Hub Prototype.html', import.meta.url), 'utf8');
 const integration = readFileSync(new URL('../scripts/privacy-postgres-integration.sql', import.meta.url), 'utf8');
@@ -76,4 +77,29 @@ test('moderator can flag a browse card in one click without interrupting the act
   assert.doesNotMatch(quickFlag, /(?:await\s+)?(?:refreshCloudContent|renderBrowse|switchTab)\s*\(/);
   const managedRenderer = html.slice(html.indexOf('function renderCloudModeratorContentResults'), html.indexOf('async function renderCloudModeratorContent'));
   assert.match(managedRenderer, /Number\(Boolean\(b\.moderatorFlagged\)\) - Number\(Boolean\(a\.moderatorFlagged\)\)/);
+});
+
+
+test('collapsible browse and detail moderation menus include audited contributor strikes', () => {
+  assert.match(html, /function renderModeratorPostActions/);
+  assert.match(html, /<details class="relative z-30"/);
+  assert.match(html, /renderModeratorPostActions\(m, 'card'\)/);
+  assert.match(html, /renderModeratorPostActions\(post, 'detail'\)/);
+  assert.match(html, /Issue contributor strike/);
+  assert.match(html, /openCloudMemberStrikeModal/);
+  assert.match(html, /panel\.innerHTML = prioritized\.map\(post =>/);
+  assert.match(html, /Contributor strike/);
+});
+
+test('manual contributor strikes are audited, source-post scoped, and do not auto-suspend', () => {
+  assert.match(cloud, /issueMemberStrike\(targetUserId, mnemonicId, reason, user\)/);
+  assert.match(cloud, /issue_member_strike_with_audit/);
+  assert.match(strikeMigration, /target_user_id uuid references public\.profiles\(id\) on delete set null/);
+  assert.match(strikeMigration, /security invoker set search_path = ''/);
+  assert.match(strikeMigration, /private\.is_moderator\(\)/);
+  assert.match(strikeMigration, /v_post_author_id is distinct from p_target_user_id/);
+  assert.match(strikeMigration, /'member_strike'/);
+  assert.match(strikeMigration, /grant execute on function public\.issue_member_strike_with_audit\(uuid, uuid, text\) to authenticated/);
+  assert.doesNotMatch(strikeMigration, /update public\.user_roles|posting_blocked\s*=\s*true|is_suspended\s*=\s*true/i);
+  assert.match(html, /No automatic posting block was applied/);
 });

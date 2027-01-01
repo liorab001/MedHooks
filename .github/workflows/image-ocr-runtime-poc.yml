@@ -17,6 +17,7 @@ on:
       - "supabase/functions/_shared/image-visual-pii-screening.mjs"
       - "supabase/functions/_shared/face-detector-wasm.js"
       - "supabase/functions/_shared/face-detector-wasm-base64.mjs"
+      - "supabase/functions/_shared/cv5rust.d.ts"
       - "scripts/image-perceptual-fingerprint-smoke.ts"
       - ".github/workflows/image-ocr-runtime-poc.yml"
   workflow_dispatch:

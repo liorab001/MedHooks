@@ -463,3 +463,14 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Migration repair:** recovered exact historical SQL from the production migration ledger and restored original applied timestamps; no production SQL rerun.
 - **CI:** Tests #1014 183/183 pass; health #658 pass.
 - **Future work:** OCR/image-derived PII, dedicated image-safety, medical-accuracy module, authenticated browser acceptance for moderator actions and account deletion, legal counsel review.
+
+
+## MSG-20270101-022 — clinical PII v1.1 patrol refresh complete
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Patrol:** workflow run `53126905203`: checked 27, updated 27, sampled 5 for QA, imageVisionCalls=0, no safety/copyright/similarity flags, no image inspection failures.
+- **DB:** 27 published, 27/27 engine-v1.2, 27/27 `computed-screening-v1.1.0`, PII 27/27, spam 27/27. One image remains incomplete due API quota exhaustion; 26 are image-not-applicable. All 27 remain published.
+- **Quota:** v21 guard reused the existing quota-blocked image without a Responses API call. Do not retry until owner restores API credits; use the explicit targeted UUID retry after approval.
+- **Temporary trigger:** removed; daily patrol restored to schedule/manual dispatch only.
+- **CI:** Tests #1023 183/183; health #667; Pages #881 deployed.

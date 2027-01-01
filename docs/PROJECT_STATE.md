@@ -985,3 +985,27 @@ The next implementation patches are now centered on making existing computed sig
 - **Current verified runs:** tests #1770, health #1368, disposable migration/PostgreSQL #40. Earlier retries #35–#38 are historic failed runner experiments, not open work.
 - **Remaining:** authenticated browser/staging acceptance with distinct ordinary-member and moderator accounts, using disposable posts/reports only. Verify each signal outcome/reason, exact-scope closure, changed content/policy reopening, stale-write rejection, report resolution and privacy/outbox, direct moderation audit, ordinary-member denial, and image signed-preview/approval/hold/reject with no pre-approval publication.
 - **Avoid:** do not restart detector-accuracy/OCR/barcode/face/semantic-vision iteration as a blocker; do not modify the owner's live pending report; do not run production migrations, deploy functions, trigger patrol or change secrets/providers/billing without separate authorization.
+
+
+## First invite-only launch — image upload and local computed screening are required (January 1, 2027)
+
+The project owner confirmed that image upload must be available to contributors eligible for the first small invite-only launch. Image upload is **not** to be globally disabled or hidden as a workaround for unfinished detectors. This is now a P0 prelaunch requirement under `IMAGE-SCREENING-INVITE-LAUNCH-001`, linked from `MODERATION-LIVE-ACCEPTANCE-001` and `IMAGE-LOCAL-REVIEW-MVP-001`.
+
+### Required launch behavior
+- Invite-eligible contributors can upload supported images in the initial controlled release.
+- Uploads stay in the private Storage bucket. An image-bearing post remains pending and unavailable publicly until a human moderator inspects the original image with the moderator-only signed preview and approves it through the audited moderation action. A detector no-match cannot publish it.
+- Before launch, bounded local image readings must be integrated into the same shared `policy_screening` contract used by computed moderation on both submission and patrol, not stranded only in legacy sibling JSON fields.
+- Minimum useful scanning: file signature/MIME/dimension/header validation; bounded PNG/JPEG rights-metadata markers; local OCR with redacted-only text-PII and copyright evidence; conservative page-like/layout heuristics; exact SHA-256 reuse; and advisory perceptual image similarity where the bounded runtime completes. QR/barcode and non-text PII/face positives may be included where existing local processing works safely. Failed, unsupported, ambiguous, unavailable and incomplete states must remain visible and must never be treated as clear.
+- Manage posts must display each available image module's status/version, redacted category/evidence/uncertainty and failure reason. Preserve module-level provenance; submission and patrol must share the same recognized IDs and result contract.
+- Raw OCR text, QR/barcode payloads, face coordinates/keypoints, and raw image bytes must not enter moderation logs or public/API output. No user image is sent to OpenAI, Cloudflare or another external vision provider in this MVP.
+- Text-only submission and moderation remain unchanged.
+
+### Source-level integration risk discovered during scope review
+The current `moderation-engine.mjs` registry lists `safety`, `image_safety`, `copyright`, `medical_accuracy`, `spam_abuse`, `privacy_pii`, `image_geometry` and `image_content`. However, both `submit-mnemonic` and `mnemonic-patrol` pass additional IDs including `image_ocr`, `image_text_pii`, `image_nontext_pii`, `image_layout` and `image_perceptual_duplicate` to `buildModerationEnvelope`; that builder rejects any unregistered ID. This is a concrete source-contract mismatch and may break image-bearing paths before scan results are persisted. It must be reproduced with a focused image-bearing submission and patrol fixture, then corrected with registry/contract regression tests before invite launch. Do not paper over this by removing image upload or discarding these readings.
+
+### Explicitly not required for this first launch
+- Semantic vision or any external image model.
+- Perfect detector recall, population-level face recognition claims, the 12/12 face variant target, or UPC-E barcode support.
+- A completed detector research programme or semantic commercial-illustration classifier. Keep known limitations explicit and route unresolved cases to the human reviewer.
+
+**Current status:** task scope is accepted and documented; image-bearing shared-envelope integration and end-to-end invite-only upload acceptance are not yet verified. No production deployment/migration, live user upload, external image transfer, secret/provider/billing change, or live post/report mutation was made in this session.

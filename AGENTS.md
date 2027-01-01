@@ -42,6 +42,18 @@ Do not ask the user to repeat information already present in these files. If the
 - The production Edge Function deployment workflow for image screening is hard-disabled. Do not re-enable it until exact package, transitive dependency, WASM/model/weight/language-data and NOTICE/licence checks are complete, the required synthetic Edge Runtime gates pass, and the project owner separately approves a production release. The licence review document is due diligence, not a legal opinion.
 - Keep experimental local OCR, face, barcode and fingerprint engines on the development branch. CI may exercise only synthetic/rights-cleared fixtures; do not ship these assets or runtime code to production while their exact legal/provenance gates remain open.
 
+## Owner direction: freeze detector expansion; finish the moderation aid
+
+The project owner explicitly clarified on 2027-01-01 that exhaustive computed image detection has become a work sink. MedHooks needs a useful, conservative aid for human moderators, not a near-perfect automated image-classification system. This direction supersedes older detector-first next steps in task files, evaluation notes and handoffs.
+
+- **Freeze further detector development.** Do not implement independent OCR/face/barcode/fingerprint runtime jobs, a detector registry/aggregator, new model/decoder alternatives, broad corpus expansion, accuracy/recall campaigns, resource benchmarking, or repeated combined-worker experiments. Do not treat the existing `IMAGE-PIPELINE-SPLIT-001` contract slice as a mandate to continue.
+- **Retain existing useful signals as advisory evidence only.** A positive or similarity/metadata signal is a review lead, not proof of infringement or PII. No-match, missing, disabled, failed, low-confidence, unavailable or incomplete is unknown, never clearance.
+- **Keep the human workflow central.** Image-bearing posts remain private and pending until an authenticated moderator has inspected the original image and taken an audited action. Present a useful signed preview and the evidence already available, with clear incomplete/unknown labels. Non-moderators must not access pending images. Text-only moderation remains independent.
+- **No external image transfer or automatic image publication.** Do not re-enable external image providers, detector deployments or auto-publish paths as part of this work. The existing production code mismatch is a separate, owner-approved reconciliation issue; the repo deployment lock does not alter already-deployed functions.
+- Reopen a detector issue only when a specific, reproducible moderation-workflow problem cannot reasonably be handled by the human reviewer, and only with a narrow scope and explicit owner approval. Do not pursue detector completeness as a release criterion.
+
+The active image-moderation work is the manual-review capability, its moderator evidence UX, authenticated access controls, audit trail and safe release reconciliation—not detector coverage.
+
 ## Supabase and database safety
 
 - Never place database URLs/passwords, Supabase service-role/secret keys, OpenAI keys, OAuth client secrets, backup passphrases, access tokens, or user credentials in Git, logs, task files, or chat.

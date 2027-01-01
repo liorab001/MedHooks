@@ -309,7 +309,7 @@ The OpenAI Responses-based copyright vision module remains quota-blocked and mus
 
 ## 10.2 Deployment and live status
 
-- Source implementation is on Solo and passed GitHub Tests run 53143797392 (186/186) and health run 53143797344. Pages deployment run 53143795935 is still in progress at the time of this note.
+- Source implementation is on Solo and passed GitHub Tests run 53143797392 (186/186) and health run 53143797344. Pages deployment run 53143795935 succeeded. A final parser-edge-case test expansion (JPEG COM/EXIF and large PNG IDAT skip) was pushed afterward; its GitHub Tests run 53144027042 remained pending with no jobs assigned at the time of this note.
 - Supabase production remains at submit-mnemonic v18 and mnemonic-patrol v21. The Supabase MCP deployment attempt could not package repository-root ../_shared imports into its per-function source layout; the failed attempts did not change production function versions.
 - Deploy through the repository-aware Supabase CLI workflow (which preserves supabase/functions/_shared relative imports), then verify the deployed function source and versions. Do not manually copy helper logic into each Edge Function merely to work around packaging.
 - Do not manually run the patrol as part of deployment verification: its existing text-safety path calls OpenAI Moderations. The normal scheduled patrol can re-screen after the updated source is deployed; unchanged quota-blocked vision results must remain suppressed.

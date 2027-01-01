@@ -268,7 +268,7 @@ Observed per-variant inference times were approximately 384–525 ms. All result
 
 ### General barcode-format matrix
 
-A CI-only fixture generator uses bwip-js 4.11.4 (MIT) to create synthetic barcode PNGs outside the Edge Runtime; the isolated worker renders those SVGs locally and sends the resulting pixels through the actual local image-screening path. The generator is independent of the ZXing decoder and is not imported by the deployed application. The matrix covers:
+A CI-only fixture generator uses bwip-js 4.11.4 (MIT) to create synthetic barcode PNGs outside the Edge Runtime; the isolated worker decodes the base64 PNG fixture bytes and sends them through the actual local image-screening path. The generator is independent of the ZXing decoder and is not imported by the deployed application. The matrix covers:
 
 - UPC-A, UPC-E, EAN-8, EAN-13;
 - Code 39, Code 93, Code 128;
@@ -279,9 +279,9 @@ Each format is exercised in a separate request. The test asserts a presence-only
 
 ### First observed barcode-format matrix result
 
-The barcode-only stage of isolated runtime workflow run 196 passed all 12 clean synthetic formats: UPC-A/E, EAN-8/13, Code 39/93/128, Codabar, ITF, Data Matrix, Aztec and PDF417. Fixtures were generated independently with bwip-js PNGs, then passed through the actual ZXing screening path in a fresh worker per format. The runner verified presence-only detection, no expected payload in the returned JSON, no retained payload, zero outbound network and external image vision disabled.
+The barcode-only stage of isolated runtime workflow run 196 detected **10 of 12** clean synthetic formats. UPC-A, EAN-8, EAN-13, Code 39, Code 128, Codabar, ITF, Data Matrix, Aztec and PDF417 were detected. **UPC-E and Code 93 returned `no_match`.** For all 12 generated formats, the runner verified no expected payload in the returned JSON, no retained payload, zero outbound network and external image vision disabled.
 
-This is a positive synthetic-format smoke result, not a real-world recall benchmark. Degraded scale/rotation/blur/glare/damage/perspective and neutral hard negatives remain untested. QR is separately tested with jsQR.
+This is a partial synthetic-format smoke result, not a real-world recall benchmark. It also shows two configured formats are not currently reliably detected even on clean generated symbols. Degraded scale/rotation/blur/glare/damage/perspective and neutral hard negatives remain untested. QR is separately tested with jsQR.
 
 **Interpretation constraint:** generated clean symbols establish synthetic format support only. They do not measure real-world recall under print quality, blur, rotation, perspective, glare, damage, occlusion, low resolution or clutter. Add rights-cleared or self-generated degraded examples and neutral hard negatives before making recall claims.
 
@@ -319,3 +319,33 @@ The MedHooks adapter explicitly imports TFJS core, the CPU backend, face-detecti
 A narrower candidate exists: @tensorflow-models/blazeface 0.1.0 (Apache-2.0) declares only TFJS converter and core as peer dependencies, avoiding the MediaPipe and WebGL peers. It is not a drop-in replacement: its published model defaults to a 128×128 input and uses its own decoder, while the current candidate is a 192×192 full-range sparse model. Treat it as an A/B candidate only after the independent face corpus exists; do not switch based on dependency count alone.
 
 Next, measure the actual module graph/bundle size and combined cold-start/warm resource envelope. Consider a narrower TFJS-only adapter only if it preserves model topology/weight checksums, local-only IOHandler behavior, no network/telemetry, expected face outputs and independent accuracy evidence. Do not remove peer shims speculatively or replace the detector with an unvalidated implementation.
+
+
+## 19. Latest isolated runtime acceptance findings — 2027-01-01
+
+The isolated image-runtime workflow run 196 (commit `35918857a60ec01b05c8e789b3d1ab616b546d95`) ran the OCR/visual source checks, worker type-check, shell syntax check, face, barcode, combined preflight and perceptual proof as separate steps. The perceptual proof passed. The aggregate intentionally failed because the face, barcode and combined probes did not meet acceptance.
+
+### Face runtime
+
+The cold face-only probe exceeded the Supabase Edge Runtime CPU hard limit before returning a result. This is a runtime acceptance failure, not a face detection result. Earlier isolated two-positive baseline proof remains valid, and the earlier derived-variant matrix result remains 9/12 across two correlated source photographs. Do not treat either as proof that the full cold path now fits the resource budget.
+
+### Barcode runtime
+
+The clean generated barcode matrix returned 10/12 detected. UPC-E and Code 93 were misses. All 12 outputs still passed the privacy assertions: no returned/retained decoded payload, zero attempted outbound requests, and external image vision disabled. Follow-up should first determine whether fixture encoding parameters or the ZXing reader path explains each miss, without changing production detection logic until independently tested.
+
+### Combined OCR and visual-PII runtime
+
+The portrait combined probe returned:
+
+- OCR extraction: incomplete; text-PII status: incomplete.
+- Face detection: detected; barcode and QR: no-match.
+- OCR wall time: 37 ms; visual-preflight wall time: 1503 ms; total wall time: 1540 ms.
+- Post-run heap: 38,898,904 bytes; external memory: 37,733,474 bytes; RSS: 0/unavailable.
+- Raw OCR text, image pixels, barcode payload and face geometry were not retained.
+- External image vision remained disabled, but the network guard counted **one attempted outbound fetch**, which was blocked.
+
+The combined result therefore failed acceptance. Do not treat 1540 ms wall time as a proven CPU-time measurement or the post-run memory snapshot as peak memory. Investigate the attempted fetch and OCR-incomplete outcome before repeating the combined benchmark. Do not relax the 1.5 s soft / 2 s hard CPU / 256 MB worker limits.
+
+### Current stop conditions
+
+No face no-match is clearance; the visual-PII gate remains incomplete. The barcode matrix is partial. OCR confidence/coverage remains unresolved. External image processing stays disabled, and semantic copyright vision must not proceed. No production functions, live uploads, secrets, billing or moderation state were changed by this work.

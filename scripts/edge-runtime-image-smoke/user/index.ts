@@ -134,6 +134,82 @@ Deno.serve(async (request: Request) => {
     }
   }
 
+  if (new URL(request.url).pathname === "/image-runtime-face-variant") {
+    const originalFetch = globalThis.fetch;
+    let networkAttempts = 0;
+    globalThis.fetch = (async (...args: Parameters<typeof fetch>) => {
+      networkAttempts++;
+      throw new Error("Outbound network is disabled during offline face evaluation.");
+    }) as typeof fetch;
+    try {
+      const url = new URL(request.url);
+      const sourceId = url.searchParams.get("source");
+      const variant = url.searchParams.get("variant");
+      if (!["portrait", "astronaut"].includes(sourceId || "") ||
+          !["rotate-15", "rotate-45", "rotate-90", "small-50", "small-25", "occlude-eyes"].includes(variant || "")) {
+        return Response.json({ ok: false, reason: "Unsupported face fixture or transformation." }, { status: 400 });
+      }
+      const fixtureModule = sourceId === "portrait"
+        ? await import("../fixtures/portrait-base64.mjs")
+        : await import("../fixtures/astronaut-base64.mjs");
+      const encoded = sourceId === "portrait"
+        ? fixtureModule.BLAZEFACE_PORTRAIT_FIXTURE_BASE64
+        : fixtureModule.BLAZEFACE_ASTRONAUT_FIXTURE_BASE64;
+      const binary = atob(encoded.replace(/\\s/g, ""));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const original = await Image.decode(bytes);
+      let candidate = original.clone();
+
+      if (variant === "rotate-15") candidate.rotate(15);
+      else if (variant === "rotate-45") candidate.rotate(45);
+      else if (variant === "rotate-90") candidate.rotate(90);
+      else if (variant === "small-50" || variant === "small-25") {
+        candidate.scale(variant === "small-50" ? 0.5 : 0.25);
+        const canvas = new Image(1024, 1024);
+        canvas.fill(0xd8d8d8ff);
+        canvas.composite(candidate, {
+          x: Math.floor((canvas.width - candidate.width) / 2),
+          y: Math.floor((canvas.height - candidate.height) / 2),
+        });
+        candidate = canvas;
+      } else if (variant === "occlude-eyes") {
+        // A deterministic central horizontal occluder. This is a stress
+        // transform, not a claim that every real-world occlusion is similar.
+        const cover = new Image(Math.max(1, Math.floor(candidate.width * 0.42)),
+          Math.max(1, Math.floor(candidate.height * 0.16)));
+        cover.fill(0x333333ff);
+        candidate.composite(cover, {
+          x: Math.floor((candidate.width - cover.width) / 2),
+          y: Math.floor(candidate.height * 0.36),
+        });
+      }
+
+      if (candidate.width * candidate.height > 1024 * 1024) {
+        candidate.resize({ width: 1024, height: 1024, fit: "contain" });
+      }
+      const { inspectImageFacePresence } = await import("../../../supabase/functions/_shared/image-blazeface-runtime.ts");
+      const result = await inspectImageFacePresence(
+        new Uint8Array(candidate.bitmap), candidate.width, candidate.height,
+      );
+      return Response.json({
+        ok: result.status !== "incomplete" && networkAttempts === 0 &&
+          result.raw_face_data_retained === false,
+        source: sourceId,
+        variant,
+        status: result.status,
+        elapsed_ms: result.elapsed_ms,
+        dimensions: { width: candidate.width, height: candidate.height },
+        raw_face_data_retained: result.raw_face_data_retained,
+        network_attempts: networkAttempts,
+        external_vision_allowed: false,
+        derived_from_existing_fixture: true,
+      }, { status: result.status !== "incomplete" && networkAttempts === 0 ? 200 : 500 });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  }
+
   if (new URL(request.url).pathname === "/image-runtime-timeout") {
     // Deliberately exceed the worker CPU budget. The main adapter must catch
     // the isolated-worker termination and return only a fail-closed status.

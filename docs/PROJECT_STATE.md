@@ -205,3 +205,15 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 
 
 - Verification update for moderator browse disclosure correction, commit `3a32e4bbf937a3873144e0aaacf40b1ab4d9f8ad`: [Tests #838](https://github.com/liorab001/MedHooks/actions/runs/53062269220) passed 146/146; [health #481](https://github.com/liorab001/MedHooks/actions/runs/53062269298) passed; [Pages #696](https://github.com/liorab001/MedHooks/actions/runs/53062268270) deployed successfully. Authenticated browser acceptance remains the final confirmation of the user's reported interaction.
+
+
+## 2027-01-01 — Platform-wide AI moderation audit
+
+- Audited the latest Solo implementation at commit `43880cc81ce8ccfa2d698386466d179ce17075fa` and the connected Supabase project read-only.
+- Solo contains server-side safety screening and a separate local copyright heuristics module on new submissions; the scheduled/moderator patrol re-screens published content in bounded batches and deterministically samples unflagged items. Copyright implementation includes text markers, question-bank patterns, long-prose heuristics, contextual resource checks, image geometry, cross-post phrase overlap, deduplication, and human-clearance reconciliation.
+- This is not yet a shared platform-wide policy engine. Medical accuracy, dedicated spam, dedicated PII, and OCR/semantic image inspection are not implemented. OpenAI Moderations is a safety classifier and must not be represented as a medical fact checker.
+- **Critical production boundary:** live `submit-mnemonic` v13 and `mnemonic-patrol` v12 do not contain the new shared copyright helper; live migration history ends at `20270101001314`, before repository migration `20270101001500`. Aggregate read-only inspection found the new `copyright_screening` metadata absent from all 33 current mnemonic rows. Thus the copyright implementation is source/CI-tested but not production-verified.
+- GitHub Actions for commit `43880cc81ce8ccfa2d698386466d179ce17075fa`: Tests, health checks, and isolated restore drill all completed successfully. No Pages deployment for this commit was confirmed.
+- Identified patrol reliability work: 500-row ceiling, unreadable-image state handling, non-cryptographic path-based fingerprints, and possible lost audit retry when a content metadata update succeeds before its separate audit insert fails.
+- No production function, migration, post, report, contributor record, secret, or AI provider was modified or called during this audit.
+- Canonical assessment and target design: `docs/ai-moderation-architecture.md`; governing direction: DEC-028. Next work is tracked in `docs/TASKS.md`. Production reconciliation/deployment must wait for explicit owner authorization.

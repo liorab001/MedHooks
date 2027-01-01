@@ -295,3 +295,13 @@
 - Production remains unchanged. No migration or function was deployed.
 
 - **Verification finalized:** [Tests #863](https://github.com/liorab001/MedHooks/actions/runs/53063573439) passed 161/161; [health checks #506](https://github.com/liorab001/MedHooks/actions/runs/53063573462) passed. This does not indicate production deployment.
+
+
+## 2027-01-01 — Production moderation rollout and medical triage design
+- Applied migration `20270101005138_copyright_moderation_and_screening_triage` and aligned the repository filename with the live migration record.
+- Deployed ACTIVE Edge Functions: `submit-mnemonic` v14, `mnemonic-patrol` v13, `submit-report` v26, notification worker v3. JWT gateway settings preserved. Shared helper bundles were included and the deployed source was read back.
+- Verified SECURITY INVOKER moderator RPC, empty search_path, anon execute denied, authenticated execute granted, and copyright queue index.
+- One-off protected smoke workflow invoked production `mnemonic-patrol`: 27 checked/updated, 5 unflagged QA samples, zero safety/copyright/similarity flags, zero image inspection failures, zero write failures. Database read-back confirms all 27 published rows now have copyright and policy screening metadata. One-off workflow removed; daily patrol retained.
+- Implemented fixed portal dropdown for moderator menu; grouped per-module reviewer signal rendering; engine v1.1 explicitly separates review-required from publication-blocking signals so future medical accuracy triage can be non-blocking.
+- Added DEC-029 and `docs/medical-accuracy-triage.md`. This policy is not active: no model/provider selected, no source corpus and no medically evaluated classifier deployed. It must remain not_configured until the activation gates are met.
+- A CI test run exposed an obsolete migration path reference after aligning the filename to the live version; the failing test was corrected to reference `20270101005138`. Final post-fix CI and latest engine deployment are pending.

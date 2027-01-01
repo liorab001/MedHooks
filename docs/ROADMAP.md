@@ -52,6 +52,8 @@ Allow student organizations (and, only if needed later, broader institutions) to
 ### M-04 — Trust, safety, and community governance
 **Status:** In progress
 
+**Current P0 invite-only image gate (2027-01-01):** the shared computed-policy registry now includes the five local image modules emitted by submission and patrol, including positive-PII completion-state normalization. Manage posts already renders their labels and redacted evidence. GitHub Tests #53198568581 passed 246/246; health and Pages checks passed. This closes the source registry mismatch only. A real image-bearing Edge Runtime submission/patrol run and authenticated invitee/private-preview/audited-approval browser acceptance are still required before invite-only launch. Keep images enabled for eligible invitees but private/pending until moderator approval. Semantic vision and detector accuracy loops are not release gates.
+
 Keep the platform safe, transparent, and accountable without pretending automated screening can judge medical accuracy or replace humans.
 
 **Milestones**

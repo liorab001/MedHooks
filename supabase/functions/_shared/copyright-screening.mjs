@@ -302,6 +302,9 @@ export function inspectImageCopyrightMetadata(bytes, mime) {
   ];
   const signals = [];
   for (const field of fields) {
+    const compatibleLicenseNote = /\\bcc[\\s-]*by[\\s-]*sa\\s*4\\.0\\b|\\bcc0\\b|\\bpublic\\s+domain\\b/i.test(field.text);
+    const strictRestriction = /\\ball\\s+rights\\s+reserved\\b|\\bdo\\s+not\\s+(?:copy|reproduce|distribute)\\b/i.test(field.text);
+    if (compatibleLicenseNote && !strictRestriction) continue;
     const marker = markers.find((candidate) => candidate.pattern.test(field.text));
     if (!marker) continue;
     signals.push({

@@ -103,8 +103,9 @@ test("offline image runtime evaluates the full configured ZXing barcode format s
     assert.match(runner, new RegExp(format));
   }
   assert.match(generator, /npm:bwip-js@4\.11\.4/);
-  assert.match(generator, /generator\.toSVG/);
-  assert.match(smoke, /Image\.renderSVG\(barcodeSvg\)/);
+  assert.match(generator, /generator\.toBuffer/);
+  assert.match(smoke, /BARCODE_MATRIX_PNG_BASE64/);
+  assert.match(smoke, /encodedImage\[0\] !== 0x89/);
   assert.match(smoke, /raw_payload_retained: result\.visual_pii\?\.raw_payload_retained/);
   assert.match(runner, /MEASURED_BARCODE_FORMAT/);
   assert.match(runner, /decoded payload was absent/);

@@ -938,7 +938,7 @@ The image-derived PII gate remains incomplete; face evidence is still 9/12 corre
 - Reuses `moderation_actions` as `signal_disposition`; no separate decision table. Writes require an active moderator and trimmed 8–1000 character rationale; outcomes are confirmed concern, false positive, corrected and needs follow-up.
 - Exact scope is content fingerprint + engine version + module ID + module policy version + signal category. Fingerprints match the actual producer's canonical `sha256:<64 lowercase hex>` format.
 - Current read RPC exposes only latest decisions matching current screening signals. Unchanged reviewed signals stay closed; `needs_follow_up` remains active; changed content, engine or module policy version reopens. Post visibility, publication and contributor permissions are not changed.
-- Standalone source tests passed in GitHub Actions run `53188755173`. Disposable PostgreSQL replay `53188755156` is the latest run to inspect; it was still running when this state note was written. Do not mark Patch 3 database-validated until that run passes.
+- Standalone source tests passed 248/248 in GitHub Actions run `53189042654`. Disposable PostgreSQL replay and synthetic integration run `53189042602` passed all steps, including full migration reset, signal-disposition integration assertions, source regression suite and local stack teardown. Patch 3 is database-validated in the disposable environment; authenticated browser acceptance remains pending.
 
 ### Development / publishing boundary — important
 - `Solo` is not a safe feature-development branch: GitHub Pages automatically publishes it to `https://medhooks.app/`.

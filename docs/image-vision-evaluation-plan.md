@@ -275,3 +275,27 @@ Each format is exercised in a separate request. The test asserts a presence-only
 - Review TFJS peer-dependency/runtime footprint and combined OCR + face + barcode resource use under the unchanged 1.5 s soft / 2 s hard CPU and 256 MB worker limits.
 - OCR confidence/coverage remains unresolved; no-match remains incomplete.
 - Keep the image-derived PII gate incomplete and semantic copyright vision blocked until the complete evaluation and privacy/contractual gates pass.
+
+
+## 18. Combined runtime and TFJS dependency audit — 2027-01-01
+
+### Combined image-preflight measurement
+
+A fresh-worker route now runs the OCR and full visual-PII preflight sequentially on each of the two existing rights-cleared photo fixtures. It records only aggregate OCR extraction/text-PII status, QR/barcode/face detector statuses, per-stage wall time, total wall time and an available post-run memory snapshot. It also asserts that raw OCR text, pixels, barcode payloads and face geometry are not retained, outbound fetch is blocked and external image vision remains disabled.
+
+The parent worker adapter returns a redacted combined_blocked result if the worker does not return after the configured runtime guard. This deliberately does **not** label every worker failure as a proven CPU timeout; the cause may be CPU-budget termination or another runtime failure. Inspect logs and distinguish them before making a resource claim. Keep the 1.5 s soft / 2 s hard CPU and 256 MB memory limits unchanged.
+
+The combined probe has been added but has not yet produced a latest-head CI result. Previous cold/warm OCR and visual-only timings do not establish that the combined pipeline fits the same budget.
+
+### TFJS dependency findings
+
+Upstream package metadata for the pinned face-detection 1.0.3 package declares these peer dependencies:
+
+- @mediapipe/face_detection (~0.4.0);
+- @tensorflow/tfjs-backend-webgl (^4.22.0);
+- @tensorflow/tfjs-converter (^4.22.0);
+- @tensorflow/tfjs-core (^4.22.0).
+
+The MedHooks adapter explicitly imports TFJS core, the CPU backend, face-detection and the MediaPipe peer shim. The TFJS detector path selects the CPU backend and does not instantiate the MediaPipe runtime; the WebGL peer is not explicitly imported by the MedHooks adapter. However, the actual resolved module graph and worker footprint have not yet been measured. Do not equate declared peer dependencies with executed code or assume they are free.
+
+Next, measure the actual module graph/bundle size and combined cold-start/warm resource envelope. Consider a narrower TFJS-only adapter only if it preserves model topology/weight checksums, local-only IOHandler behavior, no network/telemetry, expected face outputs and independent accuracy evidence. Do not remove peer shims speculatively or replace the detector with an unvalidated implementation.

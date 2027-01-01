@@ -110,3 +110,19 @@ test('manual contributor strikes are audited, source-post scoped, and do not aut
   assert.doesNotMatch(strikeMigration, /update public\.user_roles|posting_blocked\s*=\s*true|is_suspended\s*=\s*true/i);
   assert.match(html, /No automatic posting block was applied/);
 });
+
+
+test('moderator action dropdown is portaled out of clipped cards and flips to stay in the viewport', () => {
+  const renderer = html.slice(html.indexOf('function renderModeratorPostActions'), html.indexOf('function openCloudMemberStrikeModal'));
+  assert.match(renderer, /ontoggle="handleModeratorActionsToggle\(this\)"/);
+  assert.match(renderer, /moderator-actions-panel hidden/);
+  assert.match(renderer, /closeModeratorActionsMenuFromElement\(this\)/);
+  assert.match(html, /function handleModeratorActionsToggle\(details\)/);
+  assert.match(html, /document\.body\.appendChild\(panel\)/);
+  assert.match(html, /getBoundingClientRect\(\)/);
+  assert.match(html, /const openBelow = below >= Math\.min\(measuredHeight, 220\) \|\| below >= above/);
+  assert.match(html, /document\.addEventListener\('scroll', reposition, true\)/);
+  assert.match(html, /event\.key !== 'Escape'/);
+  // Keep the card clipping/rounded-corner treatment; the open panel must leave that clipping context.
+  assert.match(html, /\.mh-card \{[\s\S]*?overflow: hidden/);
+});

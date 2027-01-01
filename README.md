@@ -217,3 +217,12 @@ The deterministic clinical PII rules v1.1.0 have now been applied to all 27 publ
 The current `Solo` source includes bounded local PNG/JPEG rights-metadata inspection and exact cross-contributor image-byte reuse signals. These are advisory review clues, not legal findings. A manual-only deployment workflow has been added for the two affected Edge Functions; it requires explicit production confirmation and a `SUPABASE_ACCESS_TOKEN` Actions secret. It does not run automatically or invoke patrol. Production remains on the previously deployed versions until that workflow is deliberately run and verified.
 
 The next work is local OCR and image-derived PII preflight, then page/layout and transformed-copy detection, improved moderator image evidence, and only then a properly evaluated semantic vision candidate. Live images remain blocked from unapproved external vision processing.
+
+
+### Local image screening and moderator evidence
+
+The current `Solo` source includes bounded local WASM OCR, redacted OCR-derived PII and copyright signals, conservative page-like layout heuristics, embedded metadata checks and exact-byte duplicate matching. OCR text is transient and never stored. Moderator review includes a short-lived signed image preview and redacted detector evidence.
+
+**Privacy boundary:** image-derived PII coverage is not complete (non-text identifiers such as faces are not yet screened). External image vision is therefore disabled; image-bearing submissions remain pending manual review. Text-only moderation continues. This is advisory screening, not an infringement determination.
+
+The OCR runtime is pinned and its upstream licence notices are in `THIRD_PARTY_NOTICES.md`. Production deployment remains a separate manual, explicitly confirmed workflow.

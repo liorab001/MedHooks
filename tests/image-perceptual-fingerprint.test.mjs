@@ -25,7 +25,7 @@ test("perceptual comparator accepts a near match inside both strict thresholds",
 
 test("perceptual comparator rejects a same-layout-like pHash collision when dHash differs too much", () => {
   const a = fingerprint();
-  const b = fingerprint("0000000000000001", "f".repeat(256));
+  const b = fingerprint("0000000000000001", "f".repeat(1024));
   const result = compareImagePerceptualFingerprints(a, b);
   assert.equal(result.match, false);
 });

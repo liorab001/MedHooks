@@ -748,7 +748,7 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - The CI-only benchmark repeats the small synthetic OCR/PII fixture for cold/warm WASM execution, runs visual size tiers up to 6 MP, and adds a 1.56 MP OCR fixture plus a 5.62 MP visual fixture. No live uploads or external providers are used.
 - Runtime proof run [53150543672](https://github.com/liorab001/MedHooks/actions/runs/53150543672) passed on source/test head `24669e53ca0472d7db44fa4a3a48fb04bf30aeaf`; Tests [53150543697](https://github.com/liorab001/MedHooks/actions/runs/53150543697), health [53150543634](https://github.com/liorab001/MedHooks/actions/runs/53150543634), and Pages [53150542444](https://github.com/liorab001/MedHooks/actions/runs/53150542444) also passed.
 - The harness records wall-clock timings and an available post-run memory snapshot; it does not expose direct CPU-time or peak-memory measurements. The Edge Runtime itself enforces the 1.5-second soft / 2-second hard CPU limits and 256 MB worker memory ceiling. Do not describe wall time as measured CPU time.
-- This is synthetic runtime evidence, not hosted production invocation, representative corpus evaluation, or a full image privacy clearance. Corrupt, animated, timeout and oversized fail-closed cases remain outstanding. OCR no-match remains incomplete because confidence is unavailable; QR no-match remains incomplete because face/general barcode detectors are not configured.
+- This is synthetic runtime evidence, not hosted production invocation, representative corpus evaluation, or a full image privacy clearance. Corrupt, animated, timeout and oversized fail-closed cases remain outstanding. OCR no-match remains incomplete because confidence is unavailable; QR no-match remains incomplete because face detection is not configured; general barcode detection is now integrated.
 - Production remains unchanged: `submit-mnemonic` v18 and `mnemonic-patrol` v21. No deployment, patrol, external image-provider call, schema migration or live-image processing occurred.
 
 
@@ -773,22 +773,10 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - No direct CPU-time or peak-RSS counter is exposed by this harness. It records wall time and post-run heap/external memory snapshots; runtime enforces CPU/memory limits. No live images, provider calls, deploys, migrations, manual patrols or production moderation actions occurred. Production remains submit-mnemonic v18 / mnemonic-patrol v21.
 
 
-## January 1, 2027 — local image-derived PII detector integration (partial; runtime proof pending)
+## January 1, 2027 — image-derived PII checkpoint
 
-- Added a versioned visual-PII aggregation contract. Any QR, general barcode or face-positive signal blocks image fingerprint matching; unavailable/error states remain incomplete. External image vision remains disabled.
-- General barcodes: local `@zxing/library@0.23.0` scans a bounded 1024px image copy for common UPC/EAN, Code 39/93/128, Codabar, ITF, Data Matrix, Aztec and PDF417 formats. QR remains handled by jsQR. Decoded barcode values are never read, logged, returned or persisted.
-- Faces: bundled cv5rust WebAssembly wrapper/binary with the SeetaFace frontal-face model. No remote model download or telemetry. Only a boolean presence signal is used; face boxes are discarded. The older frontal-only cascade has limited coverage: a no-match is `no_match_unverified`, not clearance. Initialization/detection errors remain incomplete.
-- Licences are recorded in `THIRD_PARTY_NOTICES.md` and `third_party_licenses/`: ZXing Apache-2.0; cv5rust MIT; rustface 0.1.7 / bundled SeetaFace model BSD-2-Clause.
-- Added deterministic result-contract tests and synthetic Code 128 Edge Runtime fixture. Node Tests, health checks and Pages build passed on the latest implementation head; isolated Edge Runtime v1.85.0 proof is running as GitHub Actions run 53153710645. Do not call the runtime proof passed until that run completes.
-- No production function was deployed, no schema migration/patrol/live image was processed, and no external vision provider was called. Production remains submit-mnemonic v18 / mnemonic-patrol v21.
-- Remaining: validate runtime type-check/smoke/resource tiers; measure face detector false positives and positive recall using rights-cleared synthetic fixtures; add small/profile/rotated face coverage; evaluate barcode formats and hard negatives; preserve incomplete status for every unvalidated no-match.
-
-
-## January 1, 2027 — correction: SeetaFace candidate rejected; barcode remains integrated
-
-This section supersedes the earlier SeetaFace integration note above.
-
-- **General barcode:** ZXing 0.23.0 remains integrated locally after bounded downscaling. The synthetic Code 128 positive was decoded in the isolated Edge Runtime; the decoded value was not returned or retained. QR remains handled by jsQR. The final clean smoke after removing the face candidate is pending.
-- **Face detection:** SeetaFace/cv5rust was rejected and fully removed. It failed to detect a rights-cleared public-domain frontal-face fixture and the combined smoke exceeded the 1.5s soft CPU limit. No face detector is active; runtime explicitly returns `not_configured`, which keeps the visual-PII gate incomplete. Do not describe SeetaFace as integrated.
-- **Next candidate:** MediaPipe BlazeFace sparse full-range via `@tensorflow-models/face-detection` TFJS runtime. Apache-2.0 model, approx. 680 KB; local bundling via IOHandler and no network/telemetry are mandatory. It remains research-only until a bundled Edge Runtime proof and a representative positive/negative corpus pass.
-- **Privacy:** decoded barcode payloads are never read/logged/returned/persisted. No face boxes, embeddings or identity data are produced. External image processing remains disabled. No production function was deployed or changed.
+- **General barcode:** ZXing 0.23.0 remains integrated locally after bounded downscaling. The synthetic Code 128 positive was decoded in the isolated Edge Runtime; the decoded value was not returned or retained. QR remains handled by jsQR.
+- **Face detection:** SeetaFace/cv5rust was rejected and fully removed. It failed to detect a rights-cleared public-domain frontal-face fixture and the combined smoke exceeded the 1.5s soft CPU limit. No face detector is active; runtime explicitly returns `not_configured`, keeping the visual-PII gate incomplete.
+- **Verification:** clean isolated Supabase Edge Runtime v1.85.0 proof passed in GitHub Actions run 53155046761. The run passed Deno checks, OCR/PII redaction, QR detection/payload suppression, general Code 128 detection/payload suppression, 6MP stress tiers, fail-closed corrupt/unsupported/oversized cases and timeout propagation. The 6MP visual fingerprint operation completed in 267 ms in the recorded run; wall time is not CPU time.
+- **Privacy:** external image vision remained disabled; raw text, pixels, QR payload and barcode payload were not retained. No production function was deployed or changed.
+- **Next candidate:** MediaPipe BlazeFace sparse full-range via `@tensorflow-models/face-detection` TFJS runtime. Apache-2.0 model, approx. 680 KB; local bundling via IOHandler and no network/telemetry are mandatory. Research only until a bundled Edge Runtime proof and a representative positive/negative corpus pass.

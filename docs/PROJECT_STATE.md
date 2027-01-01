@@ -1114,3 +1114,7 @@ Current `Solo` head at this doc update: `40f56fc659cf9150e66b6f50f103a1619920144
 5. Only after Gates 1–3 pass prepare the read-only production parity diff; no deploy/migration/live data/provider/secrets/billing change without explicit approval.
 
 Scope remains frozen: local computed results advisory, human review required; no external image vision; all image-bearing posts private/pending until human approval; no detector-tuning loop.
+## Current browser input patch — fb8cdff845b68d5f0f513ab48ee2e3d100e8acbf
+- Prior run #53212876753 confirmed only one native prompt event after clicking the real Record outcome button; no row was persisted, no toast was visible, and there were no console/network errors. This was not evidence that the RPC or RLS failed; the code did not visibly reach the rationale prompt.
+- Commit fb8cdff uses a deterministic two-value `window.prompt` queue only in the isolated Playwright page. It still uses the real browser click, real app handler validation, real authenticated RPC, database readback and UI refresh. It asserts the choice prompt and rationale prompt were both requested.
+- Disposable workflow #53213472931 is in progress; inspect its terminal logs. Gate 1/2 remain passed; Gate 3 stays open until the complete browser workflow passes all four outcomes, stale version rejection, Hide and separate report resolution.

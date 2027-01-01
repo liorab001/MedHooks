@@ -1465,3 +1465,7 @@
 - Actual handler and Storage tests remain green; actual pending-targeted retry 404/no audit, published targeted retry exactly one audit, privacy-gated status and signed preview are tested.
 - Browser auth, visible header nav, Manage posts evidence and private image preview reached successfully. First signal disposition timed out in prior run #53212102329. 40f56fc now reads all dispositions for the post, filters exact scope and provides prompt/toast/card/console/network diagnostics.
 - Gate 3 open; Gate 1/2 passed; Gate 4 not authorized. No production operations.
+## 2027-01-01 — deterministic moderator outcome prompt adapter
+- On code head fb8cdff845b68d5f0f513ab48ee2e3d100e8acbf, replaced native sequential prompt delivery in the Playwright page with two deterministic responses (choice, rationale).
+- Browser still invokes the real Manage posts outcome button and real app handler/RPC/readback/render path; the test only provides browser prompt input.
+- Previous run #53212876753 proved handler and Storage tests but browser saw only one prompt. New disposable run #53213472931 is in progress. Gate 3 remains open.

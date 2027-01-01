@@ -1343,3 +1343,9 @@ No production deployment, migration, live patrol, live-data change, external ima
 - Current CI: tests #53212876728 passed (exact count to verify); health #53212876690 passed; disposable run #53212876753 is in progress.
 - Next: read run #53212876753. Use actual diagnostics and fix first concrete failure only. Gate 3 remains open until all four outcomes, stale-signal rejection, audited Hide and independent report resolution pass in the browser.
 - Do not touch production accounts/data/reports/Storage. Gate 4 v18/v21 parity and rollout require explicit owner approval.
+
+## MSG-20270101-081 — deterministic prompt input adapter committed
+- Current code head: fb8cdff845b68d5f0f513ab48ee2e3d100e8acbf.
+- Previous disposable run #53212876753 passed actual handlers/Storage and reached the moderator Manage posts UI. After clicking Record outcome, only the first native `window.prompt` dialog was received; no disposition row, toast, console error or failed network request followed.
+- Commit fb8cdff queues the choice + rationale in a page-local test adapter for the Playwright browser. The real Manage posts button, UI validation, authenticated Supabase RPC, database read-back and UI refresh still execute. It does not write a disposition directly or fake moderator identity.
+- Disposable run #53213472931 is in progress. Check actual run IDs/status for Tests and health too. Gate 3 remains open until all browser interactions pass. Gate 1/2 passed. Production parity v18/v21 still requires owner review/explicit approval.

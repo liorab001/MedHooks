@@ -2,7 +2,7 @@ import { Image } from "jsr:@matmen/imagescript@4.6.0";
 import { SYNTHETIC_OCR_PII_IMAGE } from "../tests/fixtures/synthetic-ocr-pii-image.mjs";
 
 const outputPaths = Deno.args;
-if (outputPaths.length !== 2) throw new Error("Expected output paths for OCR and visual stress fixtures.");
+if (outputPaths.length !== 3) throw new Error("Expected output paths for 1.56MP OCR, 5.05MP OCR and 5.62MP visual fixtures.");
 
 const sourceBytes = Uint8Array.from(atob(SYNTHETIC_OCR_PII_IMAGE.base64), (char) => char.charCodeAt(0));
 const source = await Image.decode(sourceBytes);
@@ -40,6 +40,7 @@ async function writeScaledFixture(sourceImage: Image, scale: number, kind: strin
 }
 
 await writeScaledFixture(source, 5, "ocr", outputPaths[0]); // 1.56 MP OCR fixture
+await writeScaledFixture(source, 9, "ocr", outputPaths[1]); // 5.05 MP OCR fixture
 
 const visualSource = new Image(520, 300);
 visualSource.fill(0xffffffff);
@@ -64,4 +65,4 @@ for (let cy = 190; cy < 260; cy++) {
     if (dx * dx + dy * dy < 28 * 28) visualSource.setPixelAt(cx, cy, 0x475569ff);
   }
 }
-await writeScaledFixture(visualSource, 6, "visual", outputPaths[1]); // 5.62 MP visual fixture
+await writeScaledFixture(visualSource, 6, "visual", outputPaths[2]); // 5.62 MP visual fixture

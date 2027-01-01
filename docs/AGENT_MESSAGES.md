@@ -610,3 +610,14 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - Runtime candidates: Xberg WASM documents Deno support and Tesseract-WASM, but current package is a release candidate. Kreuzberg v4 WASM is MIT but its LTS window ends in 2026; Tesseract.js primarily documents browser/Node.js. Do not select or add a runtime until an isolated Supabase Edge/Deno smoke test succeeds with locally supplied language data.
 - Tests cover redaction and fail-closed cases; verify the latest CI run before accepting.
 - Continue with local OCR runtime proof, then wire OCR + text-PII states into submission/patrol as independent policy modules. Never allow a clean OCR-text result alone to authorize third-party image processing.
+
+
+## MSG-20270101-039 — OCR, image privacy gate and moderator evidence handoff
+
+- Local OCR is integrated through pinned `@xberg-io/xberg-wasm@1.5.5`. Deno synthetic proof recognizes fake MRN/DOB labels and emits redacted signals. OCR text is transient only. 208/208 Node tests, Deno OCR POC, health checks and Pages build pass at head 5dcc9e7.
+- Xberg's tested WASM result did not expose usable OCR confidence/elements; a positive PII match is blocked, but a no-match remains incomplete. Non-text PII is `not_configured`.
+- Submission sends text only to OpenAI Moderations; image bytes are not sent. Patrol's external image-vision call is behind a complete text+non-text PII gate and is currently always withheld. Image-bearing submissions remain pending human review.
+- OCR rights markers and page-like structure create advisory signals. Commercial resource names alone are not flagged. Pixel-level illustration and transformed-copy detection are still open.
+- Moderator UI now includes a signed preview, redacted OCR/metadata/layout/PII evidence, and exact-byte duplicate links. Image-bearing reports hydrate via moderator-only lookup.
+- Do not enable external vision or mark images privacy-cleared until non-text PII detection, OCR confidence/coverage, provider terms, EEA/privacy and explicit image-transfer approval are complete. No auto sanctions.
+- Manual deploy workflow remains unrun; production still submit-mnemonic v18 / mnemonic-patrol v21.

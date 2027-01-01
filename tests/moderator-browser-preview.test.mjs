@@ -57,7 +57,7 @@ test('member browser uses the actual file picker, form and local submit Edge Fun
   assert.ok(memberJourney.includes('page.locator("#legalCheckbox").check()'));
   assert.ok(memberJourney.includes('page.locator("#submitMnemonicBtn").click()'));
   assert.ok(memberJourney.includes('post.status, "pending_review"'));
-  assert.ok(memberJourney.includes("memberOwnRead.ok"));
+  assert.ok(memberJourney.includes("assert.ok(ownRead.ok"));
   assert.ok(memberJourney.includes("!anonymousRead.ok"));
   assert.ok(memberJourney.includes("browserImagePayloadAttempts, 0"));
   assert.ok(memberJourney.includes("browserModerationRequests.every((item) => item.textOnly && !item.hasImageMaterial)"));

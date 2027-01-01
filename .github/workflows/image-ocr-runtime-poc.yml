@@ -1,4 +1,4 @@
-name: Image OCR runtime proof of concept
+name: Local image inspection runtime proofs
 
 on:
   push:
@@ -7,6 +7,9 @@ on:
       - "scripts/image-ocr-runtime-smoke.ts"
       - "supabase/functions/_shared/image-ocr-screening.mjs"
       - "supabase/functions/_shared/image-ocr-runtime.ts"
+      - "supabase/functions/_shared/image-perceptual-fingerprint.mjs"
+      - "supabase/functions/_shared/image-perceptual-runtime.ts"
+      - "scripts/image-perceptual-fingerprint-smoke.ts"
       - ".github/workflows/image-ocr-runtime-poc.yml"
   workflow_dispatch:
 
@@ -30,3 +33,5 @@ jobs:
           deno-version: v2.x
       - name: Run local synthetic OCR and redaction proof
         run: deno run --node-modules-dir=auto --allow-net --allow-read scripts/image-ocr-runtime-smoke.ts
+      - name: Run local perceptual fingerprint proof
+        run: deno run --node-modules-dir=auto --allow-net --allow-read scripts/image-perceptual-fingerprint-smoke.ts

@@ -689,6 +689,39 @@ BEGIN
   END IF;
   EXECUTE 'RESET ROLE';
 
+  -- Restore the original module version while changing only the engine version.
+  UPDATE public.mnemonics
+  SET ai_moderation_categories = pg_catalog.jsonb_set(
+    pg_catalog.jsonb_set(
+      pg_catalog.jsonb_set(
+        ai_moderation_categories,
+        '{policy_screening,engine_version}',
+        pg_catalog.to_jsonb('moderation-engine-v2.0.0'::text),
+        false
+      ),
+      '{policy_screening,modules,copyright,policy_version}',
+      pg_catalog.to_jsonb('synthetic-copyright-v1'::text),
+      false
+    ),
+    '{policy_screening,signals,0,policy_version}',
+    pg_catalog.to_jsonb('synthetic-copyright-v1'::text),
+    false
+  )
+  WHERE id = v_post;
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000298"}',
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  SELECT count(*) INTO v_disposition_count
+  FROM public.get_moderation_signal_dispositions(ARRAY[v_post]);
+  IF v_disposition_count <> 0 THEN
+    RAISE EXCEPTION 'A changed engine version incorrectly reused an old signal disposition';
+  END IF;
+  EXECUTE 'RESET ROLE';
+
 
   -- Exercise the real retention function against synthetic expired rows. Its
   -- effects are rolled back with the entire test transaction.

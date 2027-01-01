@@ -116,6 +116,10 @@ if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result));
 '
     done
   done
+  exit 0
+fi
+
+if [[ "${1:-}" == "--barcode-only" ]]; then
   # Synthetic barcode-format recall matrix. Payloads are test-only and the
   # detector result must never echo or retain them.
   barcode_failures=0
@@ -129,26 +133,26 @@ let raw = "";
 for await (const chunk of process.stdin) raw += chunk;
 const result = JSON.parse(raw);
 const expectedPayloads = {
-  UPC_A: "042100005264", UPC_E: "01234565", EAN_8: "96385074", EAN_13: "5901234123457",
-  CODE_39: "MEDHOOKS123", CODE_93: "MEDHOOKS123", CODE_128: "MEDHOOKS123",
-  CODABAR: "A123456B", ITF: "1234567890", DATA_MATRIX: "MEDHOOKS123",
-  AZTEC: "MEDHOOKS123", PDF_417: "MEDHOOKS123",
+UPC_A: "042100005264", UPC_E: "01234565", EAN_8: "96385074", EAN_13: "5901234123457",
+CODE_39: "MEDHOOKS123", CODE_93: "MEDHOOKS123", CODE_128: "MEDHOOKS123",
+CODABAR: "A123456B", ITF: "1234567890", DATA_MATRIX: "MEDHOOKS123",
+AZTEC: "MEDHOOKS123", PDF_417: "MEDHOOKS123",
 };
 const serialized = JSON.stringify(result);
 const expectedPayload = expectedPayloads[result.format];
 const checks = [
-  ["barcode format was detected", result.ok === true && result.status === "detected" && result.signal_present === true],
-  ["decoded payload was absent", result.payload_absent === true && result.raw_payload_retained === false &&
-    typeof expectedPayload === "string" && !serialized.includes(expectedPayload)],
-  ["no outbound network was attempted", result.network_attempts === 0],
-  ["external image vision stayed disabled", result.external_vision_disabled === true],
+["barcode format was detected", result.ok === true && result.status === "detected" && result.signal_present === true],
+["decoded payload was absent", result.payload_absent === true && result.raw_payload_retained === false &&
+  typeof expectedPayload === "string" && !serialized.includes(expectedPayload)],
+["no outbound network was attempted", result.network_attempts === 0],
+["external image vision stayed disabled", result.external_vision_disabled === true],
 ];
 for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
 console.log("MEASURED_BARCODE_FORMAT " + JSON.stringify({
-  format: result.format,
-  status: result.status,
-  detected: result.signal_present,
-  payload_absent: result.payload_absent,
+format: result.format,
+status: result.status,
+detected: result.signal_present,
+payload_absent: result.payload_absent,
 }));
 if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result)); process.exit(1); }
 '
@@ -157,11 +161,14 @@ if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result));
     else
       barcode_failures=$((barcode_failures + 1))
     fi
-  done
+done
   if [[ "$barcode_failures" -gt 0 ]]; then
     echo "Barcode-format matrix had $barcode_failures failed formats."
     exit 1
-  fi
+fi
+exit 0
+fi
+
   exit 0
 fi
 
@@ -187,6 +194,8 @@ if (result.combined_blocked === true) {
   for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
   console.log("MEASURED_COMBINED_PIPELINE " + JSON.stringify({ combined_blocked: true, reason: result.reason }));
   if (checks.some(([, passed]) => !passed)) process.exit(1);
+  console.log("FAIL combined preflight did not complete under current runtime limits");
+  process.exit(1);
 } else {
   const checks = [
     ["combined OCR/visual workload completed safely", result.ok === true],

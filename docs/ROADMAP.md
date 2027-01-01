@@ -362,3 +362,8 @@ This closes the worker-hard-timeout propagation test, not the OCR module's own i
 - Added a second face-positive fixture: NASA Great Images database photograph of astronaut Eileen Collins, distributed by scikit-image as public domain. BlazeFace detected it in the warm worker.
 - Isolated Edge Runtime v1.85.0 proof 53160153066 passed with two distinct positives, one expected-box/keypoint comparison, one blank negative (`no_match_unverified`) and zero outbound fetch attempts. Cold positive request total 873 ms wall time; warm second positive 671 ms.
 - Continue broader recall and hard-negative evaluation; no-match remains unverified and no semantic vision/production deployment is authorized.
+
+
+### January 1, 2027 — BlazeFace boundary correction
+- Corrected the face detector's pixel guard to accept the exact 1024×1024 maximum produced by the production downscale path. Isolated Edge Runtime v1.85.0 proof 53162151636 passed with the expanded neutral-negative boundary fixture, two existing positives, no outbound requests and no geometry retention.
+- This is an input-boundary fix, not broad detector acceptance. Continue the stratified face-positive and hard-negative evaluation; maintain no_match_unverified and the incomplete visual-PII gate. Barcode multi-format recall, OCR confidence/coverage and TFJS dependency minimization remain open. No production deployment or external image processing.

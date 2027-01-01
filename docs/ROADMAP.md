@@ -500,7 +500,7 @@ The immediate release objective is to finish the moderator's human decision path
 
 ### Patch 1 — signal discovery in Manage posts
 
-**Implemented on Solo; CI and authenticated browser acceptance pending.** Manage posts now filters posts with automated review signals and posts whose configured checks failed or remained incomplete. Its search matches module/category/priority, redacted explanation/evidence, uncertainty and incomplete module names. Results prioritize explicit human flags, computed review signals, signal priority and incomplete checks. `not_configured` is not mislabelled as a failure. No screening rules or publication decisions changed.
+**Implemented on Solo; Tests #53180760081 passed 242/242 and health #53180759997 passed; authenticated browser acceptance pending.** Manage posts now filters posts with automated review signals and posts whose configured checks failed or remained incomplete. Its search matches module/category/priority, redacted explanation/evidence, uncertainty and incomplete module names. Results prioritize explicit human flags, computed review signals, signal priority and incomplete checks. `not_configured` is not mislabelled as a failure. No screening rules or publication decisions changed.
 
 ### Patch 2 — reasoned, atomic report resolution
 

@@ -1057,3 +1057,16 @@
 - No live images, provider calls, database changes, secrets, paid services or production deployments occurred.
 
 - **Final verification note:** rapid sequential documentation commits cancelled intermediate CI runs by concurrency policy. A final Tests/health/Pages run is being triggered on the complete session head; do not mark the new OCR-text PII helper accepted until that run completes.
+
+
+## 2027-01-01 — local OCR integration, privacy gate and moderator image evidence
+
+- **Task IDs:** IMAGE-OCR-001, IMAGE-OCR-ENGINE-POC-001, IMAGE-TEXT-PII-CLASSIFIER-001, IMAGE-PII-PREFLIGHT-001, IMAGE-LAYOUT-DETECTION-001, IMAGE-REVIEW-EVIDENCE-UX-001, IMAGE-PERCEPTUAL-DUPLICATE-001, IMAGE-ILLUSTRATION-ANALYSIS-001.
+- Added pinned `@xberg-io/xberg-wasm@1.5.5` local WASM OCR adapter. Bounds: 3.6 MB, 6 MP, 12k OCR chars, 8-second soft budget; no OCR text persistence. Deno synthetic fixture recognizes fake MRN/DOB and returns only redacted signal categories. The WASM output did not expose usable OCR confidence/elements, so no-match text-PII screening remains incomplete.
+- Added OCR visible-rights marker detection and page-structure heuristics. A commercial-resource label is only flagged when combined with portrait page-like geometry, high word/line counts and multiple structural markers. Absence of a signal is not clearance.
+- Added non-text PII status as explicitly `not_configured`; external image vision requires complete text and non-text PII screening plus provider and transfer approval. All gates remain false. Submission no longer sends image_url to OpenAI Moderations; patrol skips external image vision. Image-bearing submissions therefore remain pending human review until the missing privacy/image-safety gates are completed.
+- Added moderator image evidence panel with signed preview, redacted metadata/OCR/PII/layout states, aggregate metrics, exact-byte duplicate post links, and image-bearing report hydration through moderator-only lookup.
+- Added full upstream notices for Xberg WASM, xberg-tesseract, Tesseract and Leptonica.
+- Verification on head `5dcc9e7`: 208/208 Node tests pass; synthetic Deno OCR POC passes; health checks pass; Pages build/deployment passes.
+- Still not implemented: non-text PII/face detection, pixel-level illustration classification, transformed-copy perceptual hash, and semantic vision benchmark. Hosted Supabase Edge Runtime compatibility must be verified before production deployment.
+- No live user images were sent externally; no manual patrol, production deployment, schema migration, secrets change or paid provider call occurred.

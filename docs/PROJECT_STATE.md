@@ -346,3 +346,361 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Latest Solo commit f0013fddb8658873bdd7f773169ee1b971341561 passed Tests run 53144429070 (188/188) and health run 53144428966. Pages run 53144427632 was still in progress at the time of this update.
 - Regression coverage includes PNG tEXt, large PNG IDAT skipping/trailing metadata, truncated PNG, JPEG COM comments, JPEG EXIF Copyright, compatible licence metadata, redaction, unsupported formats, submission/patrol integration, exact cross-contributor SHA-256 reuse, and same-author exclusion.
 - Production remains submit-mnemonic v18 and mnemonic-patrol v21; no production Edge Function was deployed. Supabase MCP deployment attempts failed on shared-import packaging and made no version changes.
+
+
+
+### Contributor profile visibility — 2026-12-31
+- Root cause confirmed from live RLS policies: the owner-specific profile query selects from `public.mnemonics` where `author_id = auth.uid()` and `status = 'published'`, but the existing SELECT policy only allowed an owner's `pending_review` rows. The public browse projection showed the posts without exposing `author_id`, so the feed worked while profile ownership aggregation received no own published rows.
+- Applied migration `20261231211023_allow_authors_to_read_own_published_mnemonics.sql`: authors can SELECT only their own rows when status is `pending_review` or `published`; moderator access remains unchanged. Anonymous posts remain anonymous in the public view; the author can see their own anonymous post in their private profile view.
+- Verification under the `authenticated` database role with the contributor's JWT subject returned both newly published test posts (one anonymous, one attributed). A separate unrelated UUID returned zero own rows. No content or UI workaround was needed.
+
+
+### Account-deletion retention choice — 2026-12-31
+- Corrected mismatch found during UI review: the dialog previously described anonymous retention but offered no explicit choice, while delete-account v11 retained all eligible published posts automatically.
+- Dialog now has a checked-by-default `Delete all my published posts` checkbox. Unchecking it explicitly requests retention of eligible published posts anonymously. The general acknowledgement and typed DELETE confirmation remain separate requirements.
+- Browser adapter sends `keepPublishedPosts` as a boolean. Edge Function v13 rejects requests without an explicit boolean and only queries eligible published posts / creates recovery codes when it is true. When false, it passes an empty retained-post list to the existing deletion RPC, causing all authored posts to be deleted.
+- UI success text and farewell email distinguish the two choices. No account was deleted during this implementation. Live end-to-end testing must still use a disposable non-admin account.
+
+
+### 2026-12-31 account deletion failure investigation
+- User attempted the retention path after UI update; account deletion failed before Auth deletion.
+- Supabase logs identified exact cause: `operator does not exist: name = public.medhooks_role` at the admin-role guard. PL/pgSQL's special `CURRENT_ROLE` keyword shadowed the local variable named `current_role`.
+- Fixed by renaming local variable to `account_role`; production migration `20261231212200_fix_account_deletion_role_variable_shadowing` applied successfully.
+- Verified account UUID from request still exists, is not deleted, role=member, and still owns 2 published posts. The recovery token created by the failed attempt (code was never returned) was deleted to avoid an orphan record. No account data was deleted or anonymized.
+- Retry may proceed only after the user refreshes/reopens the dialog. No destructive retry performed by agent.
+
+### Farewell email 403 — 2026-12-31
+- Production function log confirmed Resend returned HTTP 403 for the post-deletion farewell email. The request was attempted; this was not a missing-key skip.
+- Function fallback sender was `notices@notifications.medhooks.app`, while the verified DNS domain / intended API-key domain restriction was `medhooks.app`. This is a likely mismatch if `MODERATION_FROM_EMAIL` was unset; secret values are not readable through current tooling, so whether the fallback was used is unconfirmed.
+- Corrected fallback to `MedHooks <notices@medhooks.app>`; deployed delete-account v14. Non-2xx responses now log a bounded (500-char) Resend response body so future failures expose the provider's specific reason. No additional email was sent during this fix.
+
+### Recovery UX and account emails — 2026-12-31
+- New recovery codes use `MH-XXXX-XXXX-XXXX`, with 12 random Crockford-style Base32 characters (60 bits), grouped 4-4-4. Existing 64-hex recovery codes remain valid for compatibility with codes already issued.
+- Replaced browser `window.prompt()` with a branded in-app recovery modal, explicit copy action, delivery status, and acknowledgement button.
+- Farewell email now has a branded HTML version and readable plain-text version. Sender fallback is `MedHooks <notices@medhooks.app>`; no new sender secret required.
+- Added welcome email for new Google registrations only. Client invokes an authenticated Edge Function only for accounts created within 30 minutes; database claim table/RPC makes delivery idempotent and allows controlled retry after failures. Returning logins are skipped.
+- Production: delete-account v16, submit-report v20, send-welcome-email v1. Database migration `20261231230000_add_welcome_email_delivery_tracking` applied. GitHub changes committed to Solo.
+- Email delivery still requires a real provider send test. The previous farewell send returned HTTP 403; delete-account v14 added provider response-body logging, but the original recipient is no longer available from Auth after deletion. Do not claim delivery is fixed until a controlled test confirms Resend accepts the sender and API key.
+
+### Report form recovery UX and scrollbar polish — 2026-12-31
+- Recovery-code input is now hidden by default. It appears only when the reporter selects the reason `Contributor request to remove a post`; changing away clears any entered code. It is labelled as required for former account holders, while active contributors may still submit without a recovery code.
+- Reworked report modal structure: rounded outer panel clips content; header remains fixed; form owns the scroll area with thin, rounded, theme-aware scrollbar styling. This addresses the square scrollbar protruding past rounded panel edges.
+- Commit: `940e6fbaaad9ae1963d72e637381850cc9576210`.
+
+### Report target integrity
+When Report a Post is opened from a specific post, its Post URL/ID field is read-only and displays the selected post reference. The general report entry point (opened without a selected post) still allows manual URL/ID entry.
+
+### Logged-out profile identity bug — 2026-12-31
+- Root cause: `getCurrentDemoAuthor()` fell through to the local/demo identity (`@lior`) whenever `cloudMode` was true but `cloudUser` was null. The My Profile navigation then opened a synthetic `@lior` profile with zero cloud posts. This was not an authenticated account profile and did not mean the deleted account still existed.
+- Fix: cloud mode now returns no current author when signed out. My Profile prompts for Google sign-in; `renderProfile()` has a safe signed-out state; SIGNED_OUT clears stale profile identity and navigates away from an own-profile view. Public contributor profiles can still be opened by passing a specific author from a post.
+- Commit: `284021cbb971d0c84d901bfc80a8ffb634cd166c`.
+
+### Recovery report linkage hotfix — 2026-12-31
+- The end-to-end report test exposed a production bug: `submit-report` verified the recovery code and derived `recoveryTokenId`, but omitted `recovery_token_id` from the `reports` insert. The report was accepted, but no durable token-to-report link was saved.
+- Repaired the test report after independently verifying that its recovery code hash matched an active token mapped to the exact reported mnemonic. The pending report now links to the correct token. No post was removed.
+- Deployed `submit-report` v21 with `recovery_token_id: recoveryTokenId` in the insert and synced the Edge Function source to GitHub `Solo`.
+
+
+### Report contact-data lifecycle — 2026-12-31
+- Applied migrations `20261231220055_add_moderation_notification_outbox` and `20261231220120_erase_reporter_contact_after_resolution`.
+- When a report is resolved, a database trigger copies only the reporter email plus minimal outcome metadata to the private outbox, then immediately nulls reporter name/email/user ID and replaces the free-text explanation on the report row.
+- `submit-report` v23 validates an attached session but deliberately never persists the Supabase user ID. Name/email remain explicitly supplied by the reporter for reply purposes while the case is pending.
+- The worker clears the outbox recipient immediately after provider acceptance or permanent failure. Retryable failures retain it only while retrying; the daily cleanup erases unresolved queue recipients after seven days. Pending reports have a 12-month contact-data safety cap. Resolved reports and moderation audit records retain their existing 24-month retention.
+- `process-moderation-notifications` v2 deployed with JWT verification. It uses the existing verified root sender fallback `MedHooks <notices@medhooks.app>`; no new sender secret was introduced. The five-minute GitHub workflow now runs automatically if `SUPABASE_SERVICE_ROLE_KEY` exists; otherwise it safely skips.
+- Updated the public privacy notice to explain the data collected, erasure timing and Resend processing. No reporter contact data was modified in existing pending reports.
+- Verification still required: a real controlled report-resolution email to confirm Resend accepts the existing key/sender and the Actions secret is available.
+
+
+### Moderator report workflow usability fix — 2026-12-31
+- Root cause: report cards exposed only report disposition buttons and the raw post reference. The moderator queue did not load the linked mnemonic, provide a route into its full detail view, or expose post moderation actions from the report itself.
+- Fixed on the active `Solo` branch: report queue now embeds the linked mnemonic through the existing report FK; a moderator-only adapter lookup retrieves the exact post by ID; the card offers Open full post, Hide reported post and Remove reported post. Report disposition remains a separate operation.
+- Missing/deleted posts receive an explicit unavailable state; removed posts are not offered as openable.
+- The production report shown in the owner screenshot was independently matched to an existing published post titled “Rotator cuff muscles — SITS”. No report or post data was changed during diagnosis.
+- Commits: backend `19c2ebf40e972e447b4aa19d46404184b53ce9a0`; UI `1d914649c6ca5248cc1b557079b8aace9ab297e9`; regression/docs follow-up pending.
+
+
+### Moderator report workflow verification — 2026-12-31
+- New regression test passed in GitHub Actions: “moderator report cards expose the linked post and separate post moderation from report resolution”.
+- Full test workflow run `53047969385` completed with 120/127 passing and 7 failing assertions in existing repository protocol/docs, report-intake, privacy-policy and account-deletion checks; none of the seven failures references the new report-card behavior. The new targeted test passed.
+- Production health-check workflow run `53047969452` passed 4/4 checks (GitHub Pages canonical site, Supabase public browse API, report-function CORS preflight, backup freshness).
+- A successful browser interaction against the deployed moderator UI has not yet been performed; do not mark the end-to-end UI acceptance as live-verified.
+
+
+### Permanent architecture guardrails (2026-12-31)
+- Anonymous recovery is identity-detached. Its records may contain only an opaque token ID, one-way recovery-code hash, and exact retained post IDs. No email, name, Auth user ID, profile ID, or other stable account identifier may be added or joined back to a deleted account.
+- Per-report contact details are explicitly supplied and case-scoped, not an account identity system. They remain only while pending for follow-up, are erased on resolution after notification queuing, and follow the documented outbox/pending-case expiry limits.
+- Account deletion must erase the sign-in identity/profile and redact account-associated report data while leaving eligible anonymous recovery independent.
+- Moderation UI must keep post actions (open/inspect, hide, remove) separate from report disposition (dismiss, record action/resolve, duplicate). Report actions must never implicitly alter post visibility, and post actions must never implicitly resolve a report.
+- Any future change to these rules requires an explicit decision record and owner approval; agents must add regression tests before altering this boundary.
+
+### Moderator workflow status
+The `Solo` branch contains linked-post context, exact-post lookup, and separate hide/remove controls. Targeted regression passed; full test workflow had 120/127 passing with seven pre-existing unrelated assertions failing. Production health checks passed 4/4. Live browser acceptance and confirmation that Pages serves the latest UI remain outstanding.
+
+### Permanent privacy architecture contract — 2026-12-31
+- Added the canonical engineering contract at `docs/privacy-architecture.md`, covering identity-detached anonymous recovery, account deletion, temporary report contact, data minimization/access controls, change control, and mandatory negative regression coverage.
+- DEC-022 remains the governing permanent decision; this document expands its implementation requirements and does not relax or supersede it. `AGENTS.md` now requires agents working in these areas to read and preserve the contract.
+- The current operational state and outstanding notification-delivery acceptance checks remain as recorded above; this documentation change does not itself re-verify production behavior or send a test email.
+
+
+- Supabase project reference: `nyfmtjewncporixcowcf`.
+
+### Privacy regression audit and account-deletion choice fix — 2026-12-31
+- Corrected the stale report-intake assertion: authenticated sessions may be validated, but `reporter_user_id` must be inserted as `null`.
+- Added `tests/privacy-architecture.test.js` with negative source-level checks for recovery table columns/grants, transient creation-time ownership validation, code-plus-exact-post verification, report intake identity separation, resolution-time erasure, retention bounds, and service-only notification access.
+- Clarified in `docs/privacy-architecture.md` that `p_user_id` is permitted only as a transient input to the trusted recovery-creation RPC to verify ownership/eligibility; it must never be persisted or used during verification.
+- Found and fixed a serious mismatch in `supabase/functions/delete-account/index.ts`: the UI sent `keepPublishedPosts`, but the Edge Function ignored it and retained all eligible published posts. The function now requires an explicit boolean and only queries/retains eligible posts when the user opted in. Default UI choice remains deletion.
+- **Production boundary:** live Supabase currently reports `delete-account` v16 ACTIVE, whose deployed source still ignores `keepPublishedPosts`. The corrected source is committed to `Solo` only and has **not** been deployed. Do not claim the live account-deletion choice is fixed until a reviewed deployment and disposable-account acceptance test.
+- Static tests are not a substitute for PostgreSQL integration tests. A transactional PostgreSQL integration suite now runs inside the local-only restore drill: it exercises actual table/function grants, recovery ownership and exact-post scope, contributor-removal report-to-token linkage, report resolution contact erasure, outbox recipient cleanup, unresolved/resolved report retention, and non-moderator report RLS. Every fixture and cleanup effect is rolled back. The workflow run is pending; production DB/data/secrets and real user accounts were not modified.
+
+
+### Live privacy metadata review and source reconciliation — 2026-12-31
+- Read-only production metadata review confirms recovery-token/recovery-item tables contain no account identity columns, both are RLS-enabled, and neither anon nor authenticated has table grants. The notification outbox is RLS-enabled and service-role-only (SELECT/UPDATE). SECURITY DEFINER functions inspected use an empty search_path and service-role execution grants.
+- Reports have service-role INSERT and moderator-gated authenticated SELECT/UPDATE; current intake writes reporter_user_id NULL. The daily retention cron is active at 03:00 UTC and latest recorded run succeeded.
+- Reconciled `supabase/functions/delete-account/index.ts` with the full currently deployed v16 source, preserving the deployed Crockford Base32 recovery code and HTML farewell email, then retained the branch-only fix requiring and honoring `keepPublishedPosts`. The diff against deployed v16 is limited to this explicit choice.
+- **Do not use live account deletion yet:** production v16 still ignores the choice. The corrected source remains on `Solo` only; no deployment or destructive test occurred.
+- Latest verification at handoff: health check #314 success; Pages #531 success; Tests #672 pending/no job records. Full test suite is not yet verified green. Behavioral PostgreSQL integration tests remain a follow-up beyond the source-level regression tests.
+
+
+### Moderator report card fallback — 2026-12-31
+- Fixed a UI lockout path: when a report had `mnemonic_id` but the nested `mnemonics` relation was missing, the card omitted the post inspection and hide/remove controls. The UI now fetches the linked post directly via the moderator-only lookup and hydrates the card.
+- Added a regression assertion. UI commit: `c9bb96f657653b4b7d8f0942b9f7792dfd424e5a`; test commit: `64c35b453a7c82f83598650d1129eb5eee607cb8`.
+- **Not yet accepted in production:** Pages deployment and live moderator browser verification remain outstanding. No report, post, user, or production database row was modified.
+- Latest previously confirmed green checks before this UI patch: Tests #682 and health checks #325. The new commits require their own workflow verification.
+
+
+### PostgreSQL privacy integration suite — 2026-12-31
+- Added a transactionally rolled-back behavioral SQL suite to the isolated restore drill, covering actual grants/RLS, recovery ownership/exact-post scope/revocation, contributor-removal report linkage, resolution-time contact erasure, minimal notification payload, retention cleanup, and non-moderator report visibility.
+- The runner checks both database and API endpoints are localhost; the workflow deliberately receives no production DB URL or service-role key. All synthetic rows and cleanup effects are rolled back.
+- Tests #698: **137/137 passed**. Health checks #341: **passed**. Restore drill #21 was queued behind run #20 at last check; PostgreSQL behavioral acceptance remains pending until #21 completes.
+
+
+### Organization architecture design refinement — 2026-12-31
+- Reviewed the existing docs/org-architecture-design.md against the approved DEC-002/007/008/010 direction and the permanent privacy contract.
+- Added explicit security requirements for trusted membership claims, private-schema helper functions, zero-cost pilot constraints, org-scoped reports/Storage, export data exclusions, and the 30-day read-only export grace period.
+- Flagged org-only content behavior during account deletion as an unresolved owner decision; no code or schema changes were made.
+- Updated ORG-ARCH-001 from Planned to design complete / awaiting owner review. No implementation is authorized by this design note.
+
+
+### Transactional email delivery status — 2027-01-01
+- Resend domain `medhooks.app` is verified and sending-enabled. Both the branded account-deletion farewell and new-user welcome email are reported delivered by Resend from `notices@medhooks.app`.
+- The Supabase welcome-email idempotency record is `sent`, has a provider message ID, and has no error. No duplicate test email was sent.
+- Provider delivery is verified; inbox placement is not independently confirmed. Report-resolution notification delivery remains a separate acceptance item.
+
+
+## 2027-01-01 — Operational verification update
+- `Solo` final commit: `6785a5bc5488d6075a0deb5b1cb47826f640acb7`.
+- Tests #747 passed 137/137; health checks #390 passed 4/4.
+- Isolated restore drill #35 passed from the verified legacy encrypted artifact. The drill reconstructed 17 baseline migration records, caught up all checked-in Solo migrations, verified 9/9 public RLS flags, anonymous private-table denial, 26 sanitized published rows, private Storage, and transactional privacy integration. Synthetic DB writes were rolled back.
+- `delete-account` v17 and `submit-report` v24 are ACTIVE. Account deletion now requires the explicit retention boolean and only retains eligible posts when true. Report intake accepts the current Crockford recovery-code format and legacy hex codes.
+- Future backups include the exact ordered migration history manifest. The corrected workflow has not yet produced a new manifest-bearing artifact; run it before relying on the new manifest path for disaster recovery.
+- Remaining acceptance: disposable non-admin deletion test for both choices; live moderator browser test using disposable report/post; run a new encrypted backup and restore from that manifest-bearing artifact.
+
+
+## 2027-01-01 — Recovery-code compatibility follow-up
+- Production `submit-report` v25 accepts both the current Crockford `MH-XXXX-XXXX-XXXX` format and previously issued `MH-`-prefixed 64-hex codes. This preserves existing recovery codes while supporting the current account-deletion generator.
+
+## 2027-01-01 — Direct moderator content management
+- Added a searchable moderator-only content library, independent of the community report queue. Moderators can flag/unflag for internal follow-up, hide, soft-remove, and publish/restore any loaded post without a report.
+- Added mandatory 8–1000 character reason capture and an audit log view showing moderator, post, action, reason and timestamp. Direct actions have a null report link; report-originated actions preserve the exact report link.
+- Production migration `20261231233354_moderator_direct_actions_and_atomic_audit` applied. The `SECURITY INVOKER` RPC checks active moderator status and atomically updates the post plus audit entry. Existing table RLS and authenticated-only execute grants apply.
+- Current verification boundary: migration applied and source/UI implemented; disposable restore-drill integration, fresh CI, Pages deployment, and live browser acceptance still pending. No production posts or reports were changed.
+## 2027-01-01 — Direct moderator actions verification
+- Production migration `20261231233354_moderator_direct_actions_and_atomic_audit` is applied. Live catalog inspection confirms the four moderator-flag columns, `SECURITY INVOKER` RPC, `search_path=''`, execute denied to anon and granted to authenticated, and audit table browser grants limited to SELECT/INSERT for authenticated (no UPDATE/DELETE).
+- Isolated restore drill [#37](https://github.com/liorab001/MedHooks/actions/runs/53056727709) passed. Its transactional PostgreSQL integration exercised direct flag, hide, unflag, publish/restore, soft-remove, exact actor attribution, null report link, no synthetic report creation, and non-moderator rejection; all fixture writes rolled back.
+- Regression tests [#783](https://github.com/liorab001/MedHooks/actions/runs/53057012279) passed 142/142. Health checks [#426](https://github.com/liorab001/MedHooks/actions/runs/53057012230) passed. Pages deployment [#641](https://github.com/liorab001/MedHooks/actions/runs/53057010627) succeeded.
+- No production post or report was changed. Remaining: owner browser acceptance using a disposable test post; confirm Manage posts, reason capture, action visibility and audit rendering in an authenticated moderator session.
+
+### Copyright governance direction — 2027-01-01
+- Approved the low-friction, layered approach in DEC-025. Canonical plan: `docs/copyright-governance-plan.md`.
+- Contributor UX remains one existing plain-English CC BY-SA 4.0 rights confirmation, enforced server-side. No additional copyright checklist, mandatory source field, or proof upload for ordinary mnemonics.
+- Future work is split into COPYRIGHT-MOD-001 (moderator operations), COPYRIGHT-INTAKE-001 (rights-holder intake), COPYRIGHT-SCREEN-001 (screening audit/signals), and COPYRIGHT-LEGAL-001 (Czech/EU counsel review and jurisdictional process).
+- Existing DEC-024 moderator actions are the operational foundation: proactive actions with reasons and audit, no fake report, and report disposition independent of post visibility.
+- This is a product/engineering direction only. No copyright UI, schema, AI screening, takedown process, or legal compliance claim has been implemented or verified in this documentation session.
+
+
+### AI-assisted moderation coverage principle — 2027-01-01
+- DEC-026 establishes AI as the coverage and triage layer that compensates for MedHooks' limited human moderator capacity. Screen every new submission and plan periodic re-screening of the published library; do not depend on student reports as the main detection mechanism.
+- AI provides explainable risk categories, evidence, uncertainty and review priority. Human moderators retain all consequential decisions; AI flags are not proof, final copyright findings, strikes, bans, or permanent removals.
+- Evaluation must measure false positives and missed detections, including sampled unflagged content. Screening must be cost-conscious, retryable, privacy-preserving, and integrated with DEC-024 audit actions.
+- New task: COPYRIGHT-SCREEN-COVERAGE-001. No implementation or production behavior changed in this documentation update.
+
+
+### Moderator browse-patrol workflow — 2027-01-01
+- Added a moderator-only one-click **Flag for review** action to each normal browse card. It uses a predefined audit reason, calls the existing atomic moderation RPC with a null report ID, and leaves the post visible.
+- The quick action updates only local card/button state after success; it deliberately does not reload cloud content or rerender Browse, preserving the selected tag filters and scroll position.
+- Manage posts now sorts moderator-flagged posts before unflagged posts, then by most recently updated. The existing flagged filter and audit log remain available.
+- Task: `MODERATION-PATROL-UX-001`. Regression coverage added; CI and Pages deployment are the next verification steps. Live authenticated browser acceptance remains owner-dependent.
+
+- Verification update: regression workflow [Tests #811](https://github.com/liorab001/MedHooks/actions/runs/53059509485) passed; [health checks #454](https://github.com/liorab001/MedHooks/actions/runs/53059509430) passed; [GitHub Pages deployment #669](https://github.com/liorab001/MedHooks/actions/runs/53059508369) succeeded. Browser acceptance is still required to confirm tag/scroll preservation in the authenticated moderator session.
+
+
+### Collapsible post-level moderator menu and contributor strikes — 2027-01-01
+- Added a collapsed moderator-only **Moderate** menu to browse cards and opened post details, with flag, clear flag, hide, remove, restore and contributor strike actions. The existing card click continues to open the post; the menu stops event propagation.
+- Added persistent manual contributor strikes to `moderation_actions` via `target_user_id` and `issue_member_strike_with_audit`. The RPC validates moderator role, source post ownership and reason, and records the strike count atomically. It does not automatically suspend or block an account.
+- Fixed the Manage posts renderer to actually render its flagged-first `prioritized` list (it had computed that order but rendered the unsorted list).
+- Production schema migration `20270101001314_add_audited_manual_contributor_strikes` applied and function/grant metadata verified: SECURITY INVOKER, anon execute denied, authenticated execute granted.
+- Remaining verification: CI, health, Pages deployment, plus authenticated browser acceptance for browse-card and detail menus. No contributor strike or post action has been issued against a real account.
+
+- Verification update for commit `5757ce2d06f88e5540ff8c2ce4ca1d21898c5bcc`: [Tests #824](https://github.com/liorab001/MedHooks/actions/runs/53061174427) passed 145/145; [health #467](https://github.com/liorab001/MedHooks/actions/runs/53061174343) passed; [Pages #682](https://github.com/liorab001/MedHooks/actions/runs/53061173064) deployed successfully. Authenticated browser acceptance remains owner-dependent.
+
+- Final migration-aligned verification: [Tests #831](https://github.com/liorab001/MedHooks/actions/runs/53061390295) passed 145/145; [health #474](https://github.com/liorab001/MedHooks/actions/runs/53061390256) passed; [Pages #689](https://github.com/liorab001/MedHooks/actions/runs/53061388830) deployed successfully for commit `cae8f6efc955e5cce9e55a0ea6cb834d1dedf1fb`. Supabase migration history confirms version `20270101001314` is applied and the repository migration filename now matches it. Authenticated browser acceptance remains owner-dependent.
+
+
+### Moderator menu in-place interaction correction — 2027-01-01
+- A moderator reported that the collapsed **Moderate** menu on browse cards expanded only after opening the post's focused view.
+- Root cause: `handleCardClick` ignored buttons, links and form controls but did not explicitly exclude the `summary` / moderator `details` disclosure subtree. The browse card could therefore interpret a disclosure click as a card-open action.
+- Corrected by marking the moderator disclosure with `data-moderator-post-actions` and explicitly returning from `handleCardClick` for clicks inside that disclosure or on a `summary`. Event propagation protection remains in place. Added a regression assertion.
+- The focused-detail menu remains unchanged. This is a Browse interaction fix only; no moderation data or database behavior is changed.
+
+
+- Verification update for moderator browse disclosure correction, commit `3a32e4bbf937a3873144e0aaacf40b1ab4d9f8ad`: [Tests #838](https://github.com/liorab001/MedHooks/actions/runs/53062269220) passed 146/146; [health #481](https://github.com/liorab001/MedHooks/actions/runs/53062269298) passed; [Pages #696](https://github.com/liorab001/MedHooks/actions/runs/53062268270) deployed successfully. Authenticated browser acceptance remains the final confirmation of the user's reported interaction.
+
+
+## 2027-01-01 — Platform-wide AI moderation audit
+
+- Audited the latest Solo implementation at commit `43880cc81ce8ccfa2d698386466d179ce17075fa` and the connected Supabase project read-only.
+- Solo contains server-side safety screening and a separate local copyright heuristics module on new submissions; the scheduled/moderator patrol re-screens published content in bounded batches and deterministically samples unflagged items. Copyright implementation includes text markers, question-bank patterns, long-prose heuristics, contextual resource checks, image geometry, cross-post phrase overlap, deduplication, and human-clearance reconciliation.
+- This is not yet a shared platform-wide policy engine. Medical accuracy, dedicated spam, dedicated PII, and OCR/semantic image inspection are not implemented. OpenAI Moderations is a safety classifier and must not be represented as a medical fact checker.
+- **Critical production boundary:** live `submit-mnemonic` v13 and `mnemonic-patrol` v12 do not contain the new shared copyright helper; live migration history ends at `20270101001314`, before repository migration `20270101001500`. Aggregate read-only inspection found the new `copyright_screening` metadata absent from all 33 current mnemonic rows. Thus the copyright implementation is source/CI-tested but not production-verified.
+- GitHub Actions for commit `43880cc81ce8ccfa2d698386466d179ce17075fa`: Tests, health checks, and isolated restore drill all completed successfully. No Pages deployment for this commit was confirmed.
+- Identified patrol reliability work: 500-row ceiling, unreadable-image state handling, non-cryptographic path-based fingerprints, and possible lost audit retry when a content metadata update succeeds before its separate audit insert fails.
+- No production function, migration, post, report, contributor record, secret, or AI provider was modified or called during this audit.
+- Canonical assessment and target design: `docs/ai-moderation-architecture.md`; governing direction: DEC-028. Next work is tracked in `docs/TASKS.md`. Production reconciliation/deployment must wait for explicit owner authorization.
+
+
+### Shared moderation result envelope — 2027-01-01
+- Added `supabase/functions/_shared/moderation-engine.mjs`, a shared registry/result contract with independent module states, versions, signals, aggregate status, required-module gate, and explicit unconfigured states.
+- Integrated the envelope into Solo `submit-mnemonic` and `mnemonic-patrol` as `ai_moderation_categories.policy_screening`, preserving legacy root fields for compatibility.
+- The registry distinguishes safety, image safety, copyright, medical accuracy, spam/abuse, privacy/PII, image geometry, and image content. Missing policies remain `not_configured`; this does not implement their detectors.
+- Patrol now treats unreadable image headers as incomplete. The rescreen selector also rechecks records when the engine version changes.
+- Added shared-engine unit tests and updated copyright rescreen fixtures to require the current engine version. The first test run found one stale source assertion; it was corrected. The following commit's Tests and health workflows passed. A type-consistency follow-up for fallback signals was committed separately; its workflows were pending at the time of this note.
+- Latest implementation commit at time of note: `5a5835bf4e8d0eb7b921526e064a19345fa3f97e`. No production function/migration deployment occurred.
+- Remaining: moderator UI integration; operational medical, spam, PII, OCR/semantic image modules; patrol pagination/fingerprint/audit retry fixes; production reconciliation only with owner authorization.
+
+
+- **Final verification:** commit `5a5835bf4e8d0eb7b921526e064a19345fa3f97e` passed [Tests #863](https://github.com/liorab001/MedHooks/actions/runs/53063573439) (161/161) and [health checks #506](https://github.com/liorab001/MedHooks/actions/runs/53063573462). These are repository CI/health results, not production deployment or browser acceptance.
+
+
+## 2027-01-01 — Production moderation rollout and initial patrol
+
+- Applied the copyright moderation migration. Supabase recorded it as `20270101005138_copyright_moderation_and_screening_triage`; the repository migration file was renamed to match that applied version.
+- Deployed and verified ACTIVE Edge Functions: `submit-mnemonic` v14 (JWT required), `mnemonic-patrol` v13 (JWT required), `submit-report` v26 (JWT optional at gateway; endpoint retains its own validation), and `process-moderation-notifications` v3 (JWT required).
+- Deployed bundles include `_shared/moderation-engine.mjs` and `_shared/copyright-screening.mjs` where needed. Notification template and report intake source match Solo.
+- Migration security read-back: `moderate_mnemonic_with_audit` is SECURITY INVOKER, has empty search_path, denies EXECUTE to anon and grants EXECUTE to authenticated; copyright review index exists.
+- Initial production patrol [run #1](https://github.com/liorab001/MedHooks/actions/runs/53065127840) succeeded. It checked/updated 27/27 published posts, sampled five unflagged posts for QA, and returned zero safety, copyright or similarity flags, zero image inspection failures, and zero failed writes.
+- Read-only database aggregation confirms: 27 published / 6 removed; 27/27 published rows have both `copyright_screening` and `policy_screening`; five QA samples; zero published copyright flags; zero published safety flags.
+- The one-off rollout workflow was deleted after the smoke test. The recurring daily patrol workflow remains.
+- Follow-up: shared engine v1.1 separates `review_required` from publication blocking so medical accuracy can remain advisory/non-blocking. Its latest CI verification and production redeployment are tracked separately.
+
+
+## 2027-01-01 — Final moderation engine v1.1 rollout
+
+- Deployed shared engine v1.1.0 in ACTIVE Supabase Edge Functions submit-mnemonic v15 and mnemonic-patrol v14; JWT verification remains enabled for both.
+- Other production functions remain submit-report v26 and process-moderation-notifications v3. Migration 20270101005138_copyright_moderation_and_screening_triage remains applied.
+- v1.1.0 explicitly distinguishes review_required from publication_blocked_by_signals. Future medical-accuracy triage can emit a signal with blocksPublicationOnSignal=false; it will route to human review without blocking new publication or changing existing visibility.
+- Production patrol run #4 completed successfully, checking/updating 27/27 published posts, sampling five unflagged posts and returning zero safety/copyright/similarity flags, zero image failures and zero failed writes. Database query confirms all 27 published posts have engine version moderation-engine-v1.1.0, zero flags, and all remain published.
+- The isolated full regression suite passed 166/166 in validation run #2, and the repository Tests workflow #916 independently passed 166/166. Health #559 and Pages #774 passed for the code/cleanup commit; final documentation head health #567 and Pages #782 also passed.
+- One-off validation and production-patrol workflows were removed after use; recurring daily patrol remains.
+- Medical-accuracy detector itself remains not configured: no model/provider/source corpus selected, no medical API called, no provider cost approved. Design is in docs/medical-accuracy-triage.md and DEC-029.
+- Authenticated visual browser acceptance of the menu portal remains outstanding; no live student post or contributor was moderated by AI.
+
+
+- **Exact bundle comparison:** final live Supabase source was compared against Solo: submit-mnemonic v15 entrypoint + both shared helpers matched; mnemonic-patrol v14 entrypoint + moderation utils + both shared helpers matched; submit-report v26 entrypoint matched; notification worker v3 entrypoint and template matched. No code drift found.
+- **Latest verification:** Tests #916 passed 166/166, health #567 passed, Pages #782 deployed the final branch head. The moderation v1.1 production patrol run #4 succeeded and SQL read-back verified all 27 published rows at engine v1.1.0.
+
+
+## January 1, 2027 — v1.2 operational follow-up
+- Latest baseline commit `878cf835`: Tests #946 passed; health #589 passed.
+- Production functions at start of follow-up: `submit-mnemonic` v17 and `mnemonic-patrol` v16, ACTIVE and JWT-protected; `process-moderation-notifications` v3, ACTIVE and JWT-protected.
+- The previous v1.1 patrol was verified, but v1.2 has not yet been invoked. Last database read-back: 27 published posts, 0 completed image-vision results, 0 completed computed PII results, 0 completed computed spam results.
+- Three moderation notification outbox items were pending; the scheduled delivery workflow had recently returned HTTP 401. The worker auth comparison is being corrected to use the service-role claim from a gateway-verified JWT. No emails were sent during the investigation.
+- Latest source follow-up removes the duplicate Storage image download in patrol. Awaiting CI and production deployment verification.
+- Remaining capability gaps: OCR/text extraction, OCR-derived image PII, dedicated image-safety screening in patrol, medical accuracy agent; no AI visibility actions or contributor sanctions.
+
+
+## January 1, 2027 — v1.2 live verification update
+- Production Edge Functions: `submit-mnemonic` v17, `mnemonic-patrol` v19 and `process-moderation-notifications` v4 are ACTIVE; the two scheduled/service-role functions remain JWT-protected.
+- The one-time production patrol processed 20/27 published records. DB read-back: 20 v1.2 engine rows, 20 computed-screening rows, zero completed image-vision rows, one incomplete image-vision row (HTTP 401; provider type `invalid_request_error`), and 19 not-applicable/no-image results among those processed. Seven published posts remain for routine patrol.
+- All 27 published posts remain published; current published safety and copyright flag counts are both zero. AI still cannot change visibility or contributor status.
+- A targeted retry parameter for 1–10 distinct published mnemonic UUIDs is deployed in patrol v19. This allows targeted retries without processing unrelated no-image posts; similarity comparison still checks the full library.
+- One Storage image download now supplies bytes for hashing, geometry and vision input; the redundant second download was removed.
+- The Responses API vision request is blocked by HTTP 401 `invalid_request_error`; safe diagnostic metadata is stored, not raw provider message or key. Owner-side configuration must confirm the Supabase `OPENAI_API_KEY` is authorized for Responses API and `gpt-4.1-mini` before further retries.
+- The notification worker fix is deployed in v4. One live batch accepted all three report-resolution messages via Resend; outbox state is 3 sent, 0 pending, 0 failed. “Sent” denotes provider acceptance only.
+- Remaining implementation gaps: finish v1.2 coverage for seven posts, resolve the OpenAI Responses permission, OCR/text extraction, OCR-derived image PII, dedicated image safety and medical-accuracy triage. No DB/RLS change was made during this follow-up.
+
+
+## January 1, 2027 — final v1.2 production reconciliation
+- Production functions are `submit-mnemonic` v17, `mnemonic-patrol` v19 and `process-moderation-notifications` v4, all ACTIVE; patrol and notification worker retain `verify_jwt=true`.
+- Complete DB result: 27 published; 27 have v1.2 engine metadata, computed screening, deterministic PII complete and deterministic spam/abuse complete. 27/27 remain published; zero published safety and copyright flags.
+- Image vision: 1 image-bearing post and its Responses API request returned HTTP 401 `invalid_request_error` with no safe provider code; DB status remains incomplete. The other 26 posts have no image. The provider/key permission needs owner-side verification before another vision request.
+- Notification queue: all three existing report-resolution events accepted by Resend; DB outbox 3 sent / 0 pending / 0 failed. This is provider acceptance, not confirmation of recipient inbox delivery.
+- Optimization: one Storage download supplies SHA-256, image dimensions and vision input; targeted patrol retry supports 1–10 distinct published IDs; all temporary workflows removed.
+- Final CI on cleanup commit `9c6b766b`: Tests #983 passed 176/176; health #627 passed.
+- Remaining capability work: OCR/text extraction and OCR-derived image PII, dedicated image safety, reviewed medical accuracy; and confirm Responses API credentials before enabling semantic copyright classification in practice. No AI visibility or contributor-sanction action.
+
+
+## January 1, 2027 — final operational verification and quota-safe moderation update
+- Production Edge Functions: `submit-mnemonic` v18, `mnemonic-patrol` v21, `process-moderation-notifications` v4 ACTIVE; JWT verification remains enabled for these functions.
+- All 27 published posts have v1.2 moderation and deterministic computed screening; PII/spam checks 27/27 complete; all 27 remain published; zero published safety/copyright flags.
+- Computed screening v1.1.0 detects explicit labelled MRNs/patient IDs, DOB and patient names using generic/redacted evidence only. No raw detected values are stored.
+- Semantic image vision is integrated but currently unable to complete: OpenAI Responses returned HTTP 429 `credit_balance_exhausted` / `insufficient_quota`. The single image remains incomplete, not clear. Patrol v21 suppresses automatic retries for unchanged quota-blocked image results; explicit targeted retry/force is available after credits restored. No new key, credits, or additional paid calls were used.
+- Live migration reconciliation: 31 production migration versions match 31 checked-in immutable SQL files. Five exact migration contents were restored from the live migration ledger into their production timestamp paths; no production SQL was re-executed.
+- Backup #2 run `53125659310`, artifact ID `18395553335`: 2/2 private Storage objects (1,890,965 bytes) exported, DB count cross-check passed, ordered migration history manifest present, HMAC/decryption/database exports verified; encrypted artifact ~1.93 MB, 28-day retention.
+- Restore drill #42 run `53125978203`: all 9/9 stages passed using backup #2. It restored 27 published projection rows and both real Storage images, passed 9/9 RLS table checks, anonymous base-table denials, private bucket, migration catch-up and transactional privacy integration; disposable local containers/files were removed.
+- Backup exporter no longer treats metadata-bearing Storage entries without optional IDs as folders; backup workflow refuses to publish if exported Storage object count does not equal DB bucket count.
+- Latest CI: Tests #1014 passed 183/183; health #658 passed. Restore workflow is manual-dispatch only; temporary backup wrapper/one-off runs removed.
+- Remaining implementation: OCR/text extraction and OCR-derived image PII, dedicated image safety, medical-accuracy triage, legal review, plus authenticated browser acceptance of moderator actions/account deletion.
+
+
+## January 1, 2027 — clinical PII v1.1 refresh verified
+- Production daily patrol run `53126905203` checked and updated all 27 published posts; five sampled for QA; zero image-vision calls, zero safety/copyright/similarity flags, zero image inspection failures.
+- SQL read-back: 27/27 moderation-engine v1.2, 27/27 computed-screening v1.1.0, PII 27/27 complete, spam 27/27 complete. One image remains incomplete due HTTP 429 API credit exhaustion; 26 posts have no image. All 27 remain published.
+- Quota guard in patrol v21 prevented retrying the image during refresh; no further Responses API usage. Automatic calls remain paused for this unchanged image until explicit targeted retry after owner restores API credits.
+- Temporary push trigger removed; daily patrol is back to schedule/manual dispatch.
+- Latest final CI: Tests #1023 = 183/183, health #667 passed, Pages #881 deployed.
+
+
+## January 1, 2027 — final post-refresh CI and production confirmation
+- Patrol run #3 `53126905203` processed all 27 published posts and updated computed screening to v1.1.0; 27/27 PII and spam checks complete; five QA samples; zero safety/copyright/similarity flags; imageVisionCalls=0. All 27 remain published.
+- The one image-vision result remains incomplete because of OpenAI API quota exhaustion; patrol v21 suppresses automatic retries. No paid calls are triggered automatically.
+- Temporary push trigger removed; daily patrol restored to schedule/manual dispatch.
+- Final branch commit `08f1ce08`: Tests #1030 183/183, health #674 passed, Pages #888 deployed successfully.
+
+## January 1, 2027 — Cloudflare Workers AI zero-cost provider assessment
+- **Provider:** Cloudflare is an established infrastructure provider with public SOC 2 Type II and ISO 27001/27018/27701 assurance information; its Workers AI data-use page commits to no training on Customer Content and no retention of stateless request inputs/outputs after service, subject to legal/security exceptions. Operational metadata may be retained.
+- **Free tier:** Workers Free currently includes 10,000 Neurons/day for Workers AI; the allocation resets at 00:00 UTC. On Workers Free, exceeding the daily allocation returns an error (HTTP 429 / internal 3036) rather than automatically charging. Workers Paid starts at $5/month; no plan upgrade/payment method is authorized. Llama 3.2 11B Vision is a candidate model and is not on the current model-specific paid-plan requirement list; verify actual account eligibility before any call.
+- **EEA caution:** Cloudflare's DPA is part of its Self-Serve Subscription Agreement and includes EU SCCs for restricted transfers. However, Workers AI is not compatible with Regional Services. Its current subprocessor register lists CoreWeave (US) and Nebius (England) for Workers AI. Therefore inference is not EU-only; a transfer assessment, appropriate controller safeguards, and privacy-notice disclosure are required before live personal data is sent.
+- **MedHooks guardrail:** policy already prohibits patient-identifiable information and clinical records, but current deterministic PII checks cover text only. Image-derived PII/OCR is not implemented. Do not send live user images yet. A local image OCR/PII preflight or otherwise equivalent reliable exclusion is required before external image inference; POC must use synthetic/public-domain images only.
+- **Candidate model:** `@cf/meta/llama-3.2-11b-vision-instruct`; requires explicit acceptance of Meta Llama 3.2 Community License and Acceptable Use Policy. Keep model usage strictly limited to copyright triage, never medical advice or medical accuracy decisions. Include a safe "Built with Llama" attribution pending verification of hosted-inference licence interpretation.
+- **Task state:** `CLOUDFLARE-WORKERS-AI-COMPLIANCE-001` and `CLOUDFLARE-WORKERS-AI-POC-001` opened. Full assessment in `docs/cloudflare-workers-ai-review.md`.
+- **Boundary:** no account connected, key created, licence accepted, API request made, payment details entered, provider enabled, application code changed, or production deployment performed.
+
+
+## January 1, 2027 — local deterministic image metadata screening implemented
+- Added inspectImageCopyrightMetadata to supabase/functions/_shared/copyright-screening.mjs (copyright triage version 1.1.0). It performs bounded, local inspection of PNG tEXt and JPEG COM/EXIF metadata for explicit rights markers. WebP metadata is unsupported and remains incomplete.
+- The parser never returns or persists raw metadata values. It emits only a redacted field/marker description. Explicit compatible CC BY-SA 4.0, CC0 and public-domain metadata is not flagged unless an explicit restrictive marker is also present. These are review hints, not legal findings.
+- Integrated the result into submit-mnemonic and mnemonic-patrol source. The distinct image_metadata_screening status/version is persisted; signals appear in the existing copyright review group. Unavailable, malformed and unsupported metadata remain incomplete. No schema migration, external provider, API request, payment, or live image transmission was added.
+- GitHub CI on commit a63d4116dba2c96784cd2f97ca35f44b89c39c4a: Tests run 53143797392 passed 186/186; health run 53143797344 passed; Pages deployment run 53143795935 succeeded. Subsequent parser-edge-case tests for JPEG COM/EXIF and large PNG IDAT skipping were added; latest GitHub Tests run 53144027042 remained pending with no jobs assigned at the time of this note.
+- Production is unchanged: submit-mnemonic v18 and mnemonic-patrol v21 remain active. Supabase MCP deployment was attempted but could not resolve the repository-root ../_shared imports with its per-function file packaging. Both failed attempts left deployed versions unchanged. Use the repository-aware Supabase CLI deployment route; do not duplicate shared helpers to bypass packaging.
+- No patrol was manually triggered. After a successful deployment, verify function versions/source and allow the normal scheduled patrol to re-screen the library. Do not manually trigger text moderation or any vision retry without an explicit decision.
+
+
+## January 1, 2027 — exact cross-contributor image reuse signal
+- Extended copyright triage to v1.2.0 with a deterministic exact-image-reuse check. Current image SHA-256 is compared with previously stored hashes from other contributors' posts. Same-author reuse is ignored. The signal is medium priority and explicitly states that byte equality proves reuse only; licensing/permission context still requires human review.
+- Submission candidate lookup now includes image paths and prior moderation sidecars; patrol already loads the complete published-post sidecars. No perceptual matching, image similarity beyond exact SHA-256, external lookup, or image transmission was added.
+- Added regression coverage for cross-contributor duplicate detection and same-author exclusion. This source update is on Solo; latest tests/health/Pages results are pending because the previous CI runs were cancelled by subsequent pushes. Production remains submit-mnemonic v18 and mnemonic-patrol v21 until the repository-aware deployment path is established.
+
+
+## January 1, 2027 — computed image review CI verification update
+- Latest Solo commit f0013fddb8658873bdd7f773169ee1b971341561 passed Tests run 53144429070 (188/188) and health run 53144428966. Pages run 53144427632 was still in progress at the time of this update.
+- Regression coverage includes PNG tEXt, large PNG IDAT skipping/trailing metadata, truncated PNG, JPEG COM comments, JPEG EXIF Copyright, compatible licence metadata, redaction, unsupported formats, submission/patrol integration, exact cross-contributor SHA-256 reuse, and same-author exclusion.
+- Production remains submit-mnemonic v18 and mnemonic-patrol v21; no production Edge Function was deployed. Supabase MCP deployment attempts failed on shared-import packaging and made no version changes.
+
+### Image screening continuation — 2027-01-01
+
+- Live Supabase was rechecked: `submit-mnemonic` v18 and `mnemonic-patrol` v21 remain ACTIVE with JWT verification. The local metadata/exact-byte duplicate implementation on Solo is not yet deployed.
+- Added a manual-only GitHub Actions workflow `.github/workflows/deploy-copyright-screening.yml`. It is restricted to branch `Solo`, requires an explicit boolean confirmation, runs `npm test`, and deploys only those two functions with the Supabase CLI v3. It uses repository-root local bundling to preserve `../_shared` imports. It does not run on push/schedule and does not invoke patrol.
+- Workflow requires the repository Actions secret `SUPABASE_ACCESS_TOKEN`; secret presence is not visible to this agent and no secret was created or changed. Production deployment has not been run.
+- Registered the next image capabilities in `docs/TASKS.md`: bounded local OCR, image-derived PII preflight, layout/transformed-copy detection, moderator image evidence, and semantic vision evaluation.
+- Privacy gate: OCR text is ephemeral/redacted by default; any positive, ambiguous or failed image-PII preflight blocks third-party vision. Cloudflare remains synthetic/public-domain POC only until contractual rights clarification and EEA/privacy review. OpenAI image vision remains quota-blocked; no retry or paid fallback.
+- No production function, database schema, live user image, provider account, secret, billing setting or user-visible moderation decision was changed.

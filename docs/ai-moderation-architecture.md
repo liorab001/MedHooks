@@ -187,7 +187,7 @@ The current patrol records `ai_patrol_flag` events in `moderation_actions`. Befo
 These should be fixed and regression-tested before describing the patrol as a dependable long-term coverage system:
 
 1. **500-row selection ceiling:** `mnemonic-patrol` reads at most 500 published posts. A larger library can leave rows beyond that window unvisited. Add keyset pagination/checkpoints rather than relying on a fixed first page.
-2. **Unreadable image state:** fixed in Solo source: patrol now treats both `unavailable` and `unreadable_headers` as incomplete and records the image-geometry module as incomplete. Latest regression run is pending; verify after CI.
+2. **Unreadable image state:** fixed in Solo source: patrol now treats both `unavailable` and `unreadable_headers` as incomplete and records the image-geometry module as incomplete. Tests 863 passed 161/161 and health checks #506 passed for commit `5a5835bf4e8d0eb7b921526e064a19345fa3f97e`.
 3. **Fingerprint quality:** current FNV-based fingerprint is non-cryptographic and uses the storage path instead of image bytes/content. Use SHA-256 over canonical text/tags and stable media digest/version; do not log private Storage paths.
 4. **Audit retry semantics:** patrol updates screening metadata before writing a newly required audit signal. If the metadata update succeeds but the audit insert fails, a later run may consider the post up to date and fail to recreate the missing alert. Make signal persistence idempotent and retry-safe, or commit metadata plus signal atomically.
 5. **Module state:** one shared top-level status currently mixes the safety and copyright work. Introduce independent module statuses so a successful safety result cannot imply a successful copyright/image/PII result.
@@ -215,7 +215,7 @@ These should be fixed and regression-tested before describing the patrol as a de
 ## 9. Verified boundaries and outstanding acceptance
 
 - Copyright baseline commit `43880cc81ce8ccfa2d698386466d179ce17075fa`: Tests, health, and isolated restore workflows succeeded.
-- Shared result-envelope integration commit `5a5835bf4e8d0eb7b921526e064a19345fa3f97e`: a prior commit in this sequence passed the Tests and health workflows; the latest fallback-shape follow-up was pending re-verification when this document was updated.
+- Shared result-envelope integration commit `5a5835bf4e8d0eb7b921526e064a19345fa3f97e`: a prior commit in this sequence passed the Tests and health workflows; the latest fallback-shape follow-up passed Tests (161/161) and health checks.
 - The new copyright migration is not applied to production.
 - Live Edge Functions do not match the newer Solo screening source.
 - No Pages deployment for the copyright commit was confirmed in the workflow results inspected.

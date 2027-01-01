@@ -60,6 +60,7 @@ test("visual privacy preflight includes local general barcode detection and leav
   assert.match(faceRuntime, /detectorModelUrl: localHandler/);
   assert.match(faceRuntime, /EXPECTED_MODEL_SHA256/);
   assert.match(faceRuntime, /EXPECTED_WEIGHTS_SHA256/);
+  assert.match(faceRuntime, /MAX_FACE_INPUT_PIXELS = 1024 \* 1024/);
   assert.match(faceRuntime, /no_match_unverified/);
   assert.match(faceRuntime, /verifyKnownPortraitFixture/);
   assert.match(faceRuntime, /expected_fixture_match/);
@@ -68,4 +69,11 @@ test("visual privacy preflight includes local general barcode detection and leav
   assert.match(visual, /reader[.]decodeWithState[(]binary[)]/);
   assert.match(visual, /luminances\[pixel\] = Math[.]round/);
   assert.match(visual, /reader[.]reset[(][)]/);
+});
+
+
+test("offline face smoke covers the exact 1024px square downscale boundary", () => {
+  const smoke = readFileSync(new URL("../scripts/edge-runtime-image-smoke/user/index.ts", import.meta.url), "utf8");
+  assert.match(smoke, /new Image\(1024, 1024\)/);
+  assert.match(smoke, /neutral negative remained unverified/);
 });

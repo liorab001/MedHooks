@@ -127,6 +127,22 @@ test("Edge Runtime isolates OCR WASM initialization from other image detectors",
   assert.doesNotMatch(workflow, /\\\\n/);
 });
 
+test("barcode fixture diagnostic compares multi-format and expected-format ZXing decode without exposing payloads", () => {
+  const diagnostic = readFileSync(new URL("../scripts/inspect-barcode-matrix-fixtures.ts", import.meta.url), "utf8");
+  const runner = readFileSync(new URL("../scripts/run-edge-runtime-image-smoke.sh", import.meta.url), "utf8");
+  const workflow = readFileSync(new URL("../.github/workflows/image-ocr-runtime-poc.yml", import.meta.url), "utf8");
+  assert.match(diagnostic, /BARCODE_MATRIX_PNG_BASE64/);
+  assert.match(diagnostic, /MultiFormatReader/);
+  assert.match(diagnostic, /POSSIBLE_FORMATS/);
+  assert.match(diagnostic, /expected_only/);
+  assert.match(diagnostic, /all_formats/);
+  assert.match(diagnostic, /getBarcodeFormat/);
+  assert.doesNotMatch(diagnostic, /getText\s*\(/);
+  assert.match(runner, /--barcode-local-only/);
+  assert.match(workflow, /id: barcode_fixture_diagnostic/);
+  assert.match(workflow, /steps\.barcode_fixture_diagnostic\.outcome/);
+});
+
 test("offline image runtime evaluates the full configured ZXing barcode format set with payload suppression", () => {
   const smoke = readFileSync(new URL("../scripts/edge-runtime-image-smoke/user/index.ts", import.meta.url), "utf8");
   const runner = readFileSync(new URL("../scripts/run-edge-runtime-image-smoke.sh", import.meta.url), "utf8");

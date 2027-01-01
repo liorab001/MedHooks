@@ -23,6 +23,11 @@ trap cleanup EXIT
 cd "$repo_root"
 deno run --node-modules-dir=auto --allow-read --allow-write=scripts/edge-runtime-image-smoke/fixtures scripts/generate-barcode-matrix-fixtures.ts
 
+if [[ "${1:-}" == "--barcode-local-only" ]]; then
+  deno run --node-modules-dir=auto --allow-read scripts/inspect-barcode-matrix-fixtures.ts
+  exit $?
+fi
+
 docker pull "$runtime_image"
 docker run --detach \
   --name "$container_name" \

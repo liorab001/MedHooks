@@ -15,7 +15,7 @@ import { FACE_DETECTOR_WASM_BASE64 } from "./face-detector-wasm-base64.mjs";
 export { IMAGE_VISUAL_PII_VERSION };
 
 export const IMAGE_PERCEPTUAL_RUNTIME_VERSION = "image-perceptual-runtime-v1.3.0";
-export const IMAGE_PERCEPTUAL_ENGINE = "@matmen/imagescript@4.6.0 + jsqr@1.4.0 + @zxing/library@0.23.0";
+export const IMAGE_PERCEPTUAL_ENGINE = "@matmen/imagescript@4.6.0 + jsqr@1.4.0 + @zxing/library@0.23.0 + cv5rust-seetaface-wasm";
 const decodeQr = ((jsQRModule as any).default || jsQRModule) as (data: Uint8ClampedArray, width: number, height: number, options?: { inversionAttempts?: "dontInvert" | "onlyInvert" | "attemptBoth" | "invertFirst" }) => unknown;
 
 const MAX_IMAGE_BYTES = 3_600_000;

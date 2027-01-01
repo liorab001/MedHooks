@@ -129,7 +129,44 @@ export async function runMemberBrowserSubmission({ browser, state, rest, waitFor
 
     const title = "Synthetic browser upload " + state.approvalMemberId.slice(0, 8);
     await page.locator('#headerInlineNav button[data-tab="submit"]').click();
+    await page.locator("#view-submit").waitFor({ state: "visible" });
     await page.locator("#submitForm").waitFor({ state: "visible" });
+    const editorState = await page.evaluate(() => {
+      const ids = ["view-submit", "submitForm", "inputTitle", "inputHookEditor", "inputExplanationEditor"];
+      return ids.map((id) => {
+        const element = document.getElementById(id);
+        if (!element) return { id, found: false };
+        const style = getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        const ancestors = [];
+        for (let node = element; node && ancestors.length < 6; node = node.parentElement) {
+          const computed = getComputedStyle(node);
+          ancestors.push({
+            tag: node.tagName,
+            id: node.id || null,
+            className: typeof node.className === "string" ? node.className : "",
+            display: computed.display,
+            visibility: computed.visibility,
+            opacity: computed.opacity,
+          });
+        }
+        return {
+          id, found: true, display: style.display, visibility: style.visibility,
+          opacity: style.opacity, width: rect.width, height: rect.height,
+          contentEditable: element.getAttribute("contenteditable"),
+          ancestors,
+        };
+      });
+    });
+    if (!(await page.locator("#inputHookEditor").isVisible())) {
+      throw new Error("Member submit editor was not visible after opening Submit: " + JSON.stringify({
+        url: page.url(),
+        activeTab: await page.evaluate(() => window.state?.activeTab || null),
+        authStatus: await page.locator("#cloudAuthStatus").innerText().catch(() => ""),
+        toast: await page.locator("#toastMessage").innerText().catch(() => ""),
+        editorState,
+      }));
+    }
     await page.locator("#inputTitle").fill(title);
     await page.locator("#inputHookEditor").fill(
       "Synthetic browser member upload for the invite-only moderation acceptance journey.",

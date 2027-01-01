@@ -101,3 +101,12 @@ test("patrol reuses one Storage image download for geometry, hashing, and vision
   assert.equal((patrolSource.match(/\.storage\.from\("medhooks-images"\)\.download\(post\.image_path\)/g) || []).length, 1);
   assert.match(patrolSource, /bytesToBase64\(imageBytes\)/);
 });
+
+
+test("supports authenticated, bounded targeted patrol retries", () => {
+  assert.match(patrolSource, /postIds must contain 1–10 distinct valid mnemonic UUIDs/);
+  assert.match(patrolSource, /requestOptions\.postIds\.length > 10/);
+  assert.match(patrolSource, /targetSet\.has\(post\.id\)/);
+  assert.match(patrolSource, /targeted_retry/);
+  assert.match(patrolSource, /One or more targeted mnemonics are not currently published/);
+});

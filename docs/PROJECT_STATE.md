@@ -195,3 +195,10 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Verification update for commit `5757ce2d06f88e5540ff8c2ce4ca1d21898c5bcc`: [Tests #824](https://github.com/liorab001/MedHooks/actions/runs/53061174427) passed 145/145; [health #467](https://github.com/liorab001/MedHooks/actions/runs/53061174343) passed; [Pages #682](https://github.com/liorab001/MedHooks/actions/runs/53061173064) deployed successfully. Authenticated browser acceptance remains owner-dependent.
 
 - Final migration-aligned verification: [Tests #831](https://github.com/liorab001/MedHooks/actions/runs/53061390295) passed 145/145; [health #474](https://github.com/liorab001/MedHooks/actions/runs/53061390256) passed; [Pages #689](https://github.com/liorab001/MedHooks/actions/runs/53061388830) deployed successfully for commit `cae8f6efc955e5cce9e55a0ea6cb834d1dedf1fb`. Supabase migration history confirms version `20270101001314` is applied and the repository migration filename now matches it. Authenticated browser acceptance remains owner-dependent.
+
+
+### Moderator menu in-place interaction correction — 2027-01-01
+- A moderator reported that the collapsed **Moderate** menu on browse cards expanded only after opening the post's focused view.
+- Root cause: `handleCardClick` ignored buttons, links and form controls but did not explicitly exclude the `summary` / moderator `details` disclosure subtree. The browse card could therefore interpret a disclosure click as a card-open action.
+- Corrected by marking the moderator disclosure with `data-moderator-post-actions` and explicitly returning from `handleCardClick` for clicks inside that disclosure or on a `summary`. Event propagation protection remains in place. Added a regression assertion.
+- The focused-detail menu remains unchanged. This is a Browse interaction fix only; no moderation data or database behavior is changed.

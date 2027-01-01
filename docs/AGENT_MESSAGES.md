@@ -789,3 +789,43 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Verification boundary:** Tests run 53164338900 and health run 53164338960 passed on earlier commit `c370ff0fae4ba57d2f2a5336ab2d12301f5c881f`. They predate the later barcode/combined runtime code. No latest-head Tests, image-runtime proof or combined resource result was available at handoff. Inspect the latest workflow output before claiming the new routes work.
 - **Safe next:** inspect latest-head CI; fix compile/runtime issues; record actual face variant statuses and per-format barcode results; interpret combined resource results; then acquire and hash the LOC profile image and independent face positives; add diagram hard negatives; investigate OCR confidence and actual TFJS module graph/bundle size.
 - Keep face no-match unverified, overall image-derived PII incomplete, external image processing disabled, semantic copyright vision blocked and all production functions untouched.
+
+
+## MSG-20270101-055 — session wrap-up / authoritative current handoff
+
+**Continue on branch:** `Solo`  
+**Repository:** `liorab001/MedHooks`  
+**Documentation checkpoint before this handoff:** `a2cce83df9b79cdb1033431a799266149f3c4285` (README/project state/roadmap/evaluation plan/task register updated immediately before this message).
+
+### What this session added
+
+- Added CI-only isolated Edge Runtime probes for 15°/45°/90° rotations, 50%/25% downscales and central occlusion on each of the two existing rights-cleared face photographs. Derivatives are correlated variants, never independent subjects.
+- Added a CI-only bwip-js 4.11.4 generator for separate PNG barcode fixtures and a detector matrix for UPC-A/E, EAN-8/13, Code 39/93/128, Codabar, ITF, Data Matrix, Aztec and PDF417. The generator is test-only and not imported by the deployed application. The ZXing JavaScript MultiFormatWriter was found to generate QR only and was not used for non-QR fixtures.
+- Added a fresh-worker combined OCR + QR/barcode + face-preflight probe, redacted result reporting, task IDs for the face corpus and TFJS dependency audit, and regression coverage. Runner modes now separate face, barcode and combined probes; workflow steps run independently and aggregate their outcomes.
+- Inspected the resolved TFJS graph. Deno logs show the face-detection 1.0.3 graph downloads/initializes MediaPipe face_detection, TFJS WebGL and converter peers in addition to TFJS core/CPU, with deprecated transitive inflight 1.0.6, rimraf 3.0.2 and glob 7.2.3. A possible lighter candidate is `@tensorflow-models/blazeface@0.1.0` (Apache-2.0), but it uses a different 128×128 model/decoder; do not switch without a controlled accuracy and resource comparison.
+
+### Measured results — do not overstate
+
+- **Face variants:** earlier isolated run 169 produced 9/12 detections across derivatives of only two photos. Misses: portrait at 90°; astronaut at 50% and 25% scale. These are not independent samples or a population recall figure. In later workflow run 196, the separate cold face smoke hit the Edge Runtime CPU hard limit before returning; that is a runtime acceptance failure, not a detector no-match.
+- **Barcode:** isolated run 196 detected 10/12 clean synthetic formats. UPC-E and Code 93 returned `no_match`. All 12 still passed payload suppression, zero outbound attempts and external vision disabled checks. Do not write 12/12 or claim complete format support.
+- **Combined preflight:** run 196 portrait output had OCR extraction/text-PII `incomplete`; face `detected`; QR/barcode `no_match`; OCR wall time 37 ms, visual wall time 1503 ms and total wall time 1540 ms. Post-run heap 38,898,904 bytes, external 37,733,474 bytes and RSS unavailable/reported 0. The network guard counted one attempted fetch (blocked); external image vision stayed disabled and raw OCR text/pixels/payload/face geometry were not retained. The combined probe did not meet acceptance. Wall time is not CPU time; the memory snapshot is not peak memory.
+- **Image workflow run 196:** [run 53167166989](https://github.com/liorab001/MedHooks/actions/runs/53167166989) failed at the final aggregate step by design because face, barcode and combined probes failed acceptance; the perceptual proof passed. Type-checks and shell syntax validation passed. Do not call the workflow green.
+- **Ordinary code CI:** unit Tests [run 53167343577](https://github.com/liorab001/MedHooks/actions/runs/53167343577) passed, and health checks [run 53167343622](https://github.com/liorab001/MedHooks/actions/runs/53167343622) passed on code head `4bc57d377f0b380fa1ddefef9058f8346d7dbbd6` before the final docs-only updates. This is not a pass of image-runtime acceptance.
+
+### Immediate next actions
+
+1. Inspect the latest branch head and run the updated image-runtime workflow after the final runner separation changes. Confirm that the face-only, barcode-only and combined steps each invoke the intended mode and that fixture cleanup leaves the checked-in fixture module stub empty.
+2. Diagnose cold BlazeFace hard-limit failure without relaxing the 1.5 s soft / 2 s hard CPU / 256 MB memory limits.
+3. Diagnose UPC-E and Code 93 misses independently; first validate fixture encoding/check digits/quiet zones, then inspect ZXing reader formats. Do not hide either failure or loosen assertions.
+4. Investigate the combined OCR-incomplete result and the single blocked fetch attempt. External vision remains disabled; identify the source of the attempted fetch before considering any architectural change.
+5. Acquire and verify the actual Library of Congress profile image only when bytes, SHA-256, provenance and rights notice can be checked. Add more source-disjoint face positives and independently created textbook/anatomy hard negatives.
+6. Continue barcode degraded-condition and hard-negative evaluation, OCR confidence/coverage analysis, and measured TFJS module/bundle/resource review.
+
+### Hard boundaries
+
+- No face `no_match_unverified` is privacy clearance; no barcode `no_match` is proof of no barcode.
+- The image-derived PII gate remains incomplete. Any positive, ambiguous, failed, unavailable or incomplete preflight must continue to block external image transmission and route to human review.
+- Do not enable semantic copyright vision yet; do not send OpenStax or other protected educational content to an LLM/external vision provider.
+- No production function deployment, live uploads/patrol, database migration, secret/billing changes, paid services or AI moderation/sanction actions.
+- Keep all image screening local-only and preserve raw OCR/pixel/barcode payload/face-geometry non-retention.
+- Messages 053 and 054 above are historical progress notes; this message (055), the latest task register and evaluation plan supersede their earlier "pending CI" statements wherever this message records newer measured results.

@@ -80,6 +80,37 @@ const checks = [
 for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
 if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify({positive,astronaut,negative})); process.exit(1); }
 '
+  # Robustness probe: derived variants of the two existing rights-cleared
+  # photographs. These are correlated transformations, not independent people
+  # and must never be counted as additional source-disjoint positives.
+  for source in portrait astronaut; do
+    for variant in rotate-15 rotate-45 rotate-90 small-50 small-25 occlude-eyes; do
+      variant_response="$(curl --silent --show-error --fail-with-body --max-time 120 \
+        --request POST "http://127.0.0.1:$port/image-runtime-face-variant?source=$source&variant=$variant")"
+      printf '%s\\n' "$variant_response"
+      printf '%s' "$variant_response" | node --input-type=module -e '
+let raw = "";
+for await (const chunk of process.stdin) raw += chunk;
+const result = JSON.parse(raw);
+const checks = [
+  ["variant fixture completed or conservatively abstained", result.ok === true && ["detected", "no_match_unverified"].includes(result.status)],
+  ["variant retained no face geometry", result.raw_face_data_retained === false],
+  ["variant made no outbound requests", result.network_attempts === 0],
+  ["external image vision stayed disabled", result.external_vision_allowed === false],
+  ["variant is correctly marked as derived, not independent", result.derived_from_existing_fixture === true],
+];
+for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
+console.log("MEASURED_FACE_VARIANT " + JSON.stringify({
+  source: result.source,
+  variant: result.variant,
+  status: result.status,
+  elapsed_ms: result.elapsed_ms,
+  dimensions: result.dimensions,
+}));
+if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result)); process.exit(1); }
+'
+    done
+  done
   exit 0
 fi
 

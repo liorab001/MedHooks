@@ -1,4 +1,5 @@
 name: MedHooks moderation rollout smoke
+# One-off production patrol after the functions and migration rollout.
 
 on:
   push:

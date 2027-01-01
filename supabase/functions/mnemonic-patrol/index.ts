@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { buildModerationEnvelope } from "../_shared/moderation-engine.mjs";
 import {
   buildModerationInputs,
   validateModerationResults,
@@ -349,8 +350,67 @@ Deno.serve(async (req) => {
     const reconciliation = reconcileWithHumanReview(post, copyrightScreening);
     const effectiveCopyrightFlag = reconciliation.effectiveCopyrightFlag;
     const hasSimilaritySignal = copyrightScreening.signals.some((signal) => signal.category === "cross_post_similarity");
-    const patrolStatus = imageStatus === "unavailable" ? "incomplete_image_retry_needed" : "patrol_complete";
+    const patrolStatus = ["unavailable", "unreadable_headers"].includes(imageStatus)
+      ? "incomplete_image_retry_needed"
+      : "patrol_complete";
     const patrolAt = new Date().toISOString();
+    const safetySignals = flags
+      ? Object.entries(categories).filter(([, active]) => Boolean(active)).map(([category]) => ({
+          category: `safety_${category}`,
+          priority: "human_review",
+          explanation: `OpenAI Moderations returned a positive ${category} safety signal.`,
+          evidence: `Moderation category: ${category}; score: ${Number(scores[category] || 0).toFixed(4)}`,
+          uncertainty: "Automated safety triage only; a human moderator must assess context.",
+        }))
+      : [];
+    if (flags && safetySignals.length === 0) {
+      safetySignals.push({
+        category: "safety_unspecified",
+        priority: "human_review",
+        explanation: "OpenAI Moderations flagged the content without a named category.",
+        uncertainty: "Automated safety triage only; a human moderator must assess context.",
+      });
+    }
+    const policyScreening = buildModerationEnvelope({
+      contentFingerprint: copyrightScreening.content_fingerprint,
+      screenedAt: patrolAt,
+      modules: [
+        {
+          id: "safety",
+          status: "complete",
+          required: true,
+          version: "omni-moderation-latest",
+          signals: safetySignals,
+        },
+        {
+          id: "image_safety",
+          status: post.image_path ? "not_configured" : "not_applicable",
+          required: false,
+          summary: post.image_path ? "Patrol currently screens text only with OpenAI Moderations." : null,
+        },
+        {
+          id: "copyright",
+          status: "complete",
+          required: true,
+          version: SCREENING_VERSION,
+          signals: effectiveCopyrightFlag ? copyrightScreening.signals : [],
+          summary: effectiveCopyrightFlag ? copyrightScreening.summary : null,
+        },
+        {
+          id: "image_geometry",
+          status: !post.image_path ? "not_applicable" : imageStatus === "geometry_checked" ? "complete" : "incomplete",
+          required: Boolean(post.image_path),
+          version: "image-header-geometry-v1",
+          failureReason: post.image_path && imageStatus !== "geometry_checked" ? `Image inspection status: ${imageStatus}` : null,
+        },
+        {
+          id: "image_content",
+          status: post.image_path ? "not_configured" : "not_applicable",
+          required: false,
+          summary: post.image_path ? "OCR and semantic image-content inspection are not configured." : null,
+        },
+      ],
+    });
 
     const reasons: string[] = [];
     if (flags) reasons.push("OpenAI safety moderation flagged this published mnemonic; moderator review recommended.");
@@ -371,6 +431,7 @@ Deno.serve(async (req) => {
           ...copyrightScreening,
           suppressed_by_prior_human_clearance: reconciliation.suppressedByHumanClearance,
         },
+        policy_screening: policyScreening,
       },
       copyright_risk_flagged: effectiveCopyrightFlag,
       copyright_risk_reason: effectiveCopyrightFlag ? copyrightScreening.summary : null,

@@ -226,3 +226,8 @@ The current `Solo` source includes bounded local WASM OCR, redacted OCR-derived 
 **Privacy boundary:** image-derived PII coverage is not complete (non-text identifiers such as faces are not yet screened). External image vision is therefore disabled; image-bearing submissions remain pending manual review. Text-only moderation continues. This is advisory screening, not an infringement determination.
 
 The OCR runtime is pinned and its upstream licence notices are in `THIRD_PARTY_NOTICES.md`. Production deployment remains a separate manual, explicitly confirmed workflow.
+
+
+### Local image screening — runtime proof update (2027-01-01)
+
+The current `Solo` source includes bounded local WASM OCR, redacted OCR-derived PII/copyright signals, conservative page-layout heuristics, QR-presence detection with payload discard, exact SHA-256 duplicate matching, and experimental advisory perceptual matching. The isolated Supabase Edge Runtime v1.85.0 synthetic stress workflow now passes cold/warm OCR and visual size-tier tests, including 1.56 MP OCR and 5.62 MP visual fixtures ([run 53150543672](https://github.com/liorab001/MedHooks/actions/runs/53150543672)). This is not a production deployment or full privacy clearance: OCR no-match remains incomplete, QR no-match is not clearance, and face/general-barcode detection remains unconfigured. Corrupt/animated/timeout/oversized fail-closed tests and broad labelled precision/recall evaluation remain outstanding. Production functions remain `submit-mnemonic` v18 and `mnemonic-patrol` v21; no live image is sent to an external vision provider.

@@ -22,3 +22,5 @@ jobs:
           node-version: 22
       - name: Run complete regression suite
         run: npm test
+
+# Trigger the one-off validation workflow for the current Solo source.

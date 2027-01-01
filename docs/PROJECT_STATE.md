@@ -831,3 +831,8 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 ### First derived face robustness results
 
 Isolated runtime workflow run 169 completed the face probes before failing at the first non-QR barcode fixture-generation attempt. Across the two existing source photographs, 9/12 derived variants were detected and 3/12 returned no_match_unverified: the portrait at 90° and the astronaut photo at both 50% and 25% scale. All three misses remain unverified, retained no face geometry, made no outbound requests and kept external image vision disabled. This is a stress-test observation over two correlated sources, not a recall estimate. The barcode generator has since been replaced with a separate bwip-js PNG fixture generator; its rerun is pending.
+
+
+### TFJS dependency audit refinement
+
+CI resolver logs confirm the current face-detection package graph downloads and initializes MediaPipe face_detection, TFJS WebGL and converter peers in addition to TFJS core/CPU. It also brings deprecated transitive rimraf 3.0.2, glob 7.2.3 and inflight 1.0.6. A narrower Apache-2.0 candidate, @tensorflow-models/blazeface 0.1.0, declares only TFJS converter/core peers, but defaults to a 128×128 model with a different decoder; it is not a drop-in replacement for the current 192×192 full-range sparse model. Keep as an A/B candidate only after the source-disjoint face corpus exists.

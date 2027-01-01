@@ -3097,9 +3097,40 @@
       return Array.isArray(signals) ? signals : [];
     }
 
-    function hasPostAutomatedReviewSignal(post) {
+    function getPostSignalDisposition(post, signal) {
+      if (!post || !signal) return null;
       const policy = getPostPolicyScreening(post);
-      return Boolean(post?.aiModerationFlagged || post?.copyrightRiskFlagged || policy.review_required || getPostPolicySignals(post).length);
+      const dispositions = Array.isArray(post.signalDispositions) ? post.signalDispositions : [];
+      return dispositions.find(disposition =>
+        disposition.content_fingerprint === policy.content_fingerprint &&
+        disposition.engine_version === policy.engine_version &&
+        disposition.module_id === signal.module_id &&
+        disposition.module_version === signal.policy_version &&
+        disposition.signal_category === signal.category
+      ) || null;
+    }
+
+    function isPostPolicySignalUnresolved(post, signal) {
+      const disposition = getPostSignalDisposition(post, signal);
+      return !disposition || disposition.outcome === 'needs_follow_up';
+    }
+
+    function getPostUnresolvedPolicySignals(post) {
+      return getPostPolicySignals(post).filter(signal => isPostPolicySignalUnresolved(post, signal));
+    }
+
+    function hasUnresolvedCopyrightSignal(post) {
+      const copyrightSignals = getPostPolicySignals(post).filter(signal => signal.module_id === 'copyright');
+      return copyrightSignals.length
+        ? copyrightSignals.some(signal => isPostPolicySignalUnresolved(post, signal))
+        : Boolean(post?.copyrightRiskFlagged);
+    }
+
+    function hasPostAutomatedReviewSignal(post) {
+      const signals = getPostPolicySignals(post);
+      if (signals.length) return signals.some(signal => isPostPolicySignalUnresolved(post, signal));
+      const policy = getPostPolicyScreening(post);
+      return Boolean(post?.aiModerationFlagged || post?.copyrightRiskFlagged || policy.review_required);
     }
 
     function getPostIncompletePolicyModules(post) {
@@ -3111,7 +3142,7 @@
 
     function getPostSignalPriority(post) {
       const ranks = { critical: 4, high: 3, medium: 2, human_review: 1, low: 0 };
-      return getPostPolicySignals(post).reduce((highest, signal) =>
+      return getPostUnresolvedPolicySignals(post).reduce((highest, signal) =>
         Math.max(highest, ranks[String(signal?.priority || '').toLowerCase()] ?? 0), 0);
     }
 

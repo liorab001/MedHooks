@@ -1167,3 +1167,32 @@ The shared moderation-engine.mjs registry currently contains only safety, image_
 
 ### Next agent
 Implement the P0 task in bounded patches: (1) align registry and builder contracts and add tests for submit + patrol with image-bearing fixtures; (2) ensure bounded local scan outputs and incomplete states reach Manage posts and remain redacted; (3) verify invite-eligible upload plus private pending/short-lived signed preview/audited approval with separate moderator and ordinary-member accounts. Avoid returning to broad detector benchmark loops.
+
+## MSG-20270101-068 — local image policy contract repaired; continue to runtime and invitee acceptance
+
+Branch: Solo  
+Task: IMAGE-SCREENING-INVITE-LAUNCH-001 (P0)  
+Status: shared-envelope source integration implemented; CI green; actual Edge Runtime and authenticated invitee acceptance remain open.
+
+### What changed
+- The shared policy registry now recognizes all five image module IDs already emitted by submit-mnemonic and mnemonic-patrol: image_ocr, image_text_pii, image_nontext_pii, image_layout, image_perceptual_duplicate. Image envelopes no longer fail simply because these IDs are unknown.
+- The local PII detector's blocked state means a positive match after a completed scan. New imagePiiPolicyModuleStatus maps that to shared complete, leaving the actual redacted signal to route the post to human review. Truly incomplete/failed/unconfigured checks stay that way.
+- Both submit and patrol use the adapter. Existing per-image privacy gate and no-auto-publish guard remain unchanged.
+- Manage posts already renders labels and evidence for the five modules, redacted PII/OCR/layout/metadata/perceptual findings, module states, and no-clearance/no-external-transfer messaging. New tests lock those expectations in.
+
+### Verification
+- GitHub Actions Tests [#53198568581](https://github.com/liorab001/MedHooks/actions/runs/53198568581): 246/246 passed.
+- Health [#53198568631](https://github.com/liorab001/MedHooks/actions/runs/53198568631): passed.
+- Pages build [#53198567220](https://github.com/liorab001/MedHooks/actions/runs/53198567220): passed.
+- These are CI/source-contract results, not proof of an Edge Runtime image-bearing request or the live invitee/browser journey.
+- No production deploy, database migration, patrol, live Storage read/write, external image transfer, provider/key/billing change, live user upload or real post/report mutation was performed.
+
+### Next agent — bounded sequence
+1. Add/run focused disposable Supabase Edge Runtime integration tests through the actual submit-mnemonic and mnemonic-patrol handlers using synthetic fixtures: image benign, local positive signal, unreadable/unsupported, and incomplete/no-match. Assert no unknown-module rejection, module provenance/status preserved, OCR text/QR payload/face geometry not persisted or logged, zero image bytes sent externally, and text-only behavior unchanged. Do not repeat the prior OCR/face/barcode performance matrix.
+2. Then complete authenticated staging/browser acceptance with separate invited ordinary-member and moderator accounts: invite-eligible user can upload an image; image remains private and pending; another ordinary member cannot fetch it; moderator alone receives the short-lived (300-second) signed preview; audited approve/hold/reject works; image post is not public before approval. Verify Manage posts displays the signal/evidence and its human disposition without confusing it with report status.
+3. Reuse existing disposable migration validation #40 evidence; do not rerun or modify the migration runner unless a new migration is genuinely introduced.
+4. If browser/device access or credentials are unavailable, record that exact acceptance blocker and stop short of declaring launch-ready. Keep P0 open until actual invitee upload is observed.
+5. No production deployment/migration/live patrol/live-data mutation/external image transfer/provider or billing change without separate explicit owner approval.
+
+### Explicitly out of scope
+Semantic vision, face 12/12, UPC-E, detector accuracy/recall tuning, OCR engine comparison and broad combined-worker benchmarking are not launch gates. Do not restart them. Images remain enabled for invite-eligible contributors, but private/pending until audited human approval.

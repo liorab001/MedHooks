@@ -353,6 +353,8 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Branch:** `Solo`
 - **Code:** Added `supabase/functions/_shared/moderation-engine.mjs` and integrated per-module results into submission and patrol metadata. Missing policy modules are explicitly `not_configured`, not clean. Configured modules currently include safety and copyright; image safety is covered on submission only; image geometry/header inspection is distinct from image-content analysis.
 - **Reliability:** Patrol now marks unreadable image headers incomplete; engine-version changes trigger re-screening.
-- **Tests:** Shared engine tests added. A prior code commit passed Tests and health; fresh verification for commit `5a5835bf4e8d0eb7b921526e064a19345fa3f97e` was in progress when this message was written.
+- **Tests:** Shared engine tests added. Commit `5a5835bf4e8d0eb7b921526e064a19345fa3f97e` passed Tests #863 (161/161) and health checks #506.
 - **Limits:** No medical-accuracy, dedicated spam, dedicated PII or OCR/semantic image detector is operational. The result envelope is not yet surfaced in the moderator UI. No production changes/deployments.
 - **Next:** complete reliability fixes and UI signal grouping, then implement specialist policies separately with evaluations and acceptable cost. Production deployment remains owner-authorized only.
+
+- **Verification finalized:** Tests #863 passed 161/161 and health checks #506 passed for `5a5835bf4e8d0eb7b921526e064a19345fa3f97e`.

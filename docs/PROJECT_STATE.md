@@ -818,3 +818,11 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - A genuine Library of Congress profile candidate is documented, but its image bytes are not acquired or evaluated. The candidate must not be described as a benchmark fixture until the binary, SHA-256, provenance and rights notice are verified.
 - Keep face no-match unverified, overall image-derived PII incomplete, external image processing disabled and semantic copyright vision blocked. OCR confidence/coverage and combined full-pipeline resource headroom remain unresolved.
 - No production function, database, secret, billing, provider, live upload or moderation state changed.
+
+
+### Combined OCR/visual runtime and TFJS dependency audit — 2027-01-01
+
+- Added a fresh-worker combined probe that runs local OCR followed by QR, general barcode and face preflight on each of the two rights-cleared photo fixtures. It reports redacted per-stage/total wall time and post-run memory where available; it blocks outbound fetch and verifies no raw OCR text, pixels, barcode payload or face geometry are retained.
+- The parent adapter reports a redacted combined_blocked status if the worker does not return; this is intentionally not called a confirmed CPU timeout without additional evidence. Runtime limits remain 1.5 s soft / 2 s hard CPU / 256 MB.
+- The pinned face-detection package declares MediaPipe, TFJS WebGL, TFJS converter and TFJS core peer dependencies. The MedHooks adapter explicitly imports TFJS core, CPU backend, face-detection and the MediaPipe peer shim; it does not explicitly import WebGL. Actual resolved module graph and worker footprint remain to be measured.
+- Latest-head combined probe and barcode/face matrix have not yet returned CI results. Do not mark the new harnesses passed. No-match remains unverified, overall image-derived PII incomplete, external image processing disabled, semantic copyright vision blocked.

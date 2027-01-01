@@ -347,7 +347,7 @@ Deno.serve(async (request: Request) => {
         raw_payload_retained: result.visual_pii?.raw_payload_retained ?? null,
         network_attempts: networkAttempts,
         external_vision_disabled: externalVisionDisabled,
-        dimensions: { width: barcodeImage.width, height: barcodeImage.height },
+        dimensions: { width, height },
       }, { status: ok ? 200 : 500 });
     } finally {
       globalThis.fetch = originalFetch;

@@ -271,3 +271,12 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Flow preservation:** The handler updates only the clicked card/button and local moderation state. It deliberately does not call `refreshCloudContent()`, `renderBrowse()`, or `switchTab()`, preserving the current tag selection and scroll position.
 - **Manage posts:** Moderator-flagged posts sort above unflagged posts, then by most recently updated.
 - **Remaining:** run regression suite and health checks, verify Pages deployment, then owner tests one-click flagging from a tagged browse view and confirms the same tag/scroll position remains. No real post was flagged in this implementation.
+
+
+## MSG-20270101-005 — Moderator browse-patrol verification
+- **From:** ChatGPT engineering session
+- **To:** Project owner and all future agents
+- **Date:** 2027-01-01 UTC
+- **Task:** MODERATION-PATROL-UX-001
+- **Verification:** Tests #811 passed, health checks #454 passed, and GitHub Pages deployment #669 succeeded for commit `4cd2820b7f32fa9fc81a418453cd09dfd5358352`.
+- **Remaining:** authenticated owner browser acceptance. Verify a browse-card flag while filtering a specific tag, confirm the tag/scroll position does not change, then open Manage posts and confirm the flagged item is at the top. Do not use a real student's post for destructive follow-up actions.

@@ -181,3 +181,5 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - The quick action updates only local card/button state after success; it deliberately does not reload cloud content or rerender Browse, preserving the selected tag filters and scroll position.
 - Manage posts now sorts moderator-flagged posts before unflagged posts, then by most recently updated. The existing flagged filter and audit log remain available.
 - Task: `MODERATION-PATROL-UX-001`. Regression coverage added; CI and Pages deployment are the next verification steps. Live authenticated browser acceptance remains owner-dependent.
+
+- Verification update: regression workflow [Tests #811](https://github.com/liorab001/MedHooks/actions/runs/53059509485) passed; [health checks #454](https://github.com/liorab001/MedHooks/actions/runs/53059509430) passed; [GitHub Pages deployment #669](https://github.com/liorab001/MedHooks/actions/runs/53059508369) succeeded. Browser acceptance is still required to confirm tag/scroll preservation in the authenticated moderator session.

@@ -218,3 +218,11 @@
 ## 2027-01-01 — Moderator patrol test assertion correction
 - The first regression workflow run (#809) failed after the new patrol test was added. Review found that the no-rerender assertion also matched the explanatory comment naming the functions; the assertion/comment were corrected in commit `00861c446270ada779e24616358f70b482c7b899`.
 - The correction changes no runtime behavior. A fresh test run is being triggered by this documentation update; do not treat the first run as a passing verification.
+
+
+## 2027-01-01 — Moderator browse-patrol workflow verified
+- **Task:** MODERATION-PATROL-UX-001
+- **Tests:** [Run #811](https://github.com/liorab001/MedHooks/actions/runs/53059509485) completed successfully.
+- **Health:** [Run #454](https://github.com/liorab001/MedHooks/actions/runs/53059509430) completed successfully.
+- **Deployment:** [GitHub Pages run #669](https://github.com/liorab001/MedHooks/actions/runs/53059508369) completed successfully for commit `4cd2820b7f32fa9fc81a418453cd09dfd5358352`.
+- **Remaining:** owner browser acceptance only: test one-click flagging from a specific tag and confirm the same tag and scroll position remain; then confirm the post is at the top of Manage posts. No live post was flagged by the agent.

@@ -68,7 +68,6 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
 const pageErrors = [];
 const consoleErrors = [];
 const failedRequests = [];
-const signalRpcResponses = [];
 page.on("pageerror", (error) => pageErrors.push(error.message));
 page.on("console", (message) => {
   if (message.type() === "error") consoleErrors.push(message.text());
@@ -77,14 +76,6 @@ page.on("requestfailed", (request) => failedRequests.push({
   url: request.url(),
   error: request.failure()?.errorText || "unknown",
 }));
-page.on("response", async (response) => {
-  const url = new URL(response.url());
-  if (url.pathname.endsWith("/rpc/record_moderation_signal_disposition")) {
-    let body = "";
-    try { body = (await response.text()).slice(0, 1000); } catch {}
-    signalRpcResponses.push({ status: response.status(), body });
-  }
-});
 
 try {
   await page.route("**/*", async (route) => {
@@ -198,6 +189,8 @@ try {
     await outcomeButton.waitFor({ state: "visible" });
     let prompts = 0;
     const promptMessages = [];
+    const toastLocator = page.locator("#toastMessage");
+    const toastBefore = await toastLocator.innerText().catch(() => "");
     const dialogHandler = async (dialog) => {
       prompts += 1;
       promptMessages.push({ type: dialog.type, message: dialog.message() });
@@ -214,51 +207,56 @@ try {
     page.on("dialog", dialogHandler);
     await outcomeButton.click();
 
-    let lastOutcomeObservation = null;
-    let outcomeResult;
-    try {
-      outcomeResult = await waitFor(async () => {
-        const dispositions = await rest(
-          "moderation_signal_dispositions?" + signalScope + "&select=disposition,actor_id,reason",
-        );
-        const toastText = await page.locator("#toastMessage").innerText().catch(() => "");
-        lastOutcomeObservation = {
-          dispositions,
-          toastText,
-          promptMessages: [...promptMessages],
-          cardText: await findPostCard().innerText().catch(() => "<card unavailable>"),
-          signalRpcResponses: [...signalRpcResponses],
-        };
-        if (dispositions.length) return { dispositions, toastText };
-        if (/Could not save|Choose a valid|rationale|screening fingerprint|Moderator access is required/i.test(toastText)) {
-          return { dispositions, toastText, rejected: true };
-        }
-        return null;
-      }, "the " + label + " disposition write or a visible rejection");
-    } catch (error) {
-      page.off("dialog", dialogHandler);
+    const outcomeResult = await waitFor(async () => {
+      const allPostDispositions = await rest(
+        "moderation_signal_dispositions?mnemonic_id=eq." +
+          encodeURIComponent(state.positivePostId) +
+          "&select=disposition,content_fingerprint,engine_version,module_id,policy_version,signal_category,actor_id,reason",
+      );
+      const matching = allPostDispositions.filter((item) =>
+        item.content_fingerprint === state.contentFingerprint &&
+        item.engine_version === state.engineVersion &&
+        item.module_id === state.positiveSignal.module_id &&
+        item.policy_version === state.positiveSignal.policy_version &&
+        item.signal_category === state.positiveSignal.category
+      );
+      const toastText = await toastLocator.innerText().catch(() => "");
+      if (matching.length || (toastText && toastText !== toastBefore)) {
+        return { dispositions: matching, allPostDispositions, toastText };
+      }
+      return null;
+    }, "the " + label + " disposition write or a new moderator toast").catch(async (error) => {
+      const allPostDispositions = await rest(
+        "moderation_signal_dispositions?mnemonic_id=eq." +
+          encodeURIComponent(state.positivePostId) + "&select=*",
+      ).catch((readError) => [{ diagnostic_read_error: readError.message }]);
+      const toastText = await toastLocator.innerText().catch(() => "");
       throw new Error(
-        error.message +
-        "; lastObservation=" + JSON.stringify(lastOutcomeObservation) +
-        "; signalRpcResponses=" + JSON.stringify(signalRpcResponses) +
+        "Timed out waiting for the " + label + " disposition. " +
+        "Outcome=" + value +
+        "; prompts=" + prompts +
+        "; dialogMessages=" + JSON.stringify(promptMessages) +
+        "; toastBefore=" + toastBefore +
+        "; toastAfter=" + toastText +
+        "; postDispositions=" + JSON.stringify(allPostDispositions) +
+        "; card=" + (await findPostCard().innerText().catch(() => "<card unavailable>")) +
         "; pageErrors=" + JSON.stringify(pageErrors) +
         "; consoleErrors=" + JSON.stringify(consoleErrors) +
-        "; failedRequests=" + JSON.stringify(failedRequests)
+        "; failedRequests=" + JSON.stringify(failedRequests) +
+        "; original=" + error.message
       );
-    }
+    });
 
     page.off("dialog", dialogHandler);
     assert.equal(prompts, 2, "Each signal outcome must collect both choice and rationale. Dialogs: " + JSON.stringify(promptMessages));
-    assert.ok(!outcomeResult.rejected && outcomeResult.dispositions.length === 1,
-      "The browser disposition did not persist. Outcome=" + value +
+    assert.equal(outcomeResult.dispositions.length, 1,
+      "The exact signal disposition should be persisted. Outcome=" + value +
       "; toast=" + outcomeResult.toastText +
-      "; dialogs=" + JSON.stringify(promptMessages) +
-      "; card=" + (await findPostCard().innerText().catch(() => "<card unavailable>")) +
-      "; pageErrors=" + JSON.stringify(pageErrors) +
-      "; consoleErrors=" + JSON.stringify(consoleErrors) +
-      "; failedRequests=" + JSON.stringify(failedRequests));
-
+      "; allRows=" + JSON.stringify(outcomeResult.allPostDispositions));
     const dispositions = outcomeResult.dispositions;
+    assert.equal(dispositions[0].disposition, value);
+    assert.equal(dispositions[0].actor_id, state.moderatorId);
+    assert.match(dispositions[0].reason, /Synthetic browser review rationale/);
     await waitFor(async () => (await findPostCard().innerText()).includes("Human outcome: " + label),
       "the " + label + " human signal UI refresh; toast=" + outcomeResult.toastText);
     assert.equal(dispositions.length, 1, "The exact signal disposition should be upserted, not duplicated.");

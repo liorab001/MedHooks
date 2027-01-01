@@ -36,3 +36,13 @@ test("browser acceptance waits for the current signal outcome rather than an old
   assert.ok(browserJourney.includes('values: ["confirmed_concern", staleRationale]'));
   assert.ok(browserJourney.includes("values: [reportRationale]"));
 });
+
+
+test('browser acceptance approves a pending image through audited Manage posts action', () => {
+  assert.ok(browserJourney.includes("state.approvalPostId"));
+  assert.ok(browserJourney.includes('getByRole("button", { name: "Approve & publish" })'));
+  assert.ok(browserJourney.includes("action_type=eq.mnemonic_publish"));
+  assert.ok(browserJourney.includes("/storage/v1/object/authenticated/medhooks-images/"));
+  assert.ok(browserJourney.includes("privateApprovalRead.ok"));
+  assert.ok(browserJourney.includes("publicApprovalRead.ok"));
+});

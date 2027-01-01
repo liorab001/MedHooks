@@ -6,7 +6,7 @@ const statePath = process.argv[2];
 if (!statePath) throw new Error("Pass the ephemeral browser-state JSON path.");
 const state = JSON.parse(readFileSync(statePath, "utf8"));
 
-for (const key of ["supabaseUrl", "anonKey", "serviceRoleKey", "moderatorSession", "positivePostId", "positivePostTitle", "contentFingerprint", "engineVersion", "positiveSignal", "reportId", "reportPostId"]) {
+for (const key of ["supabaseUrl", "anonKey", "serviceRoleKey", "moderatorSession", "positivePostId", "positivePostTitle", "contentFingerprint", "engineVersion", "positiveSignal", "approvalPostId", "approvalPostTitle", "approvalImagePath", "reportId", "reportPostId"]) {
   if (!state[key]) throw new Error("Browser acceptance state is missing " + key + ".");
 }
 assert.match(state.supabaseUrl, /^http:\/\/127\.0\.0\.1:54321$/,
@@ -350,6 +350,62 @@ try {
   assert.equal(hideActions[0].before_state.status, "pending_review");
   assert.equal(hideActions[0].after_state.status, "hidden");
 
+  const approvalCard = results.locator("article").filter({ hasText: state.approvalPostTitle }).first();
+  await approvalCard.waitFor({ state: "visible" });
+  const approvalBefore = await rest(
+    "mnemonics?id=eq." + encodeURIComponent(state.approvalPostId) +
+    "&select=id,status,moderation_reviewed_by,image_path",
+  );
+  assert.equal(approvalBefore.length, 1);
+  assert.equal(approvalBefore[0].status, "pending_review",
+    "A newly submitted image must still be pending before the moderator acts.");
+  const approvalStoragePath = state.approvalImagePath.split("/").map(encodeURIComponent).join("/");
+  const privateApprovalRead = await fetch(
+    state.supabaseUrl + "/storage/v1/object/authenticated/medhooks-images/" + approvalStoragePath,
+    { headers: { apikey: state.anonKey, Authorization: "Bearer " + state.anonKey } },
+  );
+  assert.ok(!privateApprovalRead.ok,
+    "The image must not be readable by the anonymous published-reader before audited approval.");
+
+  await approvalCard.getByRole("button", { name: "Approve & publish" }).click();
+  await page.locator("#moderationActionModal").waitFor({ state: "visible" });
+  await page.locator("#moderationActionReason").fill(
+    "Synthetic browser moderator approval after inspecting the private image preview.",
+  );
+  await page.locator("#moderationActionConfirm").click();
+
+  const approvedByBrowser = await waitFor(async () => {
+    const rows = await rest(
+      "mnemonics?id=eq." + encodeURIComponent(state.approvalPostId) +
+      "&select=id,status,moderation_reviewed_by,image_path",
+    );
+    return rows[0]?.status === "published" && rows[0]?.moderation_reviewed_by === state.moderatorId
+      ? rows
+      : null;
+  }, "the audited Manage posts Approve & publish action");
+  assert.equal(approvedByBrowser[0].status, "published");
+  assert.equal(approvedByBrowser[0].moderation_reviewed_by, state.moderatorId);
+  const browserPublishAudit = await rest(
+    "moderation_actions?mnemonic_id=eq." + encodeURIComponent(state.approvalPostId) +
+    "&action_type=eq.mnemonic_publish&select=actor_id,report_id,reason,before_state,after_state",
+  );
+  assert.equal(browserPublishAudit.length, 1);
+  assert.equal(browserPublishAudit[0].actor_id, state.moderatorId);
+  assert.equal(browserPublishAudit[0].report_id, null);
+  assert.match(browserPublishAudit[0].reason, /Synthetic browser moderator approval/);
+  assert.equal(browserPublishAudit[0].before_state.status, "pending_review");
+  assert.equal(browserPublishAudit[0].after_state.status, "published");
+
+  const publicApprovalRead = await fetch(
+    state.supabaseUrl + "/storage/v1/object/authenticated/medhooks-images/" + approvalStoragePath,
+    { headers: { apikey: state.anonKey, Authorization: "Bearer " + state.anonKey } },
+  );
+  assert.ok(publicApprovalRead.ok,
+    "A published-reader must be able to read the image only after audited human approval.");
+  const publicApprovalBytes = Buffer.from(await publicApprovalRead.arrayBuffer());
+  assert.ok(publicApprovalBytes.length > 32,
+    "The browser-approved image object returned no usable bytes.");
+
   await page.locator("#modTabReports").click();
   const reportPanel = page.locator("#modPanelReports");
   await waitFor(async () =>
@@ -425,7 +481,7 @@ try {
 
   console.log(
     "[moderation-browser-integration] passed: authenticated moderator session, Manage posts computed signal and private preview, " +
-    "all four human outcomes, stale-signal rejection, audited hide action, separate report dismissal, " +
+    "all four human outcomes, stale-signal rejection, audited hide and approve/publish actions, published-reader image access, separate report dismissal, "
     "reporter-contact erasure, and independent post/signal/report states.",
   );
 } finally {

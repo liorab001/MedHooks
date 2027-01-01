@@ -223,3 +223,21 @@ test('computed signal dispositions are reasoned, moderator-only, and scoped to t
   assert.ok(integration.includes('Non-moderator authenticated user recorded a signal disposition'));
   assert.ok(integration.includes('moderation_signal_dispositions'));
 });
+
+
+test('Manage posts exposes audited approval for pending submissions', () => {
+  const managedRenderer = html.slice(
+    html.indexOf('function renderCloudModeratorContentResults'),
+    html.indexOf('async function renderCloudModeratorContent'),
+  );
+  assert.ok(managedRenderer.includes("const approvePendingBtn = post.status === 'pending_review'"));
+  assert.ok(managedRenderer.includes("approvePendingBtn +"));
+  assert.ok(managedRenderer.includes("Approve & publish"));
+  assert.ok(managedRenderer.includes("htmlJsArg(post.id) + ', \\'publish\\')"));
+
+  const confirmAction = html.slice(
+    html.indexOf('async function cloudConfirmModerationAction'),
+    html.indexOf('let activeModeratorActionsMenu'),
+  );
+  assert.match(confirmAction, /cloudApi\.moderateMnemonic\(pending\.id, pending\.action, reason, cloudUser, pending\.reportId\)/);
+});

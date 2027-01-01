@@ -3286,9 +3286,13 @@
         const clearCopyrightBtn = post.copyrightRiskFlagged && post.status !== 'removed'
           ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'clear_copyright_risk\')" class="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-800">Clear copyright signal</button>'
           : '';
+        const approvePendingBtn = post.status === 'pending_review'
+          ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'publish\')" class="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-800">Approve & publish</button>'
+          : '';
         const controls = post.status === 'removed'
           ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'publish\')" class="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-700">Restore & publish</button>'
-          : '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'flag\')" ' + (post.moderatorFlagged ? 'disabled' : '') + ' class="rounded-lg border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-800 disabled:opacity-40">Flag</button>' +
+          : approvePendingBtn +
+            '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'flag\')" ' + (post.moderatorFlagged ? 'disabled' : '') + ' class="rounded-lg border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-800 disabled:opacity-40">Flag</button>' +
             (post.moderatorFlagged ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'unflag\')" class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">Clear flag</button>' : '') +
             clearCopyrightBtn +
             (post.status !== 'flagged' ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'hide\')" class="rounded-lg border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-800">Hide</button>' : '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'publish\')" class="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-700">Restore & publish</button>') +

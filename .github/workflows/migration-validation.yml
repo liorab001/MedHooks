@@ -8,6 +8,7 @@ on:
       - "supabase/migrations/**"
       - "scripts/privacy-postgres-integration.sql"
       - "scripts/run-migration-validation.sh"
+      - "tests/moderation-direct-actions.test.js"
       - ".github/workflows/migration-validation.yml"
 
 permissions:

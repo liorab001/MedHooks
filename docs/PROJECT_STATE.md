@@ -712,3 +712,15 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - A clean OCR-text result is not a full image-PII clearance and never permits external vision. Non-text PII and OCR misses remain unresolved.
 - Runtime research: Xberg WASM documents Deno support and Tesseract-WASM but its current published package is a release candidate; Kreuzberg v4 WASM is MIT but its LTS support window ends in 2026. No dependency selected until a reproducible Supabase Edge Runtime test.
 - Tests added for labelled patient identifiers, DOB/name, benign medical text, empty/failed/low-confidence/oversized OCR, redaction and no external-vision permission. CI pending.
+
+
+### OCR and moderator image evidence — 2027-01-01
+
+- Pinned local OCR runtime: `@xberg-io/xberg-wasm@1.5.5` (MIT), with full upstream notices in `THIRD_PARTY_NOTICES.md`. Deno synthetic PNG proof passes for fake MRN/DOB recognition and redaction. Hosted Supabase Edge Runtime compatibility is still pending.
+- Local OCR supports PNG/JPEG/WebP with bounds: 3.6 MB, 6 MP, 12k OCR characters, 8-second soft budget. Raw OCR text is never persisted. The WASM build did not expose usable confidence/element data in the tested case; positive PII patterns are still surfaced, but no-match results remain incomplete.
+- Added OCR rights-marker detection and conservative page-structure heuristics; commercial resource labels are only signals when combined with page-like structure. Pixel-level commercial illustration detection and transformed-copy perceptual matching remain unimplemented.
+- Text-derived PII is a partial preflight only. Non-text PII (faces/visual identifiers) is explicitly `not_configured`; provider approval and image-transfer approval are false. External image vision is fail-closed.
+- Submission now sends text only to OpenAI Moderations, not image bytes. Image-bearing submissions remain pending manual review while image safety/non-text PII are incomplete. Patrol does not call external image vision.
+- Moderator review now shows secure signed image previews, redacted metadata/OCR/layout/PII evidence, aggregate OCR metrics and exact duplicate links. No raw OCR text is displayed.
+- Latest verification at 5dcc9e7: 208/208 tests, Deno OCR POC, health checks and Pages build all passed.
+- Production functions remain submit-mnemonic v18 / mnemonic-patrol v21. Manual deployment workflow is available but has not been run.

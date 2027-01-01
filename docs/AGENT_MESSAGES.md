@@ -1008,3 +1008,37 @@ Do not implement semantic vision next. It is an optional post-MVP experiment and
 4. Run the existing licence plan for `zxing-wasm/reader` and Tesseract.js v7 as isolated comparisons only. Pin exact versions and bundle locally; prove no CDN/network fallback; audit exact WASM/model/language data and transitive notices. Do not integrate until hosted Edge resource and payload/text non-retention tests pass.
 5. Build a source-disjoint, rights-cleared evaluation set. Preserve the existing caveats: face 9/12 transformed variants from only two source photos, barcode 11/12 synthetic formats with UPC-E unresolved, OCR clean no-match incomplete, combined worker CPU-limited. No-match is not clearance.
 6. Semantic copyright vision remains P3 and is not the next milestone.
+
+
+## MSG-20270101-059 — computed moderation signal discovery and human-workflow priority reset
+
+**Branch:** `Solo`  
+**Repository:** `liorab001/MedHooks`  
+**Task:** `MODERATION-SIGNAL-QUEUE-001`  
+**Status:** source and regression-test changes committed; GitHub Actions and authenticated browser acceptance pending.
+
+### What changed
+- The Manage posts status selector now includes **Automated review signals** and **Failed / incomplete checks**.
+- Search now includes the policy module, signal category, priority, explanation, evidence, proposition, uncertainty and incomplete module names, in addition to post text/tags/contributor.
+- Results prioritize explicit human moderator flags, computed review signals, signal priority and incomplete checks before ordinary recency.
+- `not_configured` modules are deliberately excluded from the failed/incomplete filter. Absence of an optional feature is a coverage limitation, not a detector failure.
+- Screening rules, publication gates and the authority of automated signals are unchanged.
+
+### Commits
+- UI implementation: `5ef422e5c7566b85433f94e4292298f21d1ea930`.
+- Regression tests: `7cc212721bd64a9f8f582853268439e43c625040`.
+- Task/state/roadmap/architecture/README and agent-log updates follow in the commits after these.
+
+### Verification limits
+- Inspect GitHub Actions for the implementation and test commits before claiming CI success.
+- Authenticated moderator browser acceptance is still required. Use only disposable post/report records; do not alter any real pending report.
+- No production deployment, migration, database write, Storage change, secret/provider/billing change, patrol, live upload or image transfer was performed.
+
+### Updated next-task sequence — supersedes the image-detector-heavy immediate sequence in MSG-058
+1. **`MODERATION-REPORT-RESOLUTION-001`:** require a moderator-supplied rationale for dismissed/action-taken/duplicate report outcomes; persist status change and audit record atomically; preserve notification outbox triggers, contact erasure, privacy retention and separate post visibility.
+2. **`MODERATION-SIGNAL-DISPOSITION-001`:** persist reasoned human outcomes for computed signals, scoped to the exact content fingerprint and policy/module versions. Unchanged reviewed signals should not re-alert on every patrol; changed content or policy versions may return to review. A signal disposition is not a visibility action.
+3. **`MODERATION-LIVE-ACCEPTANCE-001` and `IMAGE-LOCAL-REVIEW-MVP-001`:** authenticated browser/staging acceptance with distinct ordinary-member and moderator accounts, private signed image preview, no non-moderator access to another person's pending image, and audited human approval/hold/rejection.
+4. Detector pipeline split, engine comparisons and source-disjoint evaluation remain a separate track. They do not block the human moderation workflow. Semantic vision stays deferred P3.
+
+### Important gap found for next patch
+The current browser adapter's report resolver updates the report row and then inserts an audit row as separate requests, and it records the generic reason `Moderator report resolution`. This does not capture why a human dismissed, acted on, or marked a report duplicate, and the two writes are not atomic. Fix this through a moderator-authorized database RPC/transaction, preserving the existing resolution-triggered notification outbox and reporter-contact erasure. Do not solve this by joining report disposition to post visibility or by weakening privacy policies.

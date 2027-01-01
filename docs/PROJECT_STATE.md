@@ -250,7 +250,11 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Other production functions remain submit-report v26 and process-moderation-notifications v3. Migration 20270101005138_copyright_moderation_and_screening_triage remains applied.
 - v1.1.0 explicitly distinguishes review_required from publication_blocked_by_signals. Future medical-accuracy triage can emit a signal with blocksPublicationOnSignal=false; it will route to human review without blocking new publication or changing existing visibility.
 - Production patrol run #4 completed successfully, checking/updating 27/27 published posts, sampling five unflagged posts and returning zero safety/copyright/similarity flags, zero image failures and zero failed writes. Database query confirms all 27 published posts have engine version moderation-engine-v1.1.0, zero flags, and all remain published.
-- The full isolated regression suite passed 166/166 in validation run #2. Health #557 and Pages #772 also succeeded. The normal shared Tests queue had a runner delay/cancellation; the isolated complete npm test run is the verified regression result.
+- The isolated full regression suite passed 166/166 in validation run #2, and the repository Tests workflow #916 independently passed 166/166. Health #559 and Pages #774 passed for the code/cleanup commit; final documentation head health #567 and Pages #782 also passed.
 - One-off validation and production-patrol workflows were removed after use; recurring daily patrol remains.
 - Medical-accuracy detector itself remains not configured: no model/provider/source corpus selected, no medical API called, no provider cost approved. Design is in docs/medical-accuracy-triage.md and DEC-029.
 - Authenticated visual browser acceptance of the menu portal remains outstanding; no live student post or contributor was moderated by AI.
+
+
+- **Exact bundle comparison:** final live Supabase source was compared against Solo: submit-mnemonic v15 entrypoint + both shared helpers matched; mnemonic-patrol v14 entrypoint + moderation utils + both shared helpers matched; submit-report v26 entrypoint matched; notification worker v3 entrypoint and template matched. No code drift found.
+- **Latest verification:** Tests #916 passed 166/166, health #567 passed, Pages #782 deployed the final branch head. The moderation v1.1 production patrol run #4 succeeded and SQL read-back verified all 27 published rows at engine v1.1.0.

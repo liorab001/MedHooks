@@ -67,3 +67,7 @@ MedHooks follows a low-friction, layered copyright model inspired by Wikimedia's
 
 ### AI-assisted moderation principle
 AI is intended to compensate for MedHooks' limited moderator capacity by screening every new submission and periodically re-screening existing content. It supplies explainable risk flags and prioritizes human review; moderators retain decision authority. AI flags are not findings or sanctions. See DEC-026 and section 5A of the copyright governance plan.
+
+
+### Contextual moderator controls
+Moderators can open a collapsed **Moderate** menu directly on browse cards and inside opened post details. Routine flagging stays one-click and non-punitive; hide/remove/restore and clear-flag require an audited reason. A moderator may issue a formal contributor strike from the post that prompted it. Strikes are manual audit events and do not automatically suspend or block accounts. See DEC-027 and the moderation policy.

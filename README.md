@@ -84,3 +84,7 @@ The moderator action menu is now rendered in a viewport-level portal so it is no
 OpenAI Moderations remains a safety classifier, not a medical fact checker. A separate medical-accuracy triage design is documented in [docs/medical-accuracy-triage.md](docs/medical-accuracy-triage.md) and DEC-029. A future module may flag significant factual errors, dangerous misconceptions and materially misleading omissions for a human moderator, but it must never hide, remove, edit or block a post. The medical module is **not active**: no provider or approved source corpus has been selected, and domain-reviewed evaluation is still required.
 
 Dedicated spam/abuse, privacy/PII and OCR/semantic image screening also remain unconfigured. See [the full AI moderation architecture](docs/ai-moderation-architecture.md).
+
+
+### January 1, 2027 — v1.2 moderation follow-up
+The current source includes the v1.2 moderation envelope, deterministic text PII/spam checks, and a conservative image-copyright vision triage module. Vision is capped at 10 calls per patrol, cached by the image SHA-256, and is advisory only. The first v1.2 patrol still needs production execution and database read-back; the earlier v1.1 patrol is not evidence that the new vision module has screened the current library. OCR extraction, image-derived PII, dedicated patrol image-safety moderation, and medical-accuracy triage are not active. Moderation worker authentication and single-download image reuse have follow-up fixes in progress; see [the agent log](docs/AGENT_LOG.md) and [task register](docs/TASKS.md).

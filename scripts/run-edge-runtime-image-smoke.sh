@@ -23,6 +23,11 @@ trap cleanup EXIT
 cd "$repo_root"
 deno run --node-modules-dir=auto --allow-read --allow-write=scripts/edge-runtime-image-smoke/fixtures scripts/generate-barcode-matrix-fixtures.ts
 
+if [[ "${1:-}" == "--barcode-candidates-only" ]]; then
+  deno run --node-modules-dir=auto --allow-read scripts/inspect-barcode-matrix-fixtures.ts
+  exit $?
+fi
+
 if [[ "${1:-}" == "--barcode-local-only" ]]; then
   deno run --node-modules-dir=auto --allow-read scripts/inspect-barcode-matrix-fixtures.ts
   exit $?

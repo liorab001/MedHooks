@@ -126,3 +126,62 @@ console.log(JSON.stringify({
 if (decodedPngCount !== expectedNames.length) {
   throw new Error("Not all synthetic barcode PNG fixtures decoded as images.");
 }
+
+// Generate alternate UPC-E and Code 93 symbols to distinguish fixture input/options
+// from ZXing decoder limitations. Only format/status is ever emitted.
+const bwipjsModule = await import("npm:bwip-js@4.11.4");
+const bwipjs = (bwipjsModule as any).default || bwipjsModule;
+const candidateSpecifications = [
+  { label: "upce-seven-digit", format: "UPC_E", bcid: "upce", text: "0123456" },
+  { label: "upce-explicit-check", format: "UPC_E", bcid: "upce", text: "01234565" },
+  { label: "upce-compressible-upca", format: "UPC_E", bcid: "upce", text: "042100005264" },
+  { label: "code93-default", format: "CODE_93", bcid: "code93", text: "MEDHOOKS123" },
+  { label: "code93-explicit-check", format: "CODE_93", bcid: "code93", text: "MEDHOOKS123", includecheck: true },
+  { label: "code93-short-alpha", format: "CODE_93", bcid: "code93", text: "CODE93" },
+  { label: "code93-short-numeric", format: "CODE_93", bcid: "code93", text: "1234567890" },
+] as const;
+
+for (const candidate of candidateSpecifications) {
+  try {
+    const png = await bwipjs.toBuffer({
+      bcid: candidate.bcid,
+      text: candidate.text,
+      scale: 4,
+      height: 20,
+      paddingwidth: 24,
+      paddingheight: 16,
+      backgroundcolor: "FFFFFF",
+      barcolor: "000000",
+      includetext: false,
+      ...( "includecheck" in candidate ? { includecheck: candidate.includecheck } : {}),
+    });
+    const image = await Image.decode(new Uint8Array(png));
+    const pixels = new Uint8Array(image.bitmap);
+    const luminances = new Uint8ClampedArray(image.width * image.height);
+    for (let pixel = 0; pixel < image.width * image.height; pixel++) {
+      const offset = pixel * 4;
+      luminances[pixel] = Math.round(
+        pixels[offset] * 0.299 + pixels[offset + 1] * 0.587 + pixels[offset + 2] * 0.114,
+      );
+    }
+    const result = decodeStatus(
+      luminances,
+      image.width,
+      image.height,
+      [expectedFormats[candidate.format]],
+    );
+    console.log("BARCODE_CANDIDATE_DIAGNOSTIC " + JSON.stringify({
+      label: candidate.label,
+      format: candidate.format,
+      width: image.width,
+      height: image.height,
+      status: result.status,
+    }));
+  } catch {
+    console.log("BARCODE_CANDIDATE_DIAGNOSTIC " + JSON.stringify({
+      label: candidate.label,
+      format: candidate.format,
+      status: "generation_or_decode_incomplete",
+    }));
+  }
+}

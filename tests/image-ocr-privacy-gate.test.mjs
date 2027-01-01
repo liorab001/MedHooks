@@ -127,6 +127,21 @@ test("Edge Runtime isolates OCR WASM initialization from other image detectors",
   assert.doesNotMatch(workflow, /\\\\n/);
 });
 
+test("barcode fixture diagnostic compares UPC-E and Code 93 encoder variants without payload output", () => {
+  const diagnostic = readFileSync(new URL("../scripts/inspect-barcode-matrix-fixtures.ts", import.meta.url), "utf8");
+  const runner = readFileSync(new URL("../scripts/run-edge-runtime-image-smoke.sh", import.meta.url), "utf8");
+  const workflow = readFileSync(new URL("../.github/workflows/image-ocr-runtime-poc.yml", import.meta.url), "utf8");
+  for (const candidate of ["upce-seven-digit", "upce-explicit-check", "upce-compressible-upca", "code93-default", "code93-explicit-check", "code93-short-alpha", "code93-short-numeric"]) {
+    assert.ok(diagnostic.includes(candidate), `missing candidate ${candidate}`);
+  }
+  assert.match(diagnostic, /BARCODE_CANDIDATE_DIAGNOSTIC/);
+  assert.match(runner, /--barcode-candidates-only/);
+  assert.match(workflow, /scripts\/inspect-barcode-matrix-fixtures[.]ts/);
+  assert.match(workflow, /id: barcode_candidate_diagnostic/);
+  assert.match(workflow, /steps\.barcode_candidate_diagnostic\.outcome/);
+  assert.doesNotMatch(diagnostic, /getText\s*\(/);
+});
+
 test("barcode fixture diagnostic compares multi-format and expected-format ZXing decode without exposing payloads", () => {
   const diagnostic = readFileSync(new URL("../scripts/inspect-barcode-matrix-fixtures.ts", import.meta.url), "utf8");
   const runner = readFileSync(new URL("../scripts/run-edge-runtime-image-smoke.sh", import.meta.url), "utf8");

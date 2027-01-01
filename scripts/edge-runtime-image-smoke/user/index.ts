@@ -26,10 +26,9 @@ Deno.serve(async (request: Request) => {
     try {
       const importStarted = performance.now();
       const { BLAZEFACE_PORTRAIT_FIXTURE_BASE64 } = await import("../fixtures/portrait-base64.mjs");
-      const { verifyOfflineFaceDetector, inspectImageFacePresence, verifyKnownPortraitFixture } = await import("../../../supabase/functions/_shared/image-blazeface-runtime.ts");
+      const { verifyOfflineFaceDetector, verifyKnownPortraitFixture } = await import("../../../supabase/functions/_shared/image-blazeface-runtime.ts");
       const moduleImportElapsedMs = Math.round(performance.now() - importStarted);
       const ready = await verifyOfflineFaceDetector();
-      // Blank synthetic negative: a no-match is explicitly not privacy clearance.
       const portraitBinary = atob(BLAZEFACE_PORTRAIT_FIXTURE_BASE64.replace(/\s/g, ""));
       const portraitBytes = new Uint8Array(portraitBinary.length);
       for (let i = 0; i < portraitBinary.length; i++) portraitBytes[i] = portraitBinary.charCodeAt(i);
@@ -37,28 +36,24 @@ Deno.serve(async (request: Request) => {
       const positive = await verifyKnownPortraitFixture(
         new Uint8Array(portrait.bitmap), portrait.width, portrait.height,
       );
-      // Blank synthetic negative: a no-match is explicitly not privacy clearance.
-      const neutral = new Image(320, 240);
-      neutral.fill(0xffffffff);
-      const negative = await inspectImageFacePresence(new Uint8Array(neutral.bitmap), neutral.width, neutral.height);
+      const memoryReader = (Deno as unknown as {
+        memoryUsage?: () => { rss: number; heapUsed: number; external: number; arrayBuffers: number };
+      }).memoryUsage;
+      const memory = memoryReader?.();
       return Response.json({
         ok: ready.status === "ready" && ready.backend === "cpu" &&
           ready.network_model_fetches === 0 && networkAttempts === 0 &&
           positive.status === "detected" && positive.expected_fixture_match === true &&
-          positive.raw_face_data_retained === false &&
-          negative.status === "no_match_unverified" && negative.raw_face_data_retained === false,
+          positive.raw_face_data_retained === false,
         ready,
         positive_status: positive.status,
         positive_fixture_match: positive.expected_fixture_match,
         positive_raw_face_data_retained: positive.raw_face_data_retained,
-        negative_status: negative.status,
-        negative_raw_face_data_retained: negative.raw_face_data_retained,
         network_attempts: networkAttempts,
         timings_ms: {
           module_import: moduleImportElapsedMs,
           model_initialization: ready.elapsed_ms,
           positive_inference: positive.elapsed_ms,
-          negative_inference: negative.elapsed_ms,
           request_total: Math.round(performance.now() - requestStarted),
         },
         resource_limits: {
@@ -66,22 +61,43 @@ Deno.serve(async (request: Request) => {
           cpu_hard_limit_ms: 2000,
           memory_limit_mb: 256,
         },
-        memory_snapshot: (() => {
-          const reader = (Deno as unknown as {
-            memoryUsage?: () => { rss: number; heapUsed: number; external: number; arrayBuffers: number };
-          }).memoryUsage;
-          const memory = reader?.();
-          return memory ? {
-            rss_bytes: memory.rss,
-            heap_used_bytes: memory.heapUsed,
-            external_bytes: memory.external,
-            array_buffers_bytes: memory.arrayBuffers,
-          } : null;
-        })(),
+        memory_snapshot: memory ? {
+          rss_bytes: memory.rss,
+          heap_used_bytes: memory.heapUsed,
+          external_bytes: memory.external,
+          array_buffers_bytes: memory.arrayBuffers,
+        } : null,
         external_vision_allowed: false,
       }, { status: ready.status === "ready" && positive.status === "detected" &&
-        positive.expected_fixture_match === true && negative.status === "no_match_unverified" &&
-        networkAttempts === 0 ? 200 : 500 });
+        positive.expected_fixture_match === true && networkAttempts === 0 ? 200 : 500 });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  }
+
+  if (new URL(request.url).pathname === "/image-runtime-face-negative-smoke") {
+    const originalFetch = globalThis.fetch;
+    let networkAttempts = 0;
+    globalThis.fetch = (async (...args: Parameters<typeof fetch>) => {
+      networkAttempts++;
+      throw new Error("Outbound network is disabled during the offline face-model proof.");
+    }) as typeof fetch;
+    try {
+      const { inspectImageFacePresence } = await import("../../../supabase/functions/_shared/image-blazeface-runtime.ts");
+      const neutral = new Image(320, 240);
+      neutral.fill(0xffffffff);
+      const negative = await inspectImageFacePresence(
+        new Uint8Array(neutral.bitmap), neutral.width, neutral.height,
+      );
+      return Response.json({
+        ok: negative.status === "no_match_unverified" &&
+          negative.raw_face_data_retained === false && networkAttempts === 0,
+        negative_status: negative.status,
+        negative_raw_face_data_retained: negative.raw_face_data_retained,
+        network_attempts: networkAttempts,
+        external_vision_allowed: false,
+      }, { status: negative.status === "no_match_unverified" &&
+        negative.raw_face_data_retained === false && networkAttempts === 0 ? 200 : 500 });
     } finally {
       globalThis.fetch = originalFetch;
     }

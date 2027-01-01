@@ -45,31 +45,33 @@ if [[ "$ready" != "true" ]]; then
 fi
 
 if [[ "${1:-}" == "--face-only" ]]; then
-  response="$(curl --silent --show-error --fail-with-body --max-time 120 \
+  positive_response="$(curl --silent --show-error --fail-with-body --max-time 120 \
     --header "x-medhooks-force-create: true" \
     --request POST "http://127.0.0.1:$port/image-runtime-face-smoke")"
-  printf '%s\\n' "$response"
-  printf '%s' "$response" | node --input-type=module -e '
-let raw = "";
-for await (const chunk of process.stdin) raw += chunk;
-const result = JSON.parse(raw);
+  negative_response="$(curl --silent --show-error --fail-with-body --max-time 120 \
+    --request POST "http://127.0.0.1:$port/image-runtime-face-negative-smoke")"
+  printf '%s\n' "$positive_response"
+  printf '%s\n' "$negative_response"
+  FACE_POSITIVE_RESPONSE="$positive_response" FACE_NEGATIVE_RESPONSE="$negative_response" node --input-type=module -e '
+const positive = JSON.parse(process.env.FACE_POSITIVE_RESPONSE);
+const negative = JSON.parse(process.env.FACE_NEGATIVE_RESPONSE);
 const checks = [
-  ["offline BlazeFace model initialized", result.ready?.status === "ready"],
-  ["TFJS CPU backend selected", result.ready?.backend === "cpu"],
-  ["no outbound network was attempted", result.network_attempts === 0],
-  ["model load used no remote model fetch", result.ready?.network_model_fetches === 0],
-  ["rights-cleared positive face was detected", result.positive_status === "detected"],
-  ["positive box/keypoints match upstream reference", result.positive_fixture_match === true],
-  ["positive face geometry was not retained", result.positive_raw_face_data_retained === false],
-  ["neutral negative remained unverified", result.negative_status === "no_match_unverified"],
-  ["raw face geometry was not retained", result.negative_raw_face_data_retained === false],
-  ["Edge CPU and memory limits were not relaxed", result.resource_limits?.cpu_soft_limit_ms === 1500 && result.resource_limits?.cpu_hard_limit_ms === 2000 && result.resource_limits?.memory_limit_mb === 256],
-  ["timing measurements were returned", Number.isFinite(result.timings_ms?.module_import) && Number.isFinite(result.timings_ms?.model_initialization) && Number.isFinite(result.timings_ms?.positive_inference) && Number.isFinite(result.timings_ms?.negative_inference)],
-  ["external image vision stayed disabled", result.external_vision_allowed === false],
-  ["isolated face proof passed", result.ok === true],
+  ["offline BlazeFace model initialized", positive.ready?.status === "ready"],
+  ["TFJS CPU backend selected", positive.ready?.backend === "cpu"],
+  ["no outbound network was attempted", positive.network_attempts === 0 && negative.network_attempts === 0],
+  ["model load used no remote model fetch", positive.ready?.network_model_fetches === 0],
+  ["rights-cleared positive face was detected", positive.positive_status === "detected"],
+  ["positive box/keypoints match upstream reference", positive.positive_fixture_match === true],
+  ["positive face geometry was not retained", positive.positive_raw_face_data_retained === false],
+  ["neutral negative remained unverified", negative.negative_status === "no_match_unverified"],
+  ["negative face geometry was not retained", negative.negative_raw_face_data_retained === false],
+  ["Edge CPU and memory limits were not relaxed", positive.resource_limits?.cpu_soft_limit_ms === 1500 && positive.resource_limits?.cpu_hard_limit_ms === 2000 && positive.resource_limits?.memory_limit_mb === 256],
+  ["cold/warm timing measurements were returned", Number.isFinite(positive.timings_ms?.module_import) && Number.isFinite(positive.timings_ms?.model_initialization) && Number.isFinite(positive.timings_ms?.positive_inference) && Number.isFinite(positive.timings_ms?.request_total)],
+  ["external image vision stayed disabled", positive.external_vision_allowed === false && negative.external_vision_allowed === false],
+  ["isolated face proof passed", positive.ok === true && negative.ok === true],
 ];
 for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
-if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result)); process.exit(1); }
+if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify({positive,negative})); process.exit(1); }
 '
   exit 0
 fi

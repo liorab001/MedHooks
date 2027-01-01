@@ -75,6 +75,36 @@ Deno.serve(async (request: Request) => {
     }
   }
 
+  if (new URL(request.url).pathname === "/image-runtime-face-astronaut-smoke") {
+    const originalFetch = globalThis.fetch;
+    let networkAttempts = 0;
+    globalThis.fetch = (async (...args: Parameters<typeof fetch>) => {
+      networkAttempts++;
+      throw new Error("Outbound network is disabled during the offline face-model proof.");
+    }) as typeof fetch;
+    try {
+      const { BLAZEFACE_ASTRONAUT_FIXTURE_BASE64 } = await import("../fixtures/astronaut-base64.mjs");
+      const { inspectImageFacePresence } = await import("../../../supabase/functions/_shared/image-blazeface-runtime.ts");
+      const binary = atob(BLAZEFACE_ASTRONAUT_FIXTURE_BASE64.replace(/\s/g, ""));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const astronaut = await Image.decode(bytes);
+      const positive = await inspectImageFacePresence(
+        new Uint8Array(astronaut.bitmap), astronaut.width, astronaut.height,
+      );
+      return Response.json({
+        ok: positive.status === "detected" && positive.raw_face_data_retained === false && networkAttempts === 0,
+        positive_status: positive.status,
+        raw_face_data_retained: positive.raw_face_data_retained,
+        elapsed_ms: positive.elapsed_ms,
+        network_attempts: networkAttempts,
+        external_vision_allowed: false,
+      }, { status: positive.status === "detected" && networkAttempts === 0 ? 200 : 500 });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  }
+
   if (new URL(request.url).pathname === "/image-runtime-face-negative-smoke") {
     const originalFetch = globalThis.fetch;
     let networkAttempts = 0;

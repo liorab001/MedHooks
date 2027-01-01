@@ -48,12 +48,16 @@ if [[ "${1:-}" == "--face-only" ]]; then
   positive_response="$(curl --silent --show-error --fail-with-body --max-time 120 \
     --header "x-medhooks-force-create: true" \
     --request POST "http://127.0.0.1:$port/image-runtime-face-smoke")"
+  astronaut_response="$(curl --silent --show-error --fail-with-body --max-time 120 \
+    --request POST "http://127.0.0.1:$port/image-runtime-face-astronaut-smoke")"
   negative_response="$(curl --silent --show-error --fail-with-body --max-time 120 \
     --request POST "http://127.0.0.1:$port/image-runtime-face-negative-smoke")"
   printf '%s\n' "$positive_response"
+  printf '%s\n' "$astronaut_response"
   printf '%s\n' "$negative_response"
-  FACE_POSITIVE_RESPONSE="$positive_response" FACE_NEGATIVE_RESPONSE="$negative_response" node --input-type=module -e '
+  FACE_POSITIVE_RESPONSE="$positive_response" FACE_ASTRONAUT_RESPONSE="$astronaut_response" FACE_NEGATIVE_RESPONSE="$negative_response" node --input-type=module -e '
 const positive = JSON.parse(process.env.FACE_POSITIVE_RESPONSE);
+const astronaut = JSON.parse(process.env.FACE_ASTRONAUT_RESPONSE);
 const negative = JSON.parse(process.env.FACE_NEGATIVE_RESPONSE);
 const checks = [
   ["offline BlazeFace model initialized", positive.ready?.status === "ready"],
@@ -63,15 +67,18 @@ const checks = [
   ["rights-cleared positive face was detected", positive.positive_status === "detected"],
   ["positive box/keypoints match upstream reference", positive.positive_fixture_match === true],
   ["positive face geometry was not retained", positive.positive_raw_face_data_retained === false],
+  ["second NASA public-domain positive face was detected", astronaut.positive_status === "detected"],
+  ["second positive retained no face geometry", astronaut.raw_face_data_retained === false],
+  ["second positive made no outbound requests", astronaut.network_attempts === 0],
   ["neutral negative remained unverified", negative.negative_status === "no_match_unverified"],
   ["negative face geometry was not retained", negative.negative_raw_face_data_retained === false],
   ["Edge CPU and memory limits were not relaxed", positive.resource_limits?.cpu_soft_limit_ms === 1500 && positive.resource_limits?.cpu_hard_limit_ms === 2000 && positive.resource_limits?.memory_limit_mb === 256],
   ["cold/warm timing measurements were returned", Number.isFinite(positive.timings_ms?.module_import) && Number.isFinite(positive.timings_ms?.model_initialization) && Number.isFinite(positive.timings_ms?.positive_inference) && Number.isFinite(positive.timings_ms?.request_total)],
   ["external image vision stayed disabled", positive.external_vision_allowed === false && negative.external_vision_allowed === false],
-  ["isolated face proof passed", positive.ok === true && negative.ok === true],
+  ["isolated face proof passed", positive.ok === true && astronaut.ok === true && negative.ok === true],
 ];
 for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
-if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify({positive,negative})); process.exit(1); }
+if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify({positive,astronaut,negative})); process.exit(1); }
 '
   exit 0
 fi

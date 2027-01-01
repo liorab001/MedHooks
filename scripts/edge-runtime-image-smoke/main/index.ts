@@ -27,7 +27,8 @@ Deno.serve(async (request: Request) => {
   }
   if (pathname !== "/image-runtime-smoke" && pathname !== "/image-runtime-stress" &&
       pathname !== "/image-runtime-timeout" && pathname !== "/image-runtime-face-smoke" &&
-      pathname !== "/image-runtime-face-negative-smoke") {
+      pathname !== "/image-runtime-face-negative-smoke" &&
+      pathname !== "/image-runtime-face-astronaut-smoke") {
     return new Response("Not found", { status: 404 });
   }
   if (request.method !== "POST") {

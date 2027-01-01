@@ -16,7 +16,6 @@ Deno.serve(async (request: Request) => {
   }
 
   if (new URL(request.url).pathname === "/image-runtime-face-smoke") {
-    const { verifyOfflineFaceDetector, inspectImageFacePresence } = await import("../../../supabase/functions/_shared/image-blazeface-runtime.ts");
     const originalFetch = globalThis.fetch;
     let networkAttempts = 0;
     globalThis.fetch = (async (...args: Parameters<typeof fetch>) => {
@@ -24,6 +23,7 @@ Deno.serve(async (request: Request) => {
       throw new Error("Outbound network is disabled during the offline face-model proof.");
     }) as typeof fetch;
     try {
+      const { verifyOfflineFaceDetector, inspectImageFacePresence } = await import("../../../supabase/functions/_shared/image-blazeface-runtime.ts");
       const ready = await verifyOfflineFaceDetector();
       // Blank synthetic negative: a no-match is explicitly not privacy clearance.
       const neutral = new Image(320, 240);

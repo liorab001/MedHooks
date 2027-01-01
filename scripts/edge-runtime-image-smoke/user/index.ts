@@ -134,6 +134,85 @@ Deno.serve(async (request: Request) => {
     }
   }
 
+  if (new URL(request.url).pathname === "/image-runtime-combined-face-smoke") {
+    const originalFetch = globalThis.fetch;
+    let networkAttempts = 0;
+    globalThis.fetch = (async (...args: Parameters<typeof fetch>) => {
+      networkAttempts++;
+      throw new Error("Outbound network is disabled during combined local image evaluation.");
+    }) as typeof fetch;
+    try {
+      const url = new URL(request.url);
+      const sourceId = url.searchParams.get("source");
+      if (!["portrait", "astronaut"].includes(sourceId || "")) {
+        return Response.json({ ok: false, reason: "Unsupported combined-pipeline fixture." }, { status: 400 });
+      }
+      const fixtureModule = sourceId === "portrait"
+        ? await import("../fixtures/portrait-base64.mjs")
+        : await import("../fixtures/astronaut-base64.mjs");
+      const encoded = sourceId === "portrait"
+        ? fixtureModule.BLAZEFACE_PORTRAIT_FIXTURE_BASE64
+        : fixtureModule.BLAZEFACE_ASTRONAUT_FIXTURE_BASE64;
+      const binary = atob(encoded.replace(/\\s/g, ""));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const decoded = await Image.decode(bytes);
+      const dimensions = { width: decoded.width, height: decoded.height };
+      const started = performance.now();
+      const ocrStarted = performance.now();
+      const ocr = await inspectImageOcr(bytes, "image/jpeg", dimensions);
+      const ocrWallMs = Math.round(performance.now() - ocrStarted);
+      const visualStarted = performance.now();
+      const visual = await inspectImagePerceptualFingerprint(bytes, "image/jpeg", {
+        dimensions,
+        layoutMetrics: ocr.layout_metrics,
+        textPiiStatus: ocr.text_pii?.status ?? "incomplete",
+      });
+      const visualWallMs = Math.round(performance.now() - visualStarted);
+      const memoryReader = (Deno as unknown as {
+        memoryUsage?: () => { rss: number; heapUsed: number; external: number; arrayBuffers: number };
+      }).memoryUsage;
+      const memory = memoryReader?.();
+      const safe = ocr.raw_text_retained === false &&
+        visual.raw_pixels_retained === false &&
+        visual.visual_pii?.raw_payload_retained === false &&
+        visual.visual_pii?.raw_face_data_retained === false &&
+        ocr.external_vision_allowed === false &&
+        visual.visual_pii?.external_vision_allowed === false &&
+        networkAttempts === 0;
+      return Response.json({
+        ok: safe && ["detected", "no_match_unverified", "not_run_after_other_blocking_signal", "incomplete"].includes(
+          visual.visual_pii?.detectors?.face_detection,
+        ),
+        source: sourceId,
+        dimensions,
+        ocr_extraction_status: ocr.extraction_status,
+        text_pii_status: ocr.text_pii?.status ?? "incomplete",
+        face_status: visual.visual_pii?.detectors?.face_detection ?? "incomplete",
+        barcode_status: visual.visual_pii?.detectors?.barcode_detection ?? "incomplete",
+        qr_status: visual.visual_pii?.detectors?.qr_code ?? "incomplete",
+        ocr_wall_ms: ocrWallMs,
+        visual_wall_ms: visualWallMs,
+        total_wall_ms: Math.round(performance.now() - started),
+        memory_snapshot: memory ? {
+          rss_bytes: memory.rss,
+          heap_used_bytes: memory.heapUsed,
+          external_bytes: memory.external,
+          array_buffers_bytes: memory.arrayBuffers,
+        } : null,
+        network_attempts: networkAttempts,
+        raw_text_retained: ocr.raw_text_retained,
+        raw_pixels_retained: visual.raw_pixels_retained,
+        raw_payload_retained: visual.visual_pii?.raw_payload_retained ?? null,
+        raw_face_data_retained: visual.visual_pii?.raw_face_data_retained ?? null,
+        external_vision_allowed: false,
+        resource_limits: { cpu_soft_limit_ms: 1500, cpu_hard_limit_ms: 2000, memory_limit_mb: 256 },
+      }, { status: safe ? 200 : 500 });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  }
+
   if (new URL(request.url).pathname === "/image-runtime-face-variant") {
     const originalFetch = globalThis.fetch;
     let networkAttempts = 0;

@@ -19,6 +19,7 @@ on:
       - "MedHooks - Community Mnemonics Hub Prototype.html"
       - "scripts/moderation-browser-integration.mjs"
       - "scripts/moderation-browser-server.mjs"
+      - "scripts/moderation-browser-member-journey.mjs"
       - "tests/moderator-browser-preview.test.mjs"
       - ".github/workflows/migration-validation.yml"
 

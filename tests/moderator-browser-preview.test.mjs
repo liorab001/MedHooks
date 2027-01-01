@@ -18,6 +18,10 @@ const browserServer = readFileSync(
   new URL("../scripts/moderation-browser-server.mjs", import.meta.url),
   "utf8",
 );
+const migrationWorkflow = readFileSync(
+  new URL("../.github/workflows/migration-validation.yml", import.meta.url),
+  "utf8",
+);
 const memberJourney = readFileSync(
   new URL("../scripts/moderation-browser-member-journey.mjs", import.meta.url),
   "utf8",
@@ -99,4 +103,10 @@ test('browser acceptance exercises audited Remove after Hide and preserves repor
   assert.ok(browserJourney.includes('removeActions[0].before_state.status, "hidden"'));
   assert.ok(browserJourney.includes('removeActions[0].after_state.status, "removed"'));
   assert.ok(browserJourney.includes('finalPost[0].status, "removed"'));
+});
+
+
+test('member browser journey changes trigger disposable Supabase and Playwright acceptance', () => {
+  assert.ok(migrationWorkflow.includes('"scripts/moderation-browser-member-journey.mjs"'));
+  assert.ok(migrationWorkflow.includes('name: Disposable migration validation'));
 });

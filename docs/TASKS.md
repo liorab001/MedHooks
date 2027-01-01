@@ -42,3 +42,7 @@
 | COPYRIGHT-SCREEN-COVERAGE-001 | M-04 | P1 | Planned | Build AI-assisted coverage that screens every new submission and periodically re-screens existing published content. Return structured, explainable risk signals and evidence; prioritize a human queue; deduplicate alerts; track screening failures; evaluate false positives and missed detections with synthetic cases and sampled unflagged content. AI may flag/recommend only, never make final copyright decisions or impose sanctions. Preserve zero-cost approval and privacy constraints. Parent: COPYRIGHT-GOV-001. |
 
 | MODERATION-PATROL-UX-001 | M-04 | P1 | Implemented; Tests #811 passed; health #454 passed; Pages #669 deployed; live browser acceptance pending | Add one-click moderator flagging directly to browse cards so moderators can patrol tags without leaving the feed or losing scroll position. Use an explicit default audit reason, preserve visibility, and prioritize flagged posts at the top of Manage posts. |
+
+
+
+| MODERATION-CONTEXT-MENU-001 | M-04 | P1 | Implemented; regression and live schema verification pending | Add a collapsed moderator action menu to browse cards and opened post details, including one-click flagging and reasoned hide/remove/restore/clear-flag actions plus a persistent manual contributor strike tied to the exact source post. No automatic suspension threshold. |

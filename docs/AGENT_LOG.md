@@ -1345,3 +1345,13 @@
 - **Publishing incident and recovery:** an intermediate Solo commit `3c3c793` was deployed by GitHub Pages to `medhooks.app`. No Patch 3 database migration was applied to production. The full code was preserved on `moderation-workflow-dev`; `Solo` was restored to pre-task commit `2692d66`; Pages rollback run `53187498422` succeeded and logged `https://medhooks.app/`. The development branch has test/disposable workflow support and no Pages deployment job.
 - **No production operations:** no Patch 3 DB migration, Edge Function deploy, live patrol, Storage/secret/provider/billing change, report/post modification, or contributor sanction was performed.
 - **Next:** inspect disposable SQL replay `53189042602`; if green, perform authenticated browser acceptance with disposable posts and both moderator and ordinary-member accounts. Keep detector work deferred.
+
+
+## 2027-01-01 — Patch 3 disposable validation completed
+
+- Latest source/test commit for the implementation: `69fcc516f0ebaf685cd87e1a18f6c08ee4fffef6`.
+- Disposable migration-validation run `53189042602` completed successfully. It replayed the full checked-in migration chain in a temporary Supabase stack, ran the synthetic PostgreSQL integration, ran the source regression suite and stopped/removed the local stack.
+- The full Node suite reported **248 tests, 248 pass, 0 fail**. Standalone Tests run `53189042654` also passed on the same implementation head.
+- Patch 3 assertions verified moderator-only writes, reason bounds, exact fingerprint/engine/module-policy/category matching, rejection of stale/fabricated signals, stable reads for unchanged reviewed signals, reopening on content/engine/module-policy changes, audit attribution, and no visibility or contributor-sanction side effects.
+- The clean replay also verified the canonical fingerprint check and the independent recovery-token hash fixture (`v_hash`) versus signal fingerprint fixture (`v_fingerprint`).
+- **Status:** Patch 3 implementation and disposable DB validation complete on `moderation-workflow-dev`; authenticated moderator-browser acceptance remains pending. No Patch 3 migration has been applied to production. Keep development away from publishing branch `Solo`.

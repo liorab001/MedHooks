@@ -62,7 +62,7 @@ BEGIN
     RAISE EXCEPTION 'Moderator access is required.' USING errcode = '42501';
   END IF;
 
-  IF p_disposition NOT IN ('confirmed_concern', 'false_positive', 'corrected', 'needs_follow_up') THEN
+  IF p_disposition IS NULL OR p_disposition NOT IN ('confirmed_concern', 'false_positive', 'corrected', 'needs_follow_up') THEN
     RAISE EXCEPTION 'Unsupported human signal disposition.' USING errcode = '22023';
   END IF;
 
@@ -95,14 +95,19 @@ BEGIN
     RAISE EXCEPTION 'Screening changed; refresh the moderator queue before recording a decision.' USING errcode = '40001';
   END IF;
 
-  IF jsonb_typeof(v_post.ai_moderation_categories #> '{policy_screening,signals}') IS DISTINCT FROM 'array'
-     OR NOT EXISTS (
-       SELECT 1
-       FROM jsonb_array_elements(v_post.ai_moderation_categories #> '{policy_screening,signals}') AS signal_item(signal)
-       WHERE signal_item.signal->>'module_id' = p_module_id
-         AND signal_item.signal->>'policy_version' = p_policy_version
-         AND signal_item.signal->>'category' = p_signal_category
-     ) THEN
+  IF NOT (
+    CASE
+      WHEN jsonb_typeof(v_post.ai_moderation_categories #> '{policy_screening,signals}') = 'array' THEN
+        EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(v_post.ai_moderation_categories #> '{policy_screening,signals}') AS signal_item(signal)
+          WHERE signal_item.signal->>'module_id' = p_module_id
+            AND signal_item.signal->>'policy_version' = p_policy_version
+            AND signal_item.signal->>'category' = p_signal_category
+        )
+      ELSE false
+    END
+  ) THEN
     RAISE EXCEPTION 'The selected signal is no longer present in the current screening result.' USING errcode = '40001';
   END IF;
 

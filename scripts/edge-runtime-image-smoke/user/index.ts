@@ -147,12 +147,14 @@ Deno.serve(async (request: Request) => {
       if (!["portrait", "astronaut"].includes(sourceId || "")) {
         return Response.json({ ok: false, reason: "Unsupported combined-pipeline fixture." }, { status: 400 });
       }
-      const fixtureModule = sourceId === "portrait"
-        ? await import("../fixtures/portrait-base64.mjs")
-        : await import("../fixtures/astronaut-base64.mjs");
-      const encoded = sourceId === "portrait"
-        ? fixtureModule.BLAZEFACE_PORTRAIT_FIXTURE_BASE64
-        : fixtureModule.BLAZEFACE_ASTRONAUT_FIXTURE_BASE64;
+      let encoded: string;
+      if (sourceId === "portrait") {
+        const fixtureModule = await import("../fixtures/portrait-base64.mjs");
+        encoded = fixtureModule.BLAZEFACE_PORTRAIT_FIXTURE_BASE64;
+      } else {
+        const fixtureModule = await import("../fixtures/astronaut-base64.mjs");
+        encoded = fixtureModule.BLAZEFACE_ASTRONAUT_FIXTURE_BASE64;
+      }
       const binary = atob(encoded.replace(/\s/g, ""));
       const bytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -230,12 +232,14 @@ Deno.serve(async (request: Request) => {
           !["rotate-15", "rotate-45", "rotate-90", "small-50", "small-25", "occlude-central"].includes(variant || "")) {
         return Response.json({ ok: false, reason: "Unsupported face fixture or transformation." }, { status: 400 });
       }
-      const fixtureModule = sourceId === "portrait"
-        ? await import("../fixtures/portrait-base64.mjs")
-        : await import("../fixtures/astronaut-base64.mjs");
-      const encoded = sourceId === "portrait"
-        ? fixtureModule.BLAZEFACE_PORTRAIT_FIXTURE_BASE64
-        : fixtureModule.BLAZEFACE_ASTRONAUT_FIXTURE_BASE64;
+      let encoded: string;
+      if (sourceId === "portrait") {
+        const fixtureModule = await import("../fixtures/portrait-base64.mjs");
+        encoded = fixtureModule.BLAZEFACE_PORTRAIT_FIXTURE_BASE64;
+      } else {
+        const fixtureModule = await import("../fixtures/astronaut-base64.mjs");
+        encoded = fixtureModule.BLAZEFACE_ASTRONAUT_FIXTURE_BASE64;
+      }
       const binary = atob(encoded.replace(/\s/g, ""));
       const bytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);

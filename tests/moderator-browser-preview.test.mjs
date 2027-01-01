@@ -24,3 +24,9 @@ test("browser acceptance performs direct Hide in Manage posts, then resolves the
   assert.ok(!browserJourney.includes('getByRole("button", { name: "Keep hidden" })'),
     "Keep hidden belongs to the Reports queue and is not a Manage posts library action.");
 });
+
+test("browser acceptance supplies two deterministic moderator prompt responses", () => {
+  assert.ok(browserJourney.includes("window.__medhooksTestPromptCalls"));
+  assert.ok(browserJourney.includes("values: [value, rationale]"));
+  assert.ok(browserJourney.includes("The real Manage posts button, UI handler, validation, RPC and rerender still run"));
+});

@@ -187,25 +187,23 @@ try {
     postCard = findPostCard();
     const outcomeButton = postCard.getByRole("button", { name: /^(Record|Update) outcome$/ }).first();
     await outcomeButton.waitFor({ state: "visible" });
-    let prompts = 0;
-    const promptMessages = [];
     const toastLocator = page.locator("#toastMessage");
     const toastBefore = await toastLocator.innerText().catch(() => "");
-    const dialogHandler = async (dialog) => {
-      prompts += 1;
-      promptMessages.push({ type: dialog.type, message: dialog.message() });
-      if (dialog.type !== "prompt") {
-        await dialog.dismiss();
-        return;
-      }
-      if (dialog.message().startsWith("Choose a human review outcome:")) {
-        await dialog.accept(value);
-      } else {
-        await dialog.accept("Synthetic browser review rationale for " + value + ".");
-      }
-    };
-    page.on("dialog", dialogHandler);
+    const rationale = "Synthetic browser review rationale for " + value + ".";
+    // Use deterministic prompt responses in this disposable Playwright page.
+    // The real Manage posts button, UI handler, validation, RPC and rerender still run.
+    await page.evaluate(({ values }) => {
+      window.__medhooksTestPromptCalls = [];
+      let index = 0;
+      window.prompt = (message) => {
+        window.__medhooksTestPromptCalls.push(String(message));
+        const response = values[index];
+        index += 1;
+        return response === undefined ? null : response;
+      };
+    }, { values: [value, rationale] });
     await outcomeButton.click();
+    const promptMessages = await page.evaluate(() => window.__medhooksTestPromptCalls || []);
 
     const outcomeResult = await waitFor(async () => {
       const allPostDispositions = await rest(
@@ -234,8 +232,8 @@ try {
       throw new Error(
         "Timed out waiting for the " + label + " disposition. " +
         "Outcome=" + value +
-        "; prompts=" + prompts +
-        "; dialogMessages=" + JSON.stringify(promptMessages) +
+        "; promptMessages=" + JSON.stringify(promptMessages) +
+        
         "; toastBefore=" + toastBefore +
         "; toastAfter=" + toastText +
         "; postDispositions=" + JSON.stringify(allPostDispositions) +
@@ -247,8 +245,9 @@ try {
       );
     });
 
-    page.off("dialog", dialogHandler);
-    assert.equal(prompts, 2, "Each signal outcome must collect both choice and rationale. Dialogs: " + JSON.stringify(promptMessages));
+    assert.equal(promptMessages.length, 2, "Each signal outcome must collect both choice and rationale.");
+    assert.match(promptMessages[0], /^Choose a human review outcome:/);
+    assert.match(promptMessages[1], /Why is this the appropriate outcome/);
     assert.equal(outcomeResult.dispositions.length, 1,
       "The exact signal disposition should be persisted. Outcome=" + value +
       "; toast=" + outcomeResult.toastText +

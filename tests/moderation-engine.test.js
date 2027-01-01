@@ -148,3 +148,15 @@ test("safety and copyright signals remain publication-blocking by default", () =
   assert.deepEqual(result.blocking_signal_modules, ["safety"]);
   assert.equal(result.eligible_under_required_gate, false);
 });
+
+
+test("moderator UI groups medical accuracy signals and states that visibility is unchanged", () => {
+  assert.match(submissionSource, /id: "copyright"/);
+  assert.match(readFileSync(new URL("../MedHooks - Community Mnemonics Hub Prototype.html", import.meta.url), "utf8"), /medical_accuracy: 'Medical accuracy'/);
+  const html = readFileSync(new URL("../MedHooks - Community Mnemonics Hub Prototype.html", import.meta.url), "utf8");
+  assert.match(html, /Possible educational accuracy concern — not a medical verdict/);
+  assert.match(html, /This signal does not change post visibility/);
+  assert.match(html, /policy\.signals/);
+  assert.match(html, /signal\.proposition/);
+  assert.match(html, /signal\.references/);
+});

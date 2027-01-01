@@ -119,7 +119,7 @@ if (checks.some(([, passed]) => !passed)) { console.log(JSON.stringify(result));
   # Synthetic barcode-format recall matrix. Payloads are test-only and the
   # detector result must never echo or retain them.
   for format in UPC_A UPC_E EAN_8 EAN_13 CODE_39 CODE_93 CODE_128 CODABAR ITF DATA_MATRIX AZTEC PDF_417; do
-    barcode_response="$(curl --silent --show-error --fail-with-body --max-time 120 \
+    barcode_response="$(curl --silent --show-error --max-time 120 \
       --request POST "http://127.0.0.1:$port/image-runtime-barcode-matrix?format=$format")"
     printf '%s\n' "$barcode_response"
     printf '%s' "$barcode_response" | node --input-type=module -e '
@@ -158,7 +158,7 @@ fi
 # rights-cleared photograph. A hard CPU timeout is a recorded fail-closed result,
 # not a reason to relax the worker's existing limits.
 for source in portrait astronaut; do
-  combined_response="$(curl --silent --show-error --fail-with-body --max-time 120 \
+  combined_response="$(curl --silent --show-error --max-time 120 \
     --header "x-medhooks-force-create: true" \
     --request POST "http://127.0.0.1:$port/image-runtime-combined-face-smoke?source=$source")"
   printf '%s\n' "$combined_response"

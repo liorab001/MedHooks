@@ -44,13 +44,14 @@ if [[ "$ready" != "true" ]]; then
   exit 1
 fi
 
-response="$(curl --silent --show-error --fail-with-body --max-time 120 \
-  --request POST "http://127.0.0.1:$port/image-runtime-smoke")"
-printf '%s\n' "$response"
-
 # Run bounded synthetic image size-tier and cold/warm OCR measurements.
 deno run --node-modules-dir=auto --allow-net --allow-read \
   scripts/image-resource-benchmark.ts "http://127.0.0.1:$port"
+
+# Run the baseline only after the benchmark, so the first OCR request is genuinely cold.
+response="$(curl --silent --show-error --fail-with-body --max-time 120 \
+  --request POST "http://127.0.0.1:$port/image-runtime-smoke")"
+printf '%s\n' "$response"
 
 printf '%s' "$response" | node --input-type=module -e '
 let raw = "";
@@ -94,7 +95,7 @@ let raw = "";
 for await (const chunk of process.stdin) raw += chunk;
 const result = JSON.parse(raw);
 const checks = [
-  ["stress worker completed within the 1.5s soft CPU target", result.ok === true && result.total_elapsed_ms <= 1500],
+  ["stress operation completed within the 1.5s wall-time target (CPU limits enforced separately)", result.ok === true && result.total_elapsed_ms <= 1500],
   ["stress image stayed within the 6MP pixel bound", result.image_pixels <= 6000000],
   ["external image vision stayed disabled", result.external_vision_allowed === false],
   ["raw OCR text was not retained", result.raw_text_retained === false],

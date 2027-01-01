@@ -218,14 +218,6 @@ Deno.serve(async (req) => {
           dimensions: imageDimensions,
           textPiiStatus: imageOcrScreening.text_pii?.status,
         });
-        imagePerceptualSignals = findPerceptualDuplicateSignals({
-          fingerprint: imagePerceptualScreening.fingerprint,
-          imageSha256,
-          authorId: user.id,
-          postId: editingId,
-          candidates: similarityCandidates,
-          currentLayoutMetrics: imageOcrScreening.layout_metrics,
-        });
       }
       // Privacy-first boundary: image bytes are not sent to OpenAI Moderations or
       // any external vision provider until a complete image-derived PII exclusion
@@ -247,6 +239,15 @@ Deno.serve(async (req) => {
   const similarityCandidates = !candidateLookup.error && Array.isArray(candidateLookup.data)
     ? candidateLookup.data
     : [];
+
+  imagePerceptualSignals = findPerceptualDuplicateSignals({
+    fingerprint: imagePerceptualScreening.fingerprint,
+    imageSha256,
+    authorId: user.id,
+    postId: editingId,
+    candidates: similarityCandidates,
+    currentLayoutMetrics: imageOcrScreening.layout_metrics,
+  });
 
   const copyrightScreening = await evaluateCopyrightScreening({
     postId: editingId,

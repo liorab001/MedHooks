@@ -5,6 +5,7 @@ import {
   MODERATION_ENGINE_VERSION,
   MODERATION_POLICY_IDS,
   buildModerationEnvelope,
+  imagePiiPolicyModuleStatus,
 } from "../supabase/functions/_shared/moderation-engine.mjs";
 
 const submissionSource = readFileSync(new URL("../supabase/functions/submit-mnemonic/index.ts", import.meta.url), "utf8");
@@ -122,7 +123,7 @@ test("image-bearing submission and patrol use registered local image policy modu
       },
       {
         id: "image_text_pii",
-        status: "complete",
+        status: imagePiiPolicyModuleStatus("blocked"),
         required: true,
         version: "image-text-pii-test-v1",
         signals: [{
@@ -134,7 +135,7 @@ test("image-bearing submission and patrol use registered local image policy modu
       },
       {
         id: "image_nontext_pii",
-        status: "incomplete",
+        status: imagePiiPolicyModuleStatus("incomplete"),
         required: true,
         version: "image-nontext-pii-test-v1",
         failureReason: "Visual no-match is not a clearance result.",
@@ -170,8 +171,11 @@ test("image-bearing submission and patrol use registered local image policy modu
     assert.ok(result.modules[id], `Expected normalized module ${id}.`);
   }
   assert.equal(result.modules.image_ocr.status, "incomplete");
+  assert.equal(imagePiiPolicyModuleStatus("blocked"), "complete");
+  assert.equal(imagePiiPolicyModuleStatus("failed"), "failed");
   assert.equal(result.modules.image_text_pii.status, "complete");
   assert.equal(result.modules.image_nontext_pii.status, "incomplete");
+  assert.ok(result.blocking_signal_modules.includes("image_text_pii"));
   assert.equal(result.modules.image_layout.status, "complete");
   assert.equal(result.modules.image_perceptual_duplicate.status, "complete");
   assert.ok(result.failed_required_modules.includes("image_nontext_pii"));
@@ -201,6 +205,10 @@ test("submission and patrol persist the shared per-policy result envelope", () =
   assert.match(submissionSource, /policy_screening: policyScreening/);
   assert.match(patrolSource, /buildModerationEnvelope/);
   assert.match(patrolSource, /policy_screening: policyScreening/);
+  assert.match(submissionSource, /imagePiiPolicyModuleStatus\(imageOcrScreening\.text_pii\?\.status\)/);
+  assert.match(submissionSource, /imagePiiPolicyModuleStatus\(imagePerceptualScreening\.visual_pii\?\.status\)/);
+  assert.match(patrolSource, /imagePiiPolicyModuleStatus\(imageOcrScreening\.text_pii\?\.status\)/);
+  assert.match(patrolSource, /imagePiiPolicyModuleStatus\(imagePerceptualScreening\.visual_pii\?\.status\)/);
 });
 
 test("published-content patrol does not mark unreadable image headers as complete", () => {

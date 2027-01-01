@@ -100,3 +100,7 @@ All 27 published posts have been processed by v1.2 deterministic/safety screenin
 
 ### January 1, 2027 — moderation and recovery status
 MedHooks v1.2 deterministic/safety screening covers all 27 currently published posts; deterministic PII and spam checks are complete. Clinical PII rules also detect explicitly labelled MRN/patient IDs, DOB and patient names with redacted evidence only. Semantic image copyright vision remains advisory and incomplete for the one image because the OpenAI API project has exhausted its credit balance; patrol no longer repeats calls automatically. A fresh encrypted backup captured both private image objects (2/2) and passed an isolated 9/9 restore drill. All 31 production migration versions now match the checked-in immutable migration files. OCR/image-derived PII, dedicated image-safety and medical-accuracy triage remain future work.
+
+
+### January 1, 2027 — clinical privacy screening rollout
+The deterministic clinical PII rules v1.1.0 have now been applied to all 27 published posts. Explicitly labelled MRN/patient ID, date of birth and patient-name patterns are flagged with redacted-only evidence. The patrol refresh checked 27, updated 27, sampled five for QA, made zero image-vision calls, and raised zero safety/copyright/similarity flags. The only image-vision item remains incomplete while OpenAI API credits are exhausted; scheduled retries are suppressed until a deliberate retry after quota restoration.

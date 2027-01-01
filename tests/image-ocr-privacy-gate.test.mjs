@@ -15,3 +15,11 @@ test("patrol requires the full fail-closed image privacy gate before external vi
   assert.match(patrol, /!isExternalImageVisionAllowed\(imageOcrScreening\)/);
   assert.match(patrol, /blocked_by_privacy_gate:\s*true/);
 });
+
+test("submission and patrol persist local perceptual fingerprints without sending images externally", () => {
+  assert.match(submission, /inspectImagePerceptualFingerprint/);
+  assert.match(submission, /image_perceptual_fingerprint:/);
+  assert.match(patrol, /inspectImagePerceptualFingerprint/);
+  assert.match(patrol, /findPerceptualDuplicateSignals/);
+  assert.match(patrol, /image_perceptual_fingerprint:/);
+});

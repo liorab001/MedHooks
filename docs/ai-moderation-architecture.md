@@ -278,3 +278,9 @@ This architecture is an implementation contract and task map. It is not a claim 
 - Backup #2 and isolated restore drill #42 proved exact restore of both private Storage objects, 31 migration versions, 27 published rows, RLS/grants and privacy integration. The backup workflow now fails closed if exported Storage object count does not equal DB bucket count.
 - OCR/text extraction, OCR-derived image PII, dedicated patrol image safety, medical-accuracy triage and reviewed/evaluated synthetic false positive/negative sets remain unimplemented.
 - AI signals remain advisory; human moderators alone can alter post visibility or issue contributor sanctions.
+
+
+## January 1, 2027 — v1.1 clinical PII rollout verified
+- A production refresh applied `computed-screening-v1.1.0` to all 27 published posts: 27/27 PII complete, 27/27 spam complete. This includes explicitly labelled MRN/patient ID, DOB and patient name; raw matched values are not stored.
+- Patrol checked/updated 27 posts, sampled five for QA, generated no safety/copyright/similarity flags and made zero Responses vision calls. All 27 posts remain published.
+- The one image-vision result remains incomplete because of `credit_balance_exhausted`; patrol v21 suppresses automatic calls on the unchanged image while permitting an explicit targeted retry later.

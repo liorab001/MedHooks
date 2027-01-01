@@ -23,3 +23,12 @@ test("submission and patrol persist local perceptual fingerprints without sendin
   assert.match(patrol, /findPerceptualDuplicateSignals/);
   assert.match(patrol, /image_perceptual_fingerprint:/);
 });
+
+test("perceptual matching runs only after candidate posts are loaded", () => {
+  const candidatesAt = submission.indexOf("const similarityCandidates =");
+  const submissionMatchAt = submission.indexOf("imagePerceptualSignals = findPerceptualDuplicateSignals");
+  const patrolCandidatesAt = patrol.indexOf("const allPosts");
+  const patrolMatchAt = patrol.indexOf("imagePerceptualSignals = findPerceptualDuplicateSignals");
+  assert.ok(candidatesAt >= 0 && submissionMatchAt > candidatesAt);
+  assert.ok(patrolCandidatesAt >= 0 && patrolMatchAt > patrolCandidatesAt);
+});

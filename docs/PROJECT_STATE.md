@@ -724,3 +724,11 @@ The `Solo` branch contains linked-post context, exact-post lookup, and separate 
 - Moderator review now shows secure signed image previews, redacted metadata/OCR/layout/PII evidence, aggregate OCR metrics and exact duplicate links. No raw OCR text is displayed.
 - Latest verification at 5dcc9e7: 208/208 tests, Deno OCR POC, health checks and Pages build all passed.
 - Production functions remain submit-mnemonic v18 / mnemonic-patrol v21. Manual deployment workflow is available but has not been run.
+
+
+### Wrap-up validation note — 2027-01-01
+
+- OCR Deno synthetic proof passed in the last completed runtime job; hosted Supabase Edge Runtime compatibility remains unverified.
+- Perceptual pHash/dHash is an isolated experiment only. Validation failed on resize/crop stability and a same-layout/different-text hard negative. It is not wired into moderation; exact SHA-256 remains the only duplicate detector.
+- Production deployment workflow no longer runs the experimental perceptual proof. It still requires regression tests and synthetic OCR proof.
+- Final branch-head CI was pending at wrap-up. Production functions remain submit-mnemonic v18 / mnemonic-patrol v21.

@@ -283,3 +283,12 @@ Preserve one contributor licence confirmation and keep routine uploads frictionl
 **Next implementation order:** complete the manual production deployment path for the already-tested deterministic image metadata/exact-byte signals; then implement bounded local OCR and image-derived PII exclusion; then page/layout and transformed-copy features; then improve the moderator evidence panel; finally evaluate semantic vision on rights-cleared synthetic/public-domain benchmarks. This order is intentional: privacy preflight and explainable local evidence precede any live external image model.
 
 No semantic image provider may receive live user uploads until image-derived PII exclusion is reliable and the provider's contractual rights, EEA transfer/privacy and data-handling conditions are approved. No paid fallback, automatic sanction, or AI visibility action.
+
+
+### M-04 progress — local OCR and moderator evidence (2027-01-01)
+
+**Completed in source:** manual guarded deploy workflow; local Xberg WASM OCR runtime; redacted OCR-text PII classifier; OCR rights markers; OCR page-like layout heuristic; privacy guard preventing external image transmission; secure moderator image preview and redacted evidence panel; exact-byte duplicate links; third-party notices.
+
+**Still outstanding:** verify the OCR runtime in the hosted Supabase Edge Runtime; implement reliable non-text PII detection (including faces/visual identifiers); improve pixel-level textbook/illustration layout recognition; implement crop/resize/re-encode perceptual matching; evaluate semantic vision only on synthetic/public-domain benchmark data after legal/privacy/EEA and explicit owner approval.
+
+**Important behavior:** image-bearing submissions are held for human review because the non-text PII and image-safety gates remain incomplete. No image is sent to OpenAI or another external vision provider.

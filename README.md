@@ -280,4 +280,4 @@ This does not mean image automation is complete: OCR, face and barcode coverage 
 
 ### Computed moderation review queue
 
-The moderator's **Manage posts** view includes filters for automated review signals and failed/incomplete checks. Search covers signal categories and their redacted evidence/uncertainty, and results prioritize posts needing moderator attention. These are triage signals only; moderators still decide and record any consequential action. This Solo-source UI increment is awaiting CI and authenticated browser verification; it is not a claim of a new production deployment.
+The moderator's **Manage posts** view includes filters for automated review signals and failed/incomplete checks. Search covers signal categories and their redacted evidence/uncertainty, and results prioritize posts needing moderator attention. These are triage signals only; moderators still decide and record any consequential action. This Solo-source UI increment has passed CI (242/242 tests and health checks); authenticated browser verification remains pending. It is not a claim of a new production deployment.

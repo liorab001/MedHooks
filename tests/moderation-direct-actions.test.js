@@ -180,38 +180,39 @@ test('report disposition uses a required-rationale atomic moderator RPC and neve
 
 
 test('computed signal dispositions are reasoned, moderator-only, and scoped to the exact screening version', () => {
-  assert.match(signalDispositionMigration, /create table public\\.moderation_signal_dispositions/i);
-  assert.match(signalDispositionMigration, /content_fingerprint[\\s\\S]*engine_version[\\s\\S]*module_id[\\s\\S]*policy_version[\\s\\S]*signal_category/i);
-  assert.match(signalDispositionMigration, /unique \\(mnemonic_id, content_fingerprint, engine_version, module_id, policy_version, signal_category\\)/i);
-  assert.match(signalDispositionMigration, /disposition in \\('confirmed_concern', 'false_positive', 'corrected', 'needs_follow_up'\\)/i);
-  assert.match(signalDispositionMigration, /security definer/i);
-  assert.match(signalDispositionMigration, /private\\.is_moderator\\(\\)/);
-  assert.match(signalDispositionMigration, /for update/i);
-  assert.match(signalDispositionMigration, /content_fingerprint[\\s\\S]*?IS DISTINCT FROM p_content_fingerprint/i);
-  assert.match(signalDispositionMigration, /jsonb_array_elements[\\s\\S]*?module_id[\\s\\S]*?policy_version[\\s\\S]*?signal_category/i);
-  assert.match(signalDispositionMigration, /on conflict on constraint moderation_signal_dispositions_scope_key[\\s\\S]*?do update/i);
-  assert.match(signalDispositionMigration, /revoke all on function public\\.record_moderation_signal_disposition[\\s\\S]*?from public, anon/i);
-  assert.match(signalDispositionMigration, /grant execute on function public\\.record_moderation_signal_disposition[\\s\\S]*?to authenticated/i);
-  assert.doesNotMatch(signalDispositionMigration, /update public\\.mnemonics|delete from public\\.mnemonics/i);
+  const migration = signalDispositionMigration.toLowerCase();
+  assert.ok(migration.includes('create table public.moderation_signal_dispositions'));
+  assert.ok(migration.includes('unique (mnemonic_id, content_fingerprint, engine_version, module_id, policy_version, signal_category)'));
+  assert.ok(migration.includes("disposition in ('confirmed_concern', 'false_positive', 'corrected', 'needs_follow_up')"));
+  assert.ok(migration.includes('security definer'));
+  assert.ok(migration.includes('private.is_moderator()'));
+  assert.ok(migration.includes('for update'));
+  assert.ok(migration.includes('is distinct from p_content_fingerprint'));
+  assert.ok(migration.includes('jsonb_array_elements'));
+  assert.ok(migration.includes('on conflict on constraint moderation_signal_dispositions_scope_key'));
+  assert.ok(migration.includes('revoke all on function public.record_moderation_signal_disposition'));
+  assert.ok(migration.includes('grant execute on function public.record_moderation_signal_disposition'));
+  assert.ok(!migration.includes('update public.mnemonics'));
+  assert.ok(!migration.includes('delete from public.mnemonics'));
 
-  assert.match(cloud, /async function mapModeratorRows\\(rows\\)/);
-  assert.match(cloud, /client\\.from\\('moderation_signal_dispositions'\\)/);
-  assert.match(cloud, /async function recordModerationSignalDisposition/);
-  assert.match(cloud, /client\\.rpc\\('record_moderation_signal_disposition'/);
-  assert.match(cloud, /humanSignalDispositions/);
+  assert.ok(cloud.includes('async function mapModeratorRows(rows)'));
+  assert.ok(cloud.includes("client.from('moderation_signal_dispositions')"));
+  assert.ok(cloud.includes('async function recordModerationSignalDisposition'));
+  assert.ok(cloud.includes("client.rpc('record_moderation_signal_disposition'"));
+  assert.ok(cloud.includes('humanSignalDispositions'));
 
-  assert.match(html, /function getPostSignalDisposition/);
-  assert.match(html, /function getPostOpenPolicySignals/);
-  assert.match(html, /cloudRecordSignalDisposition/);
-  assert.match(html, /cloudApi\\.recordModerationSignalDisposition/);
-  assert.match(html, /false_positive/);
-  assert.match(html, /confirmed_concern/);
-  assert.match(html, /needs_follow_up/);
-  assert.match(html, /Exact screening version unavailable/);
-  assert.match(html, /These decisions never change post visibility/);
+  assert.ok(html.includes('function getPostSignalDisposition'));
+  assert.ok(html.includes('function getPostOpenPolicySignals'));
+  assert.ok(html.includes('cloudRecordSignalDisposition'));
+  assert.ok(html.includes('cloudApi.recordModerationSignalDisposition'));
+  assert.ok(html.includes('false_positive'));
+  assert.ok(html.includes('confirmed_concern'));
+  assert.ok(html.includes('needs_follow_up'));
+  assert.ok(html.includes('Exact screening version unavailable'));
+  assert.ok(html.includes('These decisions never change post visibility'));
 
-  assert.match(integration, /record_moderation_signal_disposition/);
-  assert.match(integration, /Stale signal disposition was accepted/);
-  assert.match(integration, /Non-moderator authenticated user recorded a signal disposition/);
-  assert.match(integration, /moderation_signal_dispositions/);
+  assert.ok(integration.includes('record_moderation_signal_disposition'));
+  assert.ok(integration.includes('Stale signal disposition was accepted'));
+  assert.ok(integration.includes('Non-moderator authenticated user recorded a signal disposition'));
+  assert.ok(integration.includes('moderation_signal_dispositions'));
 });

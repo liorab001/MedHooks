@@ -333,5 +333,5 @@ This closes the worker-hard-timeout propagation test, not the OCR module's own i
 
 - **Partial source integration:** QR (jsQR), general 1D/2D barcode (@zxing/library) and bundled offline SeetaFace frontal-face WASM now feed the shared visual-PII result envelope. Positive matches block; barcode values and face boxes are discarded.
 - **Critical limitation:** face no-match is `no_match_unverified`; the old frontal-only model is not validated for arbitrary image coverage. The overall image-PII gate therefore remains incomplete. No external vision is permitted.
-- **Verification:** Node Tests and health checks passed on the implementation head. Isolated Supabase Edge Runtime v1.85.0 proof is pending (run 53152651502); no production deploy or live image processing.
+- **Verification:** Node Tests, health checks and Pages build passed on the latest implementation head. Isolated Supabase Edge Runtime v1.85.0 proof is running (run 53153710645); no production deploy or live image processing.
 - **Next:** pass the strict runtime proof under existing 1.5s soft / 2s hard CPU and 256MB memory ceilings; validate Code 128 positive/payload suppression and detector no-match behavior; measure face positives/false negatives with rights-cleared synthetic fixtures; improve coverage before considering a complete privacy gate.

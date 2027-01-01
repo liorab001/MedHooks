@@ -78,7 +78,14 @@ function detectGeneralBarcode(bitmap: Uint8Array, width: number, height: number)
   hints.set(DecodeHintType.TRY_HARDER, true);
   reader.setHints(hints);
   try {
-    const source = new RGBLuminanceSource(new Uint8ClampedArray(bitmap), width, height);
+    const luminances = new Uint8ClampedArray(width * height);
+    for (let pixel = 0; pixel < width * height; pixel++) {
+      const offset = pixel * 4;
+      luminances[pixel] = Math.round(
+        bitmap[offset] * 0.299 + bitmap[offset + 1] * 0.587 + bitmap[offset + 2] * 0.114,
+      );
+    }
+    const source = new RGBLuminanceSource(luminances, width, height);
     const binary = new BinaryBitmap(new HybridBinarizer(source));
     // The decoded value is intentionally never read, logged, or returned.
     reader.decodeWithState(binary);

@@ -3062,8 +3062,22 @@
     }
 
     async function cloudResolveReport(id, status) {
+      const outcomeLabels = {
+        dismissed: 'dismiss this report',
+        action_taken: 'record action taken',
+        duplicate: 'mark this report as a duplicate'
+      };
+      const reason = window.prompt('Why are you ' + (outcomeLabels[status] || 'recording this report outcome') + '?\nEnter a moderator rationale (8–1000 characters).');
+      if (reason === null) {
+        showToast('Report resolution cancelled.');
+        return;
+      }
+      if (reason.trim().length < 8 || reason.trim().length > 1000) {
+        showToast('Enter a resolution rationale between 8 and 1000 characters.');
+        return;
+      }
       try {
-        await cloudApi.resolveReport(id, status, cloudUser);
+        await cloudApi.resolveReport(id, status, reason, cloudUser);
         await renderCloudModeratorQueue();
         showToast('Report decision recorded.');
       } catch (error) {

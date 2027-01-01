@@ -370,3 +370,14 @@ Append-only message thread: add new dated entries below; do not rewrite or remov
 - **Patrol:** Run #1 succeeded with 27/27 published posts checked/updated, five QA samples, zero safety/copyright/similarity flags, zero image inspection failures and zero failed writes. Database aggregation confirmed all 27 published rows have copyright and policy screening metadata; no published row was hidden or removed by the patrol.
 - **Reliability:** paginated patrol, SHA-256 media-aware fingerprints and idempotent patrol alert retries are in production.
 - **Medical accuracy:** DEC-029 and `docs/medical-accuracy-triage.md` define a future, evidence-grounded, strictly non-blocking advisory module. The shared engine separates review signals from publication-blocking signals. No medical model/provider is active.
+
+
+## MSG-20270101-014 — Shared moderation engine v1.1 deployed
+- **From:** ChatGPT engineering session
+- **To:** Project owner and future agents
+- **Date:** 2027-01-01 UTC
+- **Production:** submit-mnemonic v15 and mnemonic-patrol v14 ACTIVE with moderation-engine-v1.1.0; JWT verification remains required. submit-report v26 and notification worker v3 remain active. Migration 20270101005138 applied.
+- **Patrol:** v1.1 run #4 succeeded: 27/27 published posts checked/updated, five QA samples, zero safety/copyright/similarity flags, zero image failures or failed writes. Final SQL query confirmed all 27 published rows have engine v1.1.0 metadata, remain published and carry zero safety/copyright flags.
+- **Tests:** isolated complete npm test validation #2 passed 166/166. Health #557 and Pages #772 passed. Temporary workflow files were removed after use; recurring daily patrol remains.
+- **Medical accuracy:** v1.1 enables a blocksPublicationOnSignal=false policy. A future module can flag material errors/dangerous misconceptions/materially misleading omissions for human review but cannot block publication or change visibility. docs/medical-accuracy-triage.md and DEC-029 specify source evidence, uncertainty, and activation gates. No model/provider is active.
+- **Outstanding:** owner visual acceptance of the moderator menu portal in authenticated Browse; development/evaluation of specialist medical, spam, PII and OCR/image modules. Do not select paid provider or activate medical review without explicit owner approval, source corpus and domain-reviewed evaluation.

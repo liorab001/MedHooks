@@ -1,6 +1,6 @@
 import { detectTextPii } from "./computed-screening.mjs";
 
-export const IMAGE_OCR_SCREENING_VERSION = "image-ocr-text-pii-v1.0.0";
+export const IMAGE_OCR_SCREENING_VERSION = "image-ocr-text-pii-v1.1.0";
 
 // This adapter deliberately accepts OCR output rather than performing OCR itself.
 // It never returns or stores recognized text. OCR is a lossy sensor: low-confidence,
@@ -124,4 +124,96 @@ export function isExternalImageVisionAllowed(screening) {
     screening.non_text_pii.signals.length === 0 &&
     screening?.provider_approved === true &&
     screening?.image_transfer_approved === true;
+}
+
+
+export const IMAGE_OCR_LAYOUT_VERSION = "image-ocr-layout-v1.0.0";
+
+// Conservative text/geometry heuristic for page-like educational material.
+// This does not inspect pixels or illustrations and a negative result is not clearance.
+export function inspectOcrTextForLayout({ status = "incomplete", text = "", dimensions = null } = {}) {
+  if (status !== "complete" || typeof text !== "string" || !text.trim() ||
+      text.length > 12000 || !dimensions ||
+      !Number.isFinite(dimensions.width) || !Number.isFinite(dimensions.height) ||
+      dimensions.width <= 0 || dimensions.height <= 0) {
+    return {
+      status: "incomplete",
+      version: IMAGE_OCR_LAYOUT_VERSION,
+      metrics: null,
+      signals: [],
+      raw_text_retained: false,
+      reason: "OCR text or verified image geometry was unavailable.",
+    };
+  }
+
+  const lines = text.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+  const words = text.match(/[\\p{L}\\p{N}][\\p{L}\\p{N}'’-]*/gu) || [];
+  const normalized = text.toLowerCase();
+  const structuralPatterns = [
+    /\\bchapter\\s+\\d+/i,
+    /\\b(?:fig(?:ure)?|table)\\s*\\d+(?:[.\\-]\\d+)?/i,
+    /\\b(?:references|bibliography|further reading)\\b/i,
+    /\\b(?:learning objectives|key points|clinical features|case study)\\b/i,
+    /\\bISBN(?:-1[03])?\\b/i,
+    /(?:©|\\bcopyright\\b)/i,
+    /\\b(?:published by|all rights reserved)\\b/i,
+  ];
+  const structuralMarkerCount = structuralPatterns.filter(pattern => pattern.test(text)).length;
+  const resourcePatterns = [
+    /\\bsketchy(?:medical|micro|pharm|path)?\\b/i,
+    /\\bfirst aid(?: for the usmle)?\\b/i,
+    /\\bpathoma\\b/i,
+    /\\bboards?\\s*(?:&|and)\\s*beyond\\b/i,
+    /\\bamboss\\b/i,
+    /\\bosmosis\\b/i,
+    /\\buworld\\b/i,
+    /\\bkaplan\\b/i,
+    /\\blecturio\\b/i,
+    /\\bpicmonic\\b/i,
+    /\\bnetter\\b/i,
+  ];
+  const resourceLabelCount = resourcePatterns.filter(pattern => pattern.test(text)).length;
+  const aspectRatio = dimensions.width / dimensions.height;
+  const portraitPageGeometry = aspectRatio >= 0.48 && aspectRatio <= 0.88;
+  const pageLike = portraitPageGeometry && words.length >= 120 && lines.length >= 10 && structuralMarkerCount >= 2;
+
+  const signals = [];
+  if (pageLike) {
+    signals.push({
+      category: "image_textbook_page_structure",
+      priority: "medium",
+      explanation: "OCR and image geometry indicate a dense, portrait-oriented page with multiple textbook-style structural markers.",
+      evidence: "Page-like text density and structural-marker pattern detected; exact text withheld.",
+      uncertainty: "This may be an original study sheet, licensed material, or a legitimate excerpt. The heuristic is not proof of copying or infringement.",
+      evidence_source: "local_ocr_layout_heuristic",
+    });
+  }
+  if (pageLike && resourceLabelCount > 0) {
+    signals.push({
+      category: "commercial_educational_resource_page_candidate",
+      priority: "medium",
+      explanation: "A known commercial educational-resource label appears within a page-like, text-dense image.",
+      evidence: "Commercial-resource label plus page-like structure detected; exact label and text withheld.",
+      uncertainty: "A resource name alone is not infringement. Human review must inspect the actual image, licence and permission context.",
+      evidence_source: "local_ocr_layout_heuristic",
+    });
+  }
+
+  return {
+    status: "complete",
+    version: IMAGE_OCR_LAYOUT_VERSION,
+    metrics: {
+      text_characters: text.length,
+      word_count: words.length,
+      line_count: lines.length,
+      structural_marker_count: structuralMarkerCount,
+      resource_label_count: resourceLabelCount,
+      aspect_ratio: Number(aspectRatio.toFixed(3)),
+      portrait_page_geometry: portraitPageGeometry,
+      page_like_candidate: pageLike,
+    },
+    signals,
+    raw_text_retained: false,
+    reason: signals.length ? "Page-like structure needs human review." : "No page-like OCR pattern was detected; absence is not a clearance.",
+  };
 }

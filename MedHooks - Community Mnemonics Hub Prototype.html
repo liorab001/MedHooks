@@ -2560,7 +2560,7 @@
           button.title = 'Added to the top of Manage posts for later review';
           button.classList.add('text-amber-900');
         }
-        // Deliberately do not refreshCloudContent() or renderBrowse(): either
+        // Deliberately avoid refreshing or rerendering Browse: either
         // would reset the active tag patrol and/or the user's scroll position.
         showToast('Flagged — added to the top of Manage posts. Keep browsing.');
       } catch (error) {

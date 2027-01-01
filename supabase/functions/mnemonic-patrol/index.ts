@@ -339,6 +339,7 @@ Deno.serve(async (req) => {
     let imageStatus = "no_image";
     let imageMime: string | null = null;
     let imageDimensions: { width: number; height: number } | null = null;
+    let imageBytes: Uint8Array | null = null;
     let imageBytesLength: number | null = null;
     let imageSha256: string | null = null;
     let imageVisionResult: any = null;
@@ -348,11 +349,11 @@ Deno.serve(async (req) => {
         imageStatus = "unavailable";
         imageInspectionFailures.push(post.id);
       } else {
-        const bytes = new Uint8Array(await download.data.arrayBuffer());
-        imageBytesLength = bytes.byteLength;
-        imageSha256 = await sha256Hex(bytes);
-        imageMime = detectImageMime(bytes);
-        imageDimensions = imageMime ? readImageDimensions(bytes, imageMime) : null;
+        imageBytes = new Uint8Array(await download.data.arrayBuffer());
+        imageBytesLength = imageBytes.byteLength;
+        imageSha256 = await sha256Hex(imageBytes);
+        imageMime = detectImageMime(imageBytes);
+        imageDimensions = imageMime ? readImageDimensions(imageBytes, imageMime) : null;
         imageStatus = imageDimensions ? "geometry_checked" : "unreadable_headers";
       }
     }
@@ -363,28 +364,27 @@ Deno.serve(async (req) => {
         previousImageVision?.version === IMAGE_COPYRIGHT_SCREENING_VERSION &&
         previousImageVision?.status === "complete") {
       imageVisionResult = previousImageVision;
-    } else if (post.image_path && imageMime && imageBytesLength !== null && imageBytesLength <= 3_600_000 &&
+    } else if (post.image_path && imageBytes && imageMime && imageBytesLength !== null && imageBytesLength <= 3_600_000 &&
         imageVisionCalls < maxImageVisionCallsPerPatrol) {
       imageVisionCalls += 1;
-      const imageDownload = await admin.storage.from("medhooks-images").download(post.image_path);
-      if (imageDownload.error || !imageDownload.data) {
-        imageVisionResult = { status: "incomplete", version: IMAGE_COPYRIGHT_SCREENING_VERSION, error: "Image unavailable for vision inspection." };
-      } else {
-        const imageBytes = new Uint8Array(await imageDownload.data.arrayBuffer());
-        imageVisionResult = await inspectImageForCopyright({
-          apiKey: openai,
-          imageDataUrl: `data:${imageMime};base64,${bytesToBase64(imageBytes)}`,
-        });
-        imageVisionResult.image_sha256 = imageSha256;
-      }
+      imageVisionResult = await inspectImageForCopyright({
+        apiKey: openai,
+        imageDataUrl: `data:${imageMime};base64,${bytesToBase64(imageBytes)}`,
+      });
+      imageVisionResult.image_sha256 = imageSha256;
     } else if (post.image_path) {
+      const incompleteReason = !imageBytes
+        ? "Image bytes were unavailable for vision inspection."
+        : !imageMime
+          ? "Image format is not supported for vision inspection."
+          : imageBytesLength !== null && imageBytesLength > 3_600_000
+            ? "Image exceeds the configured vision-screening size limit."
+            : "Vision patrol budget exhausted; retry in a later bounded patrol.";
       imageVisionResult = {
         status: "incomplete",
         version: IMAGE_COPYRIGHT_SCREENING_VERSION,
         image_sha256: imageSha256,
-        error: imageBytesLength !== null && imageBytesLength > 3_600_000
-          ? "Image exceeds the configured vision-screening size limit."
-          : "Vision patrol budget exhausted; retry in a later bounded patrol.",
+        error: incompleteReason,
       };
     } else {
       imageVisionResult = { status: "not_applicable", version: IMAGE_COPYRIGHT_SCREENING_VERSION, signals: [] };

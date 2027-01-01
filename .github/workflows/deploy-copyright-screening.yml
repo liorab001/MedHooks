@@ -1,4 +1,7 @@
 name: Deploy copyright screening functions
+# HARD DISABLED: experimental local image engines are not approved for production.
+# Re-enable only after exact asset/dependency licence provenance, redistribution notices,
+# isolated Edge Runtime acceptance, and separate project-owner release approval.
 
 on:
   workflow_dispatch:
@@ -18,7 +21,8 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/Solo' && inputs.confirm_production_deploy == true
+    # Deliberate fail-closed lock. A manual dispatch/checkbox cannot deploy unapproved engines.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

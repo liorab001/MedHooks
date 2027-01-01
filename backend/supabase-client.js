@@ -1,5 +1,6 @@
 // MedHooks cloud adapter for the existing classic-script prototype.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { getImagePreviewSignedUrlTtlSeconds } from './image-preview-policy.mjs';
 
 const config = window.MEDHOOKS_SUPABASE_CONFIG || {};
 const supabaseUrl = String(config.url || '').trim();
@@ -44,9 +45,13 @@ function authorName(profile) {
   return profile.display_name || 'MedHooks member';
 }
 async function mapMnemonic(row, votedIds, voteCounts, moderatorView = false) {
+  const rawStatus = row.status || 'published';
   let imageData = null;
   if (row.image_path) {
-    const signed = await client.storage.from('medhooks-images').createSignedUrl(row.image_path, 3600);
+    const signed = await client.storage.from('medhooks-images').createSignedUrl(
+      row.image_path,
+      getImagePreviewSignedUrlTtlSeconds(rawStatus)
+    );
     if (!signed.error) imageData = signed.data?.signedUrl || null;
   }
   const voteCount = Number(voteCounts.get(row.id)) || 0;
@@ -61,7 +66,7 @@ async function mapMnemonic(row, votedIds, voteCounts, moderatorView = false) {
     isAnonymous: Boolean(row.is_anonymous),
     isDemo: Boolean(row.is_demo),
     // Published view intentionally omits the internal moderation status column.
-    status: mapStatus(row.status || 'published'),
+    status: mapStatus(rawStatus),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     publishedAt: row.published_at,

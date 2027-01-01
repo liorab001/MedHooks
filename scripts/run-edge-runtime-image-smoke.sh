@@ -6,6 +6,7 @@ runtime_image="${SUPABASE_EDGE_RUNTIME_IMAGE:-supabase/edge-runtime:v1.85.0}"
 port="${EDGE_RUNTIME_SMOKE_PORT:-19000}"
 container_name="medhooks-edge-runtime-smoke-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}"
 tmpdir="$(mktemp -d)"
+barcode_fixture_path="$repo_root/scripts/edge-runtime-image-smoke/fixtures/barcode-matrix-svg.mjs"
 
 cleanup() {
   local exit_code=$?
@@ -13,10 +14,14 @@ cleanup() {
     docker logs "$container_name" 2>&1 || true
   fi
   docker rm -f "$container_name" >/dev/null 2>&1 || true
+  printf '%s\n' 'export const BARCODE_MATRIX_SVG = {};' 'export const BARCODE_MATRIX_FIXTURE_COUNT = 0;' > "$barcode_fixture_path"
   rm -rf "$tmpdir"
   exit "$exit_code"
 }
 trap cleanup EXIT
+
+cd "$repo_root"
+deno run --node-modules-dir=auto --allow-read --allow-write=scripts/edge-runtime-image-smoke/fixtures scripts/generate-barcode-matrix-fixtures.ts
 
 docker pull "$runtime_image"
 docker run --detach \

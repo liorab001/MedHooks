@@ -42,7 +42,7 @@ function incomplete(reason: string, elapsedMs: number | null = null, visualPii: 
 let faceDetectorInitialized = false;
 let faceDetectorInitializationFailed = false;
 
-function detectFacePresence(bitmap: Uint8Array, width: number, height: number): "detected" | "incomplete" {
+function detectFacePresence(bitmap: Uint8Array, width: number, height: number): "detected" | "no_match_unverified" | "incomplete" {
   try {
     if (!faceDetectorInitialized) {
       if (faceDetectorInitializationFailed) return "incomplete";
@@ -58,7 +58,7 @@ function detectFacePresence(bitmap: Uint8Array, width: number, height: number): 
       }
     }
     const boxes = detect_faces(bitmap, width, height);
-    return boxes.length >= 4 ? "detected" : "incomplete";
+    return boxes.length >= 4 ? "detected" : "no_match_unverified";
   } catch {
     return "incomplete";
   }
@@ -145,7 +145,7 @@ export async function inspectImagePerceptualFingerprint(
       qrImage.width,
       qrImage.height,
     );
-    let faceStatus: "detected" | "incomplete" = "incomplete";
+    let faceStatus: "detected" | "no_match_unverified" | "incomplete" = "incomplete";
     if (!qrDetected && barcodeStatus !== "detected") {
       const faceImage = qrImage.clone();
       const faceScale = Math.min(1, 640 / Math.max(faceImage.width, faceImage.height));

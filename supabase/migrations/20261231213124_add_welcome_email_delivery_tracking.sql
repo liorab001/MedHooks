@@ -1,4 +1,3 @@
--- Persist one welcome-email delivery per newly registered Auth user.
 create table if not exists public.welcome_email_deliveries (
   user_id uuid primary key references auth.users(id) on delete cascade,
   status text not null default 'sending' check (status in ('sending','sent','failed')),
@@ -13,11 +12,16 @@ revoke all on public.welcome_email_deliveries from public, anon, authenticated;
 grant all on public.welcome_email_deliveries to service_role;
 
 create or replace function public.claim_welcome_email(p_user_id uuid)
-returns boolean language plpgsql security definer set search_path = ''
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
 as $$
 declare claimed uuid;
 begin
-  if auth.role() is distinct from 'service_role' then raise exception 'Service role required'; end if;
+  if auth.role() is distinct from 'service_role' then
+    raise exception 'Service role required';
+  end if;
   insert into public.welcome_email_deliveries(user_id,status,updated_at)
   values (p_user_id,'sending',now())
   on conflict (user_id) do update

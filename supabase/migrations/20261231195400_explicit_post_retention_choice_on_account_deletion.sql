@@ -1,4 +1,3 @@
--- Account deletion now retains published contributions only when the user explicitly selects them.
 DROP FUNCTION public.prepare_medhooks_account_deletion(uuid, uuid[]);
 CREATE OR REPLACE FUNCTION public.prepare_medhooks_account_deletion(p_user_id uuid, p_keep_post_ids uuid[] DEFAULT '{}'::uuid[], p_confirm_legacy_post_ids uuid[] DEFAULT '{}'::uuid[])
  RETURNS jsonb

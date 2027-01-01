@@ -2,9 +2,11 @@ import test from "node:test";
 import { MODERATION_ENGINE_VERSION } from "../supabase/functions/_shared/moderation-engine.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { deterministicAuditUuid } from "../supabase/functions/_shared/moderation-engine.mjs";
 import {
   SCREENING_VERSION,
   computeContentFingerprint,
+  sha256Hex,
   detectImageMime,
   evaluateCopyrightScreening,
   readImageDimensions,
@@ -23,7 +25,7 @@ const submitReport = read("../supabase/functions/submit-report/index.ts");
 const forwardMigration = read("../supabase/migrations/20270101001500_copyright_moderation_and_screening_triage.sql");
 const contentLicense = read("../CONTENT-LICENSE.md");
 
-test("synthetic evaluation set: permitted original mnemonics, ABCDE acronyms, open-license notes, and mere resource mentions are NOT flagged", () => {
+test("synthetic evaluation set: permitted original mnemonics, ABCDE acronyms, open-license notes, and mere resource mentions are NOT flagged", async () => {
   const permittedCases = [
     {
       label: "original MUDPILES metabolic acidosis mnemonic",
@@ -76,22 +78,22 @@ test("synthetic evaluation set: permitted original mnemonics, ABCDE acronyms, op
   ];
 
   for (const item of permittedCases) {
-    const result = evaluateCopyrightScreening(item.input);
+    const result = await evaluateCopyrightScreening(item.input);
     assert.equal(result.flagged, false, `Expected no copyright flag for permitted case: ${item.label}`);
     assert.equal(result.signals.length, 0, `Expected zero risk signals for: ${item.label}`);
     assert.equal(result.review_priority, "none");
   }
 
-  const sketchyMentionResult = evaluateCopyrightScreening(permittedCases[2].input);
+  const sketchyMentionResult = await evaluateCopyrightScreening(permittedCases[2].input);
   assert.ok(
     sketchyMentionResult.context_notes.some((note) => /Sketchy/i.test(note) && /not flagged/i.test(note)),
     "Mere commercial resource mention should record a non-blocking context note rather than a risk signal",
   );
 });
 
-test("synthetic evaluation set: obvious infringements and high-risk reproductions trigger structured explainable signals", () => {
+test("synthetic evaluation set: obvious infringements and high-risk reproductions trigger structured explainable signals", async () => {
   // 1. Proprietary copyright / ISBN / All rights reserved marker
-  const proprietary = evaluateCopyrightScreening({
+  const proprietary = await evaluateCopyrightScreening({
     title: "Renal tubular acidosis overview",
     hook: "Type 1 distal, Type 2 proximal, Type 4 aldosterone deficiency",
     explanation: "© 2025 Elsevier Inc. All rights reserved. ISBN 978-0-323-60984-5. Do not distribute.",
@@ -102,7 +104,7 @@ test("synthetic evaluation set: obvious infringements and high-risk reproduction
   assert.ok(proprietary.signals.some((s) => s.category === "copyright_or_watermark_marker" && s.evidence && s.uncertainty));
 
   // 2. Copied question-bank MCQ vignette + options
-  const qbank = evaluateCopyrightScreening({
+  const qbank = await evaluateCopyrightScreening({
     title: "Cardiology shock question",
     hook: "A 64-year-old man presents with crushing substernal chest pain and hypotension. Which of the following is the most appropriate next step in management?",
     explanation: "(A) Intravenous metoprolol\n(B) Immediate coronary angiography\n(C) High-dose corticosteroids\n(D) Pericardiocentesis\n(E) Observation\nEducational Objective: Right ventricular myocardial infarction causes preload-dependent hypotension.",
@@ -113,7 +115,7 @@ test("synthetic evaluation set: obvious infringements and high-risk reproduction
   assert.ok(qbank.signals.some((s) => s.category === "question_bank_reproduction"));
 
   // 3. Explicit screenshot/scan admission
-  const screenshotAdmission = evaluateCopyrightScreening({
+  const screenshotAdmission = await evaluateCopyrightScreening({
     title: "Aminoglycoside toxicity",
     hook: "Nephrotoxicity, ototoxicity, teratogenicity",
     explanation: "Screenshot from SketchyPharm aminoglycosides scene showing the ear and kidney symbols.",
@@ -123,7 +125,7 @@ test("synthetic evaluation set: obvious infringements and high-risk reproduction
   assert.ok(screenshotAdmission.signals.some((s) => s.category === "commercial_resource_reproduction_context" && s.priority === "high"));
 
   // 4. Visual commercial resource named WITH an uploaded image
-  const resourceWithImage = evaluateCopyrightScreening({
+  const resourceWithImage = await evaluateCopyrightScreening({
     title: "Staph aureus virulence factors",
     hook: "Protein A binds Fc-IgG",
     explanation: "Summary inspired by SketchyMicro staph aureus.",
@@ -135,7 +137,7 @@ test("synthetic evaluation set: obvious infringements and high-risk reproduction
   assert.ok(resourceWithImage.signals.some((s) => s.category === "commercial_resource_reproduction_context" && s.priority === "medium"));
 
   // 5. Full-page A4/Letter textbook scan geometry
-  const pageScan = evaluateCopyrightScreening({
+  const pageScan = await evaluateCopyrightScreening({
     title: "Brachial plexus branches",
     hook: "MARMU terminal branches",
     explanation: "Cords and terminal nerves of the brachial plexus.",
@@ -156,7 +158,7 @@ test("synthetic evaluation set: obvious infringements and high-risk reproduction
     hook: "Some Say Marry Money But My Brother Says Big Brains Matter Most",
     explanation: "Maps cranial nerves one through twelve smoothly across pure sensory, pure motor, and mixed nerves in anatomical sequence.",
   };
-  const copiedByOther = evaluateCopyrightScreening({
+  const copiedByOther = await evaluateCopyrightScreening({
     postId: "post-copy-2",
     authorId: "author-b",
     title: existingPost.title,
@@ -168,7 +170,7 @@ test("synthetic evaluation set: obvious infringements and high-risk reproduction
   assert.equal(copiedByOther.flagged, true);
   assert.ok(copiedByOther.signals.some((s) => s.category === "cross_post_similarity" && s.similar_post_id === "post-original-1"));
 
-  const editedBySameAuthor = evaluateCopyrightScreening({
+  const editedBySameAuthor = await evaluateCopyrightScreening({
     postId: "post-copy-2",
     authorId: "author-a",
     title: existingPost.title,
@@ -185,7 +187,7 @@ test("synthetic evaluation set: obvious infringements and high-risk reproduction
     (_, idx) =>
       `Sentence ${idx + 1} describes the detailed glomerular basement membrane ultrastructure, podocyte foot-process effacement, and charge-selective filtration barrier dynamics illustrated in Figure 14-2 of the renal pathology chapter.`,
   ).join(" ");
-  const textbookProse = evaluateCopyrightScreening({
+  const textbookProse = await evaluateCopyrightScreening({
     title: "Glomerular filtration barrier notes",
     hook: "Endothelium, GBM, podocytes",
     explanation: longProse,
@@ -195,7 +197,7 @@ test("synthetic evaluation set: obvious infringements and high-risk reproduction
   assert.ok(textbookProse.signals.some((s) => s.category === "long_verbatim_textbook_prose"));
 });
 
-test("versioned rescreening, human-clearance deduplication, patrol batching, and unflagged QA sampling behave deterministically", () => {
+test("versioned rescreening, human-clearance deduplication, patrol batching, and unflagged QA sampling behave deterministically", async () => {
   const basePost = {
     id: "00000000-0000-4000-8000-000000000501",
     title: " Virchow triad ",
@@ -204,7 +206,7 @@ test("versioned rescreening, human-clearance deduplication, patrol batching, and
     tags: ["hematology"],
     image_path: null,
   };
-  const fingerprint = computeContentFingerprint({
+  const fingerprint = await computeContentFingerprint({
     title: basePost.title,
     hook: basePost.hook,
     explanation: basePost.explanation,
@@ -213,7 +215,7 @@ test("versioned rescreening, human-clearance deduplication, patrol batching, and
   });
 
   // Unscreened post requires immediate rescreening.
-  assert.equal(shouldRescreenPost(basePost).rescreen, true);
+  assert.equal((await shouldRescreenPost(basePost)).rescreen, true);
 
   const screenedPost = {
     ...basePost,
@@ -230,24 +232,24 @@ test("versioned rescreening, human-clearance deduplication, patrol batching, and
       },
     },
   };
-  assert.equal(shouldRescreenPost(screenedPost).rescreen, false);
+  assert.equal((await shouldRescreenPost(screenedPost)).rescreen, false);
 
   // Content edit invalidates fingerprint and triggers rescreening.
   assert.equal(
-    shouldRescreenPost({ ...screenedPost, explanation: "Edited explanation with new text." }).rescreen,
+    (await shouldRescreenPost({ ...screenedPost, explanation: "Edited explanation with new text." })).rescreen,
     true,
   );
   // Screening version bump triggers rescreening.
   assert.equal(
-    shouldRescreenPost(screenedPost, { currentVersion: "copyright-triage-v2.0.0" }).rescreen,
+    (await shouldRescreenPost(screenedPost, { currentVersion: "copyright-triage-v2.0.0" })).rescreen,
     true,
   );
   // Failed/incomplete prior safety screen remains retryable.
   assert.equal(
-    shouldRescreenPost({
+    (await shouldRescreenPost({
       ...screenedPost,
       ai_moderation_categories: { ...screenedPost.ai_moderation_categories, status: "unavailable" },
-    }).rescreen,
+    })).rescreen,
     true,
   );
 
@@ -284,14 +286,14 @@ test("versioned rescreening, human-clearance deduplication, patrol batching, and
   assert.equal(newCategoryCheck.shouldEmitAuditAlert, true);
 
   // Patrol batch selection prioritizes unscreened posts over fresh up-to-date posts.
-  const batch = selectPatrolBatch([screenedPost, basePost], { limit: 1 });
+  const batch = await selectPatrolBatch([screenedPost, basePost], { limit: 1 });
   assert.equal(batch.length, 1);
   assert.equal(batch[0].post.id, basePost.id);
 
   // Deterministic unflagged QA sampling marks a subset of unflagged posts without setting flagged=true.
   let sampledCount = 0;
   for (let i = 1; i <= 100; i += 1) {
-    const sampleScreen = evaluateCopyrightScreening({
+    const sampleScreen = await evaluateCopyrightScreening({
       postId: `qa-post-${i}`,
       title: `Original mnemonic ${i}`,
       hook: `Hook ${i}`,
@@ -388,4 +390,49 @@ test("moderator copyright triage distinguishes suspicion from finding, clears re
   assert.match(hiddenNotice.text, /00000000-0000-4000-8000-000000000101/);
   assert.match(hiddenNotice.text, /authorship or licensing context to request human reconsideration/i);
   assert.match(hiddenNotice.text, /does not guarantee automatic restoration/i);
+});
+
+
+test("SHA-256 fingerprints include image bytes and patrol retries pending audit signals", async () => {
+  const base = {
+    title: "Original mnemonic",
+    hook: "A quick hook",
+    explanation: "A concise explanation.",
+    tags: ["anatomy"],
+    imagePath: "user-path/private-image.webp",
+  };
+  const withoutImageHash = await computeContentFingerprint(base);
+  const imageHashA = await sha256Hex(new Uint8Array([1, 2, 3, 4]));
+  const imageHashB = await sha256Hex(new Uint8Array([1, 2, 3, 5]));
+  const withImageA = await computeContentFingerprint({ ...base, imageSha256: imageHashA });
+  const withImageB = await computeContentFingerprint({ ...base, imageSha256: imageHashB });
+  assert.match(withImageA, /^sha256:[a-f0-9]{64}$/);
+  assert.notEqual(withImageA, withImageB, "Different image bytes must produce different fingerprints");
+  assert.notEqual(withoutImageHash, withImageA, "A media digest must be part of the canonical fingerprint");
+
+  const pendingPost = {
+    id: "00000000-0000-4000-8000-000000000777",
+    ...base,
+    image_path: base.imagePath,
+    ai_moderation_categories: {
+      status: "patrol_complete",
+      policy_screening: { engine_version: "moderation-engine-v1.0.0" },
+      copyright_screening: {
+        screening_version: SCREENING_VERSION,
+        content_fingerprint: await computeContentFingerprint(base),
+        signals: [],
+      },
+      pending_ai_audit_signal: { id: "00000000-0000-5000-8000-000000000777" },
+    },
+  };
+  const retryDecision = await shouldRescreenPost(pendingPost);
+  assert.equal(retryDecision.rescreen, true);
+  assert.equal(retryDecision.reason, "pending_audit_signal_retry");
+
+  const idA = await deterministicAuditUuid(["post-1", "sha256:fingerprint", "ai_patrol_flag"]);
+  const idB = await deterministicAuditUuid(["post-1", "sha256:fingerprint", "ai_patrol_flag"]);
+  const idC = await deterministicAuditUuid(["post-1", "sha256:other", "ai_patrol_flag"]);
+  assert.equal(idA, idB);
+  assert.notEqual(idA, idC);
+  assert.match(idA, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 });

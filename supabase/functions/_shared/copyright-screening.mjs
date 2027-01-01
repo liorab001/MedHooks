@@ -358,6 +358,7 @@ export async function evaluateCopyrightScreening({
   imageBytesLength = null,
   imageMime = null,
   imageMetadataSignals = [],
+  imageOcrSignals = [],
   candidates = [],
   enableUnflaggedSampling = false,
   alreadyHumanReviewed = false,
@@ -509,6 +510,28 @@ export async function evaluateCopyrightScreening({
   if (Array.isArray(imageMetadataSignals)) {
     for (const signal of imageMetadataSignals.slice(0, 4)) {
       if (signal && signal.category === "image_embedded_copyright_metadata") signals.push({ ...signal });
+    }
+  }
+
+  // 6b. OCR-derived visible rights markers. Copy only fixed, redacted fields.
+  const allowedOcrCategories = new Set([
+    "visible_copyright_notice",
+    "visible_all_rights_reserved",
+    "visible_isbn",
+    "visible_reproduction_credit",
+    "visible_publisher_credit",
+  ]);
+  if (Array.isArray(imageOcrSignals)) {
+    for (const signal of imageOcrSignals.slice(0, 5)) {
+      if (!signal || !allowedOcrCategories.has(signal.category)) continue;
+      signals.push({
+        category: signal.category,
+        priority: ["high", "medium", "low"].includes(signal.priority) ? signal.priority : "medium",
+        explanation: "OCR detected a visible publication or rights marker in the attached image.",
+        evidence: "A redacted OCR rights-marker category was detected; recognized text is not retained.",
+        uncertainty: "OCR may misread text and a rights marker does not establish infringement. A human moderator must inspect the image and verify licence/permission.",
+        evidence_source: "local_ocr_text",
+      });
     }
   }
 

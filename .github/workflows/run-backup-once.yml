@@ -1,4 +1,4 @@
-name: MedHooks one-time encrypted backup verification
+name: MedHooks one-time encrypted backup verification (Storage completeness)
 
 on:
   push:

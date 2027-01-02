@@ -378,3 +378,19 @@ test('moderator report cards expose the linked post and separate post moderation
   assert.match(html, /Remove reported post/);
   assert.match(html, /Post moderation and report resolution are separate/);
 });
+
+
+test("deployed welcome email function is checked into source with origin-aware CORS and JWT verification", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const fn = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "send-welcome-email", "index.ts"), "utf8");
+  const config = fs.readFileSync(path.join(__dirname, "..", "supabase", "config.toml"), "utf8");
+  assert.match(fn, /https:\/\/www\.medhooks\.app/);
+  assert.match(fn, /https:\/\/medhooks\.app/);
+  assert.match(fn, /function corsHeadersFor\(req: Request\)/);
+  assert.match(fn, /"Vary": "Origin"/);
+  assert.doesNotMatch(fn, /"Access-Control-Allow-Origin": "\*"/);
+  assert.match(fn, /admin\.auth\.getUser\(token\)/);
+  assert.match(fn, /claim_welcome_email/);
+  assert.match(config, /\[functions\.send-welcome-email\]\s*verify_jwt = true/);
+});

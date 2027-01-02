@@ -94,7 +94,7 @@ test('moderator mnemonic queries use only the live mnemonic_status enum values',
   const queue = cloud.slice(cloud.indexOf('async function getModeratorQueue()'), cloud.indexOf('async function getModeratorQueueCounts()'));
   const counts = cloud.slice(cloud.indexOf('async function getModeratorQueueCounts()'), cloud.indexOf('async function getModeratorMnemonic('));
   assert.match(queue, /\.eq\('status', 'pending_review'\)/);
-  assert.match(counts, /\.select\('id,author_id,is_anonymous,title/);
+  assert.match(counts, /\\.select\\('id,status,ai_moderation_flagged/);
   assert.doesNotMatch(queue, /\.in\('status', \['pending_review', 'pending'\]\)/);
   assert.doesNotMatch(counts, /\.in\('status', \['pending_review', 'pending'\]\)/);
   assert.match(queue, /\.eq\('status', 'pending'\)/); // report_status enum remains distinct and valid

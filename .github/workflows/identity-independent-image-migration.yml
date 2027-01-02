@@ -12,7 +12,7 @@ on:
           - apply
           - finalize-cleanup
       confirm_live_data_change:
-        description: "Required for apply mode: confirm the one active image migration"
+        description: "Required for apply/finalize-cleanup: confirm the one active image migration"
         required: false
         type: boolean
         default: false

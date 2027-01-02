@@ -22,6 +22,33 @@ REVOKE ALL ON FUNCTION private.is_mnemonic_image_owner(text) FROM PUBLIC, anon, 
 -- and signed-in owners; do not grant execution to every database role.
 GRANT EXECUTE ON FUNCTION private.is_mnemonic_image_owner(text) TO anon, authenticated;
 
+-- The Edge Function checks new uploads through a service-role-only RPC.
+-- This avoids requiring the Storage schema to be exposed through PostgREST.
+CREATE OR REPLACE FUNCTION public.medhooks_storage_object_owner_matches(
+  p_object_name text,
+  p_owner_id uuid
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+  SELECT EXISTS (
+    SELECT 1
+    FROM storage.objects AS o
+    WHERE o.bucket_id = 'medhooks-images'
+      AND o.name = p_object_name
+      AND o.owner_id = p_owner_id::text
+  );
+$;
+
+REVOKE ALL ON FUNCTION public.medhooks_storage_object_owner_matches(text, uuid)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.medhooks_storage_object_owner_matches(text, uuid)
+  TO service_role;
+
+
 CREATE OR REPLACE FUNCTION private.guard_member_mnemonic_writes()
 RETURNS trigger
 LANGUAGE plpgsql

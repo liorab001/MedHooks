@@ -314,6 +314,17 @@ test('review-required posts without recorded positive signals are surfaced in th
 });
 
 
+test('incomplete-only posts surface a visible Category 3 screening follow-up notice on moderator queue entry', () => {
+  assert.match(html, /const screeningFollowUpCount = cloudModeratorPosts\.filter\(needsPostScreeningFollowUp\)\.length/);
+  assert.match(html, /need screening follow-up/);
+  assert.match(html, /incomplete or unavailable checks without a recorded positive finding/);
+  assert.match(html, /openScreeningFollowUpQueue\(\)/);
+  assert.match(html, /Review checks/);
+  assert.match(html, /function openScreeningFollowUpQueue\(\)[\s\S]*?filter\.value = 'screening_follow_up'/);
+  assert.match(html, /return getPostIncompletePolicyModules\(post\)\.length > 0 && !hasPostAutomatedReviewSignal\(post\)/);
+});
+
+
 test('moderators can retry only incomplete local image checks for published image posts', () => {
   const client = readFileSync(new URL('../backend/supabase-client.js', import.meta.url), 'utf8');
   assert.match(client, /async function runPatrol\(user, options = \{\}\)[\s\S]*?if \(Array\.isArray\(options\.postIds\)\) body\.postIds = options\.postIds/);

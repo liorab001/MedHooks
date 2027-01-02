@@ -2093,3 +2093,18 @@ These are deferred and must not block or be mixed into the current computed mode
 - Existing refresh cadence/session guards retained. No migrations, Edge Functions, Storage policies, moderation decision rules or production data changed.
 - Owner verification after deploy: badge should include the known screening-follow-up posts; Reports tab count remains independent; overlapping categories should not inflate badge.
 
+
+
+
+## MSG-20270102-MODERATOR-TOTAL-WORK-BADGE-PRODUCTION-002 — deployed; owner browser check pending
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** PR #9 merged as `dbaf63afb8c5d07ca721d8ef23bcaef351336ffc`; Pages deployment #2083 succeeded; production health #1874 succeeded; Solo tests #2548 passed 316/316.
+- Moderator badge now counts unique outstanding moderation work across pending submissions, unresolved automated review, screening follow-ups, and pending community reports.
+- A linked post counts once across all categories; multiple reports about the same post count once; unlinked reports count individually; removed posts excluded.
+- Reports tab keeps its independent report count. Existing refresh cadence/session guards remain.
+- No migrations, Edge Functions, Storage policies, moderation rules, or production records changed.
+- Owner should hard-refresh the live site and confirm the badge includes the known screening follow-ups while the Reports tab count remains independent.
+

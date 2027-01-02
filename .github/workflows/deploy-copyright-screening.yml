@@ -3,6 +3,7 @@ name: Deploy moderation functions (owner-approved)
 # Owner-approved release trigger for bounded local Tesseract/QR + mandatory human image approval. Source head before trigger: 03912190d1f5baf4f68968586d7d33869db29449.
 
 # This workflow is deliberately one-shot for the current owner approval.
+# [approved-prod-deploy] retry after removing deferred BlazeFace from the production dependency graph; current-head tests and isolated image proofs are green.
 # [approved-prod-deploy] final trigger after current-head regression and health checks passed; application source unchanged.
 # [approved-prod-deploy] retry after the current-head release tracking test fix; application source is unchanged.
 # Owner-authorized execution trigger recorded 2027-01-02; no application behavior changed.
@@ -95,6 +96,11 @@ jobs:
           grep -Fq "return !hasImage && safetyClear === true" supabase/functions/_shared/moderation-engine.mjs
           grep -Fq "skipFaceDetection: true" supabase/functions/submit-mnemonic/index.ts
           grep -Fq "skipFaceDetection: true" supabase/functions/mnemonic-patrol/index.ts
+          grep -Fq 'const faceStatus = "not_configured"' supabase/functions/_shared/image-perceptual-runtime.ts
+          if grep -Fq "image-blazeface-runtime.ts" supabase/functions/_shared/image-perceptual-runtime.ts; then
+            echo "::error::Deferred face model must not enter production Edge Function dependency graph."
+            exit 1
+          fi
           if grep -Fq 'image-blazeface-runtime.ts' supabase/functions/_shared/image-perceptual-runtime.ts; then
             echo "::error::The deployable production image path must exclude the deferred BlazeFace runtime."
             exit 1
@@ -127,8 +133,8 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Type-check bounded local image screening runtimes
-        run: deno check --node-modules-dir=auto supabase/functions/_shared/image-ocr-runtime.ts supabase/functions/_shared/image-perceptual-runtime.ts supabase/functions/_shared/image-blazeface-runtime.ts
+      - name: Type-check production OCR and visual screening runtimes (face model remains CI-only)
+        run: deno check --node-modules-dir=auto supabase/functions/_shared/image-ocr-runtime.ts supabase/functions/_shared/image-perceptual-runtime.ts
 
       - name: Verify local OCR and PII redaction on synthetic image
         run: deno run --node-modules-dir=auto --allow-net --allow-read scripts/image-ocr-runtime-smoke.ts

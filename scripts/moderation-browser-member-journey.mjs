@@ -287,8 +287,8 @@ export async function runMemberBrowserSubmission({ browser, state, rest, waitFor
       "The real contributor form must keep an image submission pending.");
     assert.equal(post.published_at, null,
       "The real contributor form must not publish the image automatically.");
-    assert.ok(post.image_path?.startsWith(state.approvalMemberId + "/"),
-      "The browser upload must be stored under the member's own private path.");
+    assert.match(post.image_path || "", /^images\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp$/i,
+      "The browser upload must use an identity-independent random object path.");
     const encodedPath = post.image_path.split("/").map(encodeURIComponent).join("/");
     const ownRead = await fetch(
       state.supabaseUrl + "/storage/v1/object/authenticated/medhooks-images/" + encodedPath,

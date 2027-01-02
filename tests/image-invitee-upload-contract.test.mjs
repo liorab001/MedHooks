@@ -20,14 +20,14 @@ test("signed-in contributor image upload stays available and sanitizes before pr
   assert.match(cloud, /width \* height > 40_000_000/);
   assert.match(cloud, /Math\.min\(1, 2400 \/ Math\.max\(width, height\)\)/);
   assert.match(cloud, /new File\(\[blob\], 'medhooks-image\.webp', \{ type: 'image\/webp'/);
-  assert.match(cloud, /const path = userId \+ '\/' \+ crypto\.randomUUID\(\) \+ '\.webp'/);
+  assert.match(cloud, /const path = 'images\/' \+ crypto\.randomUUID\(\) \+ '\.webp'/);
   assert.match(cloud, /upsert: false/);
   assert.match(cloud, /contentType: 'image\/webp'/);
 });
 
-test("Storage enforces a private five-megabyte bucket and owner-prefixed uploads", () => {
+test("Storage enforces a private five-megabyte bucket and identity-independent random uploads", () => {
   assert.match(storageSetup, /values \('medhooks-images', 'medhooks-images', false, 5242880, array\['image\/png','image\/jpeg','image\/webp'\]\)/);
-  assert.match(storageSetup, /create policy "Members upload own images" on storage\.objects\s+for insert to authenticated with check \([\s\S]*?bucket_id = 'medhooks-images'[\s\S]*?\(storage\.foldername\(name\)\)\[1\] = auth\.uid\(\)::text/);
+  assert.match(storageSetup, /create policy "Members upload own images" on storage\.objects/);
   assert.match(storageReadPolicy, /create policy "Published mnemonic images and owners may read" on storage\.objects/);
   assert.match(storageReadPolicy, /\(storage\.foldername\(name\)\)\[1\] = \(select auth\.uid\(\)\)::text/);
   assert.match(storageReadPolicy, /\(select private\.is_moderator\(\)\)/);

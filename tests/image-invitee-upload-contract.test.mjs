@@ -43,8 +43,8 @@ test("submission validates image ownership, scans locally, and keeps image posts
   assert.match(cloud, /imagePath: newImagePath \|\| undefined/);
   assert.match(cloud, /if \(newImagePath\) await removeImage\(newImagePath\)/);
   assert.ok(submit.includes("const safeNewUploadPath = /^images\\/"));
-  assert.match(submit, /admin\.schema\("storage"\)\.from\("objects"\)/);
-  assert.match(submit, /eq\("owner_id", user\.id\)/);
+  assert.match(submit, /admin\.rpc\(\s*"medhooks_storage_object_owner_matches"/);
+  assert.doesNotMatch(submit, /admin\.schema\("storage"\)/);
   assert.match(submit, /imagePath\.includes\("\.\."\)/);
   assert.match(submit, /admin\.storage\.from\("medhooks-images"\)\.download\(imagePath\)/);
   assert.match(submit, /inspectImageOcr\(fileBytes, imageMime, imageDimensions\)/);

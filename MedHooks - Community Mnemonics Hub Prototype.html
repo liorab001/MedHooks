@@ -2592,16 +2592,16 @@
       state.role = ['moderator', 'admin'].includes(roleName) && !cloudRole?.is_suspended ? 'moderator' : 'student';
       updateCloudAuthUI();
       await refreshCloudContent();
-      if (state.activeTab === 'moderator') {
-        if (state.role === 'moderator') {
-          await renderCloudModeratorQueue();
-        } else {
-          cloudReports = [];
-          cloudPendingSubmissions = [];
-          cloudModeratorPosts = [];
-          pendingCloudModeration = null;
-          switchTab('browse');
-        }
+      if (state.role === 'moderator') {
+        // Fetch the moderator-only pending queue as soon as the active moderator identity
+        // is resolved, so the navigation badge is correct even before opening the queue tab.
+        await renderCloudModeratorQueue();
+      } else {
+        cloudReports = [];
+        cloudPendingSubmissions = [];
+        cloudModeratorPosts = [];
+        pendingCloudModeration = null;
+        if (state.activeTab === 'moderator') switchTab('browse');
       }
       updateBadges();
       cloudInitialIdentityResolved = true;

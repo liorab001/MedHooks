@@ -184,7 +184,7 @@ async function createSyntheticUser(label, role) {
 }
 
 async function uploadImage(user, bytes, extension = "png") {
-  const path = user.id + "/" + randomUUID() + "." + extension;
+  const path = "images/" + randomUUID() + "." + extension;
   const encodedPath = path.split("/").map(encodeURIComponent).join("/");
   const response = await fetch(
     SUPABASE_URL + "/storage/v1/object/medhooks-images/" + encodedPath,
@@ -404,10 +404,9 @@ async function main() {
     await assertStorageDenied(positivePath, secondMember.accessToken, "A second ordinary member");
     await assertStorageDenied(positivePath, SUPABASE_ANON_KEY, "An anonymous visitor");
 
-    const foreignUploadPath = member.id + "/" + randomUUID() + ".png";
-    const encodedForeignPath = foreignUploadPath.split("/").map(encodeURIComponent).join("/");
-    const foreignUpload = await fetch(
-      SUPABASE_URL + "/storage/v1/object/medhooks-images/" + encodedForeignPath,
+    const encodedExistingPath = positivePath.split("/").map(encodeURIComponent).join("/");
+    const collisionUpload = await fetch(
+      SUPABASE_URL + "/storage/v1/object/medhooks-images/" + encodedExistingPath,
       {
         method: "POST",
         headers: {
@@ -418,8 +417,10 @@ async function main() {
         body: positiveBytes,
       },
     );
-    assert.ok(!foreignUpload.ok,
-      "A second ordinary member unexpectedly uploaded into another contributor's folder.");
+    assert.ok(!collisionUpload.ok,
+      "A second ordinary member unexpectedly overwrote an existing contributor image.");
+    assert.ok(positivePath.startsWith("images/") && !positivePath.includes(member.id),
+      "Image object keys must not expose contributor Auth UUIDs.");
     const foreignSubmit = await submitMnemonic(secondMember, "foreign-image-path", positivePath);
     assert.equal(foreignSubmit.response.status, 403,
       "The submit handler must reject another member's image object path.");

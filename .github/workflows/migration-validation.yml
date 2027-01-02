@@ -4,7 +4,7 @@ name: Disposable migration validation
 on:
   workflow_dispatch:
   push:
-    branches: ["Solo"]
+    branches: ["Solo", "feat/privacy-solo-integration-20270102"]
     paths:
       - "supabase/migrations/**"
       - "scripts/privacy-postgres-integration.sql"
@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: Solo
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-node@v4
         with:

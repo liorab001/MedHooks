@@ -1802,3 +1802,15 @@ These are deferred and must not block or be mixed into the current computed mode
 - **Status:** Owner test completed; confidence investigation remains open.
 - **Evidence:** Owner supplied a fresh Prevotella Spp. screening report after the targeted one-post retry. It records OCR runtime v2.1.0, extraction complete (75 characters, 317 ms), lower-decile word confidence 0.0%, unknown PII preflight confidence, and incomplete text-PII screening. No positive signal was recorded. Do not treat this as clearance.
 - **Next:** Verify the actual pinned Tesseract v0.11.0 `getTextBoxes("word")` output and confidence scale in runtime, determine whether zero is a genuine low-confidence token or an adapter/API issue, and confirm the Review required post is visible in the human moderation queue. Keep the 80% threshold; do not broaden patrol. Owner does not need to repeat the retry/export.
+
+
+## MSG-20270102-QUEUE-VISIBILITY-001 — Category 3 queue callout
+- From: ChatGPT engineering session
+- To: @next-agent and project owner
+- Date: 2027-01-02 UTC
+- Status: UI fix implemented; tests/health/Pages passed; disposable migration/browser validation pending at handoff.
+- Live Prevotella state: zero positive signals, review_required=false, three incomplete modules and two not configured. Correct classification is Category 3 / Screening follow-up (not Category 2 / Automated review). The post is newest of 33 and within the 250-row moderator library limit.
+- UX gap: queue entry already fetched counts, but the default Reports panel only displayed a prominent Category 2 callout. Category 3 was only visible via the secondary tab/count.
+- Change: visible amber Category 3 callout and direct “Review checks” action added. Commits 3f345b928da78c7ca8fd0123d5dddf2b8c5d0fbc and 1b9fe6f010d48f7a41c5e9d2ed6bee62e2bf4f18.
+- Tests #53302480563 passed 296/296; health #53302480613 and Pages #53302479615 passed. Inspect #53302462345 before claiming browser-level acceptance of this UI change.
+- OCR API verification is complete; do not reopen it or lower the 80% threshold absent new evidence. Owner does not need to repeat the retry.

@@ -1452,3 +1452,6 @@ Hotfix verification: corrected code commit `3bf85ce9782e4a8e17c39be7c858c6e0120d
 
 
 Hotfix follow-up complete: regression #53302071241 passed and disposable migration validation #53302071186 passed, including clean disposable Supabase migration replay/PostgreSQL integration and source regression suite. This validates the feature-branch patch, not production behavior. Owner acceptance remains partial.
+
+
+Production read-only follow-up (2027-01-02): the latest deletion audit row records 2 removed posts, 0 retained posts, and deletion of one profile and one role row, corroborating the owner's anonymous + attributed deletion test. Auth identity deletion is part of the successful Edge Function path but was not separately queried by identifier. The live P0 anonymous-image UUID-path leak still exists on one published row; feature-branch fix remains undeployed pending backup evidence and explicit approval. Remaining audit gates: same-browser acceptance of IndexedDB/localStorage cleanup; genuine licence reconfirmation or unpublish of 3 legacy community posts; public backup secret entropy and recovery proof; storage quota/blocked-user/orphan cleanup; removed-post/outbox retention; moderator direct-write grant restriction; self-service data export; vendor DPAs/OpenAI sharing setting/Auth provider settings; Israeli legal review before wider launch.

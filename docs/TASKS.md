@@ -1,3 +1,7 @@
+
+### SCREENING-OCR-RETRY-UNBLOCK-001 — verification update
+- **Status:** implemented; 291/291 tests passed, health checks passed, and GitHub Pages deployment succeeded on source head `cad8e86b4f60510c9fc6b4856236c89495e24ca4`. Runs: [tests #53293008718](https://github.com/liorab001/MedHooks/actions/runs/53293008718), [health #53293008743](https://github.com/liorab001/MedHooks/actions/runs/53293008743), [Pages #53293007554](https://github.com/liorab001/MedHooks/actions/runs/53293007554).
+- **Still pending:** authenticated moderator must click the targeted Retry local checks control on Prevotella Spp. and export the refreshed report. The live retry cannot be executed from this session without the moderator's authenticated browser session. Do not run broad patrol.
 ## SCREENING-OCR-RETRY-UNBLOCK-001 — allow old saved OCR records to reach current runtime (2027-01-02)
 
 - **Priority:** P1; **Status:** implementation in progress; **Branch:** Solo.

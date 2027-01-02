@@ -63,7 +63,7 @@ test("rejects duplicate mappings and non-monotonic reconciled history", () => {
   );
   assert.throws(
     () => reconcileRestoreMigrationVersions(
-      ["20270102000834", "20270101030000"],
+      ["20270102000848", "20270101020000"],
       localVersions,
     ),
     /not strictly ordered/,

@@ -66,3 +66,11 @@ test("trusted maintenance workflow can verify published projection without widen
   assert.match(publishedProjectionGrant, /GRANT SELECT ON TABLE public\.published_mnemonics TO service_role;/);
   assert.doesNotMatch(publishedProjectionGrant, /GRANT SELECT ON TABLE public\.published_mnemonics TO (?:PUBLIC|anon|authenticated)/);
 });
+
+const imageFinalizer = read("scripts/finalize-image-path-migration.mjs");
+
+test("image finalizer inventories nested Storage folders before cleanup", () => {
+  assert.match(imageFinalizer, /const prefixes = \["images", active\.author\]/);
+  assert.match(imageFinalizer, /Storage list is folder-scoped/);
+  assert.match(imageFinalizer, /name: `\$\{prefix\}\/\$\{row\.name\}`/);
+});

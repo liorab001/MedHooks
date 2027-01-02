@@ -18,7 +18,9 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION private.is_mnemonic_image_owner(text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION private.is_mnemonic_image_owner(text) TO PUBLIC;
+-- Storage SELECT/DELETE policies invoke this helper for both anonymous visitors
+-- and signed-in owners; do not grant execution to every database role.
+GRANT EXECUTE ON FUNCTION private.is_mnemonic_image_owner(text) TO anon, authenticated;
 
 CREATE OR REPLACE FUNCTION private.guard_member_mnemonic_writes()
 RETURNS trigger

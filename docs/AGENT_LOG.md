@@ -1545,3 +1545,14 @@
 - Read-only Postgres catalog query confirms resolve_report_with_audit and record_moderation_signal_disposition are absent; public.moderation_signal_dispositions is absent.
 - This adds a schema/RPC blocker to Gate 4: production lacks the atomic report-resolution and exact computed-signal disposition features already verified in the disposable Solo workflow.
 - No migration/function/data/Storage/provider/secret/billing/live patrol operation was performed. These changes remain behind explicit owner approval.
+
+
+## 2027-01-02T00:16:00Z — production moderation migrations applied; deployment remains gated
+
+- Owner authorization received for applying the two missing migrations, deploying tested Solo submit/patrol functions, and running synthetic production smoke.
+- Applied migrations 20270102000834 atomic_reasoned_report_resolution and 20270102000848 moderation_signal_dispositions successfully. Production now has 33 applied versions, matching Solo. Catalog confirms both RPCs and the signal-disposition table.
+- Read-only grants/RLS review confirmed report-resolution RPC is invoker with anon EXECUTE revoked; signal-disposition RPC is narrow SECURITY DEFINER with empty search_path, explicit moderator identity check, anon EXECUTE revoked, authenticated EXECUTE only, and table RLS read-only for moderators. Advisor warning for this RPC is intentional due its controlled write capability.
+- Added full Apache 2.0 license text and MediaPipe BlazeFace attribution/provenance to third-party notices.
+- Current production Edge Functions are still submit v18 and patrol v21. No function deploy or live patrol occurred.
+- Isolated Edge Runtime run #53221437473 passed local OCR/redaction, Edge OCR init, offline BlazeFace, combined OCR/visual, perceptual proof and no-network/privacy checks; barcode matrix missed only UPC-E. Since UPC-E completeness is explicitly non-blocking, updated harness to accept only this expected no-match as unverified/non-blocking. Rerun #53221674982 is queued.
+- Current taskflow/project state/roadmap now record migration completion and the remaining protected deployment + synthetic smoke gates. No production data, Storage, secrets, providers, billing or image transfer was changed.

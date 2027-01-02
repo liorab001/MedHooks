@@ -1077,81 +1077,46 @@
       border-color: #273244;
     }
 
-    /* MedHooks activity layer — shared by login and contribution flows. */
-    .mh-loading-overlay {
-      position:fixed; inset:0; z-index:95; display:grid; place-items:center; overflow-y:auto; padding:24px;
-      background:radial-gradient(ellipse at 18% 18%,rgba(84,72,196,.24),transparent 38%),radial-gradient(ellipse at 84% 78%,rgba(18,164,183,.16),transparent 34%),linear-gradient(145deg,rgba(3,7,18,.985),rgba(9,13,31,.985) 52%,rgba(5,15,29,.99));
-      backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); color:#eef2ff;
-    }
-    .mh-loading-overlay.hidden { display:none; }
-    .mh-loader-panel {
-      position:relative; width:min(100%,470px); padding:clamp(26px,6vw,42px); overflow:hidden;
-      border:1px solid rgba(167,162,255,.18); border-radius:30px;
-      background:linear-gradient(145deg,rgba(25,30,62,.88),rgba(10,20,39,.92));
-      box-shadow:0 34px 100px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.07); text-align:center; isolation:isolate;
-    }
-    .mh-loader-panel::before {
-      position:absolute; inset:0; z-index:-1;
-      background-image:linear-gradient(rgba(169,180,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(169,180,255,.035) 1px,transparent 1px);
-      background-size:28px 28px; content:""; mask-image:linear-gradient(to bottom,black,transparent 82%);
-    }
-    .mh-loader-glow { position:absolute; top:-110px; left:50%; z-index:-1; width:280px; height:230px; transform:translateX(-50%); border-radius:50%; background:rgba(99,91,220,.22); filter:blur(65px); pointer-events:none; }
-    .mh-loader-visual { position:relative; display:grid; width:160px; height:160px; margin:0 auto 25px; place-items:center; }
-    .mh-loader-visual::before,.mh-loader-visual::after { position:absolute; inset:13px; border:1px solid rgba(129,140,248,.16); border-radius:50%; content:""; box-shadow:0 0 45px rgba(99,102,241,.14); }
-    .mh-loader-visual::after { inset:29px; border-color:rgba(45,212,191,.14); }
-    .mh-loader-svg { position:relative; z-index:1; width:154px; height:154px; overflow:visible; filter:drop-shadow(0 0 22px rgba(99,102,241,.22)); }
-    .mh-loader-track { fill:none; stroke:rgba(148,163,184,.17); stroke-width:1.15; }
-    .mh-loader-orbit { fill:none; stroke-width:1.35; stroke-linecap:round; stroke-dasharray:4 8; }
-    .mh-loader-orbit-a { stroke:rgba(165,180,252,.9); } .mh-loader-orbit-b { stroke:rgba(45,212,191,.82); }
-    .mh-loader-spin-a { transform-origin:75px 75px; animation:mh-orbit-spin 13s linear infinite; }
-    .mh-loader-spin-b { transform-origin:75px 75px; animation:mh-orbit-spin 9s linear infinite reverse; }
-    .mh-loader-core { fill:rgba(79,70,229,.18); stroke:#a5b4fc; stroke-width:1.6; }
-    .mh-loader-core-line { fill:none; stroke:#c4b5fd; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; }
-    .mh-loader-node { fill:#5eead4; filter:drop-shadow(0 0 5px rgba(94,234,212,.9)); }
-    .mh-loader-pulse { animation:mh-node-pulse 2.4s ease-in-out infinite; transform-origin:center; }
-    .mh-loader-wordmark { margin:0; color:#c7d2fe; font-size:10px; font-weight:800; letter-spacing:.26em; text-transform:uppercase; }
-    .mh-loader-title { margin:12px 0 0; color:#f8fafc; font-size:clamp(22px,5vw,28px); font-weight:750; letter-spacing:-.035em; line-height:1.18; }
-    .mh-loader-message { max-width:340px; min-height:44px; margin:12px auto 0; color:#aab6d1; font-size:13px; line-height:1.65; }
-    .mh-loader-status { display:inline-flex; align-items:center; gap:9px; margin-top:21px; padding:8px 12px; border:1px solid rgba(148,163,184,.16); border-radius:999px; background:rgba(15,23,42,.56); color:#dbeafe; font-size:9px; font-weight:800; letter-spacing:.16em; }
-    .mh-loader-status-dot { width:6px; height:6px; border-radius:50%; background:#5eead4; box-shadow:0 0 12px rgba(94,234,212,.75); animation:mh-node-pulse 1.8s ease-in-out infinite; }
-    .mh-loader-indeterminate { position:relative; width:min(100%,230px); height:2px; margin:22px auto 0; overflow:hidden; border-radius:99px; background:rgba(148,163,184,.17); }
-    .mh-loader-indeterminate::after { position:absolute; top:0; left:-42%; width:42%; height:100%; border-radius:inherit; background:linear-gradient(90deg,transparent,#818cf8 35%,#5eead4 75%,transparent); content:""; animation:mh-loader-sweep 1.7s ease-in-out infinite; }
-    .mh-loader-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:22px; }
-    .mh-loader-action { min-height:40px; padding:9px 16px; border:1px solid rgba(165,180,252,.3); border-radius:13px; background:rgba(99,102,241,.18); color:#eef2ff; font-size:12px; font-weight:700; transition:background .2s ease,border-color .2s ease,transform .2s ease; }
-    .mh-loader-action:hover { transform:translateY(-1px); border-color:rgba(165,180,252,.65); background:rgba(99,102,241,.3); }
-    .mh-loader-action.secondary { border-color:rgba(148,163,184,.2); background:transparent; color:#b6c2d9; }
-    @keyframes mh-orbit-spin { to { transform:rotate(360deg); } }
-    @keyframes mh-node-pulse { 0%,100% { opacity:.58; transform:scale(.88); } 50% { opacity:1; transform:scale(1.16); } }
-    @keyframes mh-loader-sweep { 0% { transform:translateX(0); } 100% { transform:translateX(340%); } }
-    @media(max-width:480px) { .mh-loading-overlay { padding:15px; } .mh-loader-panel { border-radius:25px; padding:28px 23px 25px; } .mh-loader-visual { width:142px; height:142px; margin-bottom:20px; } .mh-loader-svg { width:140px; height:140px; } }
-    @media(prefers-reduced-motion:reduce) { .mh-loader-spin-a,.mh-loader-spin-b,.mh-loader-pulse,.mh-loader-status-dot,.mh-loader-indeterminate::after { animation:none !important; } .mh-loader-action { transition:none; } }
+    /* MedHooks branded liquid loading animation. */
+    .mh-loading-overlay{position:fixed;inset:0;z-index:95;display:grid;place-items:center;overflow-y:auto;padding:clamp(12px,3vw,28px);background:rgba(244,247,251,.985);color:#0a2a43;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+    .mh-loading-overlay.hidden{display:none}
+    html.dark .mh-loading-overlay{background:rgba(15,23,42,.985);color:#e2e8f0}
+    .mh-loader-stage{width:min(100%,1080px);max-height:calc(100dvh - 28px);aspect-ratio:5/3;display:grid;place-items:center}
+    .mh-loader-scene{display:block;width:100%;height:100%;overflow:visible}
+    .mh-loader-wordmark{font-weight:750;letter-spacing:-1.7px}
+    .mh-loader-title{font-size:17px;font-weight:650;fill:#64748b}
+    .mh-loader-message{font-size:13px;font-weight:500;fill:#94a3b8}
+    html.dark .mh-loader-title{fill:#cbd5e1}
+    html.dark .mh-loader-message{fill:#94a3b8}
+    .mh-loader-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:4px auto 0}
+    .mh-loader-action{min-height:40px;padding:9px 16px;border:1px solid rgba(14,138,126,.3);border-radius:13px;background:rgba(14,138,126,.1);color:#0a2a43;font-size:12px;font-weight:700;transition:background .2s ease,border-color .2s ease,transform .2s ease}
+    .mh-loader-action:hover{transform:translateY(-1px);border-color:rgba(14,138,126,.65);background:rgba(14,138,126,.17)}
+    .mh-loader-action.secondary{border-color:rgba(100,116,139,.25);background:transparent;color:#64748b}
+    html.dark .mh-loader-action{color:#e2e8f0}html.dark .mh-loader-action.secondary{color:#cbd5e1}
+    @media(max-width:640px){.mh-loader-stage{width:100%;aspect-ratio:5/4;max-height:76dvh}.mh-loader-title{font-size:20px}.mh-loader-message{font-size:16px}}
+    @media(prefers-reduced-motion:reduce){.mh-loader-action{transition:none}}
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased">
 
-  <!-- Shared activity screen for authentication and contribution processing. -->
+  <!-- Shared animated MedHooks loading layer. -->
   <div id="activityLoadingOverlay" class="mh-loading-overlay hidden" role="status" aria-live="polite" aria-busy="true">
-    <section class="mh-loader-panel" aria-labelledby="activityLoadingTitle" aria-describedby="activityLoadingMessage">
-      <div class="mh-loader-glow" aria-hidden="true"></div>
-      <div class="mh-loader-visual" aria-hidden="true">
-        <svg class="mh-loader-svg" viewBox="0 0 150 150" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle class="mh-loader-track" cx="75" cy="75" r="62" /><circle class="mh-loader-track" cx="75" cy="75" r="48" />
-          <g class="mh-loader-spin-a"><ellipse class="mh-loader-orbit mh-loader-orbit-a" cx="75" cy="75" rx="70" ry="25" transform="rotate(-32 75 75)" /><circle class="mh-loader-node mh-loader-pulse" cx="137" cy="34" r="3.3" /></g>
-          <g class="mh-loader-spin-b"><ellipse class="mh-loader-orbit mh-loader-orbit-b" cx="75" cy="75" rx="67" ry="23" transform="rotate(58 75 75)" /><circle class="mh-loader-node" cx="75" cy="8" r="2.7" /></g>
-          <path class="mh-loader-core" d="M75 43 102.7 59v32L75 107 47.3 91V59L75 43Z" /><path class="mh-loader-core-line" d="M62 67h26M62 77h26M67 87h16" />
-          <circle class="mh-loader-node" cx="75" cy="58" r="3.1" /><circle class="mh-loader-node mh-loader-pulse" cx="48" cy="75" r="2.8" /><circle class="mh-loader-node mh-loader-pulse" cx="102" cy="75" r="2.8" />
-        </svg>
-      </div>
-      <p class="mh-loader-wordmark">MedHooks · your memory, in motion</p>
-      <h2 id="activityLoadingTitle" class="mh-loader-title">Connecting your study space</h2>
-      <p id="activityLoadingMessage" class="mh-loader-message">Verifying your session and syncing your library.</p>
-      <div class="mh-loader-status" aria-hidden="true"><span class="mh-loader-status-dot"></span><span id="activityLoadingStatus">VERIFYING SESSION</span></div>
-      <div class="mh-loader-indeterminate" aria-hidden="true"></div>
-      <div id="activityLoadingActions" class="mh-loader-actions hidden">
-        <button id="activityLoadingRetry" type="button" class="mh-loader-action" onclick="retryCloudIdentityLoad()">Try again</button>
-        <button id="activityLoadingDismiss" type="button" class="mh-loader-action secondary" onclick="dismissAuthLoading()">Continue to library</button>
-      </div>
-    </section>
+    <div class="mh-loader-stage">
+      <svg class="mh-loader-scene" viewBox="0 0 1200 720" role="img" aria-labelledby="mhSceneTitle mhSceneDesc" xmlns="http://www.w3.org/2000/svg">
+        <title id="mhSceneTitle">MedHooks loading</title><desc id="mhSceneDesc">The rigid MedHooks stethoscope and hook dip through an ECG complex as navy droplets splash outward.</desc>
+        <defs><radialGradient id="mhImpactGlow"><stop offset="0" stop-color="#0e8a7e" stop-opacity=".14"/><stop offset="1" stop-color="#0e8a7e" stop-opacity="0"/></radialGradient></defs>
+        <ellipse cx="600" cy="444" rx="205" ry="88" fill="url(#mhImpactGlow)"/>
+        <g transform="translate(545 376) scale(.55)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M-62 80H10M186 80H248" stroke="#0E8A7E" stroke-width="12"/><path id="mhEcgPulse" d="M10 80 L56 80 L68 64 L82 96 L100 16 L116 124 L134 62 L146 80 L186 80" stroke="#0A2A43" stroke-width="12"/></g>
+        <g id="mhImpactCrown" transform="translate(600 420)" opacity="0"><path id="mhCrownLeft" fill="#0A2A43" d="M0 0C-9-5-18-16-26-30C-17-26-12-20-8-13C-12-26-20-35-34-42C-29-25-21-8-7 5Z"/><path id="mhCrownRight" fill="#0A2A43" d="M0 0C9-5 18-16 26-30C17-26 12-20 8-13C12-26 20-35 34-42C29-25 21-8 7 5Z"/><path d="M-7-4C-18-14-20-23-27-34M7-4C18-14 20-23 27-34" fill="none" stroke="#5baea5" stroke-width="2" stroke-linecap="round" opacity=".64"/></g>
+        <g id="mhDroplets" aria-hidden="true"></g>
+        <g id="mhHookMotion"><g transform="translate(370 144) scale(.46)">
+          <g id="mhStethoscope"><path d="M424 219C384 226 376 258 386 296L408 372M576 219C616 226 624 258 614 296L592 372" stroke="#0E8A7E" stroke-width="17" stroke-linecap="round" fill="none"/><path fill="#0A2A43" d="M422 213C422 206 439 199 452 200C461 201 465 213 463 224C461 232 449 234 430 231C423 230 422 221 422 213ZM578 213C578 206 561 199 548 200C539 201 535 213 537 224C539 232 551 234 570 231C577 230 578 221 578 213Z"/><path d="M410 374C426 426 458 454 500 454C542 454 574 426 590 374" stroke="#0A2A43" stroke-width="27" stroke-linecap="round" fill="none"/></g>
+          <g id="mhHook"><path fill="#0A2A43" d="M488 456A12 12 0 0 1 512 456C514 508 492 544 458 576C424 608 398 638 399 682C400 732 439 770 488 772C514 773 536 767 554 756C533 773 508 784 480 784C422 784 376 739 373 682C370 632 396 594 434 558C464 530 487 500 488 456Z"/><path fill="#0E8A7E" d="M375 700C386 760 434 800 492 800C558 800 610 748 608 682C608 666 605 651 601 638C588 666 569 690 546 708C556 711 566 711 575 710C565 748 531 776 486 778C434 779 390 746 375 700Z"/></g>
+        </g></g>
+        <g text-anchor="middle"><text class="mh-loader-wordmark" x="600" y="642" font-size="44" fill="#0A2A43">Med<tspan fill="#0E8A7E">Hooks</tspan></text><text id="activityLoadingTitle" class="mh-loader-title" x="600" y="676">Connecting your study space</text><text id="activityLoadingMessage" class="mh-loader-message" x="600" y="701">Verifying your session and syncing your library.</text><text id="activityLoadingStatus" x="600" y="716" font-size="1" opacity="0">VERIFYING SESSION</text></g>
+      </svg>
+    </div>
+    <div id="activityLoadingActions" class="mh-loader-actions hidden"><button id="activityLoadingRetry" type="button" class="mh-loader-action" onclick="retryCloudIdentityLoad()">Try again</button><button id="activityLoadingDismiss" type="button" class="mh-loader-action secondary" onclick="dismissAuthLoading()">Continue to library</button></div>
   </div>
 
   <!-- ===================== WELCOME GATE ===================== -->
@@ -2439,6 +2404,24 @@
       authLoadingTimeout = null;
     }
 
+    // High-refresh-rate liquid dip animation. The stethoscope and hook remain a
+    // single rigid SVG object; individual droplets remodel their vector outlines.
+    const MedHooksLoaderAnimation = (() => {
+      const NS='http://www.w3.org/2000/svg',cycle=5.5,rate=1.14,gx=600,gy=420,gravity=1180;
+      const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),easeIn=t=>t*t*t,easeOut=t=>1-Math.pow(1-t,3),smooth=t=>t*t*(3-2*t);
+      const hook=document.getElementById('mhHookMotion'),crown=document.getElementById('mhImpactCrown'),left=document.getElementById('mhCrownLeft'),right=document.getElementById('mhCrownRight'),layer=document.getElementById('mhDroplets');
+      const specs=[[-210,-470,7.8,0],[178,-520,8.8,.02],[-292,-355,7,.04],[306,-342,6.8,.01],[-83,-570,6.2,.07],[92,-585,5.6,.05],[-360,-255,5.7,.10],[372,-238,5.4,.08],[-255,-495,5.1,.13],[250,-480,5,.12],[-145,-365,4.7,.16],[150,-390,4.6,.15],[-325,-165,4.1,.20],[336,-175,4,.18],[-42,-435,3.8,.23],[48,-455,3.7,.21],[-235,-290,3.5,.25],[228,-305,3.4,.24]];
+      const drops=specs.map(([vx,vy,size,delay],i)=>{const g=document.createElementNS(NS,'g'),p=document.createElementNS(NS,'path'),gl=document.createElementNS(NS,'path'),dot=document.createElementNS(NS,'ellipse');p.setAttribute('fill','#0A2A43');p.setAttribute('stroke','#071f33');p.setAttribute('stroke-width','.65');gl.setAttribute('fill','none');gl.setAttribute('stroke','#78c8bf');gl.setAttribute('stroke-width','1.7');gl.setAttribute('stroke-linecap','round');gl.setAttribute('opacity','.82');dot.setAttribute('fill','#d1f1ec');dot.setAttribute('opacity','.72');g.append(p,gl,dot);layer.append(g);return{g,p,gl,dot,vx,vy,size:size*1.62,delay,i,flight:-2*vy/gravity};});
+      function hookY(t){if(t<.35)return-120;if(t<.95){const p=(t-.35)/.6;return-120+28*p*p;}if(t<1.8){const p=(t-.95)/.85,d=96,v=93*.85;return-92+(-2*p*p*p+3*p*p)*d+(p*p*p-2*p*p+p)*v;}if(t<2.16)return 4-7*smooth((t-1.8)/.36);if(t<2.56)return-3+3*smooth((t-2.16)/.4);if(t<4.1){const q=t-2.56;return.85*Math.sin(q*4.2)*Math.exp(-1.35*q);}if(t<4.9)return-120*smooth((t-4.1)/.8);return-120;}
+      function outline(L,W,q){const skew=Math.sin(q)*.045*W,n=.025*Math.cos(q*.73)*L;return `M ${(-.72*L).toFixed(2)} ${skew.toFixed(2)} C ${(-.48*L).toFixed(2)} ${(-.62*W).toFixed(2)} ${(-.13*L).toFixed(2)} ${(-.98*W).toFixed(2)} ${(.3*L+n).toFixed(2)} ${(-.83*W).toFixed(2)} C ${(.82*L).toFixed(2)} ${(-.62*W).toFixed(2)} ${(1.06*L).toFixed(2)} ${(-.2*W).toFixed(2)} ${L.toFixed(2)} ${(.19*W).toFixed(2)} C ${(.93*L).toFixed(2)} ${(.69*W).toFixed(2)} ${(.48*L).toFixed(2)} ${(1.03*W).toFixed(2)} ${(.02*L-n*.25).toFixed(2)} ${(.83*W).toFixed(2)} C ${(-.43*L).toFixed(2)} ${(.6*W).toFixed(2)} ${(-.69*L).toFixed(2)} ${(.22*W).toFixed(2)} ${(-.72*L).toFixed(2)} ${skew.toFixed(2)}Z`;}
+      function drawDrop(d,age){const t=age-d.delay;if(t<=0||t>=d.flight*.98){d.g.setAttribute('opacity','0');return;}const vy=d.vy+gravity*t,speed=Math.hypot(d.vx,vy),ratio=clamp(speed/Math.hypot(d.vx,d.vy),.17,1.08),pulse=Math.sin(t/d.flight*Math.PI*2+d.i*.71),L=d.size*(1.55+1.62*(.36+.64*ratio))*(1+.052*pulse),W=d.size*(.78+.43*(1-ratio))*(1-.035*pulse),x=gx+d.vx*t,y=gy+d.vy*t+.5*gravity*t*t,angle=Math.atan2(vy,d.vx)*180/Math.PI;d.g.setAttribute('transform',`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${angle.toFixed(2)})`);d.g.setAttribute('opacity',(Math.min(clamp(t/.045,0,1),clamp((d.flight*.98-t)/.19,0,1))*(.94+.06*Math.sin(d.i*1.7))).toFixed(3));d.p.setAttribute('d',outline(L,W,t*17+d.i));d.gl.setAttribute('d',`M ${(.02*L).toFixed(2)} ${(-.47*W).toFixed(2)} C ${(.24*L).toFixed(2)} ${(-.72*W).toFixed(2)} ${(.63*L).toFixed(2)} ${(-.55*W).toFixed(2)} ${(.78*L).toFixed(2)} ${(-.2*W).toFixed(2)}`);d.dot.setAttribute('cx',(L*.48).toFixed(2));d.dot.setAttribute('cy',(-W*.22).toFixed(2));d.dot.setAttribute('rx',(d.size*.105).toFixed(2));d.dot.setAttribute('ry',(d.size*.075).toFixed(2));}
+      function drawCrown(age){if(age<0||age>.58){crown.setAttribute('opacity','0');return;}const p=age/.58,g=p<.25?easeOut(p/.25):1-easeIn((p-.25)/.75),bend=1+.12*Math.sin(p*Math.PI*2);crown.setAttribute('opacity',(Math.sin(Math.PI*p)*.95).toFixed(3));crown.setAttribute('transform',`translate(${gx} ${gy}) scale(${(.58+.48*g).toFixed(3)} ${(.6+.42*g).toFixed(3)})`);left.setAttribute('d',`M0 0 C${(-9*bend).toFixed(1)} -5 -18 -16 -26 -${(30*g).toFixed(1)} C-17 -26 -12 -20 -8 -13 C-12 -26 -20 -35 -34 -42 C-29 -25 -21 -8 -7 5Z`);right.setAttribute('d',`M0 0 C${(9*bend).toFixed(1)} -5 18 -16 26 -${(30*g).toFixed(1)} C17 -26 12 -20 8 -13 C12 -26 20 -35 34 -42 C29 -25 21 -8 7 5Z`);}
+      let raf=0,startAt=0,running=false;function frame(now){if(!running)return;const t=((now-startAt)/1000*rate%cycle+cycle)%cycle;hook.setAttribute('transform',`translate(0 ${hookY(t).toFixed(2)})`);const age=(t-.95+cycle)%cycle;drops.forEach(d=>drawDrop(d,age));drawCrown(age);raf=requestAnimationFrame(frame);}
+      function start(){if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){hook.setAttribute('transform','translate(0 0)');layer.setAttribute('display','none');crown.setAttribute('display','none');return;}if(running)return;running=true;startAt=performance.now();raf=requestAnimationFrame(frame);}
+      function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0;}return{start,stop};
+    })();
+    window.MedHooksLoaderAnimation=MedHooksLoaderAnimation;
+
     function setActivityLoadingState(kind, stage) {
       const overlay = document.getElementById('activityLoadingOverlay');
       const title = document.getElementById('activityLoadingTitle');
@@ -2487,12 +2470,14 @@
       if (retry) retry.classList.toggle('hidden',!(kind === 'auth' && stage === 'error'));
       if (dismiss) dismiss.textContent = isHe ? 'המשך לספרייה' : 'Continue to library';
       overlay.classList.remove('hidden');
+      window.MedHooksLoaderAnimation?.start();
       document.body?.setAttribute('aria-busy',stage === 'error' ? 'false' : 'true');
     }
 
     function hideActivityLoading() {
       clearAuthLoadingTimeout();
       const overlay = document.getElementById('activityLoadingOverlay');
+      window.MedHooksLoaderAnimation?.stop();
       if (overlay) {
         overlay.classList.add('hidden');
         overlay.setAttribute('aria-busy','false');

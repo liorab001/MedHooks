@@ -1790,3 +1790,15 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 - **P1 source parity:** `send-welcome-email` v1 checked into Git with www CORS support and JWT config; 35/35 production-applied migration versions now match repo filenames. One branch-only migration is expected and unapplied.
 - **International direction:** public notice updated for Israel-first, internationally open operation, PPA and conditional GDPR scope; vendor DPA/transfer terms, OpenAI sharing toggle, operator identity and Israeli legal review remain owner/legal checks.
 - **Next:** finish disposable migration/browser validation; fix any failures; then request explicit owner approval before any production deployment, database migration or Storage object mutation. Preserve no-Netlify dependency, Solo Pages production path, identity-detached recovery, human-only consequential moderation, and the small-launch additive progression axis.
+
+
+## MSG-20270102-014 — Disposable workflow checkout correction
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Finding:** the first successful disposable run (#53297222433) was not evidence for the feature branch because `migration-validation.yml` explicitly checked out `Solo`.
+- **Fix:** removed the hard-coded `ref: Solo`; `actions/checkout` now checks out the triggering ref. The workflow still runs on Solo pushes, and now also validates `feat/**` branches against their own migrations and source.
+- **Actual feature-branch validation:** [#53297603457](https://github.com/liorab001/MedHooks/actions/runs/53297603457), currently running on `feat/privacy-legal-readiness-20270102`.
+- **Rule:** do not mark the image-path migration or browser acceptance as validated until #53297603457 succeeds. The previous #53297222433 result is retained only as a Solo baseline check.
+- **Production:** unchanged; no deployment or live data mutation.

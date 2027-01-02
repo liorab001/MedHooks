@@ -425,3 +425,13 @@ These are **documentation-only backlog items** requested by the project owner. T
 - Do not allow image bytes/data URLs into the text Moderations stub or external vision provider.
 - Do not touch production functions, migrations, data, Storage, secrets, providers or billing.
 - After the member-browser run passes, perform the remaining launch-readiness read-only review and prepare the production parity diff for submit v18 / patrol v21; stop for explicit owner approval.
+
+## UX-LOADING-ANIMATION-001 — branded MedHooks loading animation (2027-01-02)
+
+- Owner approved the custom hook/ECG splash prototype for production integration.
+- Replaced the previous abstract orbital loader in the shared login/submission activity overlay with the branded animated scene.
+- The stethoscope and hook remain one rigid, unjointed SVG assembly. The ECG uses the owner's exact supplied path, scaled proportionally, with short teal extensions. MedHooks wordmark sits below with clear spacing.
+- Navy droplets are individually generated SVG paths whose outlines remodel every animation frame and whose orientation follows instantaneous velocity. The ECG remains stationary; only the droplets/crown and rigid logo assembly animate.
+- Animation runs with requestAnimationFrame only while the overlay is visible and stops when hidden. Reduced-motion mode disables particle motion. Existing auth/submission messages, slow/error/retry/dismiss states, and submission duplicate guard are retained.
+- No moderation logic, backend functions, policies, secrets, migrations, data, or email branding changed.
+- Follow-up: verify live deployment and owner-led real-account login/submission experience. Treat logo hook geometry/colors as provisional reconstruction until replaced by verified vector trace.

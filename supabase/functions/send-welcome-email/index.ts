@@ -30,34 +30,34 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
 Deno.serve(async (req: Request) => {
   const headers = corsHeadersFor(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, headers);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const resendKey = Deno.env.get("RESEND_API_KEY");
-  if (!supabaseUrl || !serviceKey || !resendKey) return json({ error: "Welcome email service is not configured." }, 503);
+  if (!supabaseUrl || !serviceKey || !resendKey) return json({ error: "Welcome email service is not configured." }, 503, headers);
 
   const authorization = req.headers.get("Authorization") || "";
   const token = authorization.replace(/^Bearer\s+/i, "");
-  if (!token) return json({ error: "Sign-in required." }, 401);
+  if (!token) return json({ error: "Sign-in required." }, 401, headers);
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: authData, error: authError } = await admin.auth.getUser(token);
   const user = authData?.user;
-  if (authError || !user?.id || !user.email) return json({ error: "Could not verify the signed-in account." }, 401);
+  if (authError || !user?.id || !user.email) return json({ error: "Could not verify the signed-in account." }, 401, headers);
 
   const createdAt = Date.parse(user.created_at || "");
   const ageMs = Date.now() - createdAt;
   if (!Number.isFinite(createdAt) || ageMs < -5 * 60 * 1000 || ageMs > 30 * 60 * 1000) {
-    return json({ sent: false, skipped: true, reason: "not_a_new_registration" });
+    return json({ sent: false, skipped: true, reason: "not_a_new_registration" }, 200, headers);
   }
 
   const { data: claimed, error: claimError } = await admin.rpc("claim_welcome_email", { p_user_id: user.id });
   if (claimError) {
     console.error("Welcome email claim failed", claimError.message);
-    return json({ error: "Could not prepare welcome email." }, 503);
+    return json({ error: "Could not prepare welcome email." }, 503, headers);
   }
-  if (claimed !== true) return json({ sent: false, alreadySent: true });
+  if (claimed !== true) return json({ sent: false, alreadySent: true }, 200, headers);
 
   const from = "MedHooks <notices@medhooks.app>";
   const replyTo = Deno.env.get("MODERATION_REPLY_TO_EMAIL") || "abk6.yt@gmail.com";
@@ -79,17 +79,17 @@ Deno.serve(async (req: Request) => {
       const detail = String(body?.message || body?.error || "Resend rejected the message").slice(0, 400);
       await admin.from("welcome_email_deliveries").update({ status: "failed", last_error: detail, updated_at: new Date().toISOString() }).eq("user_id", user.id);
       console.error("Welcome email provider rejected request", response.status, detail);
-      return json({ error: "Welcome email could not be sent." }, 502);
+      return json({ error: "Welcome email could not be sent." }, 502, headers);
     }
     await admin.from("welcome_email_deliveries").update({
       status: "sent", provider_message_id: typeof body?.id === "string" ? body.id : null,
       sent_at: new Date().toISOString(), updated_at: new Date().toISOString(), last_error: null
     }).eq("user_id", user.id);
-    return json({ sent: true });
+    return json({ sent: true }, 200, headers);
   } catch (error) {
     const detail = error instanceof Error ? error.message.slice(0, 400) : "Unknown provider error";
     await admin.from("welcome_email_deliveries").update({ status: "failed", last_error: detail, updated_at: new Date().toISOString() }).eq("user_id", user.id);
     console.error("Welcome email delivery failed", detail);
-    return json({ error: "Welcome email could not be sent." }, 502);
+    return json({ error: "Welcome email could not be sent." }, 502, headers);
   }
 });

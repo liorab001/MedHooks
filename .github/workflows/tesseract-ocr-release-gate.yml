@@ -1,0 +1,51 @@
+name: Tesseract OCR release-gate proof
+
+on:
+  push:
+    branches: ["Solo"]
+    paths:
+      - ".github/workflows/tesseract-ocr-release-gate.yml"
+      - "scripts/edge-runtime-image-smoke/user/index.ts"
+      - "scripts/edge-runtime-image-smoke/main/index.ts"
+      - "scripts/edge-runtime-image-smoke/tesseract-poc.ts"
+      - "scripts/run-edge-runtime-image-smoke.sh"
+      - "tests/fixtures/synthetic-ocr-pii-image.mjs"
+      - "supabase/functions/_shared/image-ocr-screening.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medhooks-tesseract-release-gate
+  cancel-in-progress: true
+
+jobs:
+  tesseract-edge-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check the isolated Tesseract worker
+        run: deno check --node-modules-dir=auto scripts/edge-runtime-image-smoke/main/index.ts scripts/edge-runtime-image-smoke/user/index.ts scripts/edge-runtime-image-smoke/tesseract-poc.ts
+
+      - name: Validate isolated runtime smoke script
+        run: bash -n scripts/run-edge-runtime-image-smoke.sh
+
+      - name: Prove local Tesseract OCR in isolated Supabase Edge Runtime
+        run: bash scripts/run-edge-runtime-image-smoke.sh --tesseract-only
+
+      - name: Report release-gate boundary
+        if: success()
+        run: |
+          echo "Tesseract OCR passed its isolated Supabase Edge Runtime proof."
+          echo "This does not deploy production functions or authorize image auto-publication."
+          echo "Human review and private pending image state remain mandatory."

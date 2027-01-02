@@ -312,16 +312,31 @@
 
     async function clearAll() {
       const db = await openDb();
+      const errors = [];
+
       if (db) {
+        for (const storeName of [STATE_STORE, MEDIA_STORE]) {
+          try {
+            await runTx(db, storeName, "readwrite", store => store.clear());
+          } catch (err) {
+            errors.push(err);
+          }
+        }
+      } else if (idb) {
+        errors.push(new Error("IndexedDB could not be opened for secure cache cleanup"));
+      }
+
+      if (localStore) {
         try {
-          await runTx(db, STATE_STORE, "readwrite", store => store.clear());
-          await runTx(db, MEDIA_STORE, "readwrite", store => store.clear());
+          localStore.removeItem(FALLBACK_KEY);
         } catch (err) {
-          // Ignore and continue clearing fallback
+          errors.push(err);
         }
       }
-      if (localStore) {
-        try { localStore.removeItem(FALLBACK_KEY); } catch (err) {}
+
+      if (errors.length) {
+        const detail = errors.map(err => String(err && err.message || err)).join("; ");
+        throw new Error("Could not clear all local persistence stores: " + detail);
       }
       return true;
     }

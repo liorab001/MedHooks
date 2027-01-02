@@ -1615,3 +1615,10 @@ These are deferred and must not block or be mixed into the current computed mode
 - **Implementation:** Overlay now uses a fixed full-viewport box with hidden overflow; scene width is constrained by viewport height on desktop/mobile; the document receives a temporary scroll-lock class while the overlay is visible and the class is removed on hide.
 - **Commits:** App CSS/lifecycle `d28b00695996f1c5cda64f64f5a8f1bfa611d694`; regression test `e44281830fe8d659330102c9251c0a49dae6517a`.
 - **Constraints:** GitHub remains source of truth; `Solo` production branch; GitHub Actions + GitHub Pages primary deployment; Netlify backup only. No moderation/backend/data/email-branding changes.
+
+
+## MSG-20270102-002 — Zero-work patrol result clarity
+- **Status:** Implemented on Solo; Tests #53286918125 and health checks #53286918159 passed.
+- Zero-work patrol responses now separate published posts that are current from image checks deferred for manual review or provider quota. Moderator toast displays those counts and the backend note. This avoids implying zero checks/zero signals equals clearance.
+- No force-rescreen, privacy-gate bypass, or backend data mutation was introduced. GitHub Pages deployment remains unverified in this run; Netlify not used.
+- Commits: `ba01ac34bf0f6081e25207a228c300d03b462521`, `a2832743221ffc0662757cebcf843f4a3d43ac14`, `e2e616237cc1b093aad8fa453acdd1351c5b749a`.

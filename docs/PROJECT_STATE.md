@@ -1545,3 +1545,12 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Updated `scripts/finalize-image-path-migration.mjs` to explicitly list both `images` and the contributor UUID folder, normalize child names to full paths, and compare expected objects. Added regression test. Latest tests #53322122007 passed 309/309; health checks #53322121976 passed. Pages deployment #53322120824 was still in progress at note time.
 - No production data was changed in run #4. No image object has been deleted. Do not rerun apply.
 - Next: wait for Pages deployment success, then owner reruns workflow on Solo with mode `finalize-cleanup` and confirmation checked. If it passes, independently verify active legacy path gone, new active path retained, removed-post path retained, and database references unchanged.
+
+
+## 2027-01-02 — Identity-independent image migration COMPLETE
+- Owner ran workflow #5 (GitHub Actions run 53322368026, commit 796c3e90374fcfd6f6e30e38dd8e0cecca2c68dd), mode `finalize-cleanup`, confirmation checked. Job succeeded.
+- Finalizer log confirms: active post reference verified; published projection verified; new image owner verified; removed-post image and reference verified; legacy active image object removed; new published image object preserved; removed-post image object preserved.
+- Independent post-run production SQL verification confirms exactly two objects remain in `medhooks-images`: (1) `images/338e687c-78e6-4446-afb9-ad551555d418.webp`, owner_id matches contributor, size 48,638 bytes; (2) removed-post legacy object `ca133287-c011-4714-840f-955de130020e/aff13fea-bd9f-45f3-96e1-29f7ae6f83ee.webp`, size 1,842,327 bytes. The old active legacy object is absent.
+- Production `public.mnemonics` row for Prevotella Spp. remains published and points to new identity-independent path. `public.published_mnemonics` projection points to the same new path. Removed post remains status=removed and references its preserved old object.
+- No other post content, attribution, status or anonymous recovery data was changed by finalization. This closes the legacy image-path migration task.
+- Remaining follow-up is post-migration functional acceptance: verify published image loads publicly, authenticated owner can view/edit their post and image, new upload works with identity-independent path, sign-out clears client cache and does not expose private/pending content, and removed-post object is not publicly exposed. These are acceptance checks, not a reason to reopen the completed migration absent a failure.

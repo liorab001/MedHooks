@@ -722,3 +722,8 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 
 
 M-06 validation correction: the earlier successful run checked out Solo and validated only the production baseline. Feature-branch validation now runs against the triggering branch in #53297603457; do not mark P0 locally verified until this run passes.
+
+
+## M-06 trigger hardening update — 2027-01-02
+
+The first feature-branch integration exposed a legacy database trigger still enforcing UUID-folder image paths. The new migration now replaces it with random-key format enforcement and author ownership validation for direct authenticated writes. CI is 297/297; feature-branch disposable validation #53298352967 is pending. No production changes.

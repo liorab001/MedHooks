@@ -2766,7 +2766,14 @@
         note: module.failure_reason || module.reason || ''
       }));
       const imageChecks = [
-        ['OCR extraction', imageOcr.extraction_status || 'not run', (Number(imageOcr.text_characters) || 0) + ' characters; ' + (Number(imageOcr.elapsed_ms) || 0) + ' ms'],
+        ['OCR extraction', imageOcr.extraction_status || 'not run', [
+          (Number(imageOcr.text_characters) || 0) + ' characters',
+          (Number(imageOcr.elapsed_ms) || 0) + ' ms',
+          'runtime: ' + (imageOcr.version || 'unknown'),
+          'engine: ' + (imageOcr.engine || 'unknown'),
+          'lower-decile word confidence: ' + (Number.isFinite(imageOcr.ocr_confidence_percent) ? Number(imageOcr.ocr_confidence_percent).toFixed(1) + '%' : 'unavailable'),
+          'PII preflight confidence: ' + (textPii.confidence || 'unknown')
+        ].join('; ')],
         ['Text-derived PII', textPii.status || 'not configured', (Array.isArray(textPii.signals) ? textPii.signals.length : 0) + ' signal(s)'],
         ['Non-text PII', nonTextPii.status || 'not configured', 'QR: ' + (nonTextPii.detectors?.qr_code || 'not run') + '; face: ' + (nonTextPii.detectors?.face_detection || 'not configured') + '; barcode: ' + (nonTextPii.detectors?.barcode_detection || 'not configured')],
         ['External vision', imageContent.status || 'not applicable', 'Saved provider-screening status'],
@@ -3527,12 +3534,11 @@
     }
 
     function getPostRetryableLocalImageModules(post) {
-      const currentOcrRuntime = post?.aiModerationCategories?.image_ocr_screening?.version === 'image-ocr-runtime-v2.1.0';
-      const retryable = new Set(['image_ocr', 'image_geometry', 'image_perceptual_duplicate']);
-      return getPostIncompletePolicyModules(post).filter(module =>
-        retryable.has(module.module_id) ||
-        (module.module_id === 'image_text_pii' && currentOcrRuntime)
-      );
+      // The saved record may predate the deployed runtime. Requiring its version
+      // to be current here creates a deadlock: only a retry can refresh that record.
+      // The authenticated targeted patrol executes the currently deployed backend.
+      const retryable = new Set(['image_ocr', 'image_text_pii', 'image_geometry', 'image_perceptual_duplicate']);
+      return getPostIncompletePolicyModules(post).filter(module => retryable.has(module.module_id));
     }
 
     function needsPostScreeningFollowUp(post) {
@@ -3643,7 +3649,7 @@
         const ocrRuntimeUpgradeNotice = post.status === 'published' && post.imageId &&
           incompleteModules.some(module => module.module_id === 'image_text_pii') &&
           post.aiModerationCategories?.image_ocr_screening?.version !== 'image-ocr-runtime-v2.1.0'
-          ? '<span class="text-[11px] text-slate-500">OCR confidence upgrade awaits backend rollout.</span>'
+          ? '<span class="text-[11px] text-slate-500">Saved OCR evidence predates the confidence runtime. Use Retry local checks to refresh it.</span>'
           : '';
         const controls = post.status === 'removed'
           ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'publish\')" class="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-700">Restore & publish</button>'

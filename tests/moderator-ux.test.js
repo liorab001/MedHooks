@@ -70,7 +70,7 @@ test('moderator badge uses exact pending counts and refreshes during an active s
   const cloud = readFileSync(new URL('../backend/supabase-client.js', import.meta.url), 'utf8');
   assert.ok(cloud.includes('async function getModeratorQueueCounts()'));
   assert.ok(cloud.includes(".select('id', { count: 'exact', head: true })"));
-  assert.ok(cloud.includes(".in('status', ['pending_review', 'pending'])"));
+  assert.ok(cloud.includes(".eq('status', 'pending_review')"));
   assert.ok(cloud.includes(".eq('status', 'pending')"));
   assert.ok(cloud.includes('getModeratorQueueCounts,'));
 
@@ -95,4 +95,5 @@ test('moderator mnemonic queries use only the live mnemonic_status enum values',
   assert.doesNotMatch(queue, /\.in\('status', \['pending_review', 'pending'\]\)/);
   assert.doesNotMatch(counts, /\.in\('status', \['pending_review', 'pending'\]\)/);
   assert.match(queue, /\.eq\('status', 'pending'\)/); // report_status enum remains distinct and valid
+  assert.match(html, /bg-teal-300 text-slate-950[\s\S]*?focus-visible:outline-teal-200/);
 });

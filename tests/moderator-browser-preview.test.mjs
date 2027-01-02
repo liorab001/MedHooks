@@ -67,6 +67,12 @@ test('member browser uses the actual file picker, form and local submit Edge Fun
   assert.ok(memberJourney.includes("moderationStub.requests.every((item) => item.textOnly && !item.hasImageMaterial)"));
 });
 
+test('member browser acceptance captures HTTP error URLs when a resource logs a console error', () => {
+  assert.ok(memberJourney.includes('const httpErrorResponses = [];'));
+  assert.ok(memberJourney.includes('method: response.request().method()'));
+  assert.ok(memberJourney.includes('HTTP error responses: " + JSON.stringify(httpErrorResponses)'));
+});
+
 test('moderator browser waits for app identity UI to reflect the verified Supabase session', () => {
   assert.ok(browserJourney.includes('await waitFor(async () =>'));
   assert.ok(browserJourney.includes('/Synthetic moderator/i.test(await page.locator("#cloudAuthStatus").innerText())'));

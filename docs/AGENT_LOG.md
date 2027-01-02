@@ -1790,3 +1790,6 @@ Hardened `storage-utils.clearAll()` to surface IndexedDB/localStorage cleanup fa
 - Owner account-deletion test: two posts (one anonymous, one attributed) were uploaded; UI showed success toast and both disappeared from owner's view. No backend read-back was performed, so deletion is owner-observed only, not server-verified. Private storage and Auth identity removal likewise remain unverified.
 - Shared-browser acceptance is partial: stale moderator nav behavior observed and resolved after reload; IndexedDB/localStorage contents, guest report/audit/contributor access and cloud backup/export not yet inspected. Cleanup-failure warning not tested.
 - No production database, Storage, Edge Function, or Solo Pages mutation/deployment. Exact next step: verify CI for the latest feature head, then continue remaining manual acceptance and server-side deletion read-back on disposable accounts only.
+
+
+- Follow-up verification: corrected code commit `3bf85ce9782e4a8e17c39be7c858c6e0120d318f` passed regression CI #53302071241. Disposable migration validation #53302071186 was in progress at last inspection. Initial failing run #53301974977 is superseded by this passing regression run; do not mark disposable integration green until #53302071186 completes.

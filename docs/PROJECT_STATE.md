@@ -9,6 +9,17 @@
 - Gate 4 remains owner-controlled. Production `submit-mnemonic` v18 and `mnemonic-patrol` v21 retain previously identified external image-transfer paths. Prepare a read-only parity diff only after Gate 3; explicit owner approval is required before production changes.
 - Owner live manual acceptance occurs only after Gate 3 passes, production parity is reviewed, deployment is explicitly approved, and synthetic production smoke passes.
 
+### Current authoritative handoff — 2027-01-02 (Solo / 8d677b5f4aef8282f58d3d671ea94d33d98274cd)
+
+- **Gates 1–3 are complete on Solo.** Disposable #53218912986 passed fresh migration replay, actual submit/patrol handler integration, authenticated Storage/RLS and the full Playwright journey. The browser used a separate ordinary-member session, actual Submit form/file picker, real image upload and submit handler; the moderator inspected and approved the same post through the audited UI.
+- The browser journey verified all four computed-signal dispositions, stale-signal rejection, signed private preview, audited Hide→Remove, audited pending-image approval, private-before/public-after image access, report resolution/contact erasure, and separation of report, signal and post state.
+- Current-head CI: Tests #53218912972 passed; Health #53218913061 passed; Pages #53218911410 passed; disposable #53218912986 passed. The earlier 404 diagnostic loop is resolved; do not repeat it without new evidence.
+- **Gate 4 is the remaining P0 blocker.** Live submit-mnemonic v18 source includes an OpenAI Moderations image-data-URL path and autoPublishEnabled = true, so a clear image can be auto-published. Live mnemonic-patrol v21 source includes an OpenAI Responses image-data-URL vision path. Both deployed functions are ACTIVE and JWT-protected. This contradicts DEC-031; code-path presence does not prove a specific image was transmitted.
+- Solo source is materially safer: submit sends only text to Moderations, runs image checks locally, and keeps image posts pending while privacy preflight is incomplete; patrol explicitly sets EXTERNAL_IMAGE_VISION_ENABLED=false. The passing disposable workflow verifies no image payload reaches the text moderation stub and image posts remain private until human approval.
+- No production function, migration, live data/Storage, patrol, provider, secret or billing operation was performed. Do not invite the pilot cohort or describe production as local-only until Gate 4 is reconciled.
+- Next: prepare exact source/migration/privacy-notice diff and controlled deployment/smoke plan. Read live migration history before proposing a migration. Stop for separate explicit owner approval before any production change; after approval, run synthetic production smoke before owner manual acceptance.
+
+
 ### 2027-01-01 — invitee image upload source contract covered; launch gates still open (Solo)
 - Source tests now cover the full invitee image-upload contract: optional image control, browser MIME/size/dimension/downscale/WebP processing, authenticated own-folder upload to the private bucket, server path ownership validation, local scans/shared envelope, image pending-only publication, moderator role checks and 300-second private preview.
 - Moderator evidence now presents saved provider-screening status without a blanket external-transfer claim; no-match/incomplete/unavailable are not clearance.

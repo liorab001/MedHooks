@@ -318,10 +318,10 @@ test('moderators can retry only incomplete local image checks for published imag
   const client = readFileSync(new URL('../backend/supabase-client.js', import.meta.url), 'utf8');
   assert.match(client, /async function runPatrol\(user, options = \{\}\)[\s\S]*?if \(Array\.isArray\(options\.postIds\)\) body\.postIds = options\.postIds/);
   assert.match(client, /client\.functions\.invoke\('mnemonic-patrol', \{ body \}\)/);
-  assert.match(html, /function getPostRetryableLocalImageModules\(post\)[\s\S]*?image-ocr-runtime-v2\.1\.0/);
-  assert.match(html, /retryable = new Set\(\['image_ocr', 'image_geometry', 'image_perceptual_duplicate'\]\)/);
-  assert.match(html, /module\.module_id === 'image_text_pii' && currentOcrRuntime/);
-  assert.match(html, /OCR confidence upgrade awaits backend rollout/);
+  assert.match(html, /function getPostRetryableLocalImageModules\\(post\\)[\\s\\S]*?image_text_pii/);
+  assert.match(html, /retryable = new Set\\(\\['image_ocr', 'image_text_pii', 'image_geometry', 'image_perceptual_duplicate'\\]\\)/);
+  assert.doesNotMatch(html, /currentOcrRuntime/);
+  assert.match(html, /Saved OCR evidence predates the confidence runtime/);
   assert.match(html, /function retryPostScreening\(postId\)[\s\S]*?cloudApi\.runPatrol\(cloudUser, \{ postIds: \[postId\] \}\)/);
   assert.match(html, /post\.status === 'published' && post\.imageId/);
   assert.match(html, /Retry local checks/);

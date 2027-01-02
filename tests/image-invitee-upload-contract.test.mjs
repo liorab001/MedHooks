@@ -9,7 +9,7 @@ const previewPolicy = read("../backend/image-preview-policy.mjs");
 const submit = read("../supabase/functions/submit-mnemonic/index.ts");
 const storageSetup = read("../supabase/migrations/20261230225445_initial_medhooks_backend.sql");
 const storageReadPolicy = read("../supabase/migrations/20261230225856_harden_rls_and_published_images.sql");
-const privacyMigration = read("../supabase/migrations/20270102121618_privacy_anon_image_storage_owner_paths.sql");
+const privacyMigration = read("../supabase/migrations/20270102153833_privacy_anon_image_storage_owner_paths.sql");
 
 test("signed-in contributor image upload stays available and sanitizes before private Storage upload", () => {
   assert.match(html, /id="mediaInput" type="file" accept="\.png,\.jpg,\.jpeg,\.webp"/);

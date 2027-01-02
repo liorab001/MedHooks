@@ -1738,3 +1738,17 @@ These are deferred and must not block or be mixed into the current computed mode
 - **Release boundary:** the anonymous image-path leak and cloud IndexedDB exposure are added invite-only release blockers. Existing owner-led browser E2E and image-human-approval contract remain in force. No detector research expansion.
 - **Safety boundary:** no merge/push to `Solo`, Pages deployment, production Supabase migration/function deployment, live patrol, provider/secret/billing change, or live user-data/Storage mutation without separate explicit owner approval. No Netlify dependency. Preserve identity-detached recovery; never fabricate licence consent or expose secret values.
 - **Current status:** documentation/taskflow/handoff/decision axis recorded on the working branch. Code inspection and implementation remain the next step; do not report the privacy defects fixed yet.
+
+
+## MSG-20270102-011 — Cloud-mode IndexedDB privacy fix implemented and CI-verified
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Task:** `PRIVACY-CLOUD-IDB-CACHE-001`
+- **Branch:** `feat/privacy-legal-readiness-20270102`
+- **Status:** source implementation complete; CI verified; production deployment and owner browser acceptance remain pending.
+- **Changes:** cloud mode bypasses legacy `persistAppState()` and `hydrateAppState()`; cloud startup clears any pre-existing legacy local state; `SIGNED_OUT` clears the local database and in-memory mnemonic collection; successful account deletion clears local state; cloud-mode Saved Data & Media hides local demo export/import/reset and the handlers fail closed if invoked.
+- **Verification:** [GitHub Actions #53295198044](https://github.com/liorab001/MedHooks/actions/runs/53295198044), `npm test`: 293 passed, 0 failed.
+- **Caveat:** this is not live production protection yet. Do not mark production verified until a separately approved release and owner browser test confirm no cloud mnemonic, anonymous contributor identity or moderator reason remains in IndexedDB after sign-out/deletion.
+- **Next work:** P0 `PRIVACY-ANON-IMAGE-PATH-001`. Live read-only evidence confirms 1 published anonymous image post and 1 UUID-prefixed anonymous image path; no production rows or Storage objects have been changed.

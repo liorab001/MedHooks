@@ -10,6 +10,7 @@
   - `model.json` (196,835 bytes): `23efcb74f315004e28ae19c19f08cb2cc35837dd6b5f1f18462b54384bec5448`
   - `group1-shard1of1.bin` (1,026,192 bytes): `5c3f885a2fd36cb36a6e8bf96a902d9702d486dc76454536e7c15ba73c4e5b42`
 - The weight binary is represented as base64 in `weights-base64.mjs` so it is in the Deno module graph without runtime filesystem reads or network fetches. Decode and verify SHA-256 before constructing a TensorFlow.js IOHandler.
+- The full Apache License 2.0 text is retained at `third_party_licenses/MEDIAPIPE-BLAZEFACE-APACHE-2.0.txt`; the corresponding component attribution is listed in the repository `THIRD_PARTY_NOTICES.md`.
 - Do not use TFHub/Kaggle URLs at runtime. Asset acquisition is not proof of detector accuracy or production readiness.
 
 Copyright 2021 Google LLC. Licensed under the Apache License, Version 2.0.

@@ -791,3 +791,8 @@ The owner has explicitly separated the invite-only/small-group launch from the l
 - Each new module is integrated additively with its own status, version, redacted evidence and uncertainty. Retryable incomplete, unavailable/not configured, and intentionally human-only must be distinct outcomes. A module is never marked complete merely because it was attempted.
 - Phase 1 uses the pinned Tesseract WASM word-level confidence API. A conservative lower-decile confidence aggregate is derived from at least three usable words; only the aggregate is persisted. Positive PII matches remain actionable at low confidence. Missing/low confidence with no positive signal remains incomplete. Raw OCR text and word boxes are discarded.
 - No external image transfer, provider, cost, secrets, production deployment, live patrol or production data mutation is authorized by this roadmap task. Those require separate explicit approval.
+
+
+### Phase 1 operational retry path — 2027-01-02
+
+Manage posts now surfaces a Retry local checks control only for published image posts with incomplete retryable local modules (OCR, text/non-text PII, image geometry, perceptual duplicate). The frontend passes one post ID to the existing moderator-authenticated mnemonic-patrol targeted retry contract. The Edge Function validates that target as published and writes the retry audit before starting work. This does not retry not-configured detectors or the intentionally human-only external image-content path. It does not invoke a full-library patrol, bypass the privacy gate, or change visibility. An authenticated browser click-through remains outstanding.

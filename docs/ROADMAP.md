@@ -658,3 +658,10 @@ This supersedes earlier roadmap language that treated broad detector research/co
 - **Phase 4:** image safety/content triage; external providers remain disabled absent explicit owner approval.
 - **Phase 5:** dedicated medical accuracy and spam/abuse modules with independent evaluation and advisory-only semantics.
 - Every phase must preserve manual human authority and must not add a new launch gate, auto-publication behavior, visibility mutation, report, flag or sanction side effect.
+
+
+### Phase 1 completion addendum — 2027-01-02
+
+- Tesseract word-level confidence integration and per-post targeted retry UI are implemented. The moderator can retry incomplete local checks for an eligible published image post without running a full-library patrol. Retry is authenticated and audited by the already deployed targeted patrol route.
+- CI verification: 289/289 tests, health checks and GitHub Pages deployment passed on final code head cf033f8f7e7a31de1b54866e25c916962b8f55d3. Local image runtime and isolated Tesseract proofs passed on OCR code head c6f32cdfd71837ce0d234362199d92adeeda27e3.
+- Remaining acceptance is a real authenticated moderator browser click-through; no live retry has been run. Phase 2 bounded OCR preprocessing/retry remains next. Neither is a launch gate.

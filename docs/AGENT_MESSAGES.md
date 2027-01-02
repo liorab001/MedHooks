@@ -1654,3 +1654,16 @@ These are deferred and must not block or be mixed into the current computed mode
 - **Phase 1 implementation:** Pinned Tesseract WASM exposes word-level confidence. Added a conservative lower-decile confidence aggregate requiring at least three usable words, passed it into image text-PII preflight, and retained only the aggregate. Low/missing confidence with no positive signal remains incomplete; positive PII remains actionable even at low confidence. Added unit tests, launch-gate invariant test and runtime smoke assertion.
 - **Commits:** ffa03c49a4f85951d143ef74cf6cb07bdb97ca2d, e98ca5d1451a032269d8ef4146f029d9b46671dc, 86ecb8d1eddf287f01ccd28894648c208b92e4f1, de6260fcc6b2335a3e5c6b2c0757d7d3f187061a, 7f2da7143727c9270226ddd927818e0fd92bd9cd.
 - **Next:** Verify final Solo head with npm test, health checks, local image runtime proofs and GitHub Pages. If green, Phase 1 is verified; do not deploy Supabase functions or run live patrol without separate approval. Continue Phase 2 bounded local OCR preprocessing/retry, then Phase 3 local visual PII detector evaluation. Keep external vision disabled absent exact provider/model/privacy/cost approval.
+
+
+## MSG-20270102-006 — Phase 1 screening progress and targeted retry UI
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** Implemented on Solo; CI green; authenticated browser acceptance outstanding.
+- **Owner instruction:** Screening coverage must be additive and must not hold up the invite-only/small-group launch. Do not make 100% screening coverage, all detectors, semantic vision or medical accuracy a launch gate. Preserve existing required text-only safety/copyright checks and private/pending image state until authenticated human approval.
+- **Implemented:** Tesseract word-level confidence, conservative lower-decile aggregate with minimum three usable words, confidence-aware text-PII preflight, no raw OCR/word-box persistence. Manage posts now offers Retry local checks for a published image post only when incomplete retryable local modules exist. It calls the existing authenticated targeted patrol route for exactly one post; not-configured and intentionally human-only external image-content checks are excluded.
+- **Checks:** 289/289 tests, health checks and Pages deployment passed on head cf033f8f7e7a31de1b54866e25c916962b8f55d3. Local image runtime, policy envelope and isolated Tesseract proofs passed on OCR-code head c6f32cdfd71837ce0d234362199d92adeeda27e3.
+- **Production:** Supabase read-only list shows mnemonic-patrol v23 ACTIVE, verify_jwt=true; existing task log records v23 deployed from Solo with targeted retry support. No function deployment, live patrol/retry, production data/Storage mutation, provider/secret/billing change or external image transfer in this patch.
+- **Next:** Owner/moderator browser click-through of Retry local checks on a published post with retryable incomplete modules. Verify only that post is processed, one moderator-attributed retry audit exists, and the report refreshes. Then continue Phase 2 bounded OCR preprocessing/retry. Do not run a live retry without the owner's deliberate click.

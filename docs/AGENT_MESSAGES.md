@@ -1890,3 +1890,6 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 
 
 - **Final hotfix CI:** regression #53302071241 passed; disposable migration validation #53302071186 passed, including migration replay/PostgreSQL integration and source regression suite. This closes technical CI for the moderator-nav patch; manual browser retest on a true account switch is still recommended after a future authorized deployment.
+
+
+- Production verification update (2027-01-02): latest account-deletion audit row confirms 2 posts removed, 0 retained, and one profile + role row deleted, matching owner test. Auth deletion was not independently queried, although the Edge Function returns success only after Auth admin deletion succeeds. A live read-only query still finds one published anonymous image exposing an account UUID in its Storage path; P0 feature fix is tested but not deployed. Remaining audit items: 3 legacy licence reconfirmations/unpublish, backup secret entropy/recovery evidence, shared-browser cache acceptance, storage quota/orphan controls, removed-post/outbox retention, moderator direct-write grant hardening, self-service export, vendor DPA/OpenAI/Auth provider checks, Israeli legal review. No production writes.

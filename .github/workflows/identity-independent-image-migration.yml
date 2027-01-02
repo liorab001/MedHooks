@@ -1,0 +1,77 @@
+name: MedHooks identity-independent image migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Dry-run first; apply only after reviewing the candidate count"
+        required: true
+        type: choice
+        options:
+          - dry-run
+          - apply
+      confirm_live_data_change:
+        description: "Required for apply mode: confirm the one active image migration"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medhooks-identity-independent-image-migration
+  cancel-in-progress: false
+
+jobs:
+  migrate-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: https://nyfmtjewncporixcowcf.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - name: Check out Solo
+        uses: actions/checkout@v4
+        with:
+          ref: Solo
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate migration mode and credentials
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+          CONFIRM: ${{ inputs.confirm_live_data_change }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SUPABASE_SERVICE_ROLE_KEY}" ]]; then
+            echo "::error::Missing repository secret SUPABASE_SERVICE_ROLE_KEY."
+            exit 1
+          fi
+          echo "::add-mask::${SUPABASE_SERVICE_ROLE_KEY}"
+          if [[ "$MODE" == "apply" ]]; then
+            if [[ "$CONFIRM" != "true" ]]; then
+              echo "::error::Apply mode requires confirm_live_data_change=true."
+              exit 1
+            fi
+            echo "MEDHOOKS_ALLOW_LIVE_STORAGE_MUTATION=1" >> "$GITHUB_ENV"
+          elif [[ "$MODE" != "dry-run" ]]; then
+            echo "::error::Unknown migration mode."
+            exit 1
+          fi
+
+      - name: Run image-path inventory or migration
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          if [[ "$MODE" == "apply" ]]; then
+            node scripts/migrate-image-paths-to-identity-independent.mjs --apply --confirm-live-data-change
+          else
+            node scripts/migrate-image-paths-to-identity-independent.mjs
+          fi

@@ -1880,3 +1880,19 @@ These are deferred and must not block or be mixed into the current computed mode
 - Start with read-only production parity and backup-readiness verification. Confirm a restorable encrypted backup and passphrase entropy without disclosing secrets. Prepare the exact migration and dry-run object inventory; do not pause uploads, apply SQL, rewrite/delete Storage objects, deploy Edge Functions or trigger a production release until the owner explicitly approves that production sequence.
 - Once approved, follow the ordered rollout in the taskflow: backup → pause uploads → migration → dry-run inventory → guarded copy/update/projection verification/delete → deploy tested submit-mnemonic → Solo GitHub Pages release → synthetic production smoke → verify access → resume uploads → owner same-browser sign-out/reload/cache and account-deletion acceptance.
 - Preserve all existing Solo moderation/OCR/report/account-deletion workflows and identity-detached anonymous recovery. No Netlify dependency; no unrelated refactor or feature expansion.
+
+
+## MSG-20270102-PRIVACY-ROLLOUT-HANDOFF-001 — Current production privacy state
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** In progress; rights and Storage-policy gates complete; existing image migration pending dry-run.
+- **Authoritative task:** `PRIVACY-LEGAL-READINESS-001` in `docs/TASKS.md`; newest checkpoint in `docs/PROJECT_STATE.md` and `docs/AGENT_LOG.md` supersedes stale earlier statements below.
+- **Rights:** owner explicitly consented to CC BY-SA 4.0 for MOA: Tetracyclines, Which benzos should be used in patients with liver disease?, and Prevotella Spp. The exact three rows now have `legacy_rights_reconfirmed_at`; live count of published non-demo rights exceptions is 0. Do not reapply or alter those timestamps.
+- **Storage policy:** live Supabase migration `20270102153833_privacy_anon_image_storage_owner_paths` is applied. Repository filename matches applied version: `supabase/migrations/20270102153833_privacy_anon_image_storage_owner_paths.sql`. Do not edit/rename applied migration.
+- **Image data:** two legacy objects remain. Only active candidate is the published Prevotella Spp. image at old account-folder path. A second object belongs to a removed post (`טסט Seven Seven`) and must remain untouched. Migration script must be dry-run reviewed before apply; apply workflow is guarded by explicit boolean and owner's prior authorization covers exactly one active candidate only.
+- **Workflow:** `.github/workflows/identity-independent-image-migration.yml`; manually dispatch on branch `Solo`, mode `dry-run`. Expected exactly one active eligible image; if count/path mapping differs, stop. Do not set apply until dry-run output is reviewed. If expected, run apply with `confirm_live_data_change=true`.
+- **CI:** two tests referenced old migration filename after version alignment; both were updated. Latest tests #53319672985 passed, health checks #53319673000 passed. Pages build/deploy #53319671820 was in progress at handoff. Older failed tests runs are superseded.
+- **Production functions:** submit-mnemonic v20 and mnemonic-patrol v24 ACTIVE, verify_jwt true. No function deployment in this checkpoint.
+- **After image move:** verify new key and DB row, published projection, owner/moderator/public access boundaries, no access to removed image; run targeted production smoke and same-browser sign-out/reload/cache acceptance. Keep GitHub Pages on Solo as primary; Netlify is backup only.
+- **Never:** delete/migrate the removed-post image without a separate retention decision; synthesize consent; reintroduce account identifiers into anonymous recovery; deploy functions or change unrelated moderation/OCR workflows as part of this narrowly scoped task.

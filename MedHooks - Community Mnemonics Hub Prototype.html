@@ -3628,9 +3628,14 @@
         const approvePendingBtn = post.status === 'pending'
           ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'publish\')" class="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-800">Approve & publish</button>'
           : '';
+        const retryableLocalModules = new Set(['image_ocr', 'image_text_pii', 'image_nontext_pii', 'image_geometry', 'image_perceptual_duplicate']);
+        const retryLocalChecksBtn = post.status === 'published' && post.imageId &&
+          incompleteModules.some(module => retryableLocalModules.has(module.module_id))
+          ? '<button type="button" onclick="retryPostScreening(' + htmlJsArg(post.id) + ')" class="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Retry local checks</button>'
+          : '';
         const controls = post.status === 'removed'
           ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'publish\')" class="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-700">Restore & publish</button>'
-          : approvePendingBtn +
+          : approvePendingBtn + retryLocalChecksBtn +
             '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'flag\')" ' + (post.moderatorFlagged ? 'disabled' : '') + ' class="rounded-lg border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-800 disabled:opacity-40">Flag</button>' +
             (post.moderatorFlagged ? '<button type="button" onclick="cloudModeratePost(' + htmlJsArg(post.id) + ', \'unflag\')" class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">Clear flag</button>' : '') +
             clearCopyrightBtn +
@@ -7690,6 +7695,30 @@
           <td class="px-5 py-3 text-xs"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">${escapeHtml(row.notification || 'Not sent in prototype')}</span></td>
         </tr>
       `).join('');
+    }
+
+    async function retryPostScreening(postId) {
+      const post = cloudModeratorPosts.find(item => item.id === postId);
+      if (!post || post.status !== 'published' || !post.imageId) {
+        showToast('Only published image posts with retryable local checks can be retried.');
+        return;
+      }
+      const retryableLocalModules = new Set(['image_ocr', 'image_text_pii', 'image_nontext_pii', 'image_geometry', 'image_perceptual_duplicate']);
+      if (!getPostIncompletePolicyModules(post).some(module => retryableLocalModules.has(module.module_id))) {
+        showToast('No retryable local image checks remain for this post.');
+        return;
+      }
+      try {
+        showToast('Retrying local image checks…');
+        const result = await cloudApi.runPatrol(cloudUser, { postIds: [postId] });
+        await refreshCloudContent();
+        await renderCloudModeratorContent();
+        if (state.activeModTab === 'reports') await renderCloudModeratorQueue();
+        showToast('Local screening retry finished · ' + Number(result.checked || 0) + ' post checked. Re-open the screening report to inspect updated coverage.');
+      } catch (error) {
+        console.error('Targeted local screening retry failed:', error);
+        showToast(error.message || 'Could not retry local image checks.');
+      }
     }
 
     async function runAiPatrol() {

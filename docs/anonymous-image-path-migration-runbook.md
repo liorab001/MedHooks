@@ -14,13 +14,25 @@ The script migrates every active mnemonic image whose existing path has the lega
 
 Do not run the live migration until all of these are true:
 
-1. The Storage RLS migration has been applied to the intended project.
-2. The updated `submit-mnemonic` Edge Function is deployed and verifies new object ownership through `storage.objects.owner_id`.
-3. The updated Solo frontend is released and new uploads use `images/<random-uuid>.<extension>`.
-4. The disposable migration/browser workflow passes with the migration and code in the same branch.
-5. The owner explicitly approves the live data/Storage mutation and confirms a current encrypted backup is available.
+1. The feature-branch migration and disposable migration/browser workflow have passed.
+2. The owner explicitly approves the production maintenance window and confirms a current encrypted backup is available.
+3. The deployment sequence below is followed without allowing normal image uploads during the transition.
 
 The script uses the Storage API for copy and delete. Never update or delete rows in `storage.objects` directly with SQL.
+
+## Approved production sequence
+
+The SQL migration changes the table trigger and Storage INSERT policy to require random `images/<uuid>.<extension>` paths. Old clients will no longer be able to upload images after this migration. Use a short image-upload maintenance window:
+
+1. Announce/pause image uploads.
+2. Apply the SQL migration (Storage policies and `guard_member_mnemonic_writes` trigger update).
+3. Run the dry-run inventory; after explicit approval, run the guarded script with `--apply` to migrate every active UUID-prefixed image path.
+4. Verify no active or published path begins with an Auth UUID, and verify author/moderator/public access.
+5. Deploy the updated `submit-mnemonic` Edge Function.
+6. Release the updated Solo frontend so new uploads use random `images/<uuid>.<extension>` keys.
+7. Run the production moderation/image smoke tests and resume uploads.
+
+Do not deploy the new frontend before the Storage migration, because the old INSERT policy rejects random `images/` keys. Do not leave the old frontend active after the migration, because the new INSERT policy rejects UUID-folder keys.
 
 ## Dry run
 
@@ -41,6 +53,8 @@ MEDHOOKS_ALLOW_LIVE_STORAGE_MUTATION=1 \
   node scripts/migrate-image-paths-to-identity-independent.mjs \
   --apply --confirm-live-data-change
 ```
+
+The updated `guard_member_mnemonic_writes` trigger also rejects non-random image paths and, for new/changed image paths submitted by authenticated users, verifies that the Storage object owner matches the post author. An unchanged path on the author's own existing row remains allowed for service-role-migrated objects whose `owner_id` is null.
 
 The script performs, per candidate:
 

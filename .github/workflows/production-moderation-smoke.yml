@@ -35,9 +35,10 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       MEDHOOKS_PRODUCTION_SMOKE_APPROVED: "true"
       MEDHOOKS_PROVISION_SYNTHETIC_MODERATOR: "false"
+      MEDHOOKS_CLEANUP_STALE_SYNTHETIC_ONLY: "true"
       MEDHOOKS_SYNTHETIC_MODERATOR_ID: 4935ba30-665e-4f61-9ee9-293a618aedca
       MEDHOOKS_SYNTHETIC_MODERATOR_EMAIL: medhooks-prod-smoke-moderator-e5c36a71fc5f4c8f@example.invalid
-      MEDHOOKS_STALE_SYNTHETIC_USER_IDS: f816d0ea-0b7d-4459-b4c2-e704dcfb9529
+      MEDHOOKS_STALE_SYNTHETIC_USER_IDS: e32b8069-30b4-4a8d-a604-4a6287e63394
     steps:
       - name: Check out the exact Solo source
         uses: actions/checkout@v4
@@ -97,7 +98,11 @@ jobs:
         run: node scripts/production-moderation-smoke.mjs
 
       - name: Run synthetic production human-moderation smoke and cleanup
-        if: env.MEDHOOKS_PROVISION_SYNTHETIC_MODERATOR != 'true'
+        if: env.MEDHOOKS_PROVISION_SYNTHETIC_MODERATOR != 'true' && env.MEDHOOKS_CLEANUP_STALE_SYNTHETIC_ONLY != 'true'
+        run: node scripts/production-moderation-smoke.mjs
+
+      - name: Remove one prior reserved synthetic account
+        if: env.MEDHOOKS_CLEANUP_STALE_SYNTHETIC_ONLY == 'true'
         run: node scripts/production-moderation-smoke.mjs
 
       - name: Report synthetic moderator bootstrap
@@ -106,8 +111,14 @@ jobs:
           echo "A reserved synthetic Auth identity was created; owner SQL role assignment is still required."
           echo "No posts, reports, image objects or moderation actions were created in this bootstrap step."
 
+      - name: Report synthetic cleanup completion
+        if: success() && env.MEDHOOKS_CLEANUP_STALE_SYNTHETIC_ONLY == 'true'
+        run: |
+          echo "Reserved synthetic Auth account cleanup passed."
+          echo "No new posts, reports, Storage objects or moderation actions were created in cleanup-only mode."
+
       - name: Report release boundary
-        if: success() && env.MEDHOOKS_PROVISION_SYNTHETIC_MODERATOR != 'true'
+        if: success() && env.MEDHOOKS_PROVISION_SYNTHETIC_MODERATOR != 'true' && env.MEDHOOKS_CLEANUP_STALE_SYNTHETIC_ONLY != 'true'
         run: |
           echo "Synthetic production human-moderation smoke passed and cleanup was verified."
           echo "No live patrol was invoked; only synthetic Auth identities, posts, reports and image objects were used."

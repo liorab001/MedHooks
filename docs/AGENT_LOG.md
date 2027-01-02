@@ -1742,3 +1742,8 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 ## 2027-01-02 — Privacy readiness execution started
 
 Created `feat/privacy-legal-readiness-20270102` from Solo and recorded the execution axis in TASKS, ROADMAP, DECISIONS and AGENT_MESSAGES. CI passed 298/298. P0 image path remediation, P1 cloud cache isolation, welcome-email source parity and Israel-first international notice updates are committed on the feature branch only. Disposable migration/browser validation is pending. No production branch, database, Storage objects, Edge Function deployments, secrets or provider settings were changed.
+
+
+## 2027-01-02 — Validation workflow scope correction
+
+The disposable workflow had a hard-coded checkout of Solo despite running on feature branches. Removed that pin so it validates the triggering ref. The previous green run validated Solo only; feature-branch validation #53297603457 is now running. No production changes.

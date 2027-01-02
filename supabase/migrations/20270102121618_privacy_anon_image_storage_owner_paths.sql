@@ -33,7 +33,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $function$
   SELECT EXISTS (
     SELECT 1
     FROM storage.objects AS o
@@ -41,7 +41,7 @@ AS $
       AND o.name = p_object_name
       AND o.owner_id = p_owner_id::text
   );
-$;
+$function$;
 
 REVOKE ALL ON FUNCTION public.medhooks_storage_object_owner_matches(text, uuid)
   FROM PUBLIC, anon, authenticated;

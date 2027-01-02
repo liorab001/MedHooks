@@ -1604,3 +1604,14 @@ These are deferred and must not block or be mixed into the current computed mode
 - **Behavior:** Moderator Queue now has a Screening follow-up tab with a live count. It contains posts with failed/incomplete checks only when there is no unresolved positive finding. Posts with any unresolved positive detector finding remain in Automated review (Category 2), even if other modules are incomplete. Once positive signals are dispositioned false-positive/corrected, remaining incomplete checks can enter Category 3.
 - **No side effects:** The queue does not create community reports, hide/remove/flag posts, or change publication state. Cards reuse existing Manage posts actions.
 - **Commits:** UI 244fc722ec373418fc3d5c9929aeea57998ac6de; routing 8b228e8b00fb1f71ed3f6bee22d075d7b16c322f; visibility fix e64e79efd016fafdeafad3122e5100e90ddebfe1; test 0a168fa69055f70c4b2a127f4b9db0c13d618830.
+
+
+## MSG-20270102-101 — Loading screen viewport centering and scroll lock
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** Implemented on `Solo`; automated verification and GitHub Pages deployment pending at handoff.
+- **Request:** Owner reported that the loading screen allowed scrolling and the MedHooks title could be pushed below the viewport.
+- **Implementation:** Overlay now uses a fixed full-viewport box with hidden overflow; scene width is constrained by viewport height on desktop/mobile; the document receives a temporary scroll-lock class while the overlay is visible and the class is removed on hide.
+- **Commits:** App CSS/lifecycle `d28b00695996f1c5cda64f64f5a8f1bfa611d694`; regression test `e44281830fe8d659330102c9251c0a49dae6517a`.
+- **Constraints:** GitHub remains source of truth; `Solo` production branch; GitHub Actions + GitHub Pages primary deployment; Netlify backup only. No moderation/backend/data/email-branding changes.

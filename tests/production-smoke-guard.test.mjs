@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const smoke = readFileSync(new URL("../scripts/production-moderation-smoke.mjs", import.meta.url), "utf8");
 
@@ -19,4 +21,10 @@ test("production moderation smoke is owner-gated, project-pinned, synthetic-only
   assert.match(smoke, /license_accepted_at: null/);
   assert.doesNotMatch(smoke, /DELETE.*\/rest\/v1\/mnemonics/);
   assert.doesNotMatch(smoke, /mnemonic-patrol|PATROL_URL/);
+});
+
+test("production moderation smoke JavaScript parses under the active Node runtime", () => {
+  const scriptPath = fileURLToPath(new URL("../scripts/production-moderation-smoke.mjs", import.meta.url));
+  const result = spawnSync(process.execPath, ["--check", scriptPath], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || result.stdout || "node --check failed");
 });

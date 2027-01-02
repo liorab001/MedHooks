@@ -1102,6 +1102,30 @@
 
     /* Explicit high-contrast actions in the dark moderator queue. These rules
        intentionally avoid relying on Tailwind CDN utility generation/overrides. */
+    /* Keep moderator workload numerals readable in dark mode. Tailwind's
+       inherited/nav text colors must never wash out the badge count. */
+    html.dark .mod-pending-badge,
+    html.dark #pendingBadge {
+      background-color: #fbbf24 !important;
+      color: #111827 !important;
+      border: 1px solid #f59e0b !important;
+      font-weight: 800 !important;
+      opacity: 1 !important;
+      text-shadow: none !important;
+      -webkit-text-fill-color: #111827 !important;
+    }
+    html.dark .mod-pending-badge:hover,
+    html.dark #pendingBadge:hover {
+      background-color: #fcd34d !important;
+      color: #111827 !important;
+      -webkit-text-fill-color: #111827 !important;
+    }
+    html.dark .mod-pending-badge:focus-visible,
+    html.dark #pendingBadge:focus-visible {
+      outline: 2px solid #f8fafc !important;
+      outline-offset: 2px !important;
+    }
+
     .mh-moderator-patrol-btn {
       background-color: #5eead4 !important;
       color: #042f2e !important;
@@ -1224,7 +1248,7 @@
             <button type="button" data-tab="about" onclick="switchTab('about')" class="nav-tab inline-nav-tab" data-i18n="navAbout">About</button>
             <button type="button" data-tab="moderator" onclick="switchTab('moderator')" class="nav-tab mod-nav-btn inline-nav-tab hidden">
               <span data-i18n="navModerator">Moderator</span>
-              <span class="mod-pending-badge inline-flex items-center justify-center min-w-[18px] h-4 px-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800" title="Pending submissions awaiting moderator review" aria-label="Pending submissions awaiting moderator review">0</span>
+              <span class="mod-pending-badge inline-flex items-center justify-center min-w-[18px] h-4 px-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800" title="Outstanding moderator work" aria-label="Outstanding moderator work">0</span>
             </button>
           </nav>
         </div>
@@ -1320,7 +1344,7 @@
           </svg>
           <span data-i18n="navModeratorQueue">Moderator Queue</span>
         </span>
-        <span id="pendingBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800" title="Pending submissions awaiting moderator review" aria-label="Pending submissions awaiting moderator review">0</span>
+        <span id="pendingBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800" title="Outstanding moderator work" aria-label="Outstanding moderator work">0</span>
       </button>
 
       <div class="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 space-y-1.5">

@@ -51,6 +51,8 @@ This plan is not a legal opinion or a claim of regulatory certification. Legal a
 
 **Task:** `PRIVACY-CLOUD-IDB-CACHE-001`
 
+**Progress (2027-01-02):** Source fix implemented on this feature branch; CI run [#53295198044](https://github.com/liorab001/MedHooks/actions/runs/53295198044) passed 293/293 tests. Not production deployed or browser-accepted. Owner acceptance remains required after a separately approved release.
+
 - Make legacy demo-state persistence/hydration a no-op in cloud mode for server-sourced mnemonic collections and moderator-only details.
 - Disable the legacy demo JSON backup/export in cloud mode.
 - Clear the relevant IndexedDB database on sign-out and account deletion, including failure-safe handling and cleanup of stale schema stores.

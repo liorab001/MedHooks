@@ -14,45 +14,72 @@ async function readResolvedAsset(specifier: string) {
   return Deno.readFile(new URL(resolved));
 }
 
+function errorClass(error: unknown) {
+  return error && typeof error === "object" && "name" in error
+    ? String((error as { name?: unknown }).name || "Error")
+    : "UnknownError";
+}
+
 export async function runTesseractPiiProbe() {
   const started = performance.now();
-  const png = Uint8Array.from(
-    atob(SYNTHETIC_OCR_PII_IMAGE.base64),
-    (char) => char.charCodeAt(0),
-  );
-  const image = await Image.decode(png);
-  const packageEntry = import.meta.resolve("npm:tesseract-wasm@0.11.0");
-  if (!packageEntry.startsWith("file:")) {
-    throw new Error("Tesseract package did not resolve locally.");
-  }
-
-  const wasmName = supportsFastBuild()
-    ? "tesseract-core.wasm"
-    : "tesseract-core-fallback.wasm";
-  const wasmBytes = await Deno.readFile(new URL(wasmName, packageEntry));
-  const compressedModel = await readResolvedAsset(
-    "npm:@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz",
-  );
-  if (wasmBytes.byteLength > 10 * 1024 * 1024 || compressedModel.byteLength > 6 * 1024 * 1024) {
-    throw new Error("Local OCR engine/model assets exceed the bounded diagnostic size.");
-  }
-  const decompressedModel = await new Response(
-    new Blob([compressedModel]).stream().pipeThrough(new DecompressionStream("gzip")),
-  ).arrayBuffer();
-  if (decompressedModel.byteLength > 24 * 1024 * 1024) {
-    throw new Error("Local OCR language model exceeds the configured memory bound.");
-  }
-
-  const engine = await createOCREngine({ wasmBinary: wasmBytes });
+  let stage = "decode_synthetic_fixture";
+  let wasmBytes: Uint8Array | null = null;
+  let modelBytes: Uint8Array | null = null;
+  let engine: ReturnType<typeof createOCREngine> extends Promise<infer T> ? T : never | null = null;
   let recognizedText = "";
+
   try {
-    engine.loadModel(new Uint8Array(decompressedModel));
+    const png = Uint8Array.from(
+      atob(SYNTHETIC_OCR_PII_IMAGE.base64),
+      (char) => char.charCodeAt(0),
+    );
+    const image = await Image.decode(png);
+
+    stage = "resolve_local_tesseract_module";
+    const packageEntry = import.meta.resolve("npm:tesseract-wasm@0.11.0");
+    if (!packageEntry.startsWith("file:")) {
+      throw new Error("Tesseract package did not resolve locally.");
+    }
+
+    stage = "read_local_tesseract_wasm";
+    const wasmName = supportsFastBuild()
+      ? "tesseract-core.wasm"
+      : "tesseract-core-fallback.wasm";
+    wasmBytes = await Deno.readFile(new URL(wasmName, packageEntry));
+
+    stage = "resolve_local_english_model";
+    const modelSpecifier = "npm:@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz";
+    const modelUrl = import.meta.resolve(modelSpecifier);
+    if (!modelUrl.startsWith("file:")) {
+      throw new Error("English OCR model did not resolve to a local file.");
+    }
+
+    stage = "read_local_english_model";
+    const compressedModel = await Deno.readFile(new URL(modelUrl));
+
+    stage = "decompress_english_model";
+    const decompressedModel = await new Response(
+      new Blob([compressedModel]).stream().pipeThrough(new DecompressionStream("gzip")),
+    ).arrayBuffer();
+    modelBytes = new Uint8Array(decompressedModel);
+
+    stage = "initialize_tesseract_wasm";
+    engine = await createOCREngine({ wasmBinary: wasmBytes });
+
+    stage = "load_english_model";
+    engine.loadModel(modelBytes);
+
+    stage = "load_synthetic_image";
     engine.loadImage({
       data: new Uint8ClampedArray(image.bitmap),
       width: image.width,
       height: image.height,
     } as ImageData);
+
+    stage = "recognize_synthetic_text";
     recognizedText = engine.getText();
+
+    stage = "classify_redacted_pii_signals";
     const pii = inspectOcrTextForImagePii({
       status: "complete",
       text: recognizedText,
@@ -66,7 +93,7 @@ export async function runTesseractPiiProbe() {
       model: "tessdata_fast eng 4.0.0_best_int",
       wasm_variant: wasmName,
       wasm_bytes: wasmBytes.byteLength,
-      model_bytes: decompressedModel.byteLength,
+      model_bytes: modelBytes.byteLength,
       image_width: image.width,
       image_height: image.height,
       text_characters: recognizedText.length,
@@ -77,9 +104,21 @@ export async function runTesseractPiiProbe() {
       network_required: false,
       elapsed_ms: Math.round(performance.now() - started),
     };
+  } catch (error) {
+    return {
+      ok: false,
+      engine: "tesseract-wasm@0.11.0",
+      failed_stage: stage,
+      error_class: errorClass(error),
+      wasm_bytes: wasmBytes?.byteLength ?? null,
+      model_bytes: modelBytes?.byteLength ?? null,
+      raw_text_retained: false,
+      external_vision_allowed: false,
+      network_required: false,
+      elapsed_ms: Math.round(performance.now() - started),
+    };
   } finally {
-    // Drop the raw OCR string before returning; it is never logged or persisted.
     recognizedText = "";
-    engine.destroy();
+    engine?.destroy();
   }
 }

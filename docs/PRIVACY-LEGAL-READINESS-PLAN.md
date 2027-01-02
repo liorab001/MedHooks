@@ -177,3 +177,16 @@ The moderator-navigation hotfix now has successful regression and disposable int
 ### 2027-01-02 production read-only verification
 
 Owner's latest deletion test is corroborated by the newest production account_deletion_prepared audit row: 2 posts removed, 0 retained, and one profile and role row deleted. Auth deletion is executed by the Edge Function before its success response, but no direct Auth read-back was done. One published anonymous image still exposes an account UUID through its Storage path; the feature-branch migration/fix is tested but not deployed. Remaining open items: genuine licence reconfirmation or unpublish for 3 legacy community posts; backup passphrase entropy/recoverability; owner same-profile browser-cache acceptance; storage quota/blocked-user/orphan cleanup; removed-post and outbox retention; moderator direct table-write restriction; self-service export; vendor DPA, OpenAI data-sharing and Auth-provider checks; Israeli legal review before scaling. All production inspection in this checkpoint was read-only.
+
+
+## Owner-directed launch scope: critical-only (2027-01-02)
+
+This decision supersedes any earlier wording that accidentally makes the entire audit backlog a launch gate.
+
+**Only two technical privacy items are firm invite-only launch blockers:** (1) the demonstrated anonymous image Storage-path UUID leak (one live published row); (2) cloud-mode IndexedDB/localStorage retaining moderator/member data after sign-out (real shared-device exposure; implementation exists on feature branch but owner acceptance/integration remain).
+
+**Conditional checks, not open-ended work:** verify backup artifact integrity/recoverability and cryptographic passphrase provenance; reconfirm rights for the three legacy posts or unpublish those specific posts; verify applicable vendor DPAs/transfer safeguards and OpenAI API data-sharing settings; confirm Google OAuth is the only enabled Auth provider. Escalate only if the check establishes an actual unmet requirement or exposure. Never share secrets.
+
+**Post-launch checklist, not launch gates:** storage quotas/suspension guard/orphan cleanup; removed-post and terminal outbox retention; moderator direct-write hardening (defense-in-depth); self-service data export (manual requests remain handled meanwhile); Anki CSP/CDN fix; broader international legal/governance work before active expansion.
+
+Triage standard: demonstrated material exposure, unauthorized access, unresolved rights for content still published, or a concrete applicable legal/contractual requirement. Do not block launch for theoretical risk, generic linter warnings, scalability or polish. Only the two confirmed technical issues require engineering remediation before invite-only release. The feature branch must still be reconciled with Solo and revalidated; no production action is authorized by this classification alone.

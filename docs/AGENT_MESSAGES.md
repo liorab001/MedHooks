@@ -1600,7 +1600,7 @@ These are deferred and must not block or be mixed into the current computed mode
 - **From:** ChatGPT engineering session
 - **To:** @next-agent and project owner
 - **Date:** 2027-01-02 UTC
-- **Status:** Implemented on Solo; CI/Pages verification pending.
+- **Status:** Implemented on Solo; Tests #53286417623 and health checks #53286417649 passed. GitHub Pages deployment status not independently confirmed in this run.
 - **Behavior:** Moderator Queue now has a Screening follow-up tab with a live count. It contains posts with failed/incomplete checks only when there is no unresolved positive finding. Posts with any unresolved positive detector finding remain in Automated review (Category 2), even if other modules are incomplete. Once positive signals are dispositioned false-positive/corrected, remaining incomplete checks can enter Category 3.
 - **No side effects:** The queue does not create community reports, hide/remove/flag posts, or change publication state. Cards reuse existing Manage posts actions.
 - **Commits:** UI 244fc722ec373418fc3d5c9929aeea57998ac6de; routing 8b228e8b00fb1f71ed3f6bee22d075d7b16c322f; visibility fix e64e79efd016fafdeafad3122e5100e90ddebfe1; test 0a168fa69055f70c4b2a127f4b9db0c13d618830.

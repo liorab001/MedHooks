@@ -70,3 +70,8 @@ test("export does not serialize post bodies, author identity, image payloads or 
   assert.match(exporter, /post\.title/);
   assert.match(exporter, /post\.id/);
 });
+
+test("report generation never reads the inline image payload", () => {
+  assert.doesNotMatch(exporter, /post\.imageData\b/);
+  assert.doesNotMatch(exporter, /post\.(?:author|description|hook)\b/);
+});

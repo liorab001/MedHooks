@@ -14,6 +14,35 @@ Deno.serve(async (request: Request) => {
     return new Response("Method not allowed", { status: 405 });
   }
 
+  const pathname = new URL(request.url).pathname;
+  if (pathname === "/image-runtime-tesseract-only-smoke") {
+    const originalFetch = globalThis.fetch;
+    let networkAttempts = 0;
+    globalThis.fetch = (async () => {
+      networkAttempts++;
+      throw new Error("Outbound network is disabled during the local Tesseract OCR proof.");
+    }) as typeof fetch;
+    try {
+      const { runTesseractPiiProbe } = await import("../tesseract-poc.ts");
+      const result = await runTesseractPiiProbe();
+      return Response.json({
+        ...result,
+        ok: result.ok && networkAttempts === 0,
+        network_attempts: networkAttempts,
+      }, { status: result.ok && networkAttempts === 0 ? 200 : 500 });
+    } catch {
+      return Response.json({
+        ok: false,
+        reason: "Local Tesseract OCR diagnostic did not complete.",
+        network_attempts: networkAttempts,
+        raw_text_retained: false,
+        external_vision_allowed: false,
+      }, { status: 500 });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  }
+
   if (new URL(request.url).pathname === "/image-runtime-ocr-only-smoke") {
     // Isolate OCR package/WASM initialization from ImageScript, ZXing, QR and face
     // detection. Only this worker's synthetic PII fixture is processed.

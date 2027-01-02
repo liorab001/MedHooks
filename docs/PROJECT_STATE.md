@@ -1446,3 +1446,6 @@ Cloud-mode cache cleanup now clears both IndexedDB stores and the localStorage f
 Owner reports that after switching from an admin session to an ordinary account, the stale `Moderator (0)` navigation button remained visible and rejected a click; after reload it disappeared. Root cause is consistent with role-derived navigation not being refreshed immediately on auth transitions. Feature-branch fix now clears role affordances on sign-in/sign-out and only displays moderator navigation when the current resolved identity has an active moderator/admin role. A regression test was added; the newest test run has not yet been confirmed green.
 
 Owner also reports that account deletion showed the success toast and both test posts (one anonymous, one attributed) disappeared from their view. This is user-observed UI behavior, not independent database/Storage/Auth verification. Full browser cache inspection and cleanup-failure warning test remain outstanding.
+
+
+Hotfix verification: corrected code commit `3bf85ce9782e4a8e17c39be7c858c6e0120d318f` passed regression workflow #53302071241. Disposable migration validation #53302071186 was still in progress at the last check; it must finish successfully before full integration status is green.

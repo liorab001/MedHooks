@@ -1796,3 +1796,11 @@ Hardened `storage-utils.clearAll()` to surface IndexedDB/localStorage cleanup fa
 
 
 - Final follow-up: disposable migration validation #53302071186 completed successfully (clean disposable Supabase stack, migration replay/PostgreSQL integration, source regression suite, teardown); regression run #53302071241 also passed. Moderator-navigation hotfix is now regression and disposable-integration tested. Production unchanged.
+
+
+## 2027-01-02 — production deletion verification and outstanding audit risks
+
+- Read-only production SQL corroborated the owner's latest account deletion test: newest account_deletion_prepared event reports 2 removed posts, 0 retained posts, 1 deleted profile row, 1 deleted role row. This is consistent with the two test posts (anonymous and attributed) being removed. The successful Edge Function response occurs after Auth admin deletion succeeds, but no direct Auth read-back was performed because the audit event intentionally omits the account identifier.
+- Production still contains exactly one published anonymous image row with an author UUID in its public Storage path. This P0 is not fixed in production. Feature branch already contains a migration and submit/patrol/frontend implementation with successful regression + disposable integration evidence; the carefully ordered production maintenance sequence remains gated by verified recoverable backup, upload pause and explicit owner approval.
+- Remaining audit work is recorded: 3 legacy non-demo posts need real licence reconfirmation or unpublishing; verify backup passphrase entropy and restoreability; owner same-browser IndexedDB/localStorage acceptance; add storage quota/blocked-user/orphan cleanup; removed-post/outbox retention cleanup; restrict moderator direct writes to audited RPCs; self-service data export; confirm vendor DPAs/OpenAI data-sharing/Auth provider toggles; Israeli counsel review before expansion. Supabase linter warnings: leaked-password protection disabled (may be inapplicable if password auth is off), one SECURITY DEFINER moderation RPC executable by authenticated role but protected by explicit moderator check, and 4 RLS-enabled internal tables with no policies (deny-by-default design, verify intended non-exposure).
+- All queries were read-only; no production mutation or deployment.

@@ -7,7 +7,7 @@ const html = read("MedHooks - Community Mnemonics Hub Prototype.html");
 const storage = read("storage-utils.js");
 const cloud = read("backend/supabase-client.js");
 const submit = read("supabase/functions/submit-mnemonic/index.ts");
-const migration = read("supabase/migrations/20270102121618_privacy_anon_image_storage_owner_paths.sql");
+const migration = read("supabase/migrations/20270102153833_privacy_anon_image_storage_owner_paths.sql");
 
 test("cloud mode never persists or hydrates cloud collections through the legacy local cache", () => {
   assert.match(html, /async function persistAppState\(\)\s*\{\s*if \(cloudMode\) return \{ persisted: false, backend: 'cloud' \}/);

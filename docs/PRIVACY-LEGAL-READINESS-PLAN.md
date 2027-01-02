@@ -69,7 +69,7 @@ This plan is not a legal opinion or a claim of regulatory certification. Legal a
 
 **Tasks:** `OPS-SOURCE-PARITY-002`, `STORAGE-QUOTA-GUARD-001`, `RETENTION-REMOVED-POSTS-001`, `ANKI-CSP-CDNJS-001`.
 
-**Progress (2027-01-02):** The live `send-welcome-email` v1 source is now checked into this branch, CORS supports both `medhooks.app` and `www.medhooks.app`, and `verify_jwt = true` is declared in `supabase/config.toml`. All 35 production-applied migration versions now match repository filenames exactly; one additional branch-only migration (`20270102121618`) is pending validation and has not been applied to production. No function or migration has been deployed.
+**Progress (2027-01-02):** The live `send-welcome-email` v1 source is now checked into this branch, CORS supports both `medhooks.app` and `www.medhooks.app`, and `verify_jwt = true` is declared in `supabase/config.toml`. All 35 production-applied migration versions now match repository filenames exactly; one additional branch-only migration (`20270102121618`) is passed on the disposable feature-branch stack and has not been applied to production. No function or migration has been deployed.
 
 - Check in the active `send-welcome-email` function and align CORS with the shared allowed-origin policy; verify deployed/source parity before any future function deployment.
 - Reconcile migration filenames with applied production migration identifiers without re-running already-applied SQL. Validate local migration history and restore tooling before the next migration/restore drill.
@@ -136,3 +136,6 @@ A task is not complete because code was written. Distinguish source implementati
 
 
 **Validation correction (2027-01-02):** The earlier run #53297222433 passed but checked out `Solo` because the workflow explicitly pinned that ref; it validated the production baseline, not this feature branch. The workflow has now been corrected to check out the triggering branch by default. Actual feature-branch disposable validation is [#53297603457](https://github.com/liorab001/MedHooks/actions/runs/53297603457), currently running.
+
+
+**Branch validation result (2027-01-02):** [#53298352967](https://github.com/liorab001/MedHooks/actions/runs/53298352967) passed on `feat/privacy-legal-readiness-20270102`. It applied `20270102121618_privacy_anon_image_storage_owner_paths.sql` to a clean disposable Supabase stack, passed the actual submit/patrol HTTP handler integration, passed the real member/moderator browser journey, and passed 297/297 source regression tests. Production remains unchanged.

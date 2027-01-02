@@ -128,9 +128,19 @@ async function main() {
     } catch (error) {
       // Roll back the base-row reference before deleting the copy. If rollback fails,
       // keep the new object in place so the post does not point at a missing image.
-      let rolledBack = false;
-      if (Array.isArray(updated) && updated.length === 1) {
-        try {
+      let safeToDeleteCopy = false;
+      try {
+        const currentUrl = new URL(`${supabaseUrl}/rest/v1/mnemonics`);
+        currentUrl.searchParams.set("select", "image_path");
+        currentUrl.searchParams.set("id", `eq.${row.id}`);
+        currentUrl.searchParams.set("author_id", `eq.${row.author_id}`);
+        const currentRows = await request(currentUrl, { headers }, "Mnemonic image-path state check");
+        const currentPath = Array.isArray(currentRows) && currentRows.length === 1
+          ? currentRows[0].image_path
+          : null;
+        if (currentPath === oldPath) {
+          safeToDeleteCopy = true;
+        } else if (currentPath === newPath) {
           const rollbackUrl = new URL(`${supabaseUrl}/rest/v1/mnemonics`);
           rollbackUrl.searchParams.set("id", `eq.${row.id}`);
           rollbackUrl.searchParams.set("author_id", `eq.${row.author_id}`);
@@ -140,14 +150,12 @@ async function main() {
             headers: { ...headers, Prefer: "return=representation" },
             body: JSON.stringify({ image_path: oldPath }),
           }, "Mnemonic image-path rollback");
-          rolledBack = Array.isArray(rollback) && rollback.length === 1;
-        } catch {
-          rolledBack = false;
+          safeToDeleteCopy = Array.isArray(rollback) && rollback.length === 1;
         }
-      } else {
-        rolledBack = true;
+      } catch {
+        safeToDeleteCopy = false;
       }
-      if (rolledBack) await deleteCopiedObject(newPath);
+      if (safeToDeleteCopy) await deleteCopiedObject(newPath);
       throw new Error("Image-path migration stopped safely; inspect the runbook before retrying.", { cause: error });
     }
 

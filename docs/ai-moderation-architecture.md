@@ -796,3 +796,6 @@ The owner has explicitly separated the invite-only/small-group launch from the l
 ### Phase 1 operational retry path — 2027-01-02
 
 Manage posts now surfaces a Retry local checks control only for published image posts with incomplete retryable local modules (OCR, text/non-text PII, image geometry, perceptual duplicate). The frontend passes one post ID to the existing moderator-authenticated mnemonic-patrol targeted retry contract. The Edge Function validates that target as published and writes the retry audit before starting work. This does not retry not-configured detectors or the intentionally human-only external image-content path. It does not invoke a full-library patrol, bypass the privacy gate, or change visibility. An authenticated browser click-through remains outstanding.
+
+
+- **Retry eligibility refinement:** the Retry local checks button deliberately excludes the aggregate image_nontext_pii module. Its current incomplete state can be caused solely by the not-configured face detector, which a retry cannot complete. The button remains available for OCR/text-PII, geometry and perceptual checks that have a real local retry path. A future QR/barcode retry can be added only when an underlying detector is explicitly retryable.

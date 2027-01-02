@@ -665,3 +665,6 @@ This supersedes earlier roadmap language that treated broad detector research/co
 - Tesseract word-level confidence integration and per-post targeted retry UI are implemented. The moderator can retry incomplete local checks for an eligible published image post without running a full-library patrol. Retry is authenticated and audited by the already deployed targeted patrol route.
 - CI verification: 289/289 tests, health checks and GitHub Pages deployment passed on final code head cf033f8f7e7a31de1b54866e25c916962b8f55d3. Local image runtime and isolated Tesseract proofs passed on OCR code head c6f32cdfd71837ce0d234362199d92adeeda27e3.
 - Remaining acceptance is a real authenticated moderator browser click-through; no live retry has been run. Phase 2 bounded OCR preprocessing/retry remains next. Neither is a launch gate.
+
+
+- **Retry eligibility refinement:** the Retry local checks button deliberately excludes the aggregate image_nontext_pii module. Its current incomplete state can be caused solely by the not-configured face detector, which a retry cannot complete. The button remains available for OCR/text-PII, geometry and perceptual checks that have a real local retry path. A future QR/barcode retry can be added only when an underlying detector is explicitly retryable.

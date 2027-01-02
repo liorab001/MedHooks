@@ -22,6 +22,7 @@ export function summarizeOcrWordConfidence(items) {
 // This adapter deliberately accepts OCR output rather than performing OCR itself.
 // It never returns or stores recognized text. OCR is a lossy sensor: low-confidence,
 // truncated, empty, unsupported, or failed extraction must remain incomplete.
+/** @param {{ status?: string, text?: string, confidence?: number | null, maxCharacters?: number, minimumConfidence?: number }} [options] */
 export function inspectOcrTextForImagePii({
   status = "incomplete",
   text = "",

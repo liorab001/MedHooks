@@ -43,3 +43,12 @@ test("private image previews expire after five minutes while published images re
   );
   assert.doesNotMatch(cloudAdapter, /createSignedUrl\(row\.image_path,\s*3600\s*\)/);
 });
+
+
+test("stale saved OCR evidence does not block a targeted local retry", () => {
+  assert.match(html, /function getPostRetryableLocalImageModules\(post\)/);
+  assert.match(html, /new Set\(\['image_ocr', 'image_text_pii', 'image_geometry', 'image_perceptual_duplicate'\]\)/);
+  assert.doesNotMatch(html, /currentOcrRuntime/);
+  assert.match(html, /Saved OCR evidence predates the confidence runtime\. Use Retry local checks to refresh it\./);
+  assert.match(html, /postIds: \[postId\]/);
+});

@@ -1802,3 +1802,15 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 - **Actual feature-branch validation:** [#53297603457](https://github.com/liorab001/MedHooks/actions/runs/53297603457), currently running on `feat/privacy-legal-readiness-20270102`.
 - **Rule:** do not mark the image-path migration or browser acceptance as validated until #53297603457 succeeds. The previous #53297222433 result is retained only as a Solo baseline check.
 - **Production:** unchanged; no deployment or live data mutation.
+
+
+## MSG-20270102-015 — P0 database-trigger root cause and fix
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Root cause:** feature-branch integration run #53297950723 showed the positive image submission failed because the live-baseline `private.guard_member_mnemonic_writes()` trigger still enforced Auth-UUID folder paths. Exact disposable log: `Submission insert failed Mnemonic images must belong to the author account`.
+- **Fix committed:** migration `20270102121618_privacy_anon_image_storage_owner_paths.sql` now replaces the trigger. It enforces random `images/<uuid>.<extension>` paths and checks `storage.objects.owner_id = NEW.author_id::text` for new/changed authenticated-user images. An unchanged path on the author's own row remains allowed for service-role-migrated copies with null owner_id.
+- **Tests:** 297/297 passed in [#53298352978](https://github.com/liorab001/MedHooks/actions/runs/53298352978). The direct Edge Function integration failure from the old trigger is expected to be resolved by this migration; verify with [#53298352967](https://github.com/liorab001/MedHooks/actions/runs/53298352967), which is pending.
+- **Release order:** pause image uploads; apply migration; run guarded Storage API migration; verify all active/public paths; deploy Edge Function; release frontend; run production smoke. Do not run any production step without explicit owner approval.
+- **Production:** unchanged; no migration, function deployment, or Storage object copy/delete.

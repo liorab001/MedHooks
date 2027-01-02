@@ -1554,3 +1554,14 @@ These are deferred and must not block or be mixed into the current computed mode
 - On the final docs-only Solo checkpoint `3a21d772f4e8ef7e665203d0013441208815bebe`, tests #53273857352 passed, Pages build/deployment #53273855848 passed, and health checks #53273857322 passed.
 - Final engineering checks for this batch are green. Owner manual E2E remains outstanding: authenticated sign-in and profile/library transition, text-only submission, image submission, private/pending state, moderator preview and audited publication, and retry after a submission failure with all entered form data retained.
 - No email PFP work was performed.
+
+
+## MSG-20270102-100 — branded loading animation integrated
+
+- Owner explicitly approved the final animation direction ("if it looks like this then make it live").
+- On Solo, replaced the previous abstract loader CSS/markup with the branded SVG scene: rigid stethoscope-hook assembly, exact owner-supplied ECG path, short teal leads, wordmark below, dynamic navy liquid droplets with per-frame vector reshaping and velocity-aligned tails.
+- Integrated animation lifecycle into existing shared activity overlay: starts when activity overlay appears, stops when hidden, and respects prefers-reduced-motion. Existing login and contribution stage text/actions remain wired to their original DOM IDs.
+- Added regression assertions for rigid group, ECG path, droplet layer and start/stop lifecycle.
+- This changes only the frontend loader and its source test/docs. No moderation/backend/security/production database behavior or email branding changed.
+- Commit(s): app 4260c025c4e4a640300865009b33140696c85932; tests 8c5080d6cd6d72139f26367cebe36cadf618aef3.
+- Awaiting CI and Pages deployment verification. Do not claim live until deployment workflow reports success.

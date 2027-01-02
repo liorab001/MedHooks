@@ -42,7 +42,7 @@ test("submission validates image ownership, scans locally, and keeps image posts
   assert.match(cloud, /client\.functions\.invoke\('submit-mnemonic'/);
   assert.match(cloud, /imagePath: newImagePath \|\| undefined/);
   assert.match(cloud, /if \(newImagePath\) await removeImage\(newImagePath\)/);
-  assert.match(submit, /safeNewUploadPath = \/^images\\\//);
+  assert.ok(submit.includes("const safeNewUploadPath = /^images\\/"));
   assert.match(submit, /admin\.schema\("storage"\)\.from\("objects"\)/);
   assert.match(submit, /eq\("owner_id", user\.id\)/);
   assert.match(submit, /imagePath\.includes\("\.\."\)/);

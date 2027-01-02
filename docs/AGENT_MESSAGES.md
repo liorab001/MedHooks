@@ -1865,3 +1865,14 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 - **Production impact:** none. No database migration, Storage object mutation, function deployment, Solo/GitHub Pages release, secret/provider/billing change, or live user-data mutation.
 - **Legal/owner gates:** vendor DPAs and transfer safeguards; OpenAI data-sharing settings; genuine licence reconfirmations for three legacy posts or unpublish; Israeli counsel and GDPR applicability assessment.
 - **Next action:** owner performs manual acceptance, confirms recoverable backup, then explicitly approves each production operation. Never infer approval from this handoff.
+
+
+## MSG-20270102-PRIVACY-RC-002 — integration and backup gates
+
+- **From:** ChatGPT engineering session
+- **To:** Project owner and next agent
+- **Date:** 2027-01-02 UTC
+- GitHub compare indicates the privacy feature branch and `Solo` have diverged (approximately 132 feature-only commits and 32–35 Solo-only commits). Do not merge/deploy this branch as-is. Review the Solo-only delta, reconcile and rerun validation before PR/merge.
+- Backup workflow source confirms encrypted DB/schema/data + private Storage export, migration-history capture, HMAC integrity sidecar and 28-day artifact retention. It checks a 32-character passphrase minimum. The latest successful artifact and actual passphrase entropy/decrypt/restore are not verified; owner evidence is required.
+- Production P0 remains live (one active and published UUID-prefixed image path). No production writes/deployments were performed.
+- Next: owner manual acceptance + backup evidence, then separately approved maintenance/migration sequence after branch integration review.

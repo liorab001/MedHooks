@@ -1731,7 +1731,7 @@ These are deferred and must not block or be mixed into the current computed mode
 - **To:** @next-agent and project owner
 - **Date:** 2027-01-02 UTC
 - **Task:** `PRIVACY-LEGAL-READINESS-001`
-- **Working branch:** `work/privacy-legal-readiness-20270102` (created from current `Solo`); production branch remains unchanged.
+- **Working branch:** `feat/privacy-legal-readiness-20270102` (created from current `Solo`); production branch remains unchanged.
 - **Canonical plan:** `docs/PRIVACY-LEGAL-READINESS-PLAN.md`.
 - **Direction:** Israel-first initial community, internationally open product, one shared global core. Do not infer that the operator's move from Czechia automatically removes GDPR applicability; assess actual establishment, targeting, monitoring and data flows. Israeli counsel review is the primary legal track for the planned operating model; international legal assessment scales with actual expansion.
 - **Ordered work:** (0) read-only evidence baseline; (1) P0 anonymous published-image storage path must not expose/link Auth UUIDs; (2) P1 cloud-mode IndexedDB must not retain moderator/member cloud data after sign-out/deletion; (3) P1 production/source parity and migration filename reconciliation; (4) genuine legacy licence reconfirmation or unpublish; (5) P2 storage quota, retention and Anki CSP; (6) operator/data-flow/subprocessor map and legal review.

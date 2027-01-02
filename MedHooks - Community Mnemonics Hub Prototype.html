@@ -7141,12 +7141,13 @@
     // Moderator Queue
     function switchModTab(tab) {
       state.activeModTab = tab;
+      const activePanelKey = tab === 'screening' ? 'content' : tab;
       ['reports', 'content', 'screening', 'strikes', 'audit'].forEach(t => {
         const panelKey = t === 'screening' ? 'content' : t;
         const panel = document.getElementById(`modPanel${panelKey.charAt(0).toUpperCase() + panelKey.slice(1)}`);
         const btn = document.getElementById(`modTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
         if (!panel || !btn) return;
-        panel.classList.toggle('hidden', t !== tab);
+        panel.classList.toggle('hidden', panelKey !== activePanelKey);
         btn.className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
           t === tab ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
         }`;

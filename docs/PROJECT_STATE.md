@@ -1246,3 +1246,11 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 ## 2027-01-02 — production privacy disclosure alignment
 
 - Corrected the public privacy notice to match the deployed production architecture: text-only OpenAI moderation, no uploaded image/OCR text sent to OpenAI, and images held private/pending for human approval after local screening hints.
+
+
+## 2027-01-02 — final UX batch checkpoint
+
+- Current source test run #53273656610: 275/275 pass. Pages deployment #53273655094 and health checks #53273656536 pass on the same `Solo` head (`728a5b03`).
+- Production curated demo cleanup migrations are recorded as `20270102083815` and `20270102083833`; read-back confirms seven of seven targeted demo rows contain no source URL while retaining their educational explanations.
+- Disposable migration/browser validation #53273603155 remained in progress at handoff time; do not record it as passed until its final status is available.
+- Owner browser E2E for login loading, text submission, image submission, and human moderation approval remains outstanding before invite-only launch. Email PFP work remains deferred.

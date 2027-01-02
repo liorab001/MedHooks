@@ -1533,3 +1533,15 @@ These are deferred and must not block or be mixed into the current computed mode
 - During regression repair, the privacy-architecture test exposed a stale public privacy notice stating that eligible uploaded images were sent to OpenAI Moderation.
 - Updated the notice to state the verified production boundary: OpenAI receives mnemonic text fields only; image bytes and image-derived OCR text are not sent to OpenAI; images use local screening hints and remain private/pending until a human moderator approves them.
 - No moderation function or image scanner behavior changed. This is a disclosure correction to match the already-deployed production architecture.
+
+
+## MSG-20270102-098 — final source/production checkpoint and owner E2E handoff
+
+- Current Solo head at handoff: `728a5b03a35ba8d9f1b10c5d3f635ce8207fb872` (8 commits ahead of the previously verified `8a26c87` baseline).
+- Source regression suite #53273656610 passed: 275/275 tests, 0 failures.
+- GitHub Pages build/deployment #53273655094 passed on the same head. MedHooks health checks #53273656536 also passed.
+- Disposable migration/browser acceptance #53273603155 was still running when this handoff was written. It was triggered from commit `81d0c811b647e6c6ff39ad25f3294597bc799e0e`, which includes the application loading UI, corrected production privacy disclosure, and both cleanup migration sources. Do not mark this workflow passed until GitHub reports its final conclusion; the latest source test run above independently passes on the current head.
+- Production DB records cleanup migrations `20270102083815 / omit_reference_urls_from_demo_mnemonics` and `20270102083833 / fix_curated_demo_reference_cleanup_scope`. Read-back confirms all seven curated demo rows have no `Reference:` suffix and no URL, and retain their explanation text. The initial migration's mutable patrol-status filter was corrected; the second exact-title migration performed the production cleanup.
+- The current privacy notice now accurately describes text-only OpenAI moderation; no uploaded image bytes or image-derived OCR text are sent to OpenAI. Images use local screening hints and remain private/pending until human moderator approval.
+- Owner manual browser E2E remains the only launch acceptance item for this batch: sign in and observe the loading state through profile/library loading; submit a text-only mnemonic; submit a mnemonic with an image; verify private/pending behavior; then use moderator preview and audited approval and confirm public publication behavior. Also verify the submission error path retains entered form data. Do not claim this owner-run acceptance was completed by the agent.
+- Email profile-picture/sender branding remains explicitly deferred and untouched. No moderation Edge Functions, scanning code, policies, secrets, providers, or billing settings were changed in this UX batch.

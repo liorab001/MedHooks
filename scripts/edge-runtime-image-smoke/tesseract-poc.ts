@@ -5,8 +5,7 @@ import {
 } from "npm:tesseract-wasm@0.11.0";
 import { inspectOcrTextForImagePii } from "../../supabase/functions/_shared/image-ocr-screening.mjs";
 import { SYNTHETIC_OCR_PII_IMAGE } from "../../tests/fixtures/synthetic-ocr-pii-image.mjs";
-// Explicitly pin/cache the English model package so the Edge Runtime can read it locally.
-import "npm:@tesseract.js-data/eng@1.0.0";
+import { TESSERACT_ENG_TRAINEDDATA_GZ_BASE64 } from "../../supabase/functions/_shared/models/tesseract/eng-traineddata-base64.mjs";
 
 async function readResolvedAsset(specifier: string) {
   const resolved = import.meta.resolve(specifier);
@@ -49,21 +48,24 @@ export async function runTesseractPiiProbe() {
       : "tesseract-core-fallback.wasm";
     wasmBytes = await Deno.readFile(new URL(wasmName, packageEntry));
 
-    stage = "resolve_local_english_model";
-    const modelPackageEntry = import.meta.resolve("npm:@tesseract.js-data/eng@1.0.0");
-    if (!modelPackageEntry.startsWith("file:")) {
-      throw new Error("English OCR model package did not resolve to a local file.");
+    stage = "decode_bundled_english_model";
+    const compressedBinary = atob(TESSERACT_ENG_TRAINEDDATA_GZ_BASE64);
+    const compressedModel = new Uint8Array(compressedBinary.length);
+    for (let i = 0; i < compressedBinary.length; i++) {
+      compressedModel[i] = compressedBinary.charCodeAt(i);
     }
-    const modelUrl = new URL("./4.0.0_best_int/eng.traineddata.gz", modelPackageEntry);
-
-    stage = "read_local_english_model";
-    const compressedModel = await Deno.readFile(modelUrl);
+    if (compressedModel.byteLength > 6 * 1024 * 1024) {
+      throw new Error("Bundled English OCR model exceeds its compressed size bound.");
+    }
 
     stage = "decompress_english_model";
     const decompressedModel = await new Response(
       new Blob([compressedModel]).stream().pipeThrough(new DecompressionStream("gzip")),
     ).arrayBuffer();
     modelBytes = new Uint8Array(decompressedModel);
+    if (modelBytes.byteLength > 24 * 1024 * 1024) {
+      throw new Error("English OCR model exceeds its decompressed size bound.");
+    }
 
     stage = "initialize_tesseract_wasm";
     engine = await createOCREngine({ wasmBinary: wasmBytes });
@@ -95,6 +97,7 @@ export async function runTesseractPiiProbe() {
       model: "tessdata_fast eng 4.0.0_best_int",
       wasm_variant: wasmName,
       wasm_bytes: wasmBytes.byteLength,
+      compressed_model_bytes: compressedModel.byteLength,
       model_bytes: modelBytes.byteLength,
       image_width: image.width,
       image_height: image.height,

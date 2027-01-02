@@ -1617,3 +1617,12 @@
 - An initial test run exposed an overly broad test assertion because the exporter checked for `post.imageData` only to determine image presence. The implementation was tightened to use the cloud `imageId`/saved screening records only; the report never reads or embeds image bytes. The subsequent full suite passed.
 - GitHub Pages live deployment was not independently verified in this session; no deployment is claimed. No Supabase functions, production data/Storage, secrets, providers, billing, or Netlify settings were changed.
 - Final implementation/test commits: `d0f6a8cb2d7b16c0b985337123f88942575d2da9` and `1ce8795c3a25e2a2bf621250a1539b7a2e8a3bf1`.
+
+
+## 2027-01-02T10:25Z — export placement refinement and final verification
+
+- Moved the export action from conditional evidence panels to the action row on **every** Manage posts card. This makes reports available for text-only posts and posts with no positive signals/incomplete checks, rather than only posts whose evidence renderer was visible.
+- QA sample and conditional evidence panels no longer render duplicate export controls; the one canonical action is on each managed-post card.
+- Final Tests run #53284291489 passed **282/282**; health checks #53284291457 passed.
+- The export remains moderator/admin-only, locally generated as standalone HTML, escaped, and excludes contributor identity, reporter details, raw OCR text, image bytes, signed preview URLs, account identifiers and secrets.
+- Live GitHub Pages publication was not independently verified. No Netlify dependency, Supabase function deployment, database/Storage mutation, provider, billing or secret change.

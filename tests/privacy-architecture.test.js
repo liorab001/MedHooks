@@ -12,6 +12,7 @@ const reportPrivacyMigration = read("../supabase/migrations/20261231220120_erase
 const notificationWorker = read("../supabase/functions/process-moderation-notifications/index.ts");
 const prototype = read("../MedHooks - Community Mnemonics Hub Prototype.html");
 const adapter = read("../backend/supabase-client.js");
+const storageUtils = read("../storage-utils.js");
 const postgresIntegration = read("../scripts/privacy-postgres-integration.sql");
 const restoreRunner = read("../scripts/run-restore-drill.mjs");
 const taskflow = read("../docs/TASKS.md");
@@ -229,4 +230,27 @@ test("public privacy notice reflects Israel-first international operation withou
   assert.ok(prototype.includes("Netlify is retained only as an optional backup deployment"));
   assert.ok(prototype.includes("Vendor data-processing terms and transfer safeguards are being reviewed and documented"));
   assert.doesNotMatch(prototype, /Czech Office for Personal Data Protection/);
+});
+
+
+test("cloud sign-out clears moderator state and cache cleanup fails closed", () => {
+  const signOutHandler = between(
+    prototype,
+    "if (event === 'SIGNED_OUT')",
+    "if (event === 'TOKEN_REFRESHED')",
+  );
+  assert.match(signOutHandler, /storageClient\.clearAll\(\)\.catch/);
+  assert.match(signOutHandler, /state\.mnemonics = \[\]/);
+  assert.match(signOutHandler, /state\.reports = \[\]/);
+  assert.match(signOutHandler, /state\.auditLog = \[\]/);
+  assert.match(signOutHandler, /state\.authorStrikes = \{\}/);
+  assert.match(signOutHandler, /cloudReports = \[\]/);
+  assert.match(signOutHandler, /cloudModeratorPosts = \[\]/);
+
+  const cloudStartup = between(prototype, "async function initializeCloudMode()", "async function cloudSignOut()");
+  assert.match(cloudStartup, /Fail closed/);
+  assert.match(cloudStartup, /await storageClient\.clearAll\(\)/);
+  assert.match(cloudStartup, /Cloud data was not loaded/);
+
+  assert.match(storageUtils, /if \(errors\.length\)[\s\S]*?throw new Error\("Could not clear all local persistence stores:/);
 });

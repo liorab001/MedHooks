@@ -33,9 +33,15 @@ export async function runTesseractPiiProbe() {
   const compressedModel = await readResolvedAsset(
     "npm:@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz",
   );
+  if (wasmBytes.byteLength > 10 * 1024 * 1024 || compressedModel.byteLength > 6 * 1024 * 1024) {
+    throw new Error("Local OCR engine/model assets exceed the bounded diagnostic size.");
+  }
   const decompressedModel = await new Response(
     new Blob([compressedModel]).stream().pipeThrough(new DecompressionStream("gzip")),
   ).arrayBuffer();
+  if (decompressedModel.byteLength > 24 * 1024 * 1024) {
+    throw new Error("Local OCR language model exceeds the configured memory bound.");
+  }
 
   const engine = await createOCREngine({ wasmBinary: wasmBytes });
   let recognizedText = "";

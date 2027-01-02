@@ -53,7 +53,7 @@ This plan is not a legal opinion or a claim of regulatory certification. Legal a
 
 **Task:** `PRIVACY-CLOUD-IDB-CACHE-001`
 
-**Progress (2027-01-02):** Source fix implemented on this feature branch; CI [#53299332946](https://github.com/liorab001/MedHooks/actions/runs/53299332946) passed 300/300 tests. `clearAll()` now clears both IndexedDB stores and the localStorage fallback, propagates cleanup failures instead of silently claiming success, and cloud startup fails closed before loading server data if legacy local persistence cannot be cleared. Sign-out clears mnemonic, report, audit and moderator-only in-memory state; sign-out/account-deletion/reset failures produce explicit warnings. Disposable browser validation is still running; manual shared-browser sign-out acceptance remains required. Not production deployed.
+**Progress (2027-01-02):** Source fix implemented on this feature branch; CI [#53299332946](https://github.com/liorab001/MedHooks/actions/runs/53299332946) passed 300/300 tests. `clearAll()` now clears both IndexedDB stores and the localStorage fallback, propagates cleanup failures instead of silently claiming success, and cloud startup fails closed before loading server data if legacy local persistence cannot be cleared. Sign-out clears mnemonic, report, audit and moderator-only in-memory state; sign-out/account-deletion/reset failures produce explicit warnings. Disposable migration/browser validation [#53299191400](https://github.com/liorab001/MedHooks/actions/runs/53299191400) passed; manual shared-browser sign-out acceptance remains required. Not production deployed.
 
 - Make legacy demo-state persistence/hydration a no-op in cloud mode for server-sourced mnemonic collections and moderator-only details.
 - Disable the legacy demo JSON backup/export in cloud mode.
@@ -129,7 +129,7 @@ A task is not complete because code was written. Distinguish source implementati
 
 ## Immediate next actions
 
-1. Finish and inspect the current disposable validation run for the cloud-cache changes; resolve any failure before claiming branch verification.
+1. Complete the owner-led shared-browser sign-out/account-deletion acceptance; resolve any issue before production release.
 2. Keep the owner-led shared-browser test explicit: moderator sign-in, load anonymous contributor details/reasons, sign out, then verify the same browser profile cannot recover cloud rows from the UI, IndexedDB or local backup/export.
 3. Complete owner-only checks (backup passphrase entropy, vendor DPAs/transfer safeguards, OpenAI data-sharing toggle, and genuine licence reconfirmations).
 4. Prepare the production maintenance sequence and request explicit approval before any live migration, Storage object copy/delete, Edge Function deployment or Solo Pages release.

@@ -1,0 +1,84 @@
+name: Synthetic production human-moderation smoke
+
+on:
+  push:
+    branches: ["Solo"]
+    paths:
+      - ".github/workflows/production-moderation-smoke.yml"
+  workflow_dispatch:
+    inputs:
+      confirm_production_smoke:
+        description: "I authorize the synthetic-only moderation smoke against the pinned production project"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medhooks-production-moderation-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    if: >-
+      ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[approved-prod-smoke]')) ||
+          (github.event_name == 'workflow_dispatch' && inputs.confirm_production_smoke) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: https://nyfmtjewncporixcowcf.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      MEDHOOKS_PRODUCTION_SMOKE_APPROVED: "true"
+    steps:
+      - name: Check out the exact Solo source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate owner approval, project target and smoke credential
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/Solo" ]]; then
+            echo "::error::Production smoke is restricted to the Solo branch."
+            exit 1
+          fi
+          if [[ "$SUPABASE_URL" != "https://nyfmtjewncporixcowcf.supabase.co" ]]; then
+            echo "::error::Unexpected Supabase production target."
+            exit 1
+          fi
+          if [[ -z "$SUPABASE_SERVICE_ROLE_KEY" ]]; then
+            echo "::error::Missing required Actions secret: SUPABASE_SERVICE_ROLE_KEY"
+            exit 1
+          fi
+          echo "::add-mask::$SUPABASE_SERVICE_ROLE_KEY"
+          grep -Fq 'EXPECTED_SUPABASE_URL = "https://nyfmtjewncporixcowcf.supabase.co"' scripts/production-moderation-smoke.mjs
+          grep -Fq '/auth/v1/admin/generate_link' scripts/production-moderation-smoke.mjs
+          grep -Fq 'token_hash: tokenHash' scripts/production-moderation-smoke.mjs
+          if grep -Fq 'grant_type=password' scripts/production-moderation-smoke.mjs; then
+            echo "::error::Synthetic smoke must not assume password login is enabled."
+            exit 1
+          fi
+          echo "Production smoke target, owner approval and passwordless synthetic Auth path validated."
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate synthetic smoke source
+        run: |
+          node --check scripts/production-moderation-smoke.mjs
+          npm test
+
+      - name: Run synthetic production human-moderation smoke and cleanup
+        run: node scripts/production-moderation-smoke.mjs
+
+      - name: Report release boundary
+        if: success()
+        run: |
+          echo "Synthetic production human-moderation smoke passed and cleanup was verified."
+          echo "No live patrol was invoked; only synthetic Auth identities, posts, reports and image objects were used."
+          echo "This is the final engineering checkpoint; the owner still performs the manual end-to-end invite acceptance."

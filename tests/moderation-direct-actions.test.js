@@ -312,3 +312,16 @@ test('review-required posts without recorded positive signals are surfaced in th
   assert.match(html, /\['reports', 'content', 'automated', 'screening', 'strikes', 'audit'\]/);
   assert.match(html, /return getPostIncompletePolicyModules\(post\)\.length > 0 && !hasPostAutomatedReviewSignal\(post\)/);
 });
+
+
+test('moderators can retry only incomplete local image checks for published image posts', () => {
+  const client = readFileSync(new URL('../backend/supabase-client.js', import.meta.url), 'utf8');
+  assert.match(client, /async function runPatrol\(user, options = \{\}\)[\s\S]*?if \(Array\.isArray\(options\.postIds\)\) body\.postIds = options\.postIds/);
+  assert.match(client, /client\.functions\.invoke\('mnemonic-patrol', \{ body \}\)/);
+  assert.match(html, /const retryableLocalModules = new Set\(\['image_ocr', 'image_text_pii', 'image_nontext_pii', 'image_geometry', 'image_perceptual_duplicate'\]\)/);
+  assert.match(html, /function retryPostScreening\(postId\)[\s\S]*?cloudApi\.runPatrol\(cloudUser, \{ postIds: \[postId\] \}\)/);
+  assert.match(html, /post\.status === 'published' && post\.imageId/);
+  assert.match(html, /Retry local checks/);
+  // External image vision remains a privacy-gated, human-only outcome.
+  assert.match(readFileSync(new URL('../supabase/functions/mnemonic-patrol/index.ts', import.meta.url), 'utf8'), /const EXTERNAL_IMAGE_VISION_ENABLED = false/);
+});

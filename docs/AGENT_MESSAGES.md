@@ -2047,3 +2047,18 @@ These are deferred and must not block or be mixed into the current computed mode
 - No Edge Functions, migrations, Storage policies, secrets, or production data changed.
 - Owner verification after deployment: while signed in as moderator, confirm pending count is non-zero when there is a pending submission; submit another test mnemonic from another account/session (or have another contributor submit) and verify badge updates without signing out, then verify Reports count remains separate.
 
+
+
+## MSG-20270102-LIVE-MODERATOR-BADGE-PRODUCTION-002 — deployed; owner live check pending
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** PR #6 merged into `Solo` as `dbecbeb92bccbc380468a8d9077ba92f9a3ae1ca`; GitHub Pages deployment #2074 succeeded; production health #1865 passed; Solo tests #2521 passed 314/314.
+- New moderator-authorized exact-count queries separate pending submissions from pending community reports. The top-level Moderator badge counts submissions; Reports tab count remains report-specific.
+- Both `pending_review` and legacy `pending` statuses are included.
+- Count refresh runs on moderator identity resolution, every 30 seconds while the document is visible, and immediately on browser focus/visibility restoration.
+- Polling stops and caches clear on role loss/sign-out; stale results from a previous account are ignored; transient network failures preserve last known counts.
+- No Edge Functions, migrations, Storage policies, secrets, or production data were changed.
+- Owner should reload the live site and confirm a non-zero badge with the existing pending post, then keep the moderator session open while a second account submits a post and verify the count changes without signing out. Confirm Reports count remains separate.
+

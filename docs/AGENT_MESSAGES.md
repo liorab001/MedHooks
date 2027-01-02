@@ -1641,3 +1641,16 @@ These are deferred and must not block or be mixed into the current computed mode
 - **Commits:** `8cfd9068fe2cfa8c789fae5c55b8890ddea2155a`, `a71cef28a500b30d4a87a1e6c5d1ac89d9812cb9`, `351cf8ccc0b8fe1a4bede64176c6a66b9304a306`, `043c20ab61270a10bd367f1eb2831526598565f3`, `a6b180c2499cb98a8f6368b9e8c73d76ab2916c5`.
 - **Checks:** Health #53288538366 passed; Pages #53288536873 succeeded on the final code head; Tests #53288538392 pending. No production backend/data/functions or secrets changed; GitHub Pages remains primary and Netlify backup only.
 - **Next:** Confirm the queued Tests workflow result. If it passes, run the owner's manual browser acceptance for this exact Prevotella post: open Moderator Queue and verify the notice/count, click Review now, inspect the post/evidence, and confirm the same post is Category 2 rather than Category 3. Do not run live patrol or change the post's moderation outcome without the owner's decision.
+
+
+## MSG-20270102-005 — screening coverage progression is additive, not a launch gate
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** Phase 1 OCR confidence integration committed; verification pending.
+- **Owner decision:** Do not hold the invite-only/small-group launch hostage to perfecting every screening detector or reaching 100% historical coverage. Screening coverage must progress as an additive moderation track, independently of launch readiness.
+- **Launch boundary:** Preserve the current text-only safety/copyright gate and keep image-bearing submissions private/pending until authenticated human moderator approval. No detector may silently auto-publish, hide, reject, report, flag, strike or ban. No weakening of existing safeguards is implied.
+- **Phase 1 implementation:** Pinned Tesseract WASM exposes word-level confidence. Added a conservative lower-decile confidence aggregate requiring at least three usable words, passed it into image text-PII preflight, and retained only the aggregate. Low/missing confidence with no positive signal remains incomplete; positive PII remains actionable even at low confidence. Added unit tests, launch-gate invariant test and runtime smoke assertion.
+- **Commits:** ffa03c49a4f85951d143ef74cf6cb07bdb97ca2d, e98ca5d1451a032269d8ef4146f029d9b46671dc, 86ecb8d1eddf287f01ccd28894648c208b92e4f1, de6260fcc6b2335a3e5c6b2c0757d7d3f187061a, 7f2da7143727c9270226ddd927818e0fd92bd9cd.
+- **Next:** Verify final Solo head with npm test, health checks, local image runtime proofs and GitHub Pages. If green, Phase 1 is verified; do not deploy Supabase functions or run live patrol without separate approval. Continue Phase 2 bounded local OCR preprocessing/retry, then Phase 3 local visual PII detector evaluation. Keep external vision disabled absent exact provider/model/privacy/cost approval.

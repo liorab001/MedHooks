@@ -2642,6 +2642,7 @@
           startAuthLoading();
         }
         if (event === 'SIGNED_OUT') {
+          // Moderator/member cloud rows must not survive sign-out on a shared browser.
           // Revoke moderator UI immediately; the following identity refresh is
           // asynchronous and must not leave a stale clickable queue entry.
           state.role = 'student';
@@ -2649,7 +2650,6 @@
           cloudUser = null;
           cloudProfile = null;
           updateCloudAuthUI();
-          // Moderator/member cloud rows must not survive sign-out on a shared browser.
           storageClient.clearAll().catch(error => {
             console.warn('Could not clear local cloud cache:', error);
             if (!cloudSignOutInProgress && !cloudAccountDeletionInProgress) {

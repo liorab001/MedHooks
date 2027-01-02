@@ -1773,3 +1773,10 @@ Hardened `storage-utils.clearAll()` to surface IndexedDB/localStorage cleanup fa
 - No production mutation, Storage copy/delete, Edge Function deployment, Pages deployment, secret/provider/billing change, or live user-data change. Backup/passphrase evidence not independently verified.
 - Remaining: owner shared-browser acceptance and separate deletion test; owner backup confirmation; explicit approval for each production operation; post-deployment verification; separate DPA/transfer, OpenAI setting, licence reconfirmation, and legal review gates.
 - Exact next action: owner completes the manual tests and confirms a recoverable encrypted backup; then provide explicit production-migration approval. Do not merge or deploy automatically.
+
+
+## 2027-01-02 — release integration and backup gates
+
+- GitHub compare shows the privacy feature branch is diverged from `Solo` (roughly 132 feature-only commits and 32–35 Solo-only commits depending on comparison direction). This was recorded as a pre-merge integration blocker; no merge or deployment was attempted. Review the Solo-only delta and reconcile/retest before creating a merge candidate.
+- Inspected the backup workflow source only. It validates required secrets and a 32-character minimum, exports database/migration history/private Storage, encrypts the archive, writes an HMAC sidecar and retains the artifact for 28 days. Latest artifact success and passphrase entropy/recoverability were not verified.
+- Production remains unchanged. Current live P0 count remains one active and one published UUID-prefixed image path. No approval or deployment readiness is inferred.

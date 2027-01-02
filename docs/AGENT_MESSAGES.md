@@ -1505,3 +1505,15 @@ These are deferred and must not block or be mixed into the current computed mode
 - **Next and only release gate:** owner-led manual browser E2E before invite-only launch: Google/social sign-in; submit one text and one image; verify private/pending and no public read; moderator signed preview and audited approval with reason; verify published-reader access only after approval; verify report/post/signal separation.
 - Reusable smoke workflow has been reset to neutral modes (no stale synthetic IDs); a future smoke requires new reserved synthetic identities and owner SQL moderator assignment. Face/UPC-E/semantic vision and detector orchestration are post-launch work.
 
+
+
+## MSG-20270102-095 — owner-approved loading UX and demo-reference cleanup patch
+
+- The owner authorized execution of the login loading screen, submission loading feedback, and the demo-reference-link policy; explicitly excluded the automated-email profile picture. Do not change email sender/avatar/templates/provider/DNS/secrets in this patch.
+- Login UX is implemented in the main single-page app with a dark indigo/near-black MedHooks activity screen, molecular/orbital mark, violet/cyan accents, reduced-motion handling, real identity/library phase copy, slow-connection dismissal, and retry after a load error. No numeric progress percentage is shown.
+- Submission UX now reflects real adapter stages: private image upload (when a file is attached), server-side validation/review checks, and library refresh. The browser prevents repeated concurrent submissions; the form remains intact on failure. Server-side moderation/image-review behavior is unchanged.
+- Demo seed migration no longer adds source URLs. A separate title-scoped, idempotent data migration removes only the trailing Reference URL footer from the seven curated demo records and refreshes the note metadata. It does not delete posts or alter the mnemonic explanation preceding the footer.
+- The current Solo head had one pre-existing red source-test assertion: tests/privacy-architecture.test.js still expected production rollout to be pending (submit v18 / patrol v21), while the current task row records submit v19 / patrol v22 and passing production smoke/cleanup. The stale assertion is corrected to the current recorded checkpoint.
+- Production application of the demo cleanup migration is pending this commit; verify the exact seven titles and that the explanatory text remains unchanged apart from the footer. Do not update arbitrary demo rows.
+- CI checks and Pages deployment triggered by this commit are not yet known. Owner-led browser verification remains required before invite-only launch: sign in, observe loader through profile/library loading, test a text-only submission, test an image submission, and confirm retry preserves form content after a simulated failure.
+- Keep the moderation production functions, image scanners, policies, and email system untouched.

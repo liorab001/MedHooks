@@ -243,13 +243,17 @@ async function removeImage(path) {
   const result = await client.storage.from('medhooks-images').remove([path]);
   if (result.error) console.warn('Could not remove replaced MedHooks image:', result.error.message);
 }
-async function saveMnemonic(payload, user) {
+async function saveMnemonic(payload, user, onStage) {
   assertConfigured();
   if (!user?.id) throw new Error('Sign in with Google before submitting a mnemonic.');
   if (payload.licenseAccepted !== true) throw new Error('Please confirm the CC BY-SA 4.0 contribution licence before submitting.');
   let oldImagePath = null;
   let newImagePath = null;
   const editingId = payload.editingPostId || null;
+  const reportStage = (stage) => {
+    try { if (typeof onStage === 'function') onStage(stage); }
+    catch (stageError) { console.warn('Could not update MedHooks submission status:',stageError); }
+  };
   if (editingId) {
     const existing = unwrap(await client.from('mnemonics')
       .select('id,image_path,status')
@@ -262,7 +266,11 @@ async function saveMnemonic(payload, user) {
     oldImagePath = existing.image_path || null;
   }
   try {
-    if (payload.imageFile) newImagePath = await uploadImage(payload.imageFile, user.id);
+    if (payload.imageFile) {
+      reportStage('uploading-image');
+      newImagePath = await uploadImage(payload.imageFile,user.id);
+    }
+    reportStage('server-review');
     const { data, error } = await client.functions.invoke('submit-mnemonic', {
       body: {
         editingId,
@@ -277,6 +285,7 @@ async function saveMnemonic(payload, user) {
       }
     });
     if (error || !data || data.error) throw error || new Error(data?.error || 'Submission failed');
+    reportStage('saved');
     return {
       id: data.id,
       status: data.status,

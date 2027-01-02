@@ -1076,9 +1076,83 @@
       background-color: #111827;
       border-color: #273244;
     }
+
+    /* MedHooks activity layer — shared by login and contribution flows. */
+    .mh-loading-overlay {
+      position:fixed; inset:0; z-index:95; display:grid; place-items:center; overflow-y:auto; padding:24px;
+      background:radial-gradient(ellipse at 18% 18%,rgba(84,72,196,.24),transparent 38%),radial-gradient(ellipse at 84% 78%,rgba(18,164,183,.16),transparent 34%),linear-gradient(145deg,rgba(3,7,18,.985),rgba(9,13,31,.985) 52%,rgba(5,15,29,.99));
+      backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); color:#eef2ff;
+    }
+    .mh-loading-overlay.hidden { display:none; }
+    .mh-loader-panel {
+      position:relative; width:min(100%,470px); padding:clamp(26px,6vw,42px); overflow:hidden;
+      border:1px solid rgba(167,162,255,.18); border-radius:30px;
+      background:linear-gradient(145deg,rgba(25,30,62,.88),rgba(10,20,39,.92));
+      box-shadow:0 34px 100px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.07); text-align:center; isolation:isolate;
+    }
+    .mh-loader-panel::before {
+      position:absolute; inset:0; z-index:-1;
+      background-image:linear-gradient(rgba(169,180,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(169,180,255,.035) 1px,transparent 1px);
+      background-size:28px 28px; content:""; mask-image:linear-gradient(to bottom,black,transparent 82%);
+    }
+    .mh-loader-glow { position:absolute; top:-110px; left:50%; z-index:-1; width:280px; height:230px; transform:translateX(-50%); border-radius:50%; background:rgba(99,91,220,.22); filter:blur(65px); pointer-events:none; }
+    .mh-loader-visual { position:relative; display:grid; width:160px; height:160px; margin:0 auto 25px; place-items:center; }
+    .mh-loader-visual::before,.mh-loader-visual::after { position:absolute; inset:13px; border:1px solid rgba(129,140,248,.16); border-radius:50%; content:""; box-shadow:0 0 45px rgba(99,102,241,.14); }
+    .mh-loader-visual::after { inset:29px; border-color:rgba(45,212,191,.14); }
+    .mh-loader-svg { position:relative; z-index:1; width:154px; height:154px; overflow:visible; filter:drop-shadow(0 0 22px rgba(99,102,241,.22)); }
+    .mh-loader-track { fill:none; stroke:rgba(148,163,184,.17); stroke-width:1.15; }
+    .mh-loader-orbit { fill:none; stroke-width:1.35; stroke-linecap:round; stroke-dasharray:4 8; }
+    .mh-loader-orbit-a { stroke:rgba(165,180,252,.9); } .mh-loader-orbit-b { stroke:rgba(45,212,191,.82); }
+    .mh-loader-spin-a { transform-origin:75px 75px; animation:mh-orbit-spin 13s linear infinite; }
+    .mh-loader-spin-b { transform-origin:75px 75px; animation:mh-orbit-spin 9s linear infinite reverse; }
+    .mh-loader-core { fill:rgba(79,70,229,.18); stroke:#a5b4fc; stroke-width:1.6; }
+    .mh-loader-core-line { fill:none; stroke:#c4b5fd; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; }
+    .mh-loader-node { fill:#5eead4; filter:drop-shadow(0 0 5px rgba(94,234,212,.9)); }
+    .mh-loader-pulse { animation:mh-node-pulse 2.4s ease-in-out infinite; transform-origin:center; }
+    .mh-loader-wordmark { margin:0; color:#c7d2fe; font-size:10px; font-weight:800; letter-spacing:.26em; text-transform:uppercase; }
+    .mh-loader-title { margin:12px 0 0; color:#f8fafc; font-size:clamp(22px,5vw,28px); font-weight:750; letter-spacing:-.035em; line-height:1.18; }
+    .mh-loader-message { max-width:340px; min-height:44px; margin:12px auto 0; color:#aab6d1; font-size:13px; line-height:1.65; }
+    .mh-loader-status { display:inline-flex; align-items:center; gap:9px; margin-top:21px; padding:8px 12px; border:1px solid rgba(148,163,184,.16); border-radius:999px; background:rgba(15,23,42,.56); color:#dbeafe; font-size:9px; font-weight:800; letter-spacing:.16em; }
+    .mh-loader-status-dot { width:6px; height:6px; border-radius:50%; background:#5eead4; box-shadow:0 0 12px rgba(94,234,212,.75); animation:mh-node-pulse 1.8s ease-in-out infinite; }
+    .mh-loader-indeterminate { position:relative; width:min(100%,230px); height:2px; margin:22px auto 0; overflow:hidden; border-radius:99px; background:rgba(148,163,184,.17); }
+    .mh-loader-indeterminate::after { position:absolute; top:0; left:-42%; width:42%; height:100%; border-radius:inherit; background:linear-gradient(90deg,transparent,#818cf8 35%,#5eead4 75%,transparent); content:""; animation:mh-loader-sweep 1.7s ease-in-out infinite; }
+    .mh-loader-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:22px; }
+    .mh-loader-action { min-height:40px; padding:9px 16px; border:1px solid rgba(165,180,252,.3); border-radius:13px; background:rgba(99,102,241,.18); color:#eef2ff; font-size:12px; font-weight:700; transition:background .2s ease,border-color .2s ease,transform .2s ease; }
+    .mh-loader-action:hover { transform:translateY(-1px); border-color:rgba(165,180,252,.65); background:rgba(99,102,241,.3); }
+    .mh-loader-action.secondary { border-color:rgba(148,163,184,.2); background:transparent; color:#b6c2d9; }
+    @keyframes mh-orbit-spin { to { transform:rotate(360deg); } }
+    @keyframes mh-node-pulse { 0%,100% { opacity:.58; transform:scale(.88); } 50% { opacity:1; transform:scale(1.16); } }
+    @keyframes mh-loader-sweep { 0% { transform:translateX(0); } 100% { transform:translateX(340%); } }
+    @media(max-width:480px) { .mh-loading-overlay { padding:15px; } .mh-loader-panel { border-radius:25px; padding:28px 23px 25px; } .mh-loader-visual { width:142px; height:142px; margin-bottom:20px; } .mh-loader-svg { width:140px; height:140px; } }
+    @media(prefers-reduced-motion:reduce) { .mh-loader-spin-a,.mh-loader-spin-b,.mh-loader-pulse,.mh-loader-status-dot,.mh-loader-indeterminate::after { animation:none !important; } .mh-loader-action { transition:none; } }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Shared activity screen for authentication and contribution processing. -->
+  <div id="activityLoadingOverlay" class="mh-loading-overlay hidden" role="status" aria-live="polite" aria-busy="true">
+    <section class="mh-loader-panel" aria-labelledby="activityLoadingTitle" aria-describedby="activityLoadingMessage">
+      <div class="mh-loader-glow" aria-hidden="true"></div>
+      <div class="mh-loader-visual" aria-hidden="true">
+        <svg class="mh-loader-svg" viewBox="0 0 150 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle class="mh-loader-track" cx="75" cy="75" r="62" /><circle class="mh-loader-track" cx="75" cy="75" r="48" />
+          <g class="mh-loader-spin-a"><ellipse class="mh-loader-orbit mh-loader-orbit-a" cx="75" cy="75" rx="70" ry="25" transform="rotate(-32 75 75)" /><circle class="mh-loader-node mh-loader-pulse" cx="137" cy="34" r="3.3" /></g>
+          <g class="mh-loader-spin-b"><ellipse class="mh-loader-orbit mh-loader-orbit-b" cx="75" cy="75" rx="67" ry="23" transform="rotate(58 75 75)" /><circle class="mh-loader-node" cx="75" cy="8" r="2.7" /></g>
+          <path class="mh-loader-core" d="M75 43 102.7 59v32L75 107 47.3 91V59L75 43Z" /><path class="mh-loader-core-line" d="M62 67h26M62 77h26M67 87h16" />
+          <circle class="mh-loader-node" cx="75" cy="58" r="3.1" /><circle class="mh-loader-node mh-loader-pulse" cx="48" cy="75" r="2.8" /><circle class="mh-loader-node mh-loader-pulse" cx="102" cy="75" r="2.8" />
+        </svg>
+      </div>
+      <p class="mh-loader-wordmark">MedHooks · your memory, in motion</p>
+      <h2 id="activityLoadingTitle" class="mh-loader-title">Connecting your study space</h2>
+      <p id="activityLoadingMessage" class="mh-loader-message">Verifying your session and syncing your library.</p>
+      <div class="mh-loader-status" aria-hidden="true"><span class="mh-loader-status-dot"></span><span id="activityLoadingStatus">VERIFYING SESSION</span></div>
+      <div class="mh-loader-indeterminate" aria-hidden="true"></div>
+      <div id="activityLoadingActions" class="mh-loader-actions hidden">
+        <button id="activityLoadingRetry" type="button" class="mh-loader-action" onclick="retryCloudIdentityLoad()">Try again</button>
+        <button id="activityLoadingDismiss" type="button" class="mh-loader-action secondary" onclick="dismissAuthLoading()">Continue to library</button>
+      </div>
+    </section>
+  </div>
 
   <!-- ===================== WELCOME GATE ===================== -->
   <div id="welcomeGate" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-slate-900/40 backdrop-blur-sm">
@@ -2353,6 +2427,116 @@
     let pendingCloudModeration = null;
     let cloudAuthUnsubscribe = null;
 
+
+    let authLoadingActive = false;
+    let authLoadingTimeout = null;
+    let cloudAuthRefreshPromise = null;
+    let cloudInitialIdentityResolved = false;
+    let cloudSubmissionInFlight = false;
+
+    function clearAuthLoadingTimeout() {
+      if (authLoadingTimeout) clearTimeout(authLoadingTimeout);
+      authLoadingTimeout = null;
+    }
+
+    function setActivityLoadingState(kind, stage) {
+      const overlay = document.getElementById('activityLoadingOverlay');
+      const title = document.getElementById('activityLoadingTitle');
+      const message = document.getElementById('activityLoadingMessage');
+      const status = document.getElementById('activityLoadingStatus');
+      const actions = document.getElementById('activityLoadingActions');
+      const retry = document.getElementById('activityLoadingRetry');
+      const dismiss = document.getElementById('activityLoadingDismiss');
+      if (!overlay || !title || !message || !status) return;
+      const isHe = typeof currentLang === 'string' && currentLang === 'he';
+      const copy = isHe ? {
+        auth: {
+          identity: {title:'מתחברים למרחב הלמידה שלך',message:'בודקים את ההתחברות ואת הרשאות החשבון.',status:'בודקים התחברות'},
+          library: {title:'מסדרים את הספרייה שלך',message:'טוענים את הפרופיל ואת אוסף המנמוניקות המשותף.',status:'מסנכרנים ספרייה'},
+          slow: {title:'זה לוקח קצת יותר מהצפוי',message:'אפשר להמשיך לעיין בספרייה בזמן ש-MedHooks ממשיך להתחבר.',status:'עדיין מתחברים'},
+          error: {title:'לא הצלחנו לטעון את MedHooks',message:'ייתכן שההתחברות הושלמה, אבל לא הצלחנו לאמת את הפרופיל ולטעון את הספרייה. אפשר לנסות שוב או להמשיך לעיין.',status:'נדרשת בדיקה נוספת'}
+        },
+        submission: {
+          'uploading-image': {title:'מאבטחים את התמונה',message:'מעלים את התרשים לאחסון הפרטי של MedHooks.',status:'מעלים תמונה'},
+          'server-review': {title:'בודקים את התרומה שלך',message:'השרת מאמת את התוכן ומפעיל את בדיקות הבקרה שהוגדרו.',status:'עיבוד מאובטח'},
+          saved: {title:'מסנכרנים את הספרייה',message:'התרומה נשמרה בשרת. מרעננים את הסטטוס העדכני שלה.',status:'מרעננים ספרייה'},
+          refreshing: {title:'מסנכרנים את הספרייה',message:'מרעננים את המנמוניקה ואת סטטוס הבדיקה שלה.',status:'מרעננים ספרייה'}
+        }
+      } : {
+        auth: {
+          identity: {title:'Connecting your study space',message:'Verifying your session and checking your account permissions.',status:'VERIFYING SESSION'},
+          library: {title:'Setting up your library',message:'Loading your profile and syncing the shared mnemonic collection.',status:'SYNCING LIBRARY'},
+          slow: {title:'Taking a little longer',message:'MedHooks is still connecting. You can continue browsing while it finishes in the background.',status:'STILL CONNECTING'},
+          error: {title:'We couldn’t finish loading MedHooks',message:'Your sign-in may have completed, but we couldn’t verify your profile and load the library. Try again, or continue browsing.',status:'ACTION NEEDED'}
+        },
+        submission: {
+          'uploading-image': {title:'Securing your image',message:'Uploading your diagram to your private MedHooks storage.',status:'UPLOADING IMAGE'},
+          'server-review': {title:'Checking your contribution',message:'The server is validating the content and applying its configured review checks.',status:'SECURE PROCESSING'},
+          saved: {title:'Syncing your library',message:'Your contribution was saved on the server. We’re refreshing its current status.',status:'REFRESHING LIBRARY'},
+          refreshing: {title:'Syncing your library',message:'Refreshing the mnemonic and its current review status.',status:'REFRESHING LIBRARY'}
+        }
+      };
+      const entry = copy[kind]?.[stage] || copy[kind]?.identity || copy.auth.identity;
+      title.textContent = entry.title; message.textContent = entry.message; status.textContent = entry.status;
+      title.dir = isHe ? 'rtl' : 'ltr'; message.dir = isHe ? 'rtl' : 'ltr';
+      overlay.dataset.mode = kind;
+      overlay.setAttribute('role',stage === 'error' ? 'alert' : 'status');
+      overlay.setAttribute('aria-live',stage === 'error' ? 'assertive' : 'polite');
+      overlay.setAttribute('aria-busy',stage === 'error' ? 'false' : 'true');
+      if (actions) actions.classList.toggle('hidden',!(kind === 'auth' && (stage === 'slow' || stage === 'error')));
+      if (retry) retry.classList.toggle('hidden',!(kind === 'auth' && stage === 'error'));
+      if (dismiss) dismiss.textContent = isHe ? 'המשך לספרייה' : 'Continue to library';
+      overlay.classList.remove('hidden');
+      document.body?.setAttribute('aria-busy',stage === 'error' ? 'false' : 'true');
+    }
+
+    function hideActivityLoading() {
+      clearAuthLoadingTimeout();
+      const overlay = document.getElementById('activityLoadingOverlay');
+      if (overlay) {
+        overlay.classList.add('hidden');
+        overlay.setAttribute('aria-busy','false');
+        overlay.setAttribute('role','status');
+        overlay.setAttribute('aria-live','polite');
+      }
+      document.body?.setAttribute('aria-busy','false');
+      authLoadingActive = false;
+    }
+
+    function startAuthLoading() {
+      authLoadingActive = true;
+      setActivityLoadingState('auth','identity');
+      clearAuthLoadingTimeout();
+      authLoadingTimeout = setTimeout(() => {
+        if (authLoadingActive) setActivityLoadingState('auth','slow');
+      },18000);
+    }
+
+    function showAuthLoadingError() {
+      if (!authLoadingActive) return;
+      clearAuthLoadingTimeout();
+      setActivityLoadingState('auth','error');
+      document.getElementById('activityLoadingRetry')?.focus();
+    }
+
+    function dismissAuthLoading() {
+      if (document.getElementById('activityLoadingOverlay')?.dataset.mode !== 'auth') return;
+      hideActivityLoading();
+    }
+
+    function runCloudIdentityRefreshWithLoader() {
+      if (cloudAuthRefreshPromise) return cloudAuthRefreshPromise;
+      if (!authLoadingActive) startAuthLoading();
+      cloudAuthRefreshPromise = Promise.resolve()
+        .then(() => refreshCloudIdentityAndContent())
+        .then(() => { if (authLoadingActive) hideActivityLoading(); })
+        .catch(error => { console.error('MedHooks auth state refresh failed:',error); showAuthLoadingError(); })
+        .finally(() => { cloudAuthRefreshPromise = null; });
+      return cloudAuthRefreshPromise;
+    }
+
+    function retryCloudIdentityLoad() { return runCloudIdentityRefreshWithLoader(); }
+
     function updateCloudAuthUI() {
       const controls = document.getElementById('cloudAuthControls');
       const signIn = document.getElementById('cloudSignInBtn');
@@ -2383,6 +2567,10 @@
     async function refreshCloudIdentityAndContent() {
       if (!cloudApi) return;
       const identity = await cloudApi.getIdentity();
+      if (identity.user) {
+        if (!cloudInitialIdentityResolved && !authLoadingActive) startAuthLoading();
+        if (authLoadingActive) setActivityLoadingState('auth','library');
+      }
       cloudUser = identity.user;
       cloudProfile = identity.profile;
       cloudRole = identity.role;
@@ -2401,6 +2589,8 @@
         }
       }
       updateBadges();
+      cloudInitialIdentityResolved = true;
+      if (authLoadingActive) hideActivityLoading();
     }
 
     async function initializeCloudMode() {
@@ -2415,7 +2605,11 @@
       updateCloudAuthUI();
       if (cloudAuthUnsubscribe) cloudAuthUnsubscribe();
       cloudAuthUnsubscribe = cloudApi.onAuthStateChange((event, user) => {
+        if (event === 'SIGNED_IN') startAuthLoading();
         if (event === 'SIGNED_OUT') {
+          authLoadingActive = false;
+          hideActivityLoading();
+          cloudInitialIdentityResolved = true;
           state.profileAuthor = null;
           cloudReports = [];
           cloudModeratorPosts = [];
@@ -2432,10 +2626,14 @@
         // Refreshing from both paths at startup caused duplicate concurrent
         // identity/content requests and could leave the UI in a stale state.
         if (['SIGNED_IN', 'SIGNED_OUT', 'TOKEN_REFRESHED', 'USER_UPDATED'].includes(event)) {
-          Promise.resolve().then(() => refreshCloudIdentityAndContent()).catch(error => {
-            console.error('MedHooks auth state refresh failed:', error);
-            showToast('Your login is still active, but MedHooks could not reload your data. Try again in a moment.');
-          });
+          if (event === 'SIGNED_IN') {
+            runCloudIdentityRefreshWithLoader();
+          } else {
+            Promise.resolve().then(() => refreshCloudIdentityAndContent()).catch(error => {
+              console.error('MedHooks auth state refresh failed:',error);
+              showToast('Your login is still active, but MedHooks could not reload your data. Try again in a moment.');
+            });
+          }
         }
       });
       try {
@@ -2443,6 +2641,7 @@
       } catch (error) {
         console.error('MedHooks initial session/data refresh failed:', error);
         const detail = error?.message || error?.details || error?.hint || error?.code || 'Unknown error';
+        if (authLoadingActive) showAuthLoadingError();
         showToast('MedHooks load failed: ' + String(detail).slice(0, 180));
         throw error;
       }
@@ -6089,7 +6288,9 @@
     });
 
     function toggleSubmitButton() {
-      document.getElementById('submitMnemonicBtn').disabled = !document.getElementById('legalCheckbox').checked;
+      const submitButton = document.getElementById('submitMnemonicBtn');
+      const legalCheckbox = document.getElementById('legalCheckbox');
+      if (submitButton) submitButton.disabled = !legalCheckbox?.checked || cloudSubmissionInFlight;
     }
 
     function updateAnonymousNotice() {
@@ -6272,6 +6473,7 @@
 
     function handleMnemonicSubmit(e) {
       e.preventDefault();
+      if (cloudSubmissionInFlight) return;
       if (!document.getElementById('legalCheckbox').checked) {
         showToast('Confirm the CC BY-SA 4.0 contribution licence before submitting.');
         return;
@@ -6355,15 +6557,18 @@
           showToast('Sign in with Google before submitting a mnemonic.');
           return;
         }
+        if (cloudSubmissionInFlight) return;
+        cloudSubmissionInFlight = true;
+        toggleSubmitButton();
+        setActivityLoadingState('submission',payload.imageFile ? 'uploading-image' : 'server-review');
         try {
-          const saved = await cloudApi.saveMnemonic(payload, cloudUser);
+          const saved = await cloudApi.saveMnemonic(payload,cloudUser,(stage) => setActivityLoadingState('submission',stage));
+          setActivityLoadingState('submission','refreshing');
           await refreshCloudContent();
           resetMnemonicFormMode();
           updateBadges();
           if (saved.status === 'published') {
-            showToast(payload.editingPostId
-              ? 'Changes saved and published.'
-              : 'Mnemonic published successfully.');
+            showToast(payload.editingPostId ? 'Changes saved and published.' : 'Mnemonic published successfully.');
           } else {
             showToast(payload.editingPostId
               ? 'Changes saved — this update needs a quick review before it appears publicly.'
@@ -6372,8 +6577,12 @@
           if (state.activeTab === 'profile') openProfile(getCurrentDemoAuthor());
           else switchTab('browse');
         } catch (error) {
-          console.error('Cloud mnemonic submission failed:', error);
+          console.error('Cloud mnemonic submission failed:',error);
           showToast(error.message || 'Could not submit this mnemonic.');
+        } finally {
+          hideActivityLoading();
+          cloudSubmissionInFlight = false;
+          toggleSubmitButton();
         }
         return;
       }

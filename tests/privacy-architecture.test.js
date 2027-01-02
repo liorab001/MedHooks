@@ -11,6 +11,7 @@ const outboxMigration = read("../supabase/migrations/20261231220055_add_moderati
 const reportPrivacyMigration = read("../supabase/migrations/20261231220120_erase_reporter_contact_after_resolution.sql");
 const notificationWorker = read("../supabase/functions/process-moderation-notifications/index.ts");
 const prototype = read("../MedHooks - Community Mnemonics Hub Prototype.html");
+const adapter = read("../backend/supabase-client.js");
 const postgresIntegration = read("../scripts/privacy-postgres-integration.sql");
 const restoreRunner = read("../scripts/run-restore-drill.mjs");
 const taskflow = read("../docs/TASKS.md");
@@ -28,7 +29,7 @@ test("image provider disclosure stays conservative until production privacy pari
   const parityTask = taskflow.split("\n").find((line) => line.startsWith("| IMAGE-PRODUCTION-PRIVACY-PARITY-001 |"));
   assert.ok(parityTask, "production privacy parity remains a tracked P0 task");
   assert.match(parityTask, /\| M-04 \| P0 \|/);
-  assert.ok(parityTask.includes("Solo candidate now uses local OCR+QR/barcode and mandatory human image approval; protected production rollout pending"));
+  assert.ok(parityTask.includes("Complete: production submit v19 / patrol v22 deployed and verified"));
   assert.ok(taskflow.includes("`submit-mnemonic` v18 and `mnemonic-patrol` v21, both ACTIVE with `verify_jwt=true`"));
   assert.ok(taskflow.includes("Every image-bearing submission remains private/pending and cannot reach the `screened` publication state"));
   assert.ok(taskflow.includes("Moderations receives text only; no image data URL is sent"));
@@ -187,4 +188,23 @@ test("disposable PostgreSQL privacy integration exercises real grants, RLS, reco
   assert.match(postgresIntegration, /Twelve-month unresolved report contact cleanup failed/);
   assert.match(postgresIntegration, /Twenty-four-month resolved report cleanup failed/);
   assert.match(postgresIntegration, /Non-moderator authenticated user can read report rows under RLS/);
+});
+
+
+test("login and contribution activity feedback is accessible and reduced-motion aware", () => {
+  assert.match(prototype, /id="activityLoadingOverlay"[^>]*role="status"[^>]*aria-live="polite"/);
+  assert.match(prototype, /id="activityLoadingTitle"/);
+  assert.match(prototype, /prefers-reduced-motion:\\s*reduce/);
+  assert.match(prototype, /mh-loader-indeterminate/);
+  assert.match(prototype, /if \\(event === 'SIGNED_IN'\\) startAuthLoading\\(\\)/);
+  assert.match(prototype, /setActivityLoadingState\\('auth','slow'\\)/);
+  assert.match(prototype, /setActivityLoadingState\\('auth','error'\\)/);
+  assert.match(prototype, /retryCloudIdentityLoad/);
+  assert.match(prototype, /dismissAuthLoading/);
+  assert.match(prototype, /cloudApi\\.saveMnemonic\\(payload,cloudUser,\\(stage\\)/);
+  assert.match(prototype, /cloudSubmissionInFlight/);
+  assert.match(adapter, /async function saveMnemonic\\(payload, user, onStage\\)/);
+  assert.match(adapter, /reportStage\\('uploading-image'\\)/);
+  assert.match(adapter, /reportStage\\('server-review'\\)/);
+  assert.match(adapter, /reportStage\\('saved'\\)/);
 });

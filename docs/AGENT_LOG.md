@@ -1768,3 +1768,15 @@
 - Removed the obsolete pending-investigation instructions from `docs/TASKS.md` after the upstream API and synthetic runtime proof passed; corrected the final health-check run reference.
 - Task status remains API/data-format verification complete. Prevotella's 0% remains conservatively incomplete; no live retry or production change is needed.
 - Commit: `7fa37c7b8e7fc84302047ed5f6c19b17afb517fe`.
+
+## 2027-01-02T12:34Z — Human moderation browser acceptance race fix
+
+- Agent: ChatGPT engineering session.
+- Scope: resume computed moderation/human moderation workflow on `Solo`; privacy/legal audit explicitly excluded.
+- Finding: disposable acceptance #53296951338 completed the handler integration but failed the moderator browser assertion because it sampled `#cloudAuthStatus` while the application was still completing its asynchronous initial identity refresh. The same run's diagnostic confirmed the injected session user ID, server-resolved identity user ID, and moderator role. The app header was still temporarily displaying its unauthenticated “Community library” label.
+- Change: the browser journey now waits for the real header to show the authenticated synthetic moderator after the session/role checks pass. Added a regression test that enforces this wait. No authentication check was weakened and no DOM state was injected to fake identity.
+- Files: `scripts/moderation-browser-integration.mjs`, `tests/moderator-browser-preview.test.mjs`.
+- Commits: `0f2d444805111709d74c8f6e6ffb6a15a24b853a`, `218438d17406350b6b218dcc25feb50ae17ebafa`.
+- Verification on head `218438d17406350b6b218dcc25feb50ae17ebafa`: Tests #53297895795 passed 294/294; health #53297895691 passed; Pages #53297894861 succeeded. Disposable migration/browser acceptance #53297895737 was still in progress at log time.
+- No production function/database/Storage/secret/provider/billing changes; no Netlify usage. No user-data or real-member browser action.
+- Safe next action: inspect #53297895737 to terminal result. If green, close the synthetic human-moderation acceptance gate and leave only owner-led real-account browser acceptance. If red, use the exact failing assertion/log to make one targeted correction; do not repeat already-passed detector or OCR investigations.

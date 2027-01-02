@@ -1407,3 +1407,12 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - The moderator identity race is resolved. Disposable run #53297895737 progressed through actual member form submission, image upload, pending/private checks, member read and anonymous denial, then failed on one generic browser HTTP 404 console error.
 - Added HTTP response diagnostics (status, method, URL) to the member browser harness and included them in the failure message. No 404 is suppressed. Commits `6c975a41925702993aa8f491c0b0f693f160fb84` and `ea6e8c1f9d98329d1e3dcb3d1f84d6c6102e86d8`.
 - Tests #53298370422 passed; health #53298370397 passed; disposable acceptance #53298370405 was still running. Pages #53298369203 was pending. Human-moderation synthetic E2E remains open until the exact 404 is fixed and the full workflow passes.
+
+
+## 2027-01-02 — Synthetic human-moderation workflow E2E passed
+
+- Disposable migration/browser acceptance #53298370405 passed on code head `ea6e8c1f9d98329d1e3dcb3d1f84d6c6102e86d8`. Its logs confirm both handler integration and full Playwright browser integration passed.
+- The proof includes actual synthetic member form/file-picker image upload, private/pending state, own Storage access and anonymous denial, text-only Moderations call, moderator signed preview, audited approval and public access after approval, all four reasoned signal dispositions, stale-signal rejection, audited Hide→Remove, report dismissal/contact erasure and report/post/signal separation.
+- Tests #53298370422 passed; health #53298370397 passed. Latest Pages run #53298602040 was pending after docs-only commits; the earlier Pages run for this code head was cancelled by later pushes. No application HTML/source changed in the diagnostics patch.
+- The generic 404 from run #53297895737 did not reproduce in the instrumented run; the harness now retains exact status/method/URL diagnostics for any future HTTP error. No 404 was ignored.
+- Remaining: owner-led real-account sign-in → text/image submit → verify pending/private → moderator preview/approval → public read/report separation. This is distinct from the synthetic CI proof. No production backend/data/Storage/functions/secrets/provider/billing or Netlify changes.

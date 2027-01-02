@@ -63,3 +63,10 @@ test("screening report is escaped standalone HTML downloaded locally without ext
   assert.match(exporter, /URL\.revokeObjectURL\(url\)/);
   assert.doesNotMatch(exporter, /fetch\s*\(|cloudApi\./);
 });
+
+test("export does not serialize post bodies, author identity, image payloads or signed preview URLs", () => {
+  assert.doesNotMatch(exporter, /post\.(?:author|description|hook|imageData)\b/);
+  assert.doesNotMatch(exporter, /signedUrl|signedURL|reporterEmail|reporter_email|auth\.uid/);
+  assert.match(exporter, /post\.title/);
+  assert.match(exporter, /post\.id/);
+});

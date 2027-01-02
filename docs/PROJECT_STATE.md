@@ -1310,3 +1310,10 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Existing login/submission stages, animation lifecycle, retry/dismiss controls, accessibility and reduced-motion behavior remain unchanged.
 - App commit `d28b00695996f1c5cda64f64f5a8f1bfa611d694`; regression test commit `e44281830fe8d659330102c9251c0a49dae6517a`. Automated verification and GitHub Pages deployment pending.
 - Hosting boundary unchanged: GitHub Pages via GitHub Actions is primary; Netlify is backup only.
+
+
+### Patrol zero-work reporting correction — 2027-01-02
+
+- Backend response now distinguishes current published posts from image posts intentionally deferred for manual review or provider quota recovery when the patrol selects zero posts.
+- Moderator UI shows those counts and the backend explanation. A zero-check/zero-signal result is not described as an all-clear.
+- Tests #53286918125 passed; health checks #53286918159 passed. GitHub Pages deployment not independently verified. No forced rescreen, privacy-gate bypass, backend data mutation, or Netlify dependency.

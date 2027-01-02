@@ -1526,3 +1526,10 @@ These are deferred and must not block or be mixed into the current computed mode
 - Read-back now confirms all seven titles have `has_reference_suffix=false` and `has_url=false`; each retains the original educational text before the suffix and has note metadata `Original educational summary; not an AI medical-accuracy review.`.
 - Updated the source of the original cleanup migration to the corrected, safe scope for clean replays, and added a second corrective migration so existing production migration history remains recoverable and reproducible.
 - Production changes are limited to the seven owner-approved curated demo rows. No rows were deleted, no contributor posts were changed, and moderation status/policy data was preserved.
+
+
+## MSG-20270102-097 — production privacy notice aligned with live image pipeline
+
+- During regression repair, the privacy-architecture test exposed a stale public privacy notice stating that eligible uploaded images were sent to OpenAI Moderation.
+- Updated the notice to state the verified production boundary: OpenAI receives mnemonic text fields only; image bytes and image-derived OCR text are not sent to OpenAI; images use local screening hints and remain private/pending until a human moderator approves them.
+- No moderation function or image scanner behavior changed. This is a disclosure correction to match the already-deployed production architecture.

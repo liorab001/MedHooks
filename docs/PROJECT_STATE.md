@@ -1241,3 +1241,8 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Production cleanup is complete for the seven curated demo mnemonics. The first cleanup migration ran with a mutable-status predicate and updated zero rows because patrol had changed the JSON status to `patrol_complete`; a corrective migration scoped by the seven exact titles and the trailing reference footer then succeeded.
 - Read-back confirmed all seven rows have no `Reference:` suffix and no URL, and their educational explanation text remains intact. The moderation note now reads: `Original educational summary; not an AI medical-accuracy review.`.
 - Email avatar/sender branding remains explicitly excluded.
+
+
+## 2027-01-02 — production privacy disclosure alignment
+
+- Corrected the public privacy notice to match the deployed production architecture: text-only OpenAI moderation, no uploaded image/OCR text sent to OpenAI, and images held private/pending for human approval after local screening hints.

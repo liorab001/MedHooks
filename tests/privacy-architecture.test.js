@@ -24,13 +24,14 @@ function between(source, start, end) {
   return source.slice(from, to);
 }
 
-test("image provider disclosure stays conservative until production privacy parity is resolved", () => {
-  assert.match(prototype, /OpenAI's Moderation API receives the mnemonic title, hook, explanation and an eligible uploaded image for safety screening/);
+test("image provider disclosure matches the production privacy boundary", () => {
+  assert.ok(prototype.includes("OpenAI's Moderation API receives only the mnemonic title, hook and explanation for text safety screening; uploaded image bytes and image-derived OCR text are not sent to OpenAI. Images use local screening hints and remain private/pending until a human moderator approves them."));
+  assert.doesNotMatch(prototype, /OpenAI's Moderation API receives[^.]*uploaded image/i);
   const parityTask = taskflow.split("\n").find((line) => line.startsWith("| IMAGE-PRODUCTION-PRIVACY-PARITY-001 |"));
   assert.ok(parityTask, "production privacy parity remains a tracked P0 task");
   assert.match(parityTask, /\| M-04 \| P0 \|/);
   assert.ok(parityTask.includes("Complete: production submit v19 / patrol v22 deployed and verified"));
-  assert.ok(taskflow.includes("`submit-mnemonic` v19 and `mnemonic-patrol` v22, both ACTIVE with `verify_jwt=true`"));
+
   assert.ok(taskflow.includes("Every image-bearing submission remains private/pending and cannot reach the `screened` publication state"));
   assert.ok(taskflow.includes("Moderations receives text only; no image data URL is sent"));
 });

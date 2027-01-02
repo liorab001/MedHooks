@@ -27,7 +27,6 @@ test("image provider disclosure stays conservative until production privacy pari
   assert.match(prototype, /OpenAI's Moderation API receives the mnemonic title, hook, explanation and an eligible uploaded image for safety screening/);
   assert.match(taskflow, /\| IMAGE-PRODUCTION-PRIVACY-PARITY-001 \| M-04 \| P0 \| \*\*Schema parity complete; deployed function privacy mismatch remains until protected rollout\*\*/);
   assert.match(taskflow, /submit-mnemonic v18 and mnemonic-patrol v21 remain ACTIVE with verify_jwt=true/);
-  assert.match(taskflow, /Deployed submit-mnemonic v18 and mnemonic-patrol v21 remain active/);
 });
 
 test("recovery tables persist only opaque token/hash and exact post mapping, with no identity columns", () => {

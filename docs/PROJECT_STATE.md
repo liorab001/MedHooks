@@ -1391,3 +1391,12 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - The investigation added a synthetic runtime probe that emits only numeric aggregates (word count, valid sample count, zero count, min/median/lower-decile/max), discarding per-word records before returning. Tests cover the documented `TextItem` shape, out-of-range values, valid zero and the exact 80% boundary.
 - Final evidence: Tesseract Edge Runtime #53296044470 PASS; full local image runtime #53296044494 PASS; tests #53296198281 PASS (293/293); health #53296198315 PASS; Pages #53296043108 PASS. No raw OCR text/word boxes were persisted/logged, no external image transfer, broad patrol, moderation/visibility change, or production write occurred.
 - Screening progression remains additive and is not a gate for invite-only small-group launch. No additional owner action or live retry is required for this investigation.
+
+
+## 2027-01-02 — Human moderation acceptance harness synchronization
+
+- Resumed the computed/human moderation patch on `Solo`; privacy/legal audit work remains with the separate agent and was not changed.
+- The latest disposable acceptance failure was a timing defect in the Playwright harness, not an authentication failure: the injected synthetic moderator session and server-confirmed moderator role were valid, while the app header had not yet completed its asynchronous identity refresh.
+- Updated the browser acceptance to wait for the header to reflect the synthetic moderator and added a regression assertion. Commits: `0f2d444805111709d74c8f6e6ffb6a15a24b853a`, `218438d17406350b6b218dcc25feb50ae17ebafa`.
+- On head `218438d17406350b6b218dcc25feb50ae17ebafa`, Tests #53297895795 passed 294/294, health #53297895691 passed, and GitHub Pages deployment #53297894861 succeeded. Disposable migration/browser acceptance #53297895737 remained in progress at this checkpoint; synthetic browser completion is not yet claimed.
+- No production backend, data, Storage, secrets, provider, billing, or Netlify changes.

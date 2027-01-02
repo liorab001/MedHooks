@@ -1422,4 +1422,4 @@ Disposable validation #53298352967 passed on `feat/privacy-legal-readiness-20270
 
 ## 2027-01-02 — P1 cache cleanup hardening
 
-Cloud-mode cache cleanup now clears both IndexedDB stores and the localStorage fallback, propagates failures, fails closed on startup, clears moderator/report/audit state on sign-out, and reports cleanup failures during account deletion/reset. CI #53299332946 passed 300/300. Disposable validation #53299191400 is running. Manual shared-browser acceptance remains required; production unchanged.
+Cloud-mode cache cleanup now clears both IndexedDB stores and the localStorage fallback, propagates failures, fails closed on startup, clears moderator/report/audit state on sign-out, and reports cleanup failures during account deletion/reset. CI #53299332946 passed 300/300. Disposable validation [#53299191400](https://github.com/liorab001/MedHooks/actions/runs/53299191400) passed. Manual shared-browser acceptance remains required; production unchanged.

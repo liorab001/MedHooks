@@ -30,7 +30,7 @@ test("image provider disclosure stays conservative until production privacy pari
   assert.ok(parityTask, "production privacy parity remains a tracked P0 task");
   assert.match(parityTask, /\| M-04 \| P0 \|/);
   assert.ok(parityTask.includes("Complete: production submit v19 / patrol v22 deployed and verified"));
-  assert.ok(taskflow.includes("`submit-mnemonic` v18 and `mnemonic-patrol` v21, both ACTIVE with `verify_jwt=true`"));
+  assert.ok(taskflow.includes("`submit-mnemonic` v19 and `mnemonic-patrol` v22, both ACTIVE with `verify_jwt=true`"));
   assert.ok(taskflow.includes("Every image-bearing submission remains private/pending and cannot reach the `screened` publication state"));
   assert.ok(taskflow.includes("Moderations receives text only; no image data URL is sent"));
 });

@@ -736,3 +736,8 @@ The first feature-branch integration exposed a legacy database trigger still enf
 - Actual moderation handler and browser member/moderator journeys passed.
 - Regression suite: 297/297.
 - Production remains unchanged; live object migration and deployment require explicit owner approval.
+
+
+## M-06 P1 cache hardening update — 2027-01-02
+
+Cloud-mode cache cleanup now propagates IndexedDB failures, fails closed before cloud data loads, clears in-memory moderator reports/audit details on sign-out, and surfaces account-deletion/reset cleanup warnings. Regression suite: 300/300. Disposable browser validation #53299191400 is running; owner-led shared-browser sign-out acceptance remains a launch gate. Production unchanged.

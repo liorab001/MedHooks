@@ -59,3 +59,10 @@ test("privacy migration preserves Solo direct-write throttle and moderation safe
   assert.match(migration, /AS \$function\$[\s\S]*?FROM storage\.objects AS o[\s\S]*?\$function\$;/);
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.medhooks_storage_object_owner_matches\(text, uuid\)\s+FROM PUBLIC, anon, authenticated;\s+GRANT EXECUTE ON FUNCTION public\.medhooks_storage_object_owner_matches\(text, uuid\)\s+TO service_role;/);
 });
+
+const publishedProjectionGrant = read("supabase/migrations/20270102161000_grant_service_role_read_published_mnemonics.sql");
+
+test("trusted maintenance workflow can verify published projection without widening client access", () => {
+  assert.match(publishedProjectionGrant, /GRANT SELECT ON TABLE public\.published_mnemonics TO service_role;/);
+  assert.doesNotMatch(publishedProjectionGrant, /GRANT SELECT ON TABLE public\.published_mnemonics TO (?:PUBLIC|anon|authenticated)/);
+});

@@ -1400,3 +1400,10 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Updated the browser acceptance to wait for the header to reflect the synthetic moderator and added a regression assertion. Commits: `0f2d444805111709d74c8f6e6ffb6a15a24b853a`, `218438d17406350b6b218dcc25feb50ae17ebafa`.
 - On head `218438d17406350b6b218dcc25feb50ae17ebafa`, Tests #53297895795 passed 294/294, health #53297895691 passed, and GitHub Pages deployment #53297894861 succeeded. Disposable migration/browser acceptance #53297895737 remained in progress at this checkpoint; synthetic browser completion is not yet claimed.
 - No production backend, data, Storage, secrets, provider, billing, or Netlify changes.
+
+
+## 2027-01-02 — Member browser 404 instrumentation
+
+- The moderator identity race is resolved. Disposable run #53297895737 progressed through actual member form submission, image upload, pending/private checks, member read and anonymous denial, then failed on one generic browser HTTP 404 console error.
+- Added HTTP response diagnostics (status, method, URL) to the member browser harness and included them in the failure message. No 404 is suppressed. Commits `6c975a41925702993aa8f491c0b0f693f160fb84` and `ea6e8c1f9d98329d1e3dcb3d1f84d6c6102e86d8`.
+- Tests #53298370422 passed; health #53298370397 passed; disposable acceptance #53298370405 was still running. Pages #53298369203 was pending. Human-moderation synthetic E2E remains open until the exact 404 is fixed and the full workflow passes.

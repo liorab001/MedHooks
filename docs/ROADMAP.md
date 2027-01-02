@@ -710,3 +710,12 @@ The applied Supabase migration versions are authoritative. Four repository filen
 - `20270102090100_fix_curated_demo_reference_cleanup_scope.sql` → `20270102083833_fix_curated_demo_reference_cleanup_scope.sql`
 
 Read-only comparison now reports 35/35 local migration versions matching the live history. Historical log entries retain their original wording; use the corrected filenames above for current work. No migration was applied to production.
+
+
+## M-06 execution update — 2027-01-02
+
+- Cloud-mode IndexedDB fix implemented; CI 298/298 passed; production/browser acceptance pending.
+- Anonymous image-path fix implemented in the feature branch with migration, Edge Function validation, random upload keys, guarded migration script and runbook; disposable validation pending; production object migration not run.
+- Welcome email function source parity restored in Git; www CORS and JWT config updated; no deployment.
+- 35/35 production-applied migration versions match repository filenames; one new branch-only migration remains unapplied.
+- Public privacy notice updated for Israel-first/international scope; legal/vendor owner checks remain open.

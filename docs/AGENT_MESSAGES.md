@@ -1565,3 +1565,16 @@ These are deferred and must not block or be mixed into the current computed mode
 - This changes only the frontend loader and its source test/docs. No moderation/backend/security/production database behavior or email branding changed.
 - Commit(s): app 4260c025c4e4a640300865009b33140696c85932; tests 8c5080d6cd6d72139f26367cebe36cadf618aef3.
 - Awaiting CI and Pages deployment verification. Do not claim live until deployment workflow reports success.
+
+
+## MSG-20270102-048 — moderator screening report export
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** Implemented on `Solo`; CI verification pending.
+- **Feature:** Manage posts computed-screening evidence panels and QA sample panels now expose **Export screening report**. The browser downloads a standalone HTML report suitable for direct sharing or printing to PDF.
+- **Included:** post title/reference/status, export timestamp, saved engine/version, computed policy module states, image OCR/text-PII/non-text-PII/QR/face/barcode/metadata/perceptual/provider states, redacted detector signal explanations/evidence/uncertainty, and explicit advisory/no-clearance limitations.
+- **Excluded:** contributor identity, reporter/contact data, raw OCR text, image bytes, signed preview URLs, auth identifiers and secrets. Export requires an active moderator/admin role and uses a local Blob download only; no backend, API, or external provider is involved.
+- **Commits:** source `40e5c648caab4f3925e3c6d257feb1ffca37676f`; tests `47dcb07cae4348e0729b3c0172de390b1df5f249`.
+- **Next:** inspect CI, run any required health/Pages checks, and update this handoff with exact results. Do not deploy Supabase functions or change production data for this frontend-only feature. GitHub Pages on `Solo` remains primary; Netlify is backup only.

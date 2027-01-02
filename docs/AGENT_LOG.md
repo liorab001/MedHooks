@@ -1594,3 +1594,16 @@
 - Remaining: owner manual browser E2E before small invite-only launch. Do not fake owner acceptance; guide the owner through sign-in, text/image submission, pending/private verification, moderator preview/approval with reason, publication after approval, and report/signal/post separation.
 - Stop scope expansion: face, UPC-E, semantic vision, OCR comparisons and detector orchestration are post-launch improvements.
 
+
+
+## 2027-01-02T10:30Z — moderator screening report export
+
+- **Agent:** ChatGPT engineering session.
+- **Task:** `POST-SCREENING-EXPORT-001`.
+- **Branch:** `Solo`.
+- Added `exportPostScreeningReport` to the main application HTML and a one-click export action to computed screening evidence panels, including QA sample panels.
+- The export is a standalone, locally generated HTML document suitable for sharing or printing to PDF. It includes screening engine/version, module statuses, image check statuses, redacted signals, uncertainty and explicit no-clearance caveats.
+- Privacy guard: moderator/admin session required; excludes contributor identity, reporter/contact details, raw OCR text, image bytes, signed preview URLs, account identifiers and secrets. No API/network call is made by the exporter.
+- Source commit: `40e5c648caab4f3925e3c6d257feb1ffca37676f`; regression test commit: `47dcb07cae4348e0729b3c0172de390b1df5f249`.
+- **Checks:** regression test added; full test/health/Pages results pending. No production functions, database, Storage, secrets, provider, or hosting configuration changed.
+- **Remaining:** inspect CI results, fix any failures, and record the final verification. Keep primary deployment on GitHub Pages from `Solo`; Netlify remains backup only.

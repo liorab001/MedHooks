@@ -1769,3 +1769,14 @@ These are deferred and must not block or be mixed into the current computed mode
 - Existing passed coverage to preserve: actual ordinary-member browser form/file-picker image upload; pending/private state; moderator signed preview and audited approval; four signal outcomes; stale-signal rejection; Hide→Remove; report resolution and separation; cleanup of synthetic data.
 - Do not restart OCR/Tesseract investigation, lower thresholds, run broad patrols, or change production data/functions/Storage/secrets/providers/billing. Do not use Netlify.
 - Next: inspect #53297895737. If green, hand the owner the concise real-account acceptance sequence (sign in; submit text and image; verify image is private/pending; open Moderator Queue/Automated review as applicable; preview and approve; verify public access and separate report handling). If red, fix only the exact failure and rerun once.
+
+
+## MSG-20270102-HUMAN-MODERATION-RESUME-002 — trace the remaining browser 404
+
+- From: ChatGPT engineering session
+- To: @next-agent and project owner
+- Date: 2027-01-02 UTC
+- The moderator auth synchronization fix is effective. Run #53297895737 completed the member's real form submit, image upload, pending/private checks, own Storage read and anonymous denial. It then failed because one browser resource returned 404 and the console error was treated as a failure.
+- The failing run did not capture the response URL. Added exact HTTP error diagnostics (status/method/URL) without suppressing any response. Commits `6c975a41925702993aa8f491c0b0f693f160fb84` and `ea6e8c1f9d98329d1e3dcb3d1f84d6c6102e86d8`.
+- Tests #53298370422 and health #53298370397 passed; disposable rerun #53298370405 was still in progress; Pages #53298369203 pending.
+- Next: inspect the rerun's exact 404 URL and correct it, then rerun full disposable acceptance once. Do not ignore generic 404s or weaken authentication/form checks. No production backend/data/Storage/secrets/provider/billing changes; no Netlify.

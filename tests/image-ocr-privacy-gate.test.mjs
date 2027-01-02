@@ -112,7 +112,9 @@ test("OCR uses bounded local Tesseract WASM and a vendored English model without
   assert.ok(model.includes('730a6a59010b9440e38dd85f9fe6b6bf0637e6eb'));
   assert.match(notices, /tesseract-wasm 0\.11\.0 — BSD 2-Clause/i);
   assert.match(notices, /Tesseract English traineddata 4\.0\.0_best_int — Apache License 2\.0/i);
-  assert.doesNotMatch(runtime, /@xberg-io|xberg_wasm|fetch\\s*\\(/);
+  assert.ok(!runtime.includes("@xberg-io"));
+  assert.ok(!runtime.includes("xberg_wasm"));
+  assert.ok(!runtime.includes("fetch("));
 });
 
 test("Edge Runtime isolates OCR WASM initialization from other image detectors", () => {

@@ -1843,6 +1843,14 @@ These are deferred and must not block or be mixed into the current computed mode
 ### Draft review handoff — 2027-01-02
 
 - Draft PR #4 opened: https://github.com/liorab001/MedHooks/pull/4
-- Base: Solo at 5b57d004633c67bf6aeafb5443fafaef7ca00732. Head: feat/privacy-solo-integration-20270102 at 5b06bd80da20fc7d8f1d5320ea1c582518054fca.
+- Base: Solo at 5b57d004633c67bf6aeafb5443fafaef7ca00732. Head: feat/privacy-solo-integration-20270102 at 9c18b98c100358a32c411b48790da23f57653341.
 - PR is open, draft, unmerged and mergeable. Do not merge automatically: Solo is the GitHub Pages production path and merge/deployment requires explicit owner approval.
 - Latest branch-head regression run #53307433839 passed 302/302. Disposable migration/browser proof remains #53306958693 (passed).
+
+
+### Surgical security review update — 2027-01-02
+
+- Reviewed the privacy integration against the current Solo Storage policies and the latest Solo `private.guard_member_mnemonic_writes` definition. The new trigger preserves the existing 5-per-10-minute advisory-lock throttle, forced pending review, demo/AI-field protections, moderation metadata reset and licence timestamp safeguards; it adds identity-independent path validation and Storage owner verification while allowing unchanged legacy paths during the migration window.
+- Found one least-privilege issue in the new `private.is_mnemonic_image_owner(text)` helper: execution was granted to `PUBLIC`. Narrowed this to `anon, authenticated`, the roles that invoke the Storage policies, and added a regression assertion.
+- Latest head: `9c18b98c100358a32c411b48790da23f57653341`. GitHub Actions run #53308913409 passed the complete suite: 302/302.
+- This is a branch-only correction. `Solo`, production Supabase, Storage objects and GitHub Pages were not modified. PR #4 remains draft/open; do not merge or deploy without explicit owner approval.

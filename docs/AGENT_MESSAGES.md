@@ -1443,3 +1443,15 @@ These are deferred and must not block or be mixed into the current computed mode
 - These are the report-resolution and exact computed-signal human-disposition schema/RPC changes exercised successfully by the disposable Solo workflow. They are not yet present in production, so the production human workflow cannot be considered deployed.
 - Together with deployed submit v18 image transfer/auto-publication and patrol v21 external image-vision paths, this defines the complete Gate 4 blocker set: reconcile functions, review/apply the two missing migrations in approved order, and align privacy wording.
 - No migration, function, data, Storage, secret, provider, billing or live patrol change was made. Explicit owner approval remains required.
+
+
+## MSG-20270102-089 — production migrations applied; function rollout gated by isolated runtime proof
+
+- Owner explicitly authorized production migrations, tested submit/patrol function deployment and synthetic production smoke.
+- Applied 20270102000834 atomic_reasoned_report_resolution and 20270102000848 moderation_signal_dispositions successfully. Production migration history is now 33/33; catalog confirms both RPCs and the signal-disposition table.
+- Read-only permission review: resolve_report_with_audit is SECURITY INVOKER, anon EXECUTE false, authenticated EXECUTE true. record_moderation_signal_disposition is intentionally SECURITY DEFINER with empty search_path, explicit auth.uid()/private.is_moderator() checks, anon EXECUTE false, authenticated EXECUTE true; authenticated has SELECT only on the table and cannot write directly. One Supabase advisor warning is expected for this narrow privileged RPC; no broad grants were added.
+- Production Edge Functions remain submit-mnemonic v18 and mnemonic-patrol v21. Do not describe production as local-only until deployment completes.
+- Model asset attribution updated: exact MediaPipe BlazeFace model provenance, immutable mirror commit, hashes, third-party notice and full Apache 2.0 text now included.
+- First isolated runtime proof #53221437473 passed OCR, face, combined OCR/visual, perceptual and 11/12 barcode formats; only UPC-E missed. UPC-E completeness is expressly non-blocking under release contract and remains unverified. Harness now treats that specific no-match as expected/non-blocking; rerun #53221674982 queued.
+- Tests/Health/Pages passed on d065afebc35efd3b6de6c8d98e21f690bee016e1; latest current-head runs are queued after docs/script updates.
+- Next: wait for current isolated runtime and CI to pass; then enable the one-shot deployment workflow with owner-approved marker and full preflight. Verify deployed source/version and run synthetic production smoke. Never invoke live patrol. No Edge Function deploy, production live patrol, real user-data/Storage change, secret/provider/billing change, or external image transfer has happened yet.

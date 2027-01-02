@@ -577,3 +577,11 @@ These are **documentation-only backlog items** requested by the project owner. T
 - **Release effect:** P0 anonymous image-path leak and P1 cloud-mode IndexedDB exposure become concrete invite-only release blockers. Existing owner-led browser E2E and the frozen image moderation release contract remain required. Do not reopen detector research, semantic vision or unrelated feature work.
 - **Safety:** separate working branch only. No merge/push to `Solo`, Pages release, Supabase production deployment/migration, live patrol, provider/secret/billing change or live user-data/Storage mutation without separate explicit owner approval. Preserve identity-detached anonymous recovery and human-only consequential moderation.
 - **Acceptance evidence:** every task distinguishes source implementation, local/synthetic tests, production verification and owner browser acceptance. No fabricated licence timestamps or secret values in Git/issues/chat.
+
+
+### PRIVACY-CLOUD-IDB-CACHE-001 — source implementation checkpoint (2027-01-02)
+
+- **Status:** implemented on `feat/privacy-legal-readiness-20270102`; **verification:** CI #53295198044 passed 293/293, 0 failures.
+- **Changes:** cloud mode no longer persists or hydrates server-sourced mnemonic collections through legacy browser persistence; cloud-mode startup clears any legacy snapshot; sign-out and successful account deletion clear the legacy local database; local demo backup/import/reset controls are hidden and guarded in cloud mode.
+- **Not yet complete:** no production deployment, no owner browser acceptance, and no claim that existing users' browsers are fixed until the branch is released. Preserve local demo-mode persistence.
+- **Next:** review diff, run browser acceptance on a disposable account/moderator session after approved release; verify direct IndexedDB inspection is empty for cloud mnemonic rows and moderator metadata.

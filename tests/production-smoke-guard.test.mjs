@@ -17,6 +17,9 @@ test("production moderation smoke is owner-gated, project-pinned, synthetic-only
   assert.ok(smoke.includes('type: "magiclink"'));
   assert.ok(smoke.includes("token_hash: tokenHash"));
   assert.ok(smoke.includes("usePreprovisionedSyntheticModerator"));
+  assert.ok(smoke.includes("syntheticMemberAccessToken = member.accessToken"));
+  assert.ok(smoke.includes("const moderator = await usePreprovisionedSyntheticModerator()"));
+  assert.doesNotMatch(smoke, /createSyntheticUser\\("moderator"/);
   assert.ok(smoke.includes("headers(syntheticMemberAccessToken)"));
   assert.doesNotMatch(smoke, /user_roles\?user_id=eq/);
   assert.doesNotMatch(smoke, /grant_type=password/);

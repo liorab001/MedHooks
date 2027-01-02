@@ -43,26 +43,34 @@ test("submission and patrol use the local QR scan as partial non-text PII eviden
 });
 
 
-test("visual privacy preflight includes local general barcode detection and leaves face detection fail-closed", () => { // Face fixture checks remain CI-only.
+test("production visual privacy preflight keeps local barcode checks and explicitly defers face inference", () => {
   const visual = readFileSync(new URL("../supabase/functions/_shared/image-perceptual-runtime.ts", import.meta.url), "utf8");
   assert.match(visual, /npm:@zxing[/]library@0[.]23[.]0/);
   assert.match(visual, /BarcodeFormat[.]CODE_128/);
   assert.match(visual, /barcode_detection: barcodeStatus/);
-  assert.match(visual, /await import\("\.\/image-blazeface-runtime[.]ts"\)/);
-  assert.match(visual, /faceStatus = "incomplete"/);
-  assert.match(visual, /not_run_after_other_blocking_signal/);
-  assert.match(visual, /skipFaceDetection === true/);
+  assert.match(visual, /const faceStatus = "not_configured"/);
+  assert.doesNotMatch(visual, /image-blazeface-runtime[.]ts/);
+  assert.doesNotMatch(visual, /inspectImageFacePresence/);
   assert.match(visual, /face_detection: faceStatus/);
   assert.doesNotMatch(visual, /cv5rust|SeetaFace|detect_faces|face-detector-wasm/);
+
+  // The standalone detector remains a CI diagnostic only, never a production dependency.
   const faceRuntime = readFileSync(new URL("../supabase/functions/_shared/image-blazeface-runtime.ts", import.meta.url), "utf8");
   assert.match(faceRuntime, /runtime: "tfjs"/);
   assert.match(faceRuntime, /modelType: "full"/);
   assert.match(faceRuntime, /detectorModelUrl: localHandler/);
   assert.match(faceRuntime, /EXPECTED_MODEL_SHA256/);
   assert.match(faceRuntime, /EXPECTED_WEIGHTS_SHA256/);
-  assert.match(faceRuntime, /MAX_FACE_INPUT_PIXELS = 1024 \* 1024/);
+  assert.match(faceRuntime, /MAX_FACE_INPUT_PIXELS = 1024 \\* 1024/);
   assert.match(faceRuntime, /no_match_unverified/);
   assert.match(faceRuntime, /verifyKnownPortraitFixture/);
+  assert.match(faceRuntime, /expected_fixture_match/);
+  assert.match(faceRuntime, /expectedKeypoints/);
+  assert.doesNotMatch(faceRuntime, /https:\\/\\/tfhub[.]dev|https:\\/\\/www[.]kaggle[.]com/);
+  assert.match(visual, /reader[.]decodeWithState[(]binary[)]/);
+  assert.match(visual, /luminances\\[pixel\\] = Math[.]round/);
+  assert.match(visual, /reader[.]reset[(][)]/);
+});
   assert.match(faceRuntime, /expected_fixture_match/);
   assert.match(faceRuntime, /expectedKeypoints/);
   assert.doesNotMatch(faceRuntime, /https:\/\/tfhub[.]dev|https:\/\/www[.]kaggle[.]com/);

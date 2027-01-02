@@ -1556,3 +1556,15 @@
 - Current production Edge Functions are still submit v18 and patrol v21. No function deploy or live patrol occurred.
 - Isolated Edge Runtime run #53221437473 passed local OCR/redaction, Edge OCR init, offline BlazeFace, combined OCR/visual, perceptual proof and no-network/privacy checks; barcode matrix missed only UPC-E. Since UPC-E completeness is explicitly non-blocking, updated harness to accept only this expected no-match as unverified/non-blocking. Rerun #53221674982 is queued.
 - Current taskflow/project state/roadmap now record migration completion and the remaining protected deployment + synthetic smoke gates. No production data, Storage, secrets, providers, billing or image transfer was changed.
+
+
+## 2027-01-02T00:29:00Z — protected deployment failed closed on missing repository token
+
+- Owner authorization already received for production migrations, tested Edge Function deployment and synthetic production smoke.
+- Production migrations 20270102000834 and 20270102000848 are applied; 33/33 production migration versions now match Solo.
+- Isolated Edge Runtime #53221674982 passed. UPC-E no-match remains an explicitly non-blocking unverified limitation.
+- GitHub Actions deploy workflow #53222218645 stopped in preflight because SUPABASE_ACCESS_TOKEN repository secret is absent. No deployment step ran. Direct Supabase MCP deploy attempt returned an internal error; live read-back confirmed submit-mnemonic v18 and mnemonic-patrol v21 remain active with JWT verification.
+- Built scripts/production-moderation-smoke.mjs and its static guard. It uses synthetic identities and fixtures, tests private pending upload, cross-member/anonymous denial, signed moderator preview, signal disposition, audited image approval and report RPC availability; cleanup uses audited account-deletion preparation, exact Storage removal and Auth admin deletion. No direct DELETE on mnemonics and no live patrol call.
+- Current CI on branch head dad72c25: Tests #53223046386 and Health #53223046332 passed; Pages #53223044885 queued at time of update.
+- Next: owner adds SUPABASE_ACCESS_TOKEN as a GitHub Actions secret; do not share it in chat. Workflow also requires SUPABASE_SERVICE_ROLE_KEY. Then re-trigger the protected one-shot workflow. No Edge Function deployment, live patrol, real user data/Storage change, secret/provider/billing change, or external image transfer occurred.
+

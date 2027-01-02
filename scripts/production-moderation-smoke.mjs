@@ -174,7 +174,7 @@ async function assertModeratorPreview(path, moderator) {
     },
   ), "Moderator signed image preview");
   assert.equal(typeof result.signedURL, "string", "Storage did not return a signed preview URL.");
-  const signedUrl = /^https?:\\/\\//i.test(result.signedURL)
+  const signedUrl = result.signedURL.startsWith("http://") || result.signedURL.startsWith("https://")
     ? result.signedURL
     : supabaseUrl + "/storage/v1" + (result.signedURL.startsWith("/") ? result.signedURL : "/" + result.signedURL);
   const token = new URL(signedUrl).searchParams.get("token");

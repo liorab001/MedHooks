@@ -1276,3 +1276,12 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Shared login/submission overlay now uses the rigid stethoscope-hook object, supplied single ECG waveform and teal leads, separated MedHooks wordmark, and individually remodeled navy droplets. The animation starts/stops with overlay visibility and respects reduced-motion preference.
 - Existing login/submission stage messaging and retry/dismiss behavior remain intact. No moderation, backend, database, security policy, secrets, or email branding changes.
 - Frontend commit 4260c025c4e4a640300865009b33140696c85932; regression test commit 8c5080d6cd6d72139f26367cebe36cadf618aef3. CI/Pages verification pending at handoff.
+
+
+## 2027-01-02 — screening report coverage summary
+
+- Added an **Overall screening coverage** section to exported moderator reports, with counts for Complete, Incomplete, and Not configured policy modules; Not applicable is disclosed separately and excluded from applicable totals.
+- Unknown/missing/failed module statuses are counted as Incomplete. If no saved module breakdown exists, the report says coverage cannot be calculated rather than implying success.
+- Positive findings are displayed separately from coverage, with an explicit note that coverage is not a clearance score.
+- Source and regression test commits: `ccdd66b2ee216fbc5b7cae9db1fc2ac009475b49` and `c784ce8792d92560123c74fbccd9920f53c92414`. CI/Pages verification pending at handoff.
+- Frontend-only change on `Solo`; GitHub Pages remains primary and Netlify remains backup only. No Supabase functions, production data/Storage, secrets, providers, billing, or hosting settings changed.

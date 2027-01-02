@@ -25,7 +25,10 @@ function between(source, start, end) {
 
 test("image provider disclosure stays conservative until production privacy parity is resolved", () => {
   assert.match(prototype, /OpenAI's Moderation API receives the mnemonic title, hook, explanation and an eligible uploaded image for safety screening/);
-  assert.match(taskflow, /\| IMAGE-PRODUCTION-PRIVACY-PARITY-001 \| M-04 \| P0 \| \*\*Schema parity complete; deployed function privacy mismatch remains until protected rollout\*\*/);
+  const parityTask = taskflow.split("\n").find((line) => line.startsWith("| IMAGE-PRODUCTION-PRIVACY-PARITY-001 |"));
+  assert.ok(parityTask, "production privacy parity remains a tracked P0 task");
+  assert.match(parityTask, /\| M-04 \| P0 \|/);
+  assert.match(parityTask, /protected production rollout pending/);
   assert.match(taskflow, /submit-mnemonic v18 and mnemonic-patrol v21 remain ACTIVE with verify_jwt=true/);
 });
 

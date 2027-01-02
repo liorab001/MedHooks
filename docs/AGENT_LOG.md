@@ -1801,3 +1801,15 @@
 - The 404 seen in #53297895737 did not reproduce. Added exact HTTP response diagnostics in commits `6c975a41925702993aa8f491c0b0f693f160fb84` / `ea6e8c1f9d98329d1e3dcb3d1f84d6c6102e86d8`; no generic 404 exception was introduced.
 - Tests #53298370422 passed; health #53298370397 passed. Latest Pages run #53298602040 was pending after documentation-only commits. No production app/backend/data/Storage/function/secret/provider/billing changes; no Netlify usage.
 - Remaining acceptance is owner-led real-account browser testing. Synthetic CI does not substitute for the owner signing in and testing the actual production experience.
+
+
+## 2027-01-02 — Category 3 screening follow-up surfaced on moderator queue entry
+
+- Task: SCREENING-QUEUE-VISIBILITY-001; scope: computed/human moderation only.
+- Live read-only DB evidence for Prevotella Spp. (2c3228e7-e1c6-4195-98ae-7ed43cc5b03b): 0 positive signals; policy_screening.review_required=false; 3 incomplete modules and 2 not configured. Therefore the correct queue is Category 3 / Screening follow-up, not Category 2 / Automated review. It is newest of 33 posts and not excluded by the 250-row moderator-library limit.
+- Root UX gap: moderator queue entry loads Category 2/3 counts, but only Category 2 had a prominent callout in the default Reports panel. Category 3 was only discoverable through its secondary tab/count.
+- Fix: add a matching amber Category 3 callout with count, explanation that incomplete is not clear, and direct “Review checks” action to openScreeningFollowUpQueue(). No backend or database change.
+- Commits: UI 3f345b928da78c7ca8fd0123d5dddf2b8c5d0fbc; regression 1b9fe6f010d48f7a41c5e9d2ed6bee62e2bf4f18.
+- Verification: tests #53302480563 passed 296/296; health #53302480613 passed; Pages #53302479615 passed. Disposable migration/browser run #53302462345 pending at log time.
+- Tesseract confidence follow-up is separately resolved at API/adapter level: upstream v0.11.0 API shape/decimal scale verified and real Edge Runtime synthetic proof #53296044470 passed. No adapter defect; live image's 0% remains valid low confidence. 80% threshold unchanged.
+- No production data, post visibility, moderation disposition, Supabase function, Storage object, secret, provider, billing, or hosting setting was changed.

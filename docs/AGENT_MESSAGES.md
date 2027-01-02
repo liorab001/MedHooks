@@ -1876,3 +1876,11 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 - Backup workflow source confirms encrypted DB/schema/data + private Storage export, migration-history capture, HMAC integrity sidecar and 28-day artifact retention. It checks a 32-character passphrase minimum. The latest successful artifact and actual passphrase entropy/decrypt/restore are not verified; owner evidence is required.
 - Production P0 remains live (one active and published UUID-prefixed image path). No production writes/deployments were performed.
 - Next: owner manual acceptance + backup evidence, then separately approved maintenance/migration sequence after branch integration review.
+
+
+## MSG-20270102-PRIVACY-RC-003 — owner manual feedback
+
+- **Owner observation:** after switching from admin to ordinary account, stale `Moderator (0)` nav remained visible; click was rejected; reload removed it. No access bypass reported.
+- **Hotfix:** feature branch resets role/navigation to student on auth transitions and shows moderator nav only after current identity confirms active moderator/admin role. Regression test added. Initial run #53301974977 failed two stale assertions (old callback shape and comment placement); assertions/order adjusted. Follow-up CI for latest head still needs confirmation.
+- **Account deletion:** owner reports two uploaded posts (anonymous + attributed) disappeared after deletion and the success toast appeared. This is UI-observed only; server DB rows, Auth identity, and Storage cleanup were not independently checked.
+- **Still pending:** full IndexedDB/localStorage inspection, guest access checks, backup/export unavailable check, cleanup-failure warning. Production untouched.

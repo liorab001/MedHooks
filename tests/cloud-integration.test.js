@@ -401,7 +401,7 @@ test("deployed welcome email function is checked into source with origin-aware C
 });
 
 
-test("image uploads use identity-independent keys and Storage owner_id access", () => {
+test("image uploads use identity-independent keys with Storage and database ownership enforcement", () => {
   assert.match(cloud, /const path = 'images\/' \+ crypto\.randomUUID\(\) \+ '\.webp'/);
   assert.match(submitFunction, /admin\.schema\("storage"\)\.from\("objects"\)/);
   assert.match(submitFunction, /\.eq\("owner_id", user\.id\)/);
@@ -409,28 +409,16 @@ test("image uploads use identity-independent keys and Storage owner_id access", 
   assert.match(submitFunction, /New image paths must be identity-independent/);
   assert.match(identityIndependentStorageMigration, /owner_id = \(SELECT auth\.uid\(\)\)::text/);
   assert.ok(identityIndependentStorageMigration.includes("name ~* '^images/"));
-  assert.match(identityIndependentStorageMigration, /m\.author_id = \(SELECT auth\.uid\(\)\)/);
   assert.match(identityIndependentStorageMigration, /private\.is_mnemonic_image_owner\(p_object_name text\)/);
   assert.match(identityIndependentStorageMigration, /SECURITY DEFINER[\s\S]*?SET search_path = ''/);
   assert.match(identityIndependentStorageMigration, /private\.is_mnemonic_image_owner\(objects\.name\)/);
   assert.match(identityIndependentStorageMigration, /public\.published_mnemonics AS m/);
-  assert.doesNotMatch(identityIndependentStorageMigration, /UPDATE\s+storage\.objects/i);
-});
-
-
-test("anonymous image paths are identity-independent and the one-off migration is fail-closed", () => {
-  assert.match(cloud, /const path = 'images\/' \+ crypto\.randomUUID\(\) \+ '\.webp'/);
-  assert.match(submitFunction, /admin\.schema\("storage"\)\.from\("objects"\)/);
-  assert.match(submitFunction, /\.eq\("owner_id", user\.id\)/);
-  assert.match(submitFunction, /isExistingImageOnOwnPost/);
-  assert.match(submitFunction, /New image paths must be identity-independent/);
-  assert.match(identityIndependentStorageMigration, /owner_id = \(SELECT auth\.uid\(\)\)::text/);
-  assert.ok(identityIndependentStorageMigration.includes("name ~* '^images/"));
-  assert.match(identityIndependentStorageMigration, /m\.author_id = \(SELECT auth\.uid\(\)\)/);
-  assert.match(identityIndependentStorageMigration, /private\.is_mnemonic_image_owner\(p_object_name text\)/);
-  assert.match(identityIndependentStorageMigration, /SECURITY DEFINER[\s\S]*?SET search_path = ''/);
-  assert.match(identityIndependentStorageMigration, /private\.is_mnemonic_image_owner\(objects\.name\)/);
-  assert.match(identityIndependentStorageMigration, /public\.published_mnemonics AS m/);
+  assert.match(identityIndependentStorageMigration, /CREATE OR REPLACE FUNCTION private\.guard_member_mnemonic_writes/);
+  assert.match(identityIndependentStorageMigration, /NEW\.image_path !~\* '\^images\//);
+  assert.match(identityIndependentStorageMigration, /FROM storage\.objects AS o/);
+  assert.match(identityIndependentStorageMigration, /o\.owner_id = NEW\.author_id::text/);
+  assert.match(identityIndependentStorageMigration, /Mnemonic image must be uploaded by its author account/);
+  assert.match(identityIndependentStorageMigration, /NEW\.image_path IS NOT DISTINCT FROM OLD\.image_path/);
   assert.doesNotMatch(identityIndependentStorageMigration, /UPDATE\s+storage\.objects/i);
   assert.match(imagePathMigrationScript, /--apply/);
   assert.match(imagePathMigrationScript, /--confirm-live-data-change/);

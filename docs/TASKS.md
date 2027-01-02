@@ -677,3 +677,6 @@ This owner-led browser acceptance is still required before the invite-only launc
 
 
 - **Hotfix verification update:** regression workflow #53302071241 passed on code commit `3bf85ce9782e4a8e17c39be7c858c6e0120d318f`. The disposable migration validation workflow #53302071186 was still running when checked; await its final result before marking disposable integration complete for this hotfix. This regression pass is later than the initial failing run #53301974977 and supersedes it for the corrected code.
+
+
+- **Hotfix integration verification complete:** disposable migration validation #53302071186 completed successfully; all listed steps passed, including clean disposable Supabase migration replay/PostgreSQL integration and source regression suite. Together with regression run #53302071241, the moderator-navigation hotfix is regression-tested and disposable-integration-tested. Owner acceptance remains partial and production deployment remains unauthorized.

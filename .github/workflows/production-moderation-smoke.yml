@@ -31,6 +31,8 @@ jobs:
       SUPABASE_URL: https://nyfmtjewncporixcowcf.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       MEDHOOKS_PRODUCTION_SMOKE_APPROVED: "true"
+      MEDHOOKS_SYNTHETIC_MODERATOR_ID: 9b1a9098-047f-4d54-8049-9f5e75e7cfed
+      MEDHOOKS_SYNTHETIC_MODERATOR_EMAIL: medhooks-prod-smoke-member-12a52505cb0b4e0c@example.invalid
     steps:
       - name: Check out the exact Solo source
         uses: actions/checkout@v4
@@ -57,6 +59,10 @@ jobs:
           grep -Fq 'EXPECTED_SUPABASE_URL = "https://nyfmtjewncporixcowcf.supabase.co"' scripts/production-moderation-smoke.mjs
           grep -Fq '/auth/v1/admin/generate_link' scripts/production-moderation-smoke.mjs
           grep -Fq 'token_hash: tokenHash' scripts/production-moderation-smoke.mjs
+          grep -Fq 'headers(syntheticMemberAccessToken)' scripts/production-moderation-smoke.mjs
+          grep -Fq 'usePreprovisionedSyntheticModerator' scripts/production-moderation-smoke.mjs
+          test -n "$MEDHOOKS_SYNTHETIC_MODERATOR_ID"
+          test -n "$MEDHOOKS_SYNTHETIC_MODERATOR_EMAIL"
           if grep -Fq 'grant_type=password' scripts/production-moderation-smoke.mjs; then
             echo "::error::Synthetic smoke must not assume password login is enabled."
             exit 1

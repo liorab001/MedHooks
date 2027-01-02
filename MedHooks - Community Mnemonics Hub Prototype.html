@@ -2910,8 +2910,7 @@
 
       if (isSample && !incompleteModules.length) {
         return '<div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-950 space-y-1">' +
-          '<div class="flex flex-wrap items-center justify-between gap-2"><strong>QA spot-check sample (unflagged)</strong><button type="button" onclick="exportPostScreeningReport(' + htmlJsArg(post.id) + ')" class="rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 font-semibold text-indigo-800 hover:bg-indigo-50">Export report</button></div>' +
-          '<span class="text-[10px] font-mono text-indigo-700">' + escapeHtml(copyright.screening_version || 'v1') + '</span>' +
+          '<div class="flex flex-wrap items-center justify-between gap-2"><strong>QA spot-check sample (unflagged)</strong><span class="text-[10px] font-mono text-indigo-700">' + escapeHtml(copyright.screening_version || 'v1') + '</span></div>' +
           '<p class="text-[11px] leading-relaxed">Selected for periodic human review of unflagged content to help estimate missed detections. No automated risk signal fired.</p>' +
           '</div>';
       }
@@ -3047,9 +3046,7 @@
           '<p class="text-[10px] leading-relaxed text-slate-500">OCR text is not retained or displayed. Positive matches are advisory; no-match is not proof of originality or privacy clearance. A human moderator must inspect the image and verify rights. An incomplete or unavailable provider result is not clearance.</p>' +
           '</section>'
         : '';
-      return '<div class="space-y-2">' +
-        '<div class="flex justify-end"><button type="button" onclick="exportPostScreeningReport(' + htmlJsArg(post.id) + ')" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-teal-300 hover:text-teal-700">↓ Export screening report</button></div>' +
-        imageEvidenceMarkup + groupMarkup + incompleteMarkup + legacyFallback + '</div>';
+      return '<div class="space-y-2">' + imageEvidenceMarkup + groupMarkup + incompleteMarkup + legacyFallback + '</div>';
     }
 
     function openCloudModerationModal(id, action, reportId = null) {
@@ -3607,7 +3604,7 @@
           '<p class="text-xs text-slate-500">' + (post.isAnonymous ? 'Anonymous · uploader: ' : 'Contributor: ') + escapeHtml(post.author || 'Unknown') + ' · Updated ' + escapeHtml(formatPostTimestamp(post.updatedAt || post.createdAt)) + '</p>' +
           '<p class="text-sm text-slate-700">' + escapeHtml(post.hook || '') + '</p>' +
           renderCopyrightScreeningMarkup(post) + signalMarkup +
-          '<div class="flex flex-wrap gap-2"><button type="button" onclick="cloudOpenReportedPost(' + htmlJsArg(post.id) + ')" ' + (post.status === 'removed' ? 'disabled' : '') + ' class="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-semibold text-indigo-700 disabled:opacity-40">Open post</button>' + controls + '</div>' +
+          '<div class="flex flex-wrap gap-2"><button type="button" onclick="cloudOpenReportedPost(' + htmlJsArg(post.id) + ')" ' + (post.status === 'removed' ? 'disabled' : '') + ' class="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-semibold text-indigo-700 disabled:opacity-40">Open post</button><button type="button" onclick="exportPostScreeningReport(' + htmlJsArg(post.id) + ')" class="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-700 hover:bg-teal-50">Export screening report</button>' + controls + '</div>' +
           (post.moderatorFlagReason ? '<p class="text-xs text-amber-800">Flag reason: ' + escapeHtml(post.moderatorFlagReason) + '</p>' : '') +
           '</article>';
       }).join('');

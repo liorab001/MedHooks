@@ -1326,3 +1326,13 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Regression assertions cover the explicit zero-signal `review_required` path, queue count, entry-point notice, tab routing and Category 2/3 separation.
 - Solo implementation commits: `8cfd9068fe2cfa8c789fae5c55b8890ddea2155a`, `a71cef28a500b30d4a87a1e6c5d1ac89d9812cb9`, `351cf8ccc0b8fe1a4bede64176c6a66b9304a306`, `043c20ab61270a10bd367f1eb2831526598565f3`, `a6b180c2499cb98a8f6368b9e8c73d76ab2916c5`.
 - Health #53288538366 passed; GitHub Pages #53288536873 deployed the same head. Tests #53288538392 remained pending at this checkpoint. No Supabase functions, migrations, production data/Storage, secrets, providers, billing or Netlify were changed.
+
+
+## 2027-01-02 — additive screening coverage progression and launch independence
+
+- Owner clarified that screening improvements must not hold the invite-only/small-group launch hostage. The screening roadmap is a parallel additive engineering track, not a launch gate. Do not require 100% historical coverage, semantic vision, face/barcode detectors, or medical-accuracy automation before the small-group launch.
+- Existing safety baseline remains unchanged: text-only submissions use current required safety/copyright checks; image-bearing submissions remain private/pending until authenticated human moderator approval. Incomplete optional detectors do not silently publish or trigger sanctions; human moderation remains authoritative.
+- Phase 1 OCR improvement committed on Solo: pinned Tesseract WASM word-level confidence is summarized conservatively using the lower decile (minimum three usable words), then passed to image text-PII preflight. Positive PII matches remain actionable even at low confidence; no-match with missing/low confidence remains incomplete. No raw OCR text or word boxes are retained.
+- Regression coverage added for confidence aggregation and for the launch-gate invariant: optional screening gaps do not block a text-only submission that passes existing required gates, while image submissions still require manual approval. Runtime smoke now checks a bounded confidence aggregate.
+- Current source commits: OCR helper ffa03c49a4f85951d143ef74cf6cb07bdb97ca2d; OCR runtime e98ca5d1451a032269d8ef4146f029d9b46671dc; OCR tests 86ecb8d1eddf287f01ccd28894648c208b92e4f1; launch-gate test de6260fcc6b2335a3e5c6b2c0757d7d3f187061a; runtime smoke 7f2da7143727c9270226ddd927818e0fd92bd9cd.
+- Verification is pending on the final docs-updated head. The image OCR runtime proof workflow and full tests must pass before this phase is marked verified. No production function deployment, live patrol, production data/Storage change, provider/secret/billing change, external image transfer, or Netlify usage.

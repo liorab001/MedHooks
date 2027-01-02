@@ -1,6 +1,6 @@
 # MedHooks AI-Assisted Moderation Architecture
 
-_Last audited: 2027-01-01 UTC. Source branch: `Solo`._
+_Last audited: 2027-01-02 UTC. Source branch: `Solo`; deployed functions inspected read-only._
 
 ## 1. Purpose and governing principle
 
@@ -714,3 +714,22 @@ Manage posts now surfaces the policy envelope through dedicated automated-review
 The human decision path is now implemented on `Solo`. `public.moderation_signal_dispositions` stores the latest reasoned human outcome separately from the machine-generated `policy_screening` envelope and from `moderation_actions`. Each decision is scoped to the post's exact SHA-256 content fingerprint, engine version, module ID, policy version and signal category. The moderator-only RPC locks the post and validates the current screening envelope before accepting a decision; stale fingerprints, engines or signals are rejected. The four outcomes are confirmed concern, false positive, corrected, and needs follow-up. False-positive/corrected closes only that exact version in the computed review queue; confirmed/follow-up remains visible. New content or policy/module versions are eligible for review again.
 
 Keep the machine observation, human signal disposition, report status, human post-action audit and post visibility as distinct records/concepts. Do not create synthetic community reports for automated signals. A signal disposition is not a visibility action or contributor sanction. Any publish/hide/remove/restore decision must still use the separate reasoned DEC-024 atomic moderation path. A human review of unchanged content is not permanent clearance against future materially different screening results. Authenticated browser/staging acceptance is still pending.
+
+
+## January 2, 2027 — completed human workflow and production privacy-parity audit
+
+### Non-production acceptance
+
+On Solo head 8d677b5f4aef8282f58d3d671ea94d33d98274cd, disposable workflow #53218912986 passed migration replay, actual submit/patrol handlers, authenticated Storage and the complete Playwright journey. The browser exercised the ordinary-member file picker and actual submit form, then the moderator inspected and approved the exact same pending/private image post. It also verified all four computed-signal outcomes, stale-signal rejection, audited Hide→Remove, report resolution/contact erasure and state separation. Current-head Tests #53218912972, Health #53218913061 and Pages #53218911410 passed. Gates 1–3 are complete on Solo.
+
+### Production remains out of parity
+
+A read-only inspection of live Edge Function bundles reconfirmed:
+
+- Deployed submit-mnemonic v18 is ACTIVE and JWT-protected. Its source constructs an image data URL and includes it in the OpenAI Moderations request. It also sets autoPublishEnabled = true and considers a successfully screened image eligible for the required gate; clear image-bearing submissions can therefore be auto-published by this deployed path.
+- Deployed mnemonic-patrol v21 is ACTIVE and JWT-protected. Its source contains a bounded OpenAI Responses image-vision call using image data URLs.
+- These deployed source paths conflict with DEC-031, which requires no third-party image transfer and image-bearing posts to remain private/pending until human approval. Source inspection establishes the capability, not whether a specific image was transmitted historically.
+
+The current Solo source is the tested candidate: submission Moderations input contains text only; image-derived checks run locally; privacy-preflight-incomplete or positive image states remain non-clear and cannot satisfy image publication eligibility; patrol sets EXTERNAL_IMAGE_VISION_ENABLED = false. The disposable handler/browser test asserts no image material reaches the text Moderations stub and verifies pending/private-before-approval behavior.
+
+**Release boundary:** do not describe production as local-only, invite the pilot cohort, deploy functions/migrations, run a live patrol, mutate live data/Storage, change secrets/providers/billing, or send live images to a third party without separate explicit owner approval. Prepare a precise source/migration/privacy-notice diff and controlled rollout + synthetic production smoke plan first. No production operation was performed in this audit.

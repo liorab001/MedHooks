@@ -673,3 +673,12 @@ Do not promote post-launch items into blockers without new concrete evidence: up
 - Corrected the only concrete issue found in this pass: helper execution is now granted only to `anon` and `authenticated`, not `PUBLIC`. Added regression coverage for the exact privilege boundary.
 - Current integration head: `9c18b98c100358a32c411b48790da23f57653341`. GitHub Actions #53308913409: 302/302 passed.
 - Preserve PR #4 as draft pending the remaining review/owner release decision. Do not merge, apply the migration, mutate Storage, deploy Edge Functions or release GitHub Pages without explicit owner approval.
+
+
+### PRIVACY-LEGAL-READINESS-001 — Data API compatibility refinement
+
+- Replaced the Edge Function's direct PostgREST query to `storage.objects` with `public.medhooks_storage_object_owner_matches(text, uuid)`, a service_role-only SECURITY DEFINER boolean RPC using an empty search path. PUBLIC, anon and authenticated execution are revoked.
+- Reason: local `supabase/config.toml` exposes the Storage schema, but production Data API exposure was not verified. The RPC removes that hidden environment dependency without exposing Storage metadata.
+- Regression tests now assert the RPC call, absence of `admin.schema("storage")`, server-only grants and valid SQL dollar-quote delimiter.
+- The earlier disposable migration/browser workflow #53306958693 passed before this final RPC adaptation. A new manual-dispatch disposable run against the final SQL/Edge Function is still required before merge. Do not claim that earlier run validates this later change.
+- Production remains untouched.

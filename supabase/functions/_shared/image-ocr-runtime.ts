@@ -1,24 +1,29 @@
-import init, {
-  WasmExtractInput,
-  WasmExtractionConfig,
-  WasmOcrConfig,
-  extract,
-} from "npm:@xberg-io/xberg-wasm@1.5.5";
+import { Image } from "jsr:@matmen/imagescript@4.6.0";
+import {
+  createOCREngine,
+  supportsFastBuild,
+} from "npm:tesseract-wasm@0.11.0";
 import {
   inspectOcrTextForCopyright,
   inspectOcrTextForImagePii,
   inspectOcrTextForLayout,
 } from "./image-ocr-screening.mjs";
+import { TESSERACT_ENG_TRAINEDDATA_GZ_BASE64 } from "./models/tesseract/eng-traineddata-base64.mjs";
 
-export const IMAGE_OCR_RUNTIME_VERSION = "image-ocr-runtime-v1.1.0";
-export const IMAGE_OCR_ENGINE = "@xberg-io/xberg-wasm@1.5.5";
+export const IMAGE_OCR_RUNTIME_VERSION = "image-ocr-runtime-v2.0.0";
+export const IMAGE_OCR_ENGINE = "tesseract-wasm@0.11.0 (eng 4.0.0_best_int)";
 
 const MAX_IMAGE_BYTES = 3_600_000;
 const MAX_IMAGE_PIXELS = 6_000_000;
+const MAX_OCR_INPUT_EDGE = 1024;
 const MAX_OCR_CHARACTERS = 12_000;
-const MAX_OCR_ELAPSED_MS = 8_000;
+const MAX_OCR_ELAPSED_MS = 1_500;
+const MAX_MODEL_COMPRESSED_BYTES = 6 * 1024 * 1024;
+const MAX_MODEL_BYTES = 24 * 1024 * 1024;
 
-let wasmInitialization: Promise<unknown> | null = null;
+type OCREngine = Awaited<ReturnType<typeof createOCREngine>>;
+
+let enginePromise: Promise<OCREngine> | null = null;
 let extractionQueue: Promise<void> = Promise.resolve();
 
 function incomplete(reason: string, elapsedMs: number | null = null) {
@@ -44,30 +49,55 @@ function incomplete(reason: string, elapsedMs: number | null = null) {
   };
 }
 
-async function ensureWasmInitialized() {
-  if (!wasmInitialization) {
-    wasmInitialization = (async () => {
-      // wasm-bindgen's default initializer fetches a file:// URL in Deno,
-      // which Edge Runtime does not support. Resolve the pinned package entry,
-      // read its sibling WASM asset through Deno's module filesystem, and pass
-      // the bytes explicitly. No network fallback is permitted.
-      const wasmGlueUrl = import.meta.resolve("npm:@xberg-io/xberg-wasm@1.5.5");
-      if (!wasmGlueUrl.startsWith("file:")) {
-        throw new Error("The pinned OCR WASM package did not resolve to a local file.");
+function bytesFromBase64(value: string) {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+async function ensureEngine() {
+  if (!enginePromise) {
+    enginePromise = (async () => {
+      const packageEntry = import.meta.resolve("npm:tesseract-wasm@0.11.0");
+      if (!packageEntry.startsWith("file:")) {
+        throw new Error("Pinned Tesseract engine did not resolve locally.");
       }
-      const wasmAssetUrl = new URL("./xberg_wasm_bg.wasm", wasmGlueUrl);
-      const wasmAssetInfo = await Deno.stat(wasmAssetUrl);
-      if (!wasmAssetInfo.isFile || wasmAssetInfo.size <= 0 || wasmAssetInfo.size > 64 * 1024 * 1024) {
-        throw new Error("The pinned OCR WASM asset is missing or outside the expected size bound.");
+
+      const wasmName = supportsFastBuild()
+        ? "tesseract-core.wasm"
+        : "tesseract-core-fallback.wasm";
+      const wasmBytes = await Deno.readFile(new URL(wasmName, packageEntry));
+      if (!wasmBytes.byteLength || wasmBytes.byteLength > 10 * 1024 * 1024) {
+        throw new Error("Pinned Tesseract WASM is outside the configured size bound.");
       }
-      const wasmBytes = await Deno.readFile(wasmAssetUrl);
-      await init({ module_or_path: wasmBytes });
+
+      const compressedModel = bytesFromBase64(TESSERACT_ENG_TRAINEDDATA_GZ_BASE64);
+      if (!compressedModel.byteLength ||
+          compressedModel.byteLength > MAX_MODEL_COMPRESSED_BYTES) {
+        throw new Error("Bundled English OCR model is outside its compressed size bound.");
+      }
+      const decompressedModel = await new Response(
+        new Blob([compressedModel]).stream().pipeThrough(new DecompressionStream("gzip")),
+      ).arrayBuffer();
+      if (!decompressedModel.byteLength || decompressedModel.byteLength > MAX_MODEL_BYTES) {
+        throw new Error("Bundled English OCR model is outside its expanded size bound.");
+      }
+
+      const engine = await createOCREngine({ wasmBinary: wasmBytes });
+      try {
+        engine.loadModel(new Uint8Array(decompressedModel));
+        return engine;
+      } catch (error) {
+        engine.destroy();
+        throw error;
+      }
     })().catch((error) => {
-      wasmInitialization = null;
+      enginePromise = null;
       throw error;
     });
   }
-  return wasmInitialization;
+  return await enginePromise;
 }
 
 async function runExtraction(bytes: Uint8Array, mime: string) {
@@ -75,39 +105,70 @@ async function runExtraction(bytes: Uint8Array, mime: string) {
   let release!: () => void;
   extractionQueue = new Promise<void>((resolve) => { release = resolve; });
   await previous;
+
+  let engine: OCREngine | null = null;
+  let recognizedText = "";
   try {
-    await ensureWasmInitialized();
-    const ocr = WasmOcrConfig.default();
-    ocr.enabled = true;
-    ocr.backend = "tesseract";
-    ocr.language = ["eng"];
+    engine = await ensureEngine();
+    const decoded = await Image.decode(bytes, { maxPixels: MAX_IMAGE_PIXELS });
+    if (!(decoded instanceof Image)) {
+      throw new Error("Animated image OCR is unsupported.");
+    }
+    if (decoded.width * decoded.height > MAX_IMAGE_PIXELS) {
+      throw new Error("Decoded OCR image exceeds the configured pixel bound.");
+    }
 
-    const config = WasmExtractionConfig.default();
-    config.ocr = ocr;
+    const image = decoded.clone();
+    const scale = Math.min(1, MAX_OCR_INPUT_EDGE / Math.max(image.width, image.height));
+    if (scale < 1) {
+      image.resize({
+        width: Math.max(1, Math.round(image.width * scale)),
+        height: Math.max(1, Math.round(image.height * scale)),
+      });
+    }
 
-    return await extract(
-      WasmExtractInput.fromBytes(bytes, mime, "medhooks-upload-image"),
-      config,
-    );
+    engine.clearImage();
+    engine.loadImage({
+      data: new Uint8ClampedArray(image.bitmap),
+      width: image.width,
+      height: image.height,
+    } as ImageData);
+    recognizedText = engine.getText();
+    return {
+      text: recognizedText,
+      width: image.width,
+      height: image.height,
+    };
   } finally {
+    recognizedText = "";
+    try {
+      engine?.clearImage();
+    } catch {
+      // A failed OCR worker remains incomplete; cleanup must not mask that outcome.
+    }
     release();
   }
 }
 
 // All processing is local to the Edge Function WASM runtime. Recognized text
-// is consumed in memory only; this function returns redacted signals, never OCR text.
+// is consumed in memory only; the returned object contains redacted signals, never OCR text.
 export async function inspectImageOcr(
   bytes: Uint8Array,
   mime: string | null,
   dimensions: { width: number; height: number } | null,
 ) {
-  if (!(bytes instanceof Uint8Array) || !bytes.byteLength) return incomplete("Image bytes are unavailable.");
+  if (!(bytes instanceof Uint8Array) || !bytes.byteLength) {
+    return incomplete("Image bytes are unavailable.");
+  }
   if (!["image/png", "image/jpeg", "image/webp"].includes(String(mime))) {
     return incomplete("OCR format is unsupported.");
   }
-  if (bytes.byteLength > MAX_IMAGE_BYTES) return incomplete("Image exceeds the local OCR byte limit.");
-  if (!dimensions || !Number.isInteger(dimensions.width) || !Number.isInteger(dimensions.height) ||
-      dimensions.width < 1 || dimensions.height < 1) {
+  if (bytes.byteLength > MAX_IMAGE_BYTES) {
+    return incomplete("Image exceeds the local OCR byte limit.");
+  }
+  if (!dimensions || !Number.isInteger(dimensions.width) ||
+      !Number.isInteger(dimensions.height) || dimensions.width < 1 ||
+      dimensions.height < 1) {
     return incomplete("Verified image dimensions are unavailable.");
   }
   if (dimensions.width * dimensions.height > MAX_IMAGE_PIXELS) {
@@ -118,14 +179,16 @@ export async function inspectImageOcr(
   try {
     const output = await runExtraction(bytes, mime as string);
     const elapsedMs = Math.round(performance.now() - started);
-    const recognizedText = String(output?.results?.[0]?.content ?? "");
-    if (!recognizedText.trim()) return incomplete("OCR returned no usable text.", elapsedMs);
+    const recognizedText = String(output.text ?? "");
+    if (!recognizedText.trim()) {
+      return incomplete("OCR returned no usable text; absence of text is not clearance.", elapsedMs);
+    }
     if (recognizedText.length > MAX_OCR_CHARACTERS) {
       return incomplete("OCR output exceeds the configured text bound.", elapsedMs);
     }
 
-    // Xberg's current WASM output does not expose a usable OCR confidence score.
-    // Positive PII matches are still surfaced; a clean result remains incomplete.
+    // Tesseract does not provide a confidence contract in this integration.
+    // Positive identifier matches still require human review; no-match stays incomplete.
     const textPii = inspectOcrTextForImagePii({
       status: "complete",
       text: recognizedText,
@@ -139,7 +202,7 @@ export async function inspectImageOcr(
     const layout = inspectOcrTextForLayout({
       status: "complete",
       text: recognizedText,
-      dimensions,
+      dimensions: { width: output.width, height: output.height },
     });
 
     return {
@@ -162,9 +225,12 @@ export async function inspectImageOcr(
       external_vision_allowed: false,
       reason: elapsedMs > MAX_OCR_ELAPSED_MS
         ? "OCR exceeded the soft time budget; result remains incomplete."
-        : "OCR confidence and non-text image PII coverage are unavailable; external image processing remains blocked.",
+        : "OCR output is advisory only; confidence and non-text image PII coverage remain incomplete, so external image processing is blocked.",
     };
   } catch {
-    return incomplete("Local OCR extraction failed; no external image processing was attempted.", Math.round(performance.now() - started));
+    return incomplete(
+      "Local Tesseract OCR extraction failed; no external image processing was attempted.",
+      Math.round(performance.now() - started),
+    );
   }
 }

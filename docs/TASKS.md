@@ -682,3 +682,12 @@ Do not promote post-launch items into blockers without new concrete evidence: up
 - Regression tests now assert the RPC call, absence of `admin.schema("storage")`, server-only grants and valid SQL dollar-quote delimiter.
 - The earlier disposable migration/browser workflow #53306958693 passed before this final RPC adaptation. A new manual-dispatch disposable run against the final SQL/Edge Function is still required before merge. Do not claim that earlier run validates this later change.
 - Production remains untouched.
+
+
+### PRIVACY-LEGAL-READINESS-001 — final disposable validation on integration branch
+
+- Scoped the existing migration-validation workflow to also run on `feat/privacy-solo-integration-20270102`; checkout now uses `${{ github.ref }}`. Solo push behavior remains unchanged.
+- Current branch head: `3c6736de06afe140f7dc53e0fb3641b7def46502`.
+- Tests #53309525304 passed 302/302.
+- Disposable migration validation #53309525320 is in progress. Its clean migration replay, PostgreSQL integration, real handler integration and Playwright browser journey must all pass before this integration is presented as merge-ready.
+- Production remains untouched.

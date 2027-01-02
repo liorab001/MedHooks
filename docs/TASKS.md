@@ -460,3 +460,12 @@ These are **documentation-only backlog items** requested by the project owner. T
 - Source/tests/docs are committed on `Solo` at head `a66b7a3def606ac9757324d3cb626b7dc3e17f35`.
 - GitHub Actions Tests #53284966217 passed **283/283**; MedHooks health checks #53284966363 passed; GitHub Pages deployment #53284965403 succeeded on the same head.
 - This confirms the frontend update was deployed through the primary GitHub Pages path. Netlify was not used.
+
+
+## SCREENING-FOLLOW-UP-001 — moderator queue for incomplete screening (2027-01-02)
+
+- **Status:** Implemented on Solo; automated CI and Pages deployment pending.
+- **Queue taxonomy:** Category 2 (Automated review) takes precedence whenever there is an unresolved positive detector finding or legacy automated moderation/copyright flag. Category 3 (Screening follow-up) is only for posts with one or more failed/incomplete policy modules and no open positive finding. A positive finding remains Category 2 even when other modules are incomplete. A signal already dispositioned as false-positive/corrected does not keep reopening Category 2; any remaining incomplete modules can then place the post in Category 3.
+- **UI:** Added a dedicated Screening follow-up tab/count to Moderator Queue. It reuses the Manage posts card renderer and actions, filters to Category 3 only, and labels those cards with the number of incomplete checks. Existing broad failed/incomplete filter remains available as a diagnostic filter.
+- **Safety:** No auto-hide, auto-remove, auto-flag, report creation, or publication change. Incomplete checks remain uncertainty, not a positive finding or clearance.
+- **Verification:** Regression coverage added for queue visibility and Category 2 precedence. Run the full test suite, health checks and GitHub Pages deployment on Solo. Do not use Netlify or mutate production backend/data.

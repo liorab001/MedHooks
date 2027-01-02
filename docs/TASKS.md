@@ -1,3 +1,18 @@
+# MODERATOR UX + DARK-MODE LOADER POLISH — MERGED / PAGES DEPLOYED (2027-01-02)
+
+**Authoritative production checkpoint.** PR #5 was squash-merged into `Solo` as commit `d5a6ceae677cf49a8fa76f8085d5e44692e99020`. GitHub Pages deployment completed successfully (run #2072); the production health checks passed (run #1863); the complete test suite passed **313/313** (run #2509).
+
+- **Moderator navigation badge:** now counts pending submissions, independently from pending community reports. The Reports tab retains the separate pending-report count. The moderator queue is fetched as soon as the active moderator identity resolves, so the badge is accurate before the Moderator tab is opened. Demo/local mode counts local pending statuses; counts above the fetch cap display as `100+`.
+- **Moderation reasons:** the action modal pre-fills concise, action-specific suggestions for publish/restore, hide, remove, flag, unflag and copyright-clear actions. Suggestions are editable. Existing 8–1000 character validation and atomic server-side audit RPC remain unchanged.
+- **Legacy description rendering:** one level of entity encoding is decoded before markup detection; resulting rich markup is passed through the existing rich-text allowlist sanitizer. This fixes literal `&quot;` / `&lt;br />` artifacts without bypassing sanitization.
+- **Dark-mode loader:** dark backdrop and teal accents are preserved; navy SVG loader artwork and the navy wordmark render white for legible contrast.
+- **Regression coverage:** `tests/moderator-ux.test.js` covers the badge split and sign-in initialization, editable reason suggestions with unchanged minimum validation, safe entity-encoded markup rendering, and loader contrast.
+- **Change boundary:** frontend and tests only. No Supabase Edge Function, migration, Storage policy, secret/provider/billing setting, database, Storage object, or production user data was changed.
+- **Owner spot-check remains:** check the Moderator badge with a pending post immediately after moderator sign-in; confirm Reports count remains separate; open an approval action and see the prefilled editable reason; view a legacy escaped description; and view the loader in dark mode. GitHub Pages workflow success is verified; browser visual acceptance by the owner is still desirable.
+- **Separate disposable migration-validation workflow #141** was automatically triggered by the Solo push and was still running at this checkpoint. It is an isolated CI stack, not a production migration or release dependency; no production data or schema was changed by this UX pass.
+
+---
+
 # MODERATOR UX + DARK-MODE LOADER POLISH — VERIFIED ON FEATURE BRANCH (2027-01-02)
 
 **Scope:** small post-launch frontend quality-of-life pass. PR #5 targets production branch `Solo`; this checkpoint records the implementation and verification before merge/deployment.

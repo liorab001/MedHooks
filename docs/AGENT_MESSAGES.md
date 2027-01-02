@@ -2017,3 +2017,19 @@ These are deferred and must not block or be mixed into the current computed mode
 - No Supabase function, schema/migration, Storage policy/object, secret, or production data change. Keep this strictly frontend-only.
 - Owner spot-check after Pages deployment: verify badge shows pending-submission count immediately after moderator sign-in (not report count), Reports count remains separate, reason is prefilled but editable, old escaped description renders correctly, and the loader navy artwork is white in dark mode.
 
+
+
+## MSG-20270102-MODERATOR-UX-POLISH-PRODUCTION-002 — PR #5 merged and Pages deployed
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** PR #5 squash-merged into `Solo`, commit `d5a6ceae677cf49a8fa76f8085d5e44692e99020`.
+- **Production frontend:** GitHub Pages deployment #2072 succeeded. Production health checks #1863 passed. Regression suite #2509 passed 313/313.
+- Moderator nav badge now counts pending submissions separately from pending community reports; queue counts are populated when moderator identity is resolved, before opening the queue tab.
+- Moderation action reasons are prefilled with editable, action-specific sentences. Existing 8–1000 validation and atomic audit RPC are unchanged.
+- Legacy entity-encoded markup is decoded before rich-text detection and sanitized using the existing allowlist. Dark mode recolors navy loader SVG elements white while retaining the dark background and teal details.
+- Only frontend and tests changed. No Supabase functions, database migrations, Storage policies/objects, secrets, or production data were changed.
+- Owner spot-check remains useful: test pending badge immediately after sign-in, independent Reports count, prefilled but editable action reason, legacy encoded description, and dark-mode loader contrast.
+- A separate isolated disposable migration-validation workflow #141 was triggered by the branch push and remained in progress at this checkpoint. No production migration was run.
+

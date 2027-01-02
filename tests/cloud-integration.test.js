@@ -189,7 +189,7 @@ test('public policy page lists the actual contact and privacy disclosures', () =
   assert.ok(html.includes('Full report explanations, patient information and authentication tokens are not sent to Resend.'));
   assert.ok(html.includes('Cloudflare Turnstile human verification'));
   assert.ok(html.includes('esm.sh'));
-  assert.ok(html.includes('GitHub Actions runs scheduled moderation/email background tasks and stores encrypted backup archives'));
+  assert.ok(html.includes('GitHub Actions runs scheduled moderation/email background tasks and stores encrypted backup artifacts for up to 28 days'));
   assert.ok(html.includes('up to 28 days'));
   assert.ok(html.includes('Minimum age (16+):'));
   assert.ok(html.includes('“As-is” beta availability &amp; liability limit:'));
@@ -197,7 +197,9 @@ test('public policy page lists the actual contact and privacy disclosures', () =
   assert.ok(html.includes('Resolved reports are scheduled for deletion 24 months after submission.'));
   assert.ok(html.includes('<strong>Controller:</strong> liorab001'));
   assert.ok(html.includes('non-commercial educational beta'));
-  assert.ok(html.includes('GitHub Pages hosts the public website at medhooks.app; Netlify retains a deployment that is currently paused by its Free-plan credit limit;'));
+  assert.ok(html.includes('initially focused on Israeli medical students and welcomes international students'));
+  assert.ok(html.includes('Privacy Protection Authority (PPA)'));
+  assert.ok(html.includes('GitHub Pages hosts the public website at medhooks.app and is the normal production path; Netlify is retained only as an optional backup deployment'));
   assert.ok(html.includes('Community Moderation &amp; Appeals'));
   assert.ok(html.includes('automatic three-strike rule'));
   assert.ok(html.includes('href="https://medhooks.app/"'));

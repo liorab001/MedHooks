@@ -1381,3 +1381,14 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Post-deploy read-only function listing confirmed `submit-mnemonic` v20 ACTIVE and `mnemonic-patrol` v24 ACTIVE, both JWT verification enabled.
 - CI for source head `2baf40b3fd1a60dd7655e659a01f12ca1828958d` is green: tests, health checks, GitHub Pages deployment, local image inspection runtime proofs, local image policy envelope integration, disposable migration validation and Edge Function bundle diagnostics all succeeded.
 - No production patrol or targeted post retry was executed. Next verification is the owner's authenticated end-to-end browser test: upload a controlled image fixture, inspect the new screening report, then use Retry local checks on one published image post with eligible incomplete local checks. Do not run broad live patrols. Screening progression remains additive and is not a small-group launch gate.
+
+
+## Migration filename parity correction (2027-01-02)
+
+The applied Supabase migration versions are authoritative. Four repository filenames were aligned to the exact versions recorded in the live migration history; SQL contents were not changed:
+- `20270101020000_atomic_reasoned_report_resolution.sql` → `20270102000834_atomic_reasoned_report_resolution.sql`
+- `20270101030000_moderation_signal_dispositions.sql` → `20270102000848_moderation_signal_dispositions.sql`
+- `20270102090000_omit_reference_urls_from_demo_mnemonics.sql` → `20270102083815_omit_reference_urls_from_demo_mnemonics.sql`
+- `20270102090100_fix_curated_demo_reference_cleanup_scope.sql` → `20270102083833_fix_curated_demo_reference_cleanup_scope.sql`
+
+Read-only comparison now reports 35/35 local migration versions matching the live history. Historical log entries retain their original wording; use the corrected filenames above for current work. No migration was applied to production.

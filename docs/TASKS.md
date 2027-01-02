@@ -583,14 +583,14 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 - **Status:** implemented on `feat/privacy-legal-readiness-20270102`; **verification:** CI #53299332946 passed 300/300, 0 failures.
 - **Changes:** cloud mode no longer persists/hydrates server-sourced mnemonic collections; cloud startup clears in-memory state before persistent cleanup and fails closed if cleanup fails; `clearAll()` clears both IndexedDB stores plus localStorage fallback and propagates failures; sign-out clears mnemonic, report, audit and moderator-only in-memory state; account deletion and local reset show explicit cleanup warnings; cloud demo backup/import/reset remains blocked.
-- **Verification:** CI #53299332946 passed 300/300. Disposable migration/browser validation #53299191400 is running against the feature branch.
+- **Verification:** CI #53299332946 passed 300/300. Disposable migration/browser validation [#53299191400](https://github.com/liorab001/MedHooks/actions/runs/53299191400) passed against the feature branch.
 - **Not yet complete:** no production deployment and no owner browser acceptance. Preserve local demo-mode persistence.
 - **Next manual E2E:** use one browser profile; sign in as moderator; load anonymous-post contributor details and moderation reasons; sign out; confirm the same profile shows no moderator/member cloud rows, reports or audit details; inspect IndexedDB `MedHooksDB` stores `state` and `media` (both empty) and confirm cloud backup/export is unavailable. Repeat after reload. Then test account deletion separately.
 
 
 ### PRIVACY-ANON-IMAGE-PATH-001 — live evidence and implementation design (2027-01-02)
 
-- **Status:** source implementation committed on `feat/privacy-legal-readiness-20270102`; CI 300/300 passed; disposable migration/browser validation [ #53298352967](https://github.com/liorab001/MedHooks/actions/runs/53297222433) is passed. Production rows and Storage objects remain unchanged.
+- **Status:** source implementation committed on `feat/privacy-legal-readiness-20270102`; CI 300/300 passed; disposable migration/browser validation [#53298352967](https://github.com/liorab001/MedHooks/actions/runs/53298352967) passed. Production rows and Storage objects remain unchanged.
 - **Live evidence:** one active image post, one anonymous image post, and one UUID-prefixed path. `storage.objects.owner_id` exists as text. Supabase Storage assigns it after upload; service-role/API-key-only copies have null owner. Never edit Storage metadata rows directly.
 - **Implemented:** random `images/<uuid>.<extension>` client uploads; Storage RLS enforces the reserved key format; owner reads/deletes use `owner_id` plus a private security-definer row-ownership helper; the replaced `guard_member_mnemonic_writes` trigger enforces both the random path format and author ownership for direct authenticated writes; `submit-mnemonic` verifies new objects through `storage.objects.owner_id` and accepts unchanged paths only from the submitter's own row. Added migration `20270102121618_privacy_anon_image_storage_owner_paths.sql`, guarded script `scripts/migrate-image-paths-to-identity-independent.mjs`, and runbook `docs/anonymous-image-path-migration-runbook.md`.
 - **Live migration order:** Storage API copy to random key; update `mnemonics.image_path`; verify `published_mnemonics` projection; only then remove old object. Script is dry-run by default and requires `--apply`, `--confirm-live-data-change`, and `MEDHOOKS_ALLOW_LIVE_STORAGE_MUTATION=1` to mutate. It reports counts only, never IDs/paths.
@@ -601,7 +601,7 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 - **Welcome email function:** deployed v1 source checked into `supabase/functions/send-welcome-email/index.ts`; CORS now includes both `https://medhooks.app` and `https://www.medhooks.app`; `supabase/config.toml` declares `verify_jwt = true`. Source is not deployed.
 - **Migration history:** read-only comparison shows all 35 production-applied migration versions match repository filenames exactly. The branch contains one additional unapplied migration `20270102121618_privacy_anon_image_storage_owner_paths.sql`. No production migration was run.
-- **Verification:** CI #53299332946 passed 297/297; disposable migration/browser validation  #53298352967 is passed.
+- **Verification:** CI #53299332946 passed 300/300; disposable migration/browser validation  #53298352967 is passed.
 
 
 ### PRIVACY-NOTICE-ISRAEL-INTERNATIONAL-001 — public notice update (2027-01-02)
@@ -613,7 +613,7 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 ### CI validation scope correction — 2027-01-02
 
-The earlier run #53297222433 passed but checked out `Solo` because the workflow explicitly pinned that ref; it validated the production baseline, not this feature branch. The workflow has now been corrected to check out the triggering branch by default. Actual feature-branch disposable validation is [#53298352967](https://github.com/liorab001/MedHooks/actions/runs/53297603457), currently running.
+The earlier run #53297222433 passed but checked out `Solo` because the workflow explicitly pinned that ref; it validated the production baseline, not this feature branch. The workflow has now been corrected to check out the triggering branch by default. Actual feature-branch disposable validation [#53298352967](https://github.com/liorab001/MedHooks/actions/runs/53298352967) passed.
 
 
 ### P0 trigger root-cause update — 2027-01-02
@@ -621,7 +621,7 @@ The earlier run #53297222433 passed but checked out `Solo` because the workflow 
 - Feature-branch validation exposed the remaining legacy database guard: `private.guard_member_mnemonic_writes()` still required the Auth UUID as the first image-path segment, rejecting the new random `images/<uuid>.<extension>` path.
 - The migration now replaces that trigger function. It enforces the random key format and checks `storage.objects.owner_id = NEW.author_id::text` for new/changed images submitted by authenticated users. Unchanged paths on the author's own existing row remain allowed for service-role-migrated objects with null owner_id; service-role migration still must use a valid random key.
 - The exact failed-run diagnostic was `Submission insert failed: Mnemonic images must belong to the author account`; no production code/data was involved.
-- CI #53299332946 passed 297/297. Feature-branch disposable migration/browser validation #53298352967 passed.
+- CI #53299332946 passed 300/300. Feature-branch disposable migration/browser validation #53298352967 passed.
 
 
 ### P0 disposable validation result — 2027-01-02

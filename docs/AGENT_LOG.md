@@ -1701,3 +1701,13 @@
 - Post-deploy read-only function listing confirmed `submit-mnemonic` v20 ACTIVE and `mnemonic-patrol` v24 ACTIVE, both JWT verification enabled.
 - CI for source head `2baf40b3fd1a60dd7655e659a01f12ca1828958d` is green: tests, health checks, GitHub Pages deployment, local image inspection runtime proofs, local image policy envelope integration, disposable migration validation and Edge Function bundle diagnostics all succeeded.
 - No production patrol or targeted post retry was executed. Next verification is the owner's authenticated end-to-end browser test: upload a controlled image fixture, inspect the new screening report, then use Retry local checks on one published image post with eligible incomplete local checks. Do not run broad live patrols. Screening progression remains additive and is not a small-group launch gate.
+
+## 2027-01-02 — Unblocked targeted OCR retry for stale screening evidence
+
+- **Task:** SCREENING-OCR-RETRY-UNBLOCK-001. **Branch:** Solo. **Agent:** ChatGPT engineering session.
+- **Evidence/root cause:** live read-only SQL for Prevotella Spp. showed the saved screening record still used `image-ocr-runtime-v2.0.0`, with no confidence aggregate; the record was screened before the v2.1 runtime rollout. The UI's retryability predicate required the saved record to already be v2.1 before exposing the image-text-PII retry, creating a circular gate.
+- **Changes:** included `image_text_pii` among retryable local modules regardless of the saved runtime version; changed the stale-version notice to direct moderators to refresh the saved evidence; added OCR runtime version, engine, lower-decile confidence and coarse PII confidence to the redacted HTML export; added regression tests for both behaviors.
+- **Files:** `MedHooks - Community Mnemonics Hub Prototype.html`, `tests/moderator-image-evidence.test.mjs`, `tests/screening-report-export.test.mjs`, `docs/TASKS.md`, `docs/PROJECT_STATE.md`, `docs/AGENT_LOG.md`, `docs/AGENT_MESSAGES.md`.
+- **Commits:** `5e7256b0c9f66e2e6327d853929ce2438d2ecc29`, `08e7a876c763711e17f23024b9da9ab455f48727`, `45c4e7019447dda03d650d5432edf67c4d8504ef`, `f88d43ea52115d181726581744ede5316d5c3713`.
+- **Checks:** live Supabase read-only inspection confirmed production functions `submit-mnemonic` v20 and `mnemonic-patrol` v24 ACTIVE, both `verify_jwt=true`; no production write/retry/patrol was executed. GitHub Actions verification pending at log time.
+- **Remaining:** inspect CI/health/Pages results on final Solo head; after Pages deployment, owner/moderator must deliberately click the single-post Retry local checks action and inspect a newly generated report. Do not run broad patrols or alter moderation outcome. Threshold and privacy boundaries unchanged.

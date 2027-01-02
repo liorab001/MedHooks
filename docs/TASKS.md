@@ -603,7 +603,7 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 ### Final synthetic human-moderation acceptance — 2027-01-02
 
-- <badge color="success">Synthetic E2E passed</badge> Disposable migration/browser acceptance #53298370405 completed successfully on code head `ea6e8c1f9d98329d1e3dcb3d1f84d6c6102e86d8`. The log explicitly records both `[moderation-handler-integration] passed` and `[moderation-browser-integration] passed`.
+- **Synthetic E2E passed.** Disposable migration/browser acceptance #53298370405 completed successfully on code head `ea6e8c1f9d98329d1e3dcb3d1f84d6c6102e86d8`. The log explicitly records both `[moderation-handler-integration] passed` and `[moderation-browser-integration] passed`.
 - End-to-end proof includes real synthetic ordinary-member sign-in/session, actual Submit view and file-picker image upload through the form, pending/private state, owner-only Storage access and anonymous denial, text-only Moderations stub, moderator private signed preview, reasoned approval and public access after approval, four reasoned signal outcomes, stale-signal conflict rejection, audited Hide→Remove, separate report dismissal/contact erasure, and independent report/post/signal state.
 - Regression Tests #53298370422 passed; health #53298370397 passed. Pages run #53298369203 was cancelled by subsequent documentation-only pushes; latest Pages deployment #53298602040 was pending at this checkpoint. Application HTML/source was not changed by the 404 diagnostics.
 - The 404 observed in #53297895737 did not reproduce on the instrumented rerun; no blanket exception was added. Exact HTTP error URLs are now captured if a future 4xx occurs.

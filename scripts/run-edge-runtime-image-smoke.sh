@@ -59,6 +59,37 @@ if [[ "$ready" != "true" ]]; then
   exit 1
 fi
 
+if [[ "${1:-}" == "--tesseract-only" ]]; then
+  tesseract_response="$(curl --silent --show-error --max-time 120 \
+    --header "x-medhooks-force-create: true" \
+    --request POST "http://127.0.0.1:$port/image-runtime-tesseract-only-smoke")"
+  printf '%s\\n' "$tesseract_response"
+  printf '%s' "$tesseract_response" | node --input-type=module -e '
+let raw = "";
+for await (const chunk of process.stdin) raw += chunk;
+const result = JSON.parse(raw);
+const checks = [
+  ["lightweight local Tesseract WASM detected synthetic PII", result.ok === true && result.pii_status === "blocked"],
+  ["Tesseract OCR used only local assets", result.network_required === false && result.network_attempts === 0],
+  ["OCR text was not retained", result.raw_text_retained === false],
+  ["external image vision stayed disabled", result.external_vision_allowed === false],
+  ["WASM and model assets fit the configured 10 MiB diagnostic bounds", result.wasm_bytes > 0 && result.wasm_bytes <= 10 * 1024 * 1024 && result.model_bytes > 0 && result.model_bytes <= 10 * 1024 * 1024],
+];
+for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
+console.log("MEASURED_TESSERACT_ONLY " + JSON.stringify({
+  engine: result.engine,
+  wasm_variant: result.wasm_variant,
+  wasm_bytes: result.wasm_bytes,
+  model_bytes: result.model_bytes,
+  elapsed_ms: result.elapsed_ms,
+  pii_status: result.pii_status,
+  network_attempts: result.network_attempts,
+}));
+if (checks.some(([, passed]) => !passed)) process.exit(1);
+'
+  exit $?
+fi
+
 if [[ "${1:-}" == "--ocr-only" ]]; then
   ocr_response="$(curl --silent --show-error --max-time 120 \
     --header "x-medhooks-force-create: true" \

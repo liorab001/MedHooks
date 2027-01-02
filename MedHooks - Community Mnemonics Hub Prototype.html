@@ -2643,7 +2643,7 @@
         const detail = error?.message || error?.details || error?.hint || error?.code || 'Unknown error';
         if (authLoadingActive) showAuthLoadingError();
         showToast('MedHooks load failed: ' + String(detail).slice(0, 180));
-        throw error;
+        // Keep booting so the user can dismiss the error and browse or retry.
       }
       updateStorageStatusLabel('Connected to shared MedHooks cloud');
       const storageHint = document.querySelector('#storageModal .p-6 > p');

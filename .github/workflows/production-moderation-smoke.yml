@@ -100,8 +100,14 @@ jobs:
         if: env.MEDHOOKS_PROVISION_SYNTHETIC_MODERATOR != 'true'
         run: node scripts/production-moderation-smoke.mjs
 
+      - name: Report synthetic moderator bootstrap
+        if: success() && env.MEDHOOKS_PROVISION_SYNTHETIC_MODERATOR == 'true'
+        run: |
+          echo "A reserved synthetic Auth identity was created; owner SQL role assignment is still required."
+          echo "No posts, reports, image objects or moderation actions were created in this bootstrap step."
+
       - name: Report release boundary
-        if: success()
+        if: success() && env.MEDHOOKS_PROVISION_SYNTHETIC_MODERATOR != 'true'
         run: |
           echo "Synthetic production human-moderation smoke passed and cleanup was verified."
           echo "No live patrol was invoked; only synthetic Auth identities, posts, reports and image objects were used."

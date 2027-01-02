@@ -1657,3 +1657,9 @@
 - Corrected the zero-work response to report current, manual-review-held, and quota-deferred counts separately; the toast now exposes total published and the explanatory note.
 - Commits: Edge Function `ba01ac34bf0f6081e25207a228c300d03b462521`; UI `a2832743221ffc0662757cebcf843f4a3d43ac14`; regression test `e2e616237cc1b093aad8fa453acdd1351c5b749a`.
 - Tests #53286918125 passed; health checks #53286918159 passed. Pages deployment not independently verified. Netlify not used; no backend data changed.
+
+
+## 2027-01-02 — Production deployment of patrol zero-work fix
+- Supabase project `nyfmtjewncporixcowcf`: `mnemonic-patrol` successfully deployed as active **version 23**, `verify_jwt=true`.
+- Deployment included the Solo `index.ts` and all 13 transitive local dependency files, including OCR traineddata. No secrets or environment variables were changed.
+- GitHub Pages frontend deployment for the updated moderator toast remains unconfirmed. Netlify not used; no database or user data changed.

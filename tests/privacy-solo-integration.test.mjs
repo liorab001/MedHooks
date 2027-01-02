@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const html = read("MedHooks - Community Mnemonics Hub Prototype.html");
+const storage = read("storage-utils.js");
+const cloud = read("backend/supabase-client.js");
+const submit = read("supabase/functions/submit-mnemonic/index.ts");
+const migration = read("supabase/migrations/20270102121618_privacy_anon_image_storage_owner_paths.sql");
+
+test("cloud mode never persists or hydrates cloud collections through the legacy local cache", () => {
+  assert.match(html, /async function persistAppState\(\)\s*\{\s*if \(cloudMode\) return \{ persisted: false, backend: 'cloud' \}/);
+  assert.match(html, /async function hydrateAppState\(\)\s*\{\s*if \(cloudMode\) return \{ snapshot: null, backend: 'cloud' \}/);
+  assert.match(html, /Fail closed: never load cloud data if legacy local persistence cannot be cleared/);
+});
+
+test("sign-out and account deletion clear local cloud state and fail visibly on cleanup errors", () => {
+  assert.match(storage, /Could not clear all local persistence stores/);
+  assert.match(html, /SIGNED_OUT[\s\S]*?storageClient\.clearAll\(\)\.catch/);
+  assert.match(html, /cloudSignOutInProgress = true/);
+  assert.match(html, /cloudAccountDeletionInProgress = true/);
+  assert.match(html, /await storageClient\.clearAll\(\);[\s\S]*?Account was deleted, but local browser cache cleanup failed/);
+});
+
+test("moderator navigation is hidden until the current identity resolves to an active moderator", () => {
+  assert.match(html, /const canModerate = cloudMode && state\.role === 'moderator'/);
+  assert.match(html, /state\.role = 'student';[\s\S]*?cloudRole = null;[\s\S]*?updateCloudAuthUI\(\)/);
+});
+
+test("cloud-mode local backup/import/reset controls cannot expose server data", () => {
+  assert.match(html, /Local demo backups are unavailable in cloud mode/);
+  assert.match(html, /Local demo backups cannot be imported in cloud mode/);
+  assert.match(html, /Local demo data cannot be reset in cloud mode/);
+  assert.match(html, /Local demo backup and reset tools are unavailable in cloud mode/);
+});
+
+test("new uploads use identity-independent keys and the server verifies Storage ownership", () => {
+  assert.match(cloud, /const path = 'images\/' \+ crypto\.randomUUID\(\) \+ '\.webp'/);
+  assert.doesNotMatch(cloud, /userId \+ '\/' \+ crypto\.randomUUID/);
+  assert.match(submit, /safeNewUploadPath = \/\^images\\\//);
+  assert.match(submit, /admin\.schema\("storage"\)\.from\("objects"\)/);
+  assert.match(submit, /eq\("owner_id", user\.id\)/);
+});
+
+test("privacy migration preserves Solo direct-write throttle and moderation safeguards", () => {
+  assert.match(migration, /interval '10 minutes'/);
+  assert.match(migration, /NEW\.status := 'pending_review'/);
+  assert.match(migration, /NEW\.is_demo := false/);
+  assert.match(migration, /NEW\.ai_moderation_flagged := false/);
+  assert.match(migration, /NEW\.license_accepted_at := NULL/);
+  assert.match(migration, /NEW\.legacy_rights_reconfirmed_at := NULL/);
+  assert.match(migration, /owner_id = NEW\.author_id::text/);
+  assert.match(migration, /CREATE POLICY "Published mnemonic images and owners may read"/);
+});

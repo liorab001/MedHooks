@@ -16,6 +16,7 @@ test("Tesseract word confidence uses a conservative lower decile and rejects ins
     { text: "J", confidence: 0.72 },
   ];
   assert.equal(summarizeOcrWordConfidence(words), 72);
+  assert.equal(summarizeOcrWordConfidence([{ text: "A", confidence: 0 }, { text: "B", confidence: 0.95 }, { text: "C", confidence: 0.90 }]), 0);
   assert.equal(summarizeOcrWordConfidence(words.slice(0, 2)), null);
   assert.equal(summarizeOcrWordConfidence([{ text: "A", confidence: 1 }, { text: " ", confidence: 1 }, { text: "B", confidence: 1 }]), null);
   assert.equal(summarizeOcrWordConfidence([{ text: "A", confidence: 2 }, { text: "B", confidence: 0.9 }, { text: "C", confidence: 0.9 }]), null);

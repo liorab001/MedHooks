@@ -1746,3 +1746,10 @@ These are deferred and must not block or be mixed into the current computed mode
 - The new isolated synthetic proof exercises the actual API and exposes only numeric aggregates (count, valid sample count, zero count, min/median/lower-decile/max). It does not emit word text or rectangles. Unit tests pin the full item shape and exact 80% cutoff.
 - Safe next step: inspect the Tesseract release-gate CI run. Do not lower 80%, persist OCR text/word boxes, run broad patrols, or change moderation/visibility. The owner's Prevotella result remains incomplete at 0% until proven otherwise; no live retry is required for this code-level patch.
 - No production data, functions, secrets, or Storage were changed.
+## MSG-20270102-OCR-CONFIDENCE-001 — verification result
+- Date: 2027-01-02 UTC
+- Status: API/data-format verification complete; no production adapter defect found.
+- Tesseract release-gate run `53296044470` passed in the actual Supabase Edge Runtime using pinned `tesseract-wasm@0.11.0`. Synthetic fixture: TextItem shape valid, 4 words and 4 confidence samples, zero zero-score words, min 91.04%, median 96.4%, lower-decile 91%, max 96.64%. Only numeric aggregates were emitted; word text and rectangles were discarded.
+- Tests `53296044527`: 293/293 passed. Health `53296044535` and Pages build/deploy `53296043108` passed.
+- Exact 80% threshold is preserved. Zero is a valid confidence value and remains incomplete for a benign/no-positive-match image. The Prevotella 0% report remains incomplete; the synthetic fixture does not establish the per-word cause on that particular image.
+- No broad patrol, live retry, moderation/visibility change, production data mutation, function deployment, secret/provider/billing change, or external image transfer occurred. No follow-up owner action is required for this investigation.

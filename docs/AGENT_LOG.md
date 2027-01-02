@@ -1746,3 +1746,10 @@
 - Tests: pending GitHub Actions after commit; no test result claimed yet.
 - Safety: synthetic fixture only; no live retry/patrol, production mutation, deployment, raw OCR persistence, or moderation/visibility change. No external image request.
 - Remaining: inspect isolated Tesseract workflow output; if valid, explain zero as low-confidence recognition on the owner fixture unless further evidence proves otherwise.
+## 2027-01-02 12:17 UTC — SCREENING-OCR-CONFIDENCE-INVESTIGATION-001 result
+- Agent: ChatGPT engineering session.
+- Commit: `a9e1a8bb8c7aca695d663abc87c2abbf666574b6` (with prior patch commit `01f4ef7219f46bd54a2cc19a67819096032a758e`).
+- Actual pinned Tesseract v0.11.0 Edge Runtime proof passed: run `53296044470`. Synthetic fixture returned the documented TextItem shape; 4 words / 4 confidence samples; zero-score count 0; min 91.04%, median 96.4%, lower decile 91%, max 96.64%. Diagnostics contained numeric aggregates only.
+- Regression tests passed 293/293 in run `53296044527`; health checks passed in `53296044535`; GitHub Pages build/deploy passed in `53296043108`.
+- Conclusion: API shape and decimal [0,1] scale are correct; existing conversion to percentage is correct. The user's Prevotella 0% remains a valid conservative low-confidence result and its exact per-word cause is not established by the synthetic fixture. Keep 80% threshold; no production OCR code, moderation outcomes, post visibility, data, Storage, functions or secrets changed.
+- Remaining: no further code change is justified unless a future targeted, one-post diagnostic proves otherwise. This investigation does not gate invite-only launch.

@@ -587,6 +587,18 @@ async function provisionSyntheticModeratorOnly() {
 }
 
 async function main() {
+  if (process.env.MEDHOOKS_CLEANUP_STALE_SYNTHETIC_ONLY === "true") {
+    const ids = (process.env.MEDHOOKS_STALE_SYNTHETIC_USER_IDS || "")
+      .split(",").map((id) => id.trim()).filter(Boolean);
+    assert.ok(ids.length > 0, "A reserved synthetic account ID is required for cleanup-only mode.");
+    const failures = [];
+    for (const id of ids) await cleanupStaleSyntheticUser(id, failures);
+    if (failures.length) {
+      throw new Error("Synthetic cleanup-only run incomplete: " + failures.join(", "));
+    }
+    console.log("[medhooks-synthetic-cleanup-only] verified cleanup of " + ids.length + " reserved synthetic account(s).");
+    return;
+  }
   if (process.env.MEDHOOKS_PROVISION_SYNTHETIC_MODERATOR === "true") {
     await provisionSyntheticModeratorOnly();
     return;

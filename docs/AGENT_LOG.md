@@ -1757,3 +1757,8 @@ Disposable integration log confirmed the old database trigger rejected the new r
 ## 2027-01-02 — P0 feature-branch validation passed
 
 The corrected disposable workflow checked out the triggering feature branch, applied the new Storage/trigger migration, and passed the actual moderation handler and browser journeys. Regression tests passed 297/297. Live production image migration and deployment remain gated on explicit owner approval.
+
+
+## 2027-01-02 — P1 cache cleanup failure handling
+
+Hardened `storage-utils.clearAll()` to surface IndexedDB/localStorage cleanup failures; cloud startup fails closed; sign-out clears report/audit/moderator state; account deletion and local reset show warnings. Tests 300/300. Disposable validation #53299191400 running; owner browser acceptance still required.

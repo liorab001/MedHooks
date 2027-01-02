@@ -28,6 +28,7 @@ const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.me
 const welcomeEmailFunction = readFileSync(new URL('../supabase/functions/send-welcome-email/index.ts', import.meta.url), 'utf8');
 const submissionGuard = readFileSync(new URL('../supabase/migrations/20261231011900_force_unverified_member_writes_to_human_review.sql', import.meta.url), 'utf8');
 const imagePrivacy = readFileSync(new URL('../supabase/migrations/20261231011339_use_safe_public_view_for_image_access.sql', import.meta.url), 'utf8');
+const identityIndependentStorageMigration = readFileSync(new URL('../supabase/migrations/20270102121618_privacy_anon_image_storage_owner_paths.sql', import.meta.url), 'utf8');
 const licenseDeletionMigration = readFileSync(new URL('../supabase/migrations/20261231191303_account_deletion_and_license_acceptance.sql', import.meta.url), 'utf8');
 const accountErasureCleanupMigration = readFileSync(new URL('../supabase/migrations/20261231191437_complete_account_erasure_cleanup.sql', import.meta.url), 'utf8');
 const perPostLegacyConfirmationMigration = readFileSync(new URL('../supabase/migrations/20261231191720_individual_legacy_post_rights_confirmations.sql', import.meta.url), 'utf8');
@@ -392,4 +393,17 @@ test("deployed welcome email function is checked into source with origin-aware C
   assert.match(fn, /admin\.auth\.getUser\(token\)/);
   assert.match(fn, /claim_welcome_email/);
   assert.match(config, /\[functions\.send-welcome-email\]\s*verify_jwt = true/);
+});
+
+
+test("image uploads use identity-independent keys and Storage owner_id access", () => {
+  assert.match(cloud, /const path = 'images\/' \+ crypto\.randomUUID\(\) \+ '\.webp'/);
+  assert.match(submitFunction, /admin\.schema\("storage"\)\.from\("objects"\)/);
+  assert.match(submitFunction, /\.eq\("owner_id", user\.id\)/);
+  assert.match(submitFunction, /isExistingImageOnOwnPost/);
+  assert.match(submitFunction, /New image paths must be identity-independent/);
+  assert.match(identityIndependentStorageMigration, /owner_id = \(SELECT auth\.uid\(\)\)::text/);
+  assert.match(identityIndependentStorageMigration, /m\.author_id = \(SELECT auth\.uid\(\)\)/);
+  assert.match(identityIndependentStorageMigration, /public\.published_mnemonics AS m/);
+  assert.doesNotMatch(identityIndependentStorageMigration, /UPDATE\s+storage\.objects/i);
 });

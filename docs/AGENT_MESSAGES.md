@@ -2033,3 +2033,17 @@ These are deferred and must not block or be mixed into the current computed mode
 - Owner spot-check remains useful: test pending badge immediately after sign-in, independent Reports count, prefilled but editable action reason, legacy encoded description, and dark-mode loader contrast.
 - A separate isolated disposable migration-validation workflow #141 was triggered by the branch push and remained in progress at this checkpoint. No production migration was run.
 
+
+
+## MSG-20270102-LIVE-MODERATOR-BADGE-001 — live count refresh correction verified
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** feature branch `feat/live-moderator-badge-20270102`; CI run #2516 passed 314/314; PR/merge/deployment remain.
+- Cause of persistent zero: the prior badge used a pending-queue snapshot loaded on moderator sign-in/queue render and did not refresh as new posts arrived during the same session.
+- Added an exact-count Supabase query for pending submissions and pending reports (separate counts), guarded by moderator/admin identity. Queue query and badge count now include both `pending_review` and legacy `pending` mnemonic statuses.
+- Badge refreshes on sign-in, every 30 seconds while page is visible, on window focus, and on visibility restoration. Counts clear on role loss/sign-out; stale responses from an old account are ignored; transient failures retain last known counts.
+- No Edge Functions, migrations, Storage policies, secrets, or production data changed.
+- Owner verification after deployment: while signed in as moderator, confirm pending count is non-zero when there is a pending submission; submit another test mnemonic from another account/session (or have another contributor submit) and verify badge updates without signing out, then verify Reports count remains separate.
+

@@ -9,7 +9,7 @@ const html = readFileSync(new URL('../MedHooks - Community Mnemonics Hub Prototy
 test('moderator badge counts pending submissions separately from pending community reports', () => {
   assert.match(html, /let cloudPendingSubmissions = \[\]/);
   const updater = html.slice(html.indexOf('function updateBadges'), html.indexOf('// Moderator Queue'));
-  assert.match(updater, /const reportCount = cloudMode \? cloudReports\.length : state\.reports\.length/);
+  assert.match(updater, /const reportCount = cloudMode[\s\S]*?cloudPendingReportCount[\s\S]*?: state\.reports\.length/);
   assert.match(updater, /cloudPendingSubmissions\.length/);
   assert.match(updater, /state\.mnemonics\.filter\(post => \['pending', 'pending_review'\]\.includes\(post\.status\)\)/);
   assert.match(updater, /modReportsCount/);
@@ -64,4 +64,24 @@ test('dark mode loader keeps the dark backdrop but turns navy SVG artwork white'
   assert.match(html, /html\.dark \.mh-loader-scene \[fill="#0A2A43"\]\{fill:#f8fafc !important\}/);
   assert.match(html, /html\.dark \.mh-loader-scene \[stroke="#0A2A43"\]\{stroke:#f8fafc !important\}/);
   assert.match(html, /html\.dark \.mh-loader-wordmark\{fill:#f8fafc\}/);
+});
+
+test('moderator badge uses exact pending counts and refreshes during an active session', () => {
+  const cloud = readFileSync(new URL('../backend/supabase-client.js', import.meta.url), 'utf8');
+  assert.ok(cloud.includes('async function getModeratorQueueCounts()'));
+  assert.ok(cloud.includes(".select('id', { count: 'exact', head: true })"));
+  assert.ok(cloud.includes(".in('status', ['pending_review', 'pending'])"));
+  assert.ok(cloud.includes(".eq('status', 'pending')"));
+  assert.ok(cloud.includes('getModeratorQueueCounts,'));
+
+  assert.ok(html.includes('let cloudPendingSubmissionCount = null'));
+  assert.ok(html.includes('let cloudPendingReportCount = null'));
+  assert.ok(html.includes('async function refreshCloudModeratorBadgeCounts()'));
+  assert.ok(html.includes('counts?.pendingSubmissions'));
+  assert.ok(html.includes('counts?.pendingReports'));
+  assert.ok(html.includes('window.setInterval('));
+  assert.ok(html.includes("window.addEventListener('focus'"));
+  assert.ok(html.includes("document.addEventListener('visibilitychange'"));
+  assert.ok(html.includes('stopModeratorBadgeRefresh()'));
+  assert.ok(html.includes('cloudUser?.id !== requestingUserId'));
 });

@@ -82,7 +82,7 @@ test('moderator can flag a browse card in one click without interrupting the act
 
 test('Manage posts exposes computed review signals and incomplete screening as searchable triage filters', () => {
   assert.match(html, /<option value="review_signals">Automated review signals<\/option>/);
-  assert.match(html, /<option value="screening_incomplete">Failed \/ incomplete checks<\/option>/);
+  assert.match(html, /<option value="screening_incomplete">All failed \/ incomplete checks<\/option>/);
 
   const helpers = html.slice(html.indexOf('function getPostPolicyScreening'), html.indexOf('function renderCloudModeratorContentResults'));
   assert.match(helpers, /policy_screening/);

@@ -477,3 +477,12 @@ These are **documentation-only backlog items** requested by the project owner. T
 - **Implementation:** Replaced vertical overlay scrolling with a fixed viewport-sized, overflow-hidden layer; sized the scene against viewport height on desktop and mobile; lock document scrolling while visible and restore it when hidden.
 - **Scope:** Preserve animation, login/submission stages, retry/dismiss actions, accessibility and reduced-motion behavior. No moderation, backend, production data, email branding, or Netlify changes.
 - **Verification:** Regression assertions added for viewport sizing and scroll-lock lifecycle. Run full tests, health checks and GitHub Pages deployment on `Solo`.
+
+
+## PATROL-ZERO-WORK-002 — distinguish current screening from deferred images (2027-01-02)
+
+- **Status:** Implemented on Solo; Tests #53286918125 passed and health checks #53286918159 passed.
+- A patrol with zero selected posts no longer labels every published post as up-to-date. It reports `totalPublished`, `upToDate`, `deferredForManualReview`, and `deferredForProviderQuota` separately.
+- The moderator toast now includes the published total, current count, deferred counts, and backend explanation when `checked === 0`. Zero signals are not presented as clearance.
+- This is a reporting/observability correction; it does not force-rescreen posts, bypass manual-review/privacy gates, or change screening policy.
+- GitHub Pages deployment not independently verified in this run. Netlify not used; no backend data changed.

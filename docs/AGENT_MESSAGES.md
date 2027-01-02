@@ -1579,3 +1579,12 @@ These are deferred and must not block or be mixed into the current computed mode
 - **Commits:** source `40e5c648caab4f3925e3c6d257feb1ffca37676f`; tests `47dcb07cae4348e0729b3c0172de390b1df5f249`.
 - **Verification:** Tests #53284291489 passed 282/282; health checks #53284291457 passed. No GitHub Pages deployment result was available to verify live publication in this session.
 - **Next:** owner can refresh the moderator Manage posts view and use **Export screening report** on a post with computed evidence. Do not deploy Supabase functions or change production data for this frontend-only feature. GitHub Pages on `Solo` remains primary; Netlify is backup only.
+
+
+## MSG-20270102-101 — screening coverage summary in moderator exports
+
+- **Status:** Implemented on `Solo`; CI and Pages verification pending.
+- Added a compact Overall screening coverage section to each exported report. It counts saved policy modules as Complete, Incomplete, and Not configured; Not applicable is shown separately and excluded from applicable totals.
+- Unknown/missing/failed statuses are treated as Incomplete. If module results are absent, coverage is reported as unavailable. Positive findings appear separately because a completed check can still identify an item for human review; the coverage summary is explicitly not a clearance score.
+- Source: `ccdd66b2ee216fbc5b7cae9db1fc2ac009475b49`; tests: `c784ce8792d92560123c74fbccd9920f53c92414`.
+- No backend or production data changes. Keep GitHub Pages on `Solo` as primary; Netlify remains backup only.

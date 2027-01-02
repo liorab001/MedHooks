@@ -1793,3 +1793,6 @@ Hardened `storage-utils.clearAll()` to surface IndexedDB/localStorage cleanup fa
 
 
 - Follow-up verification: corrected code commit `3bf85ce9782e4a8e17c39be7c858c6e0120d318f` passed regression CI #53302071241. Disposable migration validation #53302071186 was in progress at last inspection. Initial failing run #53301974977 is superseded by this passing regression run; do not mark disposable integration green until #53302071186 completes.
+
+
+- Final follow-up: disposable migration validation #53302071186 completed successfully (clean disposable Supabase stack, migration replay/PostgreSQL integration, source regression suite, teardown); regression run #53302071241 also passed. Moderator-navigation hotfix is now regression and disposable-integration tested. Production unchanged.

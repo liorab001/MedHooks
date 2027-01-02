@@ -1423,3 +1423,12 @@ Disposable validation #53298352967 passed on `feat/privacy-legal-readiness-20270
 ## 2027-01-02 — P1 cache cleanup hardening
 
 Cloud-mode cache cleanup now clears both IndexedDB stores and the localStorage fallback, propagates failures, fails closed on startup, clears moderator/report/audit state on sign-out, and reports cleanup failures during account deletion/reset. CI #53299332946 passed 300/300. Disposable validation [#53299191400](https://github.com/liorab001/MedHooks/actions/runs/53299191400) passed. Manual shared-browser acceptance remains required; production unchanged.
+
+
+### Privacy readiness production-candidate checkpoint — 2027-01-02
+
+- Feature-branch source fixes remain implemented and passed 300/300 regression tests; disposable migration/browser workflow #53298352967 and shared-cache integration workflow #53299191400 passed. These are not owner acceptance or production verification.
+- Read-only production check on 2027-01-02: project `nyfmtjewncporixcowcf` ACTIVE_HEALTHY (`eu-west-1`); 35 production migrations applied through `20270102083833`; feature migration `20270102121618` remains unapplied; `submit-mnemonic` v20 and `mnemonic-patrol` v24 ACTIVE with JWT verification enabled. Aggregate counts still show 1 active and 1 published UUID-prefixed image path (1 active image post). Production is therefore **not yet privacy-ready for the invite-only release**.
+- No production SQL, Storage, Edge Function, secret, provider, or GitHub Pages mutation was performed.
+- Owner acceptance (same-browser moderator sign-out/reload + IndexedDB/localStorage inspection + separate account deletion) is still pending. Current encrypted backup and passphrase verification are also unconfirmed.
+- Do not claim production approval. Continue only read-only checks, local/disposable verification, and rehearsed command preparation until the owner explicitly approves the live sequence.

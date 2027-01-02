@@ -1299,4 +1299,4 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Added a dedicated Screening follow-up tab/count to Moderator Queue. It lists posts with failed/incomplete policy checks only when there is no unresolved positive detector finding.
 - Category precedence is explicit: unresolved positive signals (including legacy AI/copyright flags) remain Category 2: Automated review, even if other modules are incomplete. Category 3: Screening follow-up is reserved for incomplete checks without an open positive finding. Signals already dispositioned as false-positive/corrected do not keep a post in Category 2; any remaining incomplete checks can then be Category 3.
 - Queue cards reuse Manage posts actions and evidence. No automatic hiding/removal/flagging, report creation, or publication-state changes occur.
-- Regression test added in tests/moderation-direct-actions.test.js. CI/Pages verification pending at this checkpoint.
+- Regression test added in tests/moderation-direct-actions.test.js. Tests #53286417623 passed; health checks #53286417649 passed. GitHub Pages deployment status was not independently confirmed in this run.

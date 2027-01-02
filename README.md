@@ -296,3 +296,8 @@ This does not mean image automation is complete: OCR, face and barcode coverage 
 ### Computed moderation review queue
 
 The moderator's **Manage posts** view includes filters for automated review signals and failed/incomplete checks. Search covers signal categories and their redacted evidence/uncertainty, and results prioritize posts needing moderator attention. These are triage signals only; moderators still decide and record any consequential action. This Solo-source UI increment has passed CI (242/242 tests and health checks); authenticated browser verification remains pending. It is not a claim of a new production deployment.
+
+
+### Moderator screening report export — January 2, 2027
+
+Manage posts now provides an **Export screening report** action on computed screening evidence and QA sample panels. It downloads a standalone HTML report that can be shared or printed to PDF, including saved module states, redacted detector evidence and uncertainty. The export is generated locally and deliberately excludes contributor identity, reporter/contact details, raw OCR text, image bytes and signed preview URLs. Automated screening remains advisory; no-match and incomplete checks are not clearance.

@@ -1588,3 +1588,9 @@ These are deferred and must not block or be mixed into the current computed mode
 - Unknown/missing/failed statuses are treated as Incomplete. If module results are absent, coverage is reported as unavailable. Positive findings appear separately because a completed check can still identify an item for human review; the coverage summary is explicitly not a clearance score.
 - Source: `ccdd66b2ee216fbc5b7cae9db1fc2ac009475b49`; tests: `c784ce8792d92560123c74fbccd9920f53c92414`.
 - No backend or production data changes. Keep GitHub Pages on `Solo` as primary; Netlify remains backup only.
+
+
+## MSG-20270102-102 — screening coverage summary deployed
+
+- Final `Solo` head `a66b7a3def606ac9757324d3cb626b7dc3e17f35` is verified: Tests #53284966217 passed **283/283**, health checks #53284966363 passed, and GitHub Pages deployment #53284965403 succeeded on that exact commit.
+- Overall screening coverage is live on the primary GitHub Pages deployment. Netlify was not used. No backend or production data changes.

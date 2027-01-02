@@ -1261,3 +1261,11 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Disposable Supabase migration/browser workflow #53273603155 passed all steps: clean stack startup, migration replay, PostgreSQL integration, synthetic Playwright browser acceptance, regression suite and teardown.
 - Final source regression run #53273857352, Pages deployment #53273855848 and health check #53273857322 passed on docs-only Solo head `3a21d772`.
 - All engineering checks for this UX batch are green. Owner-led authenticated sign-in, text/image upload and manual moderator approval checks remain the final acceptance before the invite-only launch.
+
+
+## 2027-01-02 — branded loading animation integrated on Solo
+
+- Owner approved production integration of the custom MedHooks liquid-splash loading animation.
+- Shared login/submission overlay now uses the rigid stethoscope-hook object, supplied single ECG waveform and teal leads, separated MedHooks wordmark, and individually remodeled navy droplets. The animation starts/stops with overlay visibility and respects reduced-motion preference.
+- Existing login/submission stage messaging and retry/dismiss behavior remain intact. No moderation, backend, database, security policy, secrets, or email branding changes.
+- Frontend commit 4260c025c4e4a640300865009b33140696c85932; regression test commit 8c5080d6cd6d72139f26367cebe36cadf618aef3. CI/Pages verification pending at handoff.

@@ -585,3 +585,12 @@ These are **documentation-only backlog items** requested by the project owner. T
 - **Changes:** cloud mode no longer persists or hydrates server-sourced mnemonic collections through legacy browser persistence; cloud-mode startup clears any legacy snapshot; sign-out and successful account deletion clear the legacy local database; local demo backup/import/reset controls are hidden and guarded in cloud mode.
 - **Not yet complete:** no production deployment, no owner browser acceptance, and no claim that existing users' browsers are fixed until the branch is released. Preserve local demo-mode persistence.
 - **Next:** review diff, run browser acceptance on a disposable account/moderator session after approved release; verify direct IndexedDB inspection is empty for cloud mnemonic rows and moderator metadata.
+
+
+### PRIVACY-ANON-IMAGE-PATH-001 — live evidence and implementation design (2027-01-02)
+
+- **Status:** live finding confirmed read-only; implementation pending. Production has 1 active image post, 1 anonymous image post, and 1 UUID-prefixed image path. No production rows or Storage objects changed.
+- **Verified foundation:** `storage.objects.owner_id` exists as text. Supabase Storage sets it from the signed-in user's JWT; service-role/API-key-only copies have null owner. Do not edit Storage metadata rows directly.
+- **Chosen design:** new uploads use identity-independent `images/<random-uuid>.webp` paths. Storage RLS uses `owner_id = auth.uid()::text` for upload/owner access; a protected base-row ownership check preserves author access to migrated service-role copies; moderators retain access; public reads remain limited to paths in `published_mnemonics`. Submission Edge Function validates a new object by `owner_id` and accepts unchanged existing paths only from the user's own row.
+- **Migration order:** use Storage API to copy old object to random key; update `mnemonics.image_path` and verify the projection trigger updates `published_mnemonics`; only then remove the old object. Make script idempotent and report counts only (never author UUIDs).
+- **Next:** create the SQL migration with Supabase CLI, implement RLS/client/Edge Function/test updates, add a dry-run/apply-gated migration script, run the disposable migration/browser workflow, then request separate approval for production deployment and the one-row live migration.

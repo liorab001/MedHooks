@@ -25,7 +25,7 @@ Deno.serve(async (request: Request) => {
   if (pathname === "/_internal/health") {
     return Response.json({ status: "ok" });
   }
-  if (pathname !== "/image-runtime-smoke" && pathname !== "/image-runtime-ocr-only-smoke" && pathname !== "/image-runtime-stress" &&
+  if (pathname !== "/image-runtime-smoke" && pathname !== "/image-runtime-tesseract-only-smoke" && pathname !== "/image-runtime-ocr-only-smoke" && pathname !== "/image-runtime-stress" &&
       pathname !== "/image-runtime-timeout" && pathname !== "/image-runtime-face-smoke" &&
       pathname !== "/image-runtime-face-negative-smoke" &&
       pathname !== "/image-runtime-face-astronaut-smoke" &&

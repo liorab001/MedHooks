@@ -1626,3 +1626,12 @@
 - Final Tests run #53284291489 passed **282/282**; health checks #53284291457 passed.
 - The export remains moderator/admin-only, locally generated as standalone HTML, escaped, and excludes contributor identity, reporter details, raw OCR text, image bytes, signed preview URLs, account identifiers and secrets.
 - Live GitHub Pages publication was not independently verified. No Netlify dependency, Supabase function deployment, database/Storage mutation, provider, billing or secret change.
+
+
+## 2027-01-02T10:45Z — overall screening coverage summary
+
+- **Task:** `POST-SCREENING-COVERAGE-001`; **Branch:** `Solo`.
+- Added an Overall screening coverage section to exported moderator reports. Saved policy-module statuses are summarized as Complete, Incomplete, and Not configured; Not applicable is shown separately and excluded from applicable totals.
+- Missing, unknown, failed, and unrecognized statuses fall back to Incomplete. Missing module breakdown is explicitly reported as unavailable. Positive findings are separate from coverage, and the report states coverage is not a clearance score.
+- Source commit: `ccdd66b2ee216fbc5b7cae9db1fc2ac009475b49`; regression test commit: `c784ce8792d92560123c74fbccd9920f53c92414`.
+- Verification pending. No backend, production data/Storage, secrets, providers, billing, or hosting settings changed. GitHub Pages on `Solo` remains primary; Netlify is backup only.

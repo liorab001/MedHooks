@@ -1,4 +1,5 @@
 name: Synthetic production human-moderation smoke
+# Final smoke retry: exact account-deletion RPC response contract and reserved synthetic cleanup are now aligned.
 
 on:
   push:

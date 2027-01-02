@@ -740,4 +740,4 @@ The first feature-branch integration exposed a legacy database trigger still enf
 
 ## M-06 P1 cache hardening update — 2027-01-02
 
-Cloud-mode cache cleanup now propagates IndexedDB failures, fails closed before cloud data loads, clears in-memory moderator reports/audit details on sign-out, and surfaces account-deletion/reset cleanup warnings. Regression suite: 300/300. Disposable browser validation #53299191400 is running; owner-led shared-browser sign-out acceptance remains a launch gate. Production unchanged.
+Cloud-mode cache cleanup now propagates IndexedDB failures, fails closed before cloud data loads, clears in-memory moderator reports/audit details on sign-out, and surfaces account-deletion/reset cleanup warnings. Regression suite: 300/300. Disposable browser validation [#53299191400](https://github.com/liorab001/MedHooks/actions/runs/53299191400) passed; owner-led shared-browser sign-out acceptance remains a launch gate. Production unchanged.

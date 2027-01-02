@@ -1254,3 +1254,10 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Production curated demo cleanup migrations are recorded as `20270102083815` and `20270102083833`; read-back confirms seven of seven targeted demo rows contain no source URL while retaining their educational explanations.
 - Disposable migration/browser validation #53273603155 remained in progress at handoff time; do not record it as passed until its final status is available.
 - Owner browser E2E for login loading, text submission, image submission, and human moderation approval remains outstanding before invite-only launch. Email PFP work remains deferred.
+
+
+## 2027-01-02 — disposable acceptance completed
+
+- Disposable Supabase migration/browser workflow #53273603155 passed all steps: clean stack startup, migration replay, PostgreSQL integration, synthetic Playwright browser acceptance, regression suite and teardown.
+- Final source regression run #53273857352, Pages deployment #53273855848 and health check #53273857322 passed on docs-only Solo head `3a21d772`.
+- All engineering checks for this UX batch are green. Owner-led authenticated sign-in, text/image upload and manual moderator approval checks remain the final acceptance before the invite-only launch.

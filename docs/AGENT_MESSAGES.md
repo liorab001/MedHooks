@@ -1545,3 +1545,12 @@ These are deferred and must not block or be mixed into the current computed mode
 - The current privacy notice now accurately describes text-only OpenAI moderation; no uploaded image bytes or image-derived OCR text are sent to OpenAI. Images use local screening hints and remain private/pending until human moderator approval.
 - Owner manual browser E2E remains the only launch acceptance item for this batch: sign in and observe the loading state through profile/library loading; submit a text-only mnemonic; submit a mnemonic with an image; verify private/pending behavior; then use moderator preview and audited approval and confirm public publication behavior. Also verify the submission error path retains entered form data. Do not claim this owner-run acceptance was completed by the agent.
 - Email profile-picture/sender branding remains explicitly deferred and untouched. No moderation Edge Functions, scanning code, policies, secrets, providers, or billing settings were changed in this UX batch.
+
+
+## MSG-20270102-099 — clean migration/browser acceptance completed
+
+- Disposable validation #53273603155 completed successfully. All steps passed: clean disposable Supabase stack start, full migration replay, PostgreSQL integration assertions, synthetic Playwright browser acceptance, source regression suite, and teardown.
+- The run's event SHA was `81d0c811b647e6c6ff39ad25f3294597bc799e0e`; the replay included the corrected demo cleanup migrations. Do not confuse this synthetic browser acceptance with the owner's real-account walkthrough below.
+- On the final docs-only Solo checkpoint `3a21d772f4e8ef7e665203d0013441208815bebe`, tests #53273857352 passed, Pages build/deployment #53273855848 passed, and health checks #53273857322 passed.
+- Final engineering checks for this batch are green. Owner manual E2E remains outstanding: authenticated sign-in and profile/library transition, text-only submission, image submission, private/pending state, moderator preview and audited publication, and retry after a submission failure with all entered form data retained.
+- No email PFP work was performed.

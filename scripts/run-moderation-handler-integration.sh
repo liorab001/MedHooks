@@ -44,6 +44,7 @@ CONFIG_BACKUP="$TMP_DIR/supabase-config.js.original"
 
 cleanup() {
   local exit_status="$?"
+  trap - EXIT
   if [[ "$exit_status" -ne 0 ]]; then
     echo "Disposable submit-mnemonic handler log follows:" >&2
     cat "$TMP_DIR/submit-mnemonic.log" >&2 2>/dev/null || true
@@ -58,7 +59,7 @@ cleanup() {
   done
   if [[ -f "$CONFIG_BACKUP" ]]; then cp "$CONFIG_BACKUP" backend/supabase-config.js; fi
   rm -rf "$TMP_DIR"
-  return "$exit_status"
+  exit "$exit_status"
 }
 trap cleanup EXIT
 

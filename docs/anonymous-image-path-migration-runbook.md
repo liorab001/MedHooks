@@ -15,7 +15,7 @@ The script migrates every active mnemonic image whose existing path has the lega
 Do not run the live migration until all of these are true:
 
 1. The feature-branch migration and disposable migration/browser workflow have passed.
-2. The owner explicitly approves the production maintenance window and confirms a current encrypted backup is available.
+2. The owner explicitly approves the production maintenance window, confirms a current encrypted backup is available, and verifies that the backup passphrase has high cryptographic entropy.
 3. The deployment sequence below is followed without allowing normal image uploads during the transition.
 
 The script uses the Storage API for copy and delete. Never update or delete rows in `storage.objects` directly with SQL.

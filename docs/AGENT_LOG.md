@@ -1813,3 +1813,11 @@
 - Verification: tests #53302480563 passed 296/296; health #53302480613 passed; Pages #53302479615 passed. Disposable migration/browser run #53302462345 pending at log time.
 - Tesseract confidence follow-up is separately resolved at API/adapter level: upstream v0.11.0 API shape/decimal scale verified and real Edge Runtime synthetic proof #53296044470 passed. No adapter defect; live image's 0% remains valid low confidence. 80% threshold unchanged.
 - No production data, post visibility, moderation disposition, Supabase function, Storage object, secret, provider, billing, or hosting setting was changed.
+
+
+## 2027-01-02 — Owner confirmed Category 3 banner in production
+
+- Owner confirmed the moderator queue displayed the yellow review-needed banner. This closes the live UI visibility confirmation for SCREENING-QUEUE-VISIBILITY-001.
+- Reviewed fresh Prevotella report (generated 13:20:50Z): 8 complete, 3 incomplete, 2 not configured, no positive findings; OCR extraction complete with lower-decile confidence 0.0%; text-PII remains incomplete; post remains published.
+- No new OCR defect or positive moderation signal. No further retry, broad patrol, threshold adjustment, or moderation-state change performed.
+- Handoff: proceed with remaining owner-led real-account acceptance (text submit; image submit; verify pending/private; signed preview; reasoned approval; public access; independent report handling). Do not ask the owner to reconfirm the banner. Record actual results only.

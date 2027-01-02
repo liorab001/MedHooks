@@ -133,8 +133,9 @@ export async function inspectImagePerceptualFingerprint(
     );
     let faceStatus = "incomplete";
     if (options.skipFaceDetection === true) {
-      // Only isolated non-face benchmark fixtures may opt out. Production callers
-      // use the default path, and a skipped detector never contributes clearance.
+      // Invite-only release request path: face inference is deferred after its
+      // isolated worker exceeded the strict CPU budget. This is an abstention,
+      // never a negative match or privacy clearance.
       faceStatus = "not_configured";
     } else if (options.textPiiStatus === "blocked" || qrDetected || barcodeStatus === "detected") {
       // A prior positive already blocks the image; additional inference cannot

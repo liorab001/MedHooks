@@ -1,15 +1,4 @@
-### Current authoritative handoff — 2027-01-02 (`Solo` / `8d677b5f4aef8282f58d3d671ea94d33d98274cd`)
-
-- Gate 1/2 actual handler and Storage checks passed in #53218572973 before its Playwright failure. The Deno request path, local screening envelope, private Storage/RLS, retries and loopback text Moderations stub passed.
-- Moderator Gate 3 actions remain independently verified: #53215520586 passed signal discovery/all four outcomes/stale rejection/private preview/Hide/approval/report resolution/contact erasure/state separation; #53215892945 passed audited Hide→Remove.
-- Latest full run #53218572973 failed at the moderator browser's expected-stale-conflict console assertion. It observed the intended HTTP 500 plus two additional HTTP 404 console errors. No response URLs were captured in that run. Commit `8d677b5` adds response URL/method/status diagnostics.
-- Current rerun #53218912986 is in progress. Tests #53218912972 passed; Health #53218913061 passed; Pages #53218911410 passed. The member browser helper has not yet been reached because the moderator browser must first get past the 404 assertion.
-- Earlier member helper issues are addressed: `25ff32a` waits for app auth hydration before Submit navigation; `fb2c934` waits for the rendered rich-text editor/section fade-in. Do not reopen these unless latest-run diagnostics show recurrence.
-- Next agent: inspect #53218912986 terminal status/logs; if the same assertion fails, use captured `httpErrorResponses` to identify the two 404 URLs/methods and repair the actual route/resource. Do not blanket-whitelist 404s. Then rerun until full member file-picker/submit, pending-private state, moderator signed preview and same-post audited approval are proven.
-- Gate 4 remains owner-controlled. Production `submit-mnemonic` v18 and `mnemonic-patrol` v21 retain previously identified external image-transfer paths. Prepare a read-only parity diff only after Gate 3; explicit owner approval is required before production changes.
-- Owner live manual acceptance occurs only after Gate 3 passes, production parity is reviewed, deployment is explicitly approved, and synthetic production smoke passes.
-
-### Current authoritative handoff — 2027-01-02 (Solo / 8d677b5f4aef8282f58d3d671ea94d33d98274cd)
+### Current authoritative handoff — 2027-01-02 (Solo code head 8d677b5f4aef8282f58d3d671ea94d33d98274cd)
 
 - **Gates 1–3 are complete on Solo.** Disposable #53218912986 passed fresh migration replay, actual submit/patrol handler integration, authenticated Storage/RLS and the full Playwright journey. The browser used a separate ordinary-member session, actual Submit form/file picker, real image upload and submit handler; the moderator inspected and approved the same post through the audited UI.
 - The browser journey verified all four computed-signal dispositions, stale-signal rejection, signed private preview, audited Hide→Remove, audited pending-image approval, private-before/public-after image access, report resolution/contact erasure, and separation of report, signal and post state.

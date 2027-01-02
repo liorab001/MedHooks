@@ -94,15 +94,25 @@ test("offline face smoke measures rotated, small and occluded derivatives withou
 });
 
 
-test("OCR WASM initializes from the pinned local package asset without file-URL fetch", () => {
+test("OCR uses bounded local Tesseract WASM and a vendored English model without network fallback", () => {
   const runtime = readFileSync(new URL("../supabase/functions/_shared/image-ocr-runtime.ts", import.meta.url), "utf8");
-  assert.ok(runtime.includes('image-ocr-runtime-v1.1.0'));
-  assert.ok(runtime.includes('import.meta.resolve("npm:@xberg-io/xberg-wasm@1.5.5")'));
-  assert.ok(runtime.includes('new URL("./xberg_wasm_bg.wasm", wasmGlueUrl)'));
-  assert.ok(runtime.includes("Deno.stat(wasmAssetUrl)"));
-  assert.ok(runtime.includes("Deno.readFile(wasmAssetUrl)"));
-  assert.ok(runtime.includes("init({ module_or_path: wasmBytes })"));
-  assert.doesNotMatch(runtime, /wasmInitialization\\s*=\\s*init\\(\\)/);
+  const model = readFileSync(new URL("../supabase/functions/_shared/models/tesseract/eng-traineddata-base64.mjs", import.meta.url), "utf8");
+  const notices = readFileSync(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8");
+  assert.ok(runtime.includes('image-ocr-runtime-v2.0.0'));
+  assert.ok(runtime.includes('npm:tesseract-wasm@0.11.0'));
+  assert.ok(runtime.includes('import.meta.resolve("npm:tesseract-wasm@0.11.0")'));
+  assert.ok(runtime.includes('createOCREngine({ wasmBinary: wasmBytes })'));
+  assert.ok(runtime.includes('engine.loadModel(new Uint8Array(decompressedModel))'));
+  assert.ok(runtime.includes('engine.getText()'));
+  assert.ok(runtime.includes('TESSERACT_ENG_TRAINEDDATA_GZ_BASE64'));
+  assert.ok(runtime.includes('MAX_MODEL_COMPRESSED_BYTES'));
+  assert.ok(runtime.includes('MAX_MODEL_BYTES'));
+  assert.ok(runtime.includes('external_vision_allowed: false'));
+  assert.ok(runtime.includes('raw_text_retained: false'));
+  assert.ok(model.includes('730a6a59010b9440e38dd85f9fe6b6bf0637e6eb'));
+  assert.match(notices, /tesseract-wasm 0\.11\.0 — BSD 2-Clause/i);
+  assert.match(notices, /Tesseract English traineddata 4\.0\.0_best_int — Apache License 2\.0/i);
+  assert.doesNotMatch(runtime, /@xberg-io|xberg_wasm|fetch\\s*\\(/);
 });
 
 test("Edge Runtime isolates OCR WASM initialization from other image detectors", () => {

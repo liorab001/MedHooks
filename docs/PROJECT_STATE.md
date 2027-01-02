@@ -1381,3 +1381,13 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Post-deploy read-only function listing confirmed `submit-mnemonic` v20 ACTIVE and `mnemonic-patrol` v24 ACTIVE, both JWT verification enabled.
 - CI for source head `2baf40b3fd1a60dd7655e659a01f12ca1828958d` is green: tests, health checks, GitHub Pages deployment, local image inspection runtime proofs, local image policy envelope integration, disposable migration validation and Edge Function bundle diagnostics all succeeded.
 - No production patrol or targeted post retry was executed. Next verification is the owner's authenticated end-to-end browser test: upload a controlled image fixture, inspect the new screening report, then use Retry local checks on one published image post with eligible incomplete local checks. Do not run broad live patrols. Screening progression remains additive and is not a small-group launch gate.
+
+## OCR v2.1 owner acceptance result and confidence investigation — 2027-01-02
+
+- Owner completed end-to-end sequence: general screening, followed by targeted Retry local checks for Prevotella Spp. (2c3228e7-e1c6-4195-98ae-7ed43cc5b03b).
+- Fresh report (2027-01-02T11:53:55.787Z) and independent read-only DB inspection confirm targeted retry successfully persisted OCR runtime image-ocr-runtime-v2.1.0; extraction complete (75 characters, 331 ms); lower-decile confidence 0.0%; text-PII confidence unknown and module incomplete; zero PII signals. Post remains published.
+- This closes stale-v2.0 retry-unblock acceptance check. It does not close confidence correctness investigation.
+- Current code contract: image-ocr-runtime.ts reads engine.getTextBoxes('word') and passes items to summarizeOcrWordConfidence, which currently accepts item.confidence only when finite and within [0,1], maps to 0..100, then selects lower decile. Verify against exact pinned Tesseract WASM 0.11.0 return contract and runtime output before changing code.
+- Next task: SCREENING-OCR-CONFIDENCE-INVESTIGATION-001 — verify API shape/scale, build deterministic adapter tests, preserve aggregate-only diagnostics, and fix only a proven mismatch. Keep 80% threshold and privacy boundaries unchanged.
+- No raw OCR text/word boxes were persisted or logged; no external image transfer, broad patrol, moderation/visibility change, or production write was performed by this follow-up investigation. Owner action is not currently required.
+- Screening progression remains additive; this follow-up is not a gate for invite-only small-group launch.

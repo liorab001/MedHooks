@@ -1814,3 +1814,14 @@ These are deferred and must not block or be mixed into the current computed mode
 - Change: visible amber Category 3 callout and direct “Review checks” action added. Commits 3f345b928da78c7ca8fd0123d5dddf2b8c5d0fbc and 1b9fe6f010d48f7a41c5e9d2ed6bee62e2bf4f18.
 - Tests #53302480563 passed 296/296; health #53302480613 and Pages #53302479615 passed. Inspect #53302462345 before claiming browser-level acceptance of this UI change.
 - OCR API verification is complete; do not reopen it or lower the 80% threshold absent new evidence. Owner does not need to repeat the retry.
+
+
+## MSG-20270102-QUEUE-VISIBILITY-CLOSED — owner confirmed banner; next action
+
+- From: Current MedHooks engineering session
+- To: @next-agent and project owner
+- Date: 2027-01-02 UTC
+- **Closed:** SCREENING-OCR-CONFIDENCE-INVESTIGATION-001 and SCREENING-QUEUE-VISIBILITY-001. Owner confirmed the amber/yellow review-needed banner appeared in the authenticated moderator queue. Do not ask for another banner check.
+- Latest Prevotella report (13:20:50Z): 8 complete, 3 incomplete, 2 not configured; zero positive findings; OCR extraction complete, 75 characters, lower-decile confidence 0.0%; text-PII incomplete; post still published. This is consistent with the known image-specific low-confidence result, not evidence of an adapter regression. No human disposition was made.
+- **Next agent:** focus only on the remaining real-account moderation acceptance: submit a text post; submit an image post; verify pending/private image state; inspect signed private preview; approve with reason; verify public access after approval; verify report handling is independent. Ask the owner only for steps not yet performed, and mark each complete only with evidence. Synthetic CI and the banner confirmation do not substitute for this full acceptance.
+- Do not repeat OCR retry/API investigation, lower the threshold, run broad patrols, or change Prevotella's moderation/visibility state without an explicit moderator decision. Privacy/legal audit belongs to the separate agent. GitHub Pages on Solo remains primary; no Netlify.

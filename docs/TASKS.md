@@ -1,3 +1,18 @@
+# LIVE MODERATOR BADGE REFRESH — MERGED / DEPLOYED (2027-01-02)
+
+**Production status:** PR #6 squash-merged into `Solo` as commit `dbecbeb92bccbc380468a8d9077ba92f9a3ae1ca`. GitHub Pages deployment #2074 completed successfully; production health checks #1865 passed; production-branch regression suite #2521 passed **314/314**.
+
+- The previous badge fix held a queue snapshot and did not update when new submissions arrived after moderator sign-in. This follow-up adds a separate moderator-authorized exact-count query.
+- **Moderator badge:** counts pending submissions; **Reports** tab count remains a separate count of pending community reports.
+- Both `pending_review` and legacy `pending` mnemonic statuses are included in moderator queue and exact-count queries.
+- Refreshes at moderator identity resolution, every 30 seconds while visible, on browser focus, and on visibility restoration.
+- Stops polling and clears cached counts on sign-out/role loss. Delayed responses from a previous signed-in account are ignored. Transient errors preserve the last known count instead of falsely showing zero.
+- Feature-branch tests and PR tests passed 314/314; production Solo tests passed 314/314; production health checks passed; Pages deployment succeeded.
+- **Change boundary:** frontend and browser Supabase client query only. No Supabase Edge Function, migration, Storage policy, secret/provider/billing setting, or production data was changed. The separately running disposable migration validation is CI-only, not a production migration.
+- **Owner live verification remains:** reload `medhooks.app` while a pending submission exists and confirm the Moderator badge is non-zero. Then keep the moderator session open and submit another post from a different account/session; confirm the count updates within 30 seconds (or immediately after returning focus). Confirm the Reports tab count remains independent.
+
+---
+
 # LIVE MODERATOR BADGE CORRECTION — VERIFIED ON FEATURE BRANCH (2027-01-02)
 
 **Scope:** follow-up correction to the moderator badge after the owner confirmed that pending submissions still showed `Moderator 0` in production.

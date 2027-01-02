@@ -102,12 +102,15 @@ test("bounded local Tesseract OCR is wired into submit and patrol while all imag
   const engine = readFileSync(new URL("../supabase/functions/_shared/moderation-engine.mjs", import.meta.url), "utf8");
   const notices = readFileSync(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8");
 
-  assert.ok(runtime.includes("image-ocr-runtime-v2.0.0"));
+  assert.ok(runtime.includes("image-ocr-runtime-v2.1.0"));
   assert.ok(runtime.includes('npm:tesseract-wasm@0.11.0'));
   assert.ok(runtime.includes('import.meta.resolve("npm:tesseract-wasm@0.11.0")'));
   assert.ok(runtime.includes("createOCREngine({ wasmBinary: wasmBytes })"));
   assert.ok(runtime.includes("engine.loadModel(new Uint8Array(decompressedModel))"));
   assert.ok(runtime.includes("engine.getText()"));
+  assert.ok(runtime.includes('engine.getTextBoxes("word")'));
+  assert.ok(runtime.includes("summarizeOcrWordConfidence"));
+  assert.ok(runtime.includes("ocr_confidence_percent: output.confidence"));
   assert.ok(runtime.includes("TESSERACT_ENG_TRAINEDDATA_GZ_BASE64"));
   assert.ok(runtime.includes("MAX_MODEL_COMPRESSED_BYTES"));
   assert.ok(runtime.includes("MAX_MODEL_BYTES"));

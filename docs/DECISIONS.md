@@ -278,3 +278,15 @@ Record durable product and engineering decisions here. Each entry should include
 - **Operational safety:** First reconcile current `Solo` source with deployed Supabase Edge Functions. Do not deploy, migrate, change secrets, enable a provider, spend money or alter production behavior under this documentation decision. Keep the existing Supabase 2-second CPU / 256-MB memory limits unchanged.
 - **Rationale:** Existing detector work has produced useful building blocks, but the combined runtime is unstable and the privacy gate cannot reliably clear images. Requiring full automated clearance before any live image feature traps the project in an endless preflight loop. Human review plus private storage offers a bounded first release while mature local engines and better evaluation are developed.
 - **Implementation contract:** `docs/IMAGE-TOOLING-LICENSE-REVIEW.md`, `docs/image-vision-evaluation-plan.md`, `docs/TASKS.md`, and the latest handoff in `docs/AGENT_MESSAGES.md`.
+
+
+## DEC-032 — Israel-first launch with one internationally open privacy baseline
+
+- **Date:** 2027-01-02
+- **Status:** Direction approved for planning; legal applicability and operator details require review.
+- **Decision:** MedHooks' initial community may be Israel-first, reflecting the operator's move and first intended cohort, while the product remains internationally open. Maintain one global platform and one consistent privacy/security baseline rather than jurisdiction-specific forks.
+- **Legal approach:** Treat Israeli privacy law as the primary legal-review track for the intended initial operating model. Separately assess GDPR and other laws from the actual controller/operator establishment, data-subject location, offering/targeting, monitoring and processing facts. Residence change, EU hosting, or the mere presence of an international user is not by itself a complete legal analysis.
+- **Product/engineering consequences:** Keep core controls jurisdiction-neutral: data minimization, transparent notices, purpose-limited retention, account/data rights workflows, secure access controls, identity-detached anonymous recovery, auditable human moderation and accurate subprocessor disclosures. Add jurisdiction-specific notices or workflows only where legal review and actual use require them.
+- **Expansion gate:** Before actively targeting additional jurisdictions or materially changing data processing, document the affected user populations, data flows, transfer mechanisms, age/rights requirements, retention and notice-and-action obligations, and obtain appropriate local advice.
+- **Rationale:** Avoid overbuilding for hypothetical markets before the Israeli-first pilot while ensuring organic international participation does not require a second platform or a privacy architecture rewrite.
+- **Implementation contract:** `docs/PRIVACY-LEGAL-READINESS-PLAN.md`; task `PRIVACY-LEGAL-READINESS-001`.

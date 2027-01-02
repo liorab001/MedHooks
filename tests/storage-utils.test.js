@@ -256,6 +256,9 @@ test("storage client falls back to localStorage when IndexedDB is unavailable", 
   const loaded = await client.loadState();
   assert.equal(loaded.backend, "localStorage");
   assert.equal(loaded.snapshot.mnemonics[0].id, "MH-111");
+  await client.clearAll();
+  assert.equal(localStore.getItem("medhooks_state_v1"), null);
+  assert.equal((await client.loadState()).snapshot, null);
 });
 
 
@@ -283,8 +286,10 @@ test("clearAll empties IndexedDB state/media and localStorage fallback", async (
     size: 68
   });
 
-  assert.ok(localStore.getItem("medhooks_state_v1") === null);
+  localStore.setItem("medhooks_state_v1", JSON.stringify({ mnemonics: [{ id: "legacy-private" }] }));
+  assert.notEqual(localStore.getItem("medhooks_state_v1"), null);
   await client.clearAll();
+  assert.equal(localStore.getItem("medhooks_state_v1"), null);
   const loaded = await client.loadState();
   assert.equal(loaded.snapshot, null);
   assert.deepEqual(await client.getAllMedia(), []);

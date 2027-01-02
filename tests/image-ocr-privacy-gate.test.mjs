@@ -45,40 +45,33 @@ test("submission and patrol use the local QR scan as partial non-text PII eviden
 
 test("production visual privacy preflight keeps local barcode checks and explicitly defers face inference", () => {
   const visual = readFileSync(new URL("../supabase/functions/_shared/image-perceptual-runtime.ts", import.meta.url), "utf8");
-  assert.match(visual, /npm:@zxing[/]library@0[.]23[.]0/);
-  assert.match(visual, /BarcodeFormat[.]CODE_128/);
-  assert.match(visual, /barcode_detection: barcodeStatus/);
-  assert.match(visual, /const faceStatus = "not_configured"/);
-  assert.doesNotMatch(visual, /image-blazeface-runtime[.]ts/);
-  assert.doesNotMatch(visual, /inspectImageFacePresence/);
-  assert.match(visual, /face_detection: faceStatus/);
-  assert.doesNotMatch(visual, /cv5rust|SeetaFace|detect_faces|face-detector-wasm/);
+  assert.ok(visual.includes('npm:@zxing/library@0.23.0'));
+  assert.ok(visual.includes("BarcodeFormat.CODE_128"));
+  assert.ok(visual.includes("barcode_detection: barcodeStatus"));
+  assert.ok(visual.includes('const faceStatus = "not_configured"'));
+  assert.ok(visual.includes("face_detection: faceStatus"));
+  assert.ok(!visual.includes("image-blazeface-runtime.ts"));
+  assert.ok(!visual.includes("inspectImageFacePresence"));
+  assert.ok(!/cv5rust|SeetaFace|detect_faces|face-detector-wasm/.test(visual));
 
-  // The standalone detector remains a CI diagnostic only, never a production dependency.
+  // Face model stays in CI-only diagnostics, outside the production dependency graph.
   const faceRuntime = readFileSync(new URL("../supabase/functions/_shared/image-blazeface-runtime.ts", import.meta.url), "utf8");
-  assert.match(faceRuntime, /runtime: "tfjs"/);
-  assert.match(faceRuntime, /modelType: "full"/);
-  assert.match(faceRuntime, /detectorModelUrl: localHandler/);
-  assert.match(faceRuntime, /EXPECTED_MODEL_SHA256/);
-  assert.match(faceRuntime, /EXPECTED_WEIGHTS_SHA256/);
-  assert.match(faceRuntime, /MAX_FACE_INPUT_PIXELS = 1024 \\* 1024/);
-  assert.match(faceRuntime, /no_match_unverified/);
-  assert.match(faceRuntime, /verifyKnownPortraitFixture/);
-  assert.match(faceRuntime, /expected_fixture_match/);
-  assert.match(faceRuntime, /expectedKeypoints/);
-  assert.doesNotMatch(faceRuntime, /https:\\/\\/tfhub[.]dev|https:\\/\\/www[.]kaggle[.]com/);
-  assert.match(visual, /reader[.]decodeWithState[(]binary[)]/);
-  assert.match(visual, /luminances\\[pixel\\] = Math[.]round/);
-  assert.match(visual, /reader[.]reset[(][)]/);
+  assert.ok(faceRuntime.includes('runtime: "tfjs"'));
+  assert.ok(faceRuntime.includes('modelType: "full"'));
+  assert.ok(faceRuntime.includes("detectorModelUrl: localHandler"));
+  assert.ok(faceRuntime.includes("EXPECTED_MODEL_SHA256"));
+  assert.ok(faceRuntime.includes("EXPECTED_WEIGHTS_SHA256"));
+  assert.ok(faceRuntime.includes("MAX_FACE_INPUT_PIXELS = 1024 * 1024"));
+  assert.ok(faceRuntime.includes("no_match_unverified"));
+  assert.ok(faceRuntime.includes("verifyKnownPortraitFixture"));
+  assert.ok(faceRuntime.includes("expected_fixture_match"));
+  assert.ok(faceRuntime.includes("expectedKeypoints"));
+  assert.ok(!faceRuntime.includes("https://tfhub.dev"));
+  assert.ok(!faceRuntime.includes("https://www.kaggle.com"));
+  assert.ok(visual.includes("reader.decodeWithState(binary)"));
+  assert.ok(visual.includes("luminances[pixel] = Math.round"));
+  assert.ok(visual.includes("reader.reset()"));
 });
-  assert.match(faceRuntime, /expected_fixture_match/);
-  assert.match(faceRuntime, /expectedKeypoints/);
-  assert.doesNotMatch(faceRuntime, /https:\/\/tfhub[.]dev|https:\/\/www[.]kaggle[.]com/);
-  assert.match(visual, /reader[.]decodeWithState[(]binary[)]/);
-  assert.match(visual, /luminances\[pixel\] = Math[.]round/);
-  assert.match(visual, /reader[.]reset[(][)]/);
-});
-
 
 test("offline face smoke covers the exact 1024px square downscale boundary", () => {
   const smoke = readFileSync(new URL("../scripts/edge-runtime-image-smoke/user/index.ts", import.meta.url), "utf8");

@@ -1432,3 +1432,10 @@ Cloud-mode cache cleanup now clears both IndexedDB stores and the localStorage f
 - No production SQL, Storage, Edge Function, secret, provider, or GitHub Pages mutation was performed.
 - Owner acceptance (same-browser moderator sign-out/reload + IndexedDB/localStorage inspection + separate account deletion) is still pending. Current encrypted backup and passphrase verification are also unconfirmed.
 - Do not claim production approval. Continue only read-only checks, local/disposable verification, and rehearsed command preparation until the owner explicitly approves the live sequence.
+
+
+### Additional release gates — branch integration and backup evidence (2027-01-02)
+
+- GitHub compare shows `feat/privacy-legal-readiness-20270102` and `Solo` are diverged: approximately 132 feature-only commits and 32–35 Solo-only commits (compare endpoints returned slightly different behind counts). This is an integration risk, not a code-test failure. No merge/PR/deployment until Solo-only changes are reviewed and the candidate is reconciled and revalidated.
+- The backup workflow source was inspected: it requires the database URL, service-role key and passphrase; enforces a 32-character minimum; exports database, migration history and private Storage; encrypts the archive and writes an HMAC integrity sidecar; uploads a 28-day artifact. The latest successful artifact, decryption and restore were **not** verified in this session. A 32-character minimum alone does not prove entropy.
+- Explicit owner approval is required for each live stage: upload pause, SQL migration, guarded Storage migration, `submit-mnemonic` deployment, Solo Pages release and smoke-test/resume. The current P0 path remains live, so production is not deployment-ready.

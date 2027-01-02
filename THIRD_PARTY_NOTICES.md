@@ -1289,3 +1289,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
+
+
+## MediaPipe BlazeFace sparse full-range model — Apache License 2.0
+
+MedHooks includes the MediaPipe Face Detection BlazeFace sparse full-range version 1 model for bounded, local-only face-presence screening in the Supabase Edge Runtime. Copyright 2021 Google LLC. The model assets are licensed under Apache License 2.0; the TensorFlow.js face-detection adapter and pinned TFJS runtime packages are also Apache-2.0.
+
+- Model asset provenance, immutable source-mirror commit, asset byte sizes, and independently verified SHA-256 checksums: `supabase/functions/_shared/models/blazeface/full/NOTICE.md`.
+- Model source references: https://tfhub.dev/mediapipe/tfjs-model/face_detection/full/1 and https://www.kaggle.com/models/mediapipe/face-detection/tfJs/full/1.
+- Runtime packages: `@tensorflow-models/face-detection@1.0.3`, `@tensorflow/tfjs-core@4.22.0`, and `@tensorflow/tfjs-backend-cpu@4.22.0`.
+- Full Apache License 2.0 text: `third_party_licenses/MEDIAPIPE-BLAZEFACE-APACHE-2.0.txt`.
+
+The model is loaded from bundled source assets; no TFHub/Kaggle runtime fetch is permitted. The detector returns only a redacted presence status and does not retain face geometry. Its negative result remains unverified and is never a clearance signal.

@@ -2804,7 +2804,7 @@
       const moduleTable = moduleRows.length
         ? moduleRows.map(item => row(item.name, item.status, [item.version, item.note].filter(Boolean).join(' · '))).join('')
         : row('Computed policy modules', 'not available', 'No module breakdown was saved for this post.');
-      const imageTable = (post.imageId || post.imageData || imageOcr.version || imageMetadata.version || imageContent.version || imagePerceptual.version)
+      const imageTable = (post.imageId || imageOcr.version || imageMetadata.version || imageContent.version || imagePerceptual.version)
         ? imageChecks.map(item => row(item[0], item[1], item[2])).join('')
         : row('Image screening', 'not applicable', 'This post has no attached image or saved image-screening record.');
       const signalTable = finalSignals.length

@@ -1757,3 +1757,9 @@
 - The explicit regression assertion that a zero word-confidence value is valid on Tesseract's 0..1 scale was added to the existing confidence test.
 - Re-ran the cancelled Tests job (attempt 2) for commit `fecd11921bb595f87eb2dd710e106c3ebc857dd6`; run `53296198281` passed 293/293, 0 failures.
 - This was a test-only assertion. No production OCR behavior, threshold, moderation action, post visibility, or deployment changed.
+
+## 2027-01-02 12:19 UTC — taskflow and roadmap reconciliation
+- Updated `docs/PROJECT_STATE.md` and `docs/ROADMAP.md` to replace stale OCR verification-pending notes with the verified v0.11.0 API/runtime results and to record Phase 1 as complete.
+- Clarified that synthetic human-moderation Gate 3 is already passed, while owner-led final practical browser acceptance remains separate; the targeted Prevotella retry has already been completed and must not be repeated just to force a confidence pass.
+- No application, production function, database, Storage, secret, or provider changes.
+- Documentation commit: `9431340bee6e773f11f07f7189ace321a2250878`.

@@ -10,12 +10,18 @@ const start = html.indexOf("function exportPostScreeningReport(postId)");
 const end = html.indexOf("function renderCopyrightScreeningMarkup(post)", start);
 const exporter = html.slice(start, end);
 
-test("screening report export is available from the computed moderation evidence panel", () => {
+test("screening report export is available for every post in Manage posts", () => {
   assert.ok(start >= 0, "The report exporter must exist.");
   assert.ok(end > start, "The exporter must be defined before the screening renderer.");
   assert.match(html, /Export screening report/);
   assert.match(html, /exportPostScreeningReport\(' \+ htmlJsArg\(post\.id\)/);
   assert.match(html, /exportPostScreeningReport\(postId\)/);
+  const manageStart = html.indexOf("function renderCloudModeratorContentResults()");
+  const manageEnd = html.indexOf("async function renderCloudModeratorContent()", manageStart);
+  const manageCards = html.slice(manageStart, manageEnd);
+  assert.ok(manageStart >= 0 && manageEnd > manageStart);
+  assert.match(manageCards, /Export screening report/);
+  assert.match(manageCards, /renderCopyrightScreeningMarkup\(post\)/);
 });
 
 test("screening report export requires an active moderator or admin session", () => {

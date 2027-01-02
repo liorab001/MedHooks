@@ -1453,3 +1453,11 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Tightened `private.is_mnemonic_image_owner(text)` execution from `PUBLIC` to `anon, authenticated`, matching the Storage policy callers. Regression assertion added.
 - Latest integration head `9c18b98c100358a32c411b48790da23f57653341`; GitHub Actions #53308913409 passed 302/302.
 - PR #4 remains draft/open and mergeable. No production branch, Supabase migration/function, Storage object or GitHub Pages deployment was changed.
+
+
+### Storage ownership RPC compatibility checkpoint — 2027-01-02
+
+- Removed the Edge Function dependency on PostgREST exposing the `storage` schema. The migration adds a service_role-only `public.medhooks_storage_object_owner_matches(text, uuid)` boolean RPC; anon/authenticated/PUBLIC execution is revoked. `submit-mnemonic` calls this RPC and does not query Storage metadata through the Data API.
+- SQL uses an explicit `$function$` body delimiter; regression coverage checks the delimiter and permission boundary.
+- The prior full test run #53309317155 passed 302/302 before the delimiter assertion correction. Latest run is pending.
+- Disposable migration/browser proof #53306958693 passed on the earlier version. Re-run the manual-dispatch workflow against this final SQL/Edge Function before merge. No production Data API setting, migration, Edge Function, Storage object or Pages deployment was changed.

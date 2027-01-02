@@ -1,0 +1,54 @@
+name: Edge Function bundle diagnostics
+
+on:
+  push:
+    branches: ["Solo"]
+    paths:
+      - ".github/workflows/edge-function-bundle-diagnostic.yml"
+      - "supabase/functions/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medhooks-edge-bundle-diagnostics
+  cancel-in-progress: true
+
+jobs:
+  inspect-bundles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Measure submit-mnemonic dependency graph
+        run: |
+          echo "::group::submit-mnemonic"
+          deno info --json supabase/functions/submit-mnemonic/index.ts > /tmp/submit-info.json
+          deno info supabase/functions/submit-mnemonic/index.ts | sed -n '1,80p'
+          echo "::endgroup::"
+
+      - name: Measure mnemonic-patrol dependency graph
+        run: |
+          echo "::group::mnemonic-patrol"
+          deno info --json supabase/functions/mnemonic-patrol/index.ts > /tmp/patrol-info.json
+          deno info supabase/functions/mnemonic-patrol/index.ts | sed -n '1,80p'
+          echo "::endgroup::"
+
+      - name: Publish machine-readable dependency graphs
+        uses: actions/upload-artifact@v4
+        with:
+          name: edge-function-deno-info
+          path: |
+            /tmp/submit-info.json
+            /tmp/patrol-info.json
+          if-no-files-found: error
+          retention-days: 7

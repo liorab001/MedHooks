@@ -26,6 +26,7 @@ const backupVerifier = readFileSync(new URL('../scripts/verify-backup.mjs', impo
 const backupRunbook = readFileSync(new URL('../docs/backup-and-restore.md', import.meta.url), 'utf8');
 const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
 const welcomeEmailFunction = readFileSync(new URL('../supabase/functions/send-welcome-email/index.ts', import.meta.url), 'utf8');
+const imagePathMigrationScript = readFileSync(new URL('../scripts/migrate-image-paths-to-identity-independent.mjs', import.meta.url), 'utf8');
 const submissionGuard = readFileSync(new URL('../supabase/migrations/20261231011900_force_unverified_member_writes_to_human_review.sql', import.meta.url), 'utf8');
 const imagePrivacy = readFileSync(new URL('../supabase/migrations/20261231011339_use_safe_public_view_for_image_access.sql', import.meta.url), 'utf8');
 const identityIndependentStorageMigration = readFileSync(new URL('../supabase/migrations/20270102121618_privacy_anon_image_storage_owner_paths.sql', import.meta.url), 'utf8');
@@ -406,4 +407,24 @@ test("image uploads use identity-independent keys and Storage owner_id access", 
   assert.match(identityIndependentStorageMigration, /m\.author_id = \(SELECT auth\.uid\(\)\)/);
   assert.match(identityIndependentStorageMigration, /public\.published_mnemonics AS m/);
   assert.doesNotMatch(identityIndependentStorageMigration, /UPDATE\s+storage\.objects/i);
+});
+
+
+test("anonymous image paths are identity-independent and the one-off migration is fail-closed", () => {
+  assert.match(cloud, /const path = 'images\/' \+ crypto\.randomUUID\(\) \+ '\.webp'/);
+  assert.match(submitFunction, /admin\.schema\("storage"\)\.from\("objects"\)/);
+  assert.match(submitFunction, /\.eq\("owner_id", user\.id\)/);
+  assert.match(submitFunction, /isExistingImageOnOwnPost/);
+  assert.match(submitFunction, /New image paths must be identity-independent/);
+  assert.match(identityIndependentStorageMigration, /owner_id = \(SELECT auth\.uid\(\)\)::text/);
+  assert.match(identityIndependentStorageMigration, /m\.author_id = \(SELECT auth\.uid\(\)\)/);
+  assert.match(identityIndependentStorageMigration, /public\.published_mnemonics AS m/);
+  assert.doesNotMatch(identityIndependentStorageMigration, /UPDATE\s+storage\.objects/i);
+  assert.match(imagePathMigrationScript, /--apply/);
+  assert.match(imagePathMigrationScript, /--confirm-live-data-change/);
+  assert.match(imagePathMigrationScript, /MEDHOOKS_ALLOW_LIVE_STORAGE_MUTATION !== "1"/);
+  assert.match(imagePathMigrationScript, /storage\/v1\/object\/copy/);
+  assert.match(imagePathMigrationScript, /storage\/v1\/object\/\$\{bucket\}/);
+  assert.match(imagePathMigrationScript, /Mode: \$\{apply \? "APPLY/);
+  assert.doesNotMatch(imagePathMigrationScript, /UPDATE\s+storage\.objects/i);
 });

@@ -32,8 +32,8 @@ test("image provider disclosure matches the production privacy boundary", () => 
   assert.match(parityTask, /\| M-04 \| P0 \|/);
   assert.ok(parityTask.includes("Complete: production submit v19 / patrol v22 deployed and verified"));
 
-  assert.ok(taskflow.includes("Every image-bearing submission remains private/pending and cannot reach the `screened` publication state"));
-  assert.ok(taskflow.includes("Moderations receives text only; no image data URL is sent"));
+  assert.ok(taskflow.includes("Text-only Moderations; external image vision disabled; every image remains private/pending until audited human approval."));
+
 });
 
 test("recovery tables persist only opaque token/hash and exact post mapping, with no identity columns", () => {

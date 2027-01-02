@@ -652,7 +652,7 @@ This supersedes earlier roadmap language that treated broad detector research/co
 
 - **Launch baseline remains:** existing text-only required safety/copyright screening; image submissions private/pending until human moderator approval; functioning reports, audited moderator actions and account/security controls. No detector project below is required for the invite-only launch if this baseline and the separate owner E2E checklist pass.
 - **Not required before launch:** 100% screening coverage across the 27-post library; semantic image vision; all OCR retries/preprocessing; face/barcode detector completion; medical-accuracy automation; full benchmark/holdout study. These remain additive follow-on improvements.
-- **Phase 1 (in progress):** Tesseract word-level confidence integration using conservative lower-decile confidence; no raw OCR text/word boxes retained. Tests and runtime proof pending.
+- **Phase 1 (complete and verified):** Tesseract word-level confidence integration using conservative lower-decile confidence; no raw OCR text/word boxes retained. Pinned v0.11.0 API shape/scale verified against upstream source and actual Edge Runtime; 80% threshold preserved. Tesseract proof #53296044470, full local image runtime #53296044494, tests #53296198281 (293/293), health #53296198315 and Pages #53296043108 passed.
 - **Phase 2:** bounded local OCR preprocessing/retry, validated on synthetic/public-domain fixtures.
 - **Phase 3:** local visual PII detectors (face/barcode) after licence, provenance, runtime and accuracy validation.
 - **Phase 4:** image safety/content triage; external providers remain disabled absent explicit owner approval.
@@ -663,8 +663,9 @@ This supersedes earlier roadmap language that treated broad detector research/co
 ### Phase 1 completion addendum — 2027-01-02
 
 - Tesseract word-level confidence integration and per-post targeted retry UI are implemented. The moderator can retry incomplete local checks for an eligible published image post without running a full-library patrol. Retry is authenticated and audited by the already deployed targeted patrol route.
-- CI verification: 289/289 tests, health checks and GitHub Pages deployment passed on final code head cf033f8f7e7a31de1b54866e25c916962b8f55d3. Local image runtime and isolated Tesseract proofs passed on OCR code head c6f32cdfd71837ce0d234362199d92adeeda27e3.
-- Remaining acceptance is a real authenticated moderator browser click-through; no live retry has been run. Phase 2 bounded OCR preprocessing/retry remains next. Neither is a launch gate.
+- Updated verification: pinned Tesseract confidence API and actual word-item data format are verified; 80% threshold preserved; 293/293 tests, health, GitHub Pages and isolated Tesseract/local image runtime proofs passed (runs #53296198281, #53296198315, #53296043108, #53296044470 and #53296044494).
+- The complete synthetic human-moderation browser/Storage journey (including member upload, moderator preview, four signal dispositions, stale rejection, audited post actions and report resolution/state separation) already passed in #53218912986. The owner has also completed the targeted Prevotella OCR retry; its 0% result remains incomplete. The separate owner-led final sign-in → submit text/image → private preview → audited approval browser acceptance remains the practical release check. Do not rerun broad patrols or repeat the targeted retry merely to force a positive confidence result.
+- Phase 2 bounded OCR preprocessing/retry remains an additive follow-on and is not a launch gate.
 
 
 - **Retry eligibility refinement:** the Retry local checks button deliberately excludes the aggregate image_nontext_pii module. Its current incomplete state can be caused solely by the not-configured face detector, which a retry cannot complete. The button remains available for OCR/text-PII, geometry and perceptual checks that have a real local retry path. A future QR/barcode retry can be added only when an underlying detector is explicitly retryable.

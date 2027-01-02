@@ -81,3 +81,16 @@ test("report generation never reads the inline image payload", () => {
   assert.doesNotMatch(exporter, /post\.imageData\b/);
   assert.doesNotMatch(exporter, /post\.(?:author|description|hook)\b/);
 });
+
+
+test("screening report summarizes coverage conservatively and separates positive findings", () => {
+  assert.match(exporter, /coverageCounts = \{ complete: 0, incomplete: 0, notConfigured: 0, notApplicable: 0 \}/);
+  assert.match(exporter, /\['complete', 'completed', 'success', 'passed', 'no_match'\]/);
+  assert.match(exporter, /\['not_configured', 'disabled', 'unconfigured'\]/);
+  assert.match(exporter, /\['not_applicable', 'skipped'\]/);
+  assert.match(exporter, /else coverageCounts\.incomplete\+\+/);
+  assert.match(exporter, /Overall screening coverage/);
+  assert.match(exporter, /Positive findings/);
+  assert.match(exporter, /Positive findings are shown separately/);
+  assert.match(exporter, /Coverage cannot be calculated from this report/);
+});

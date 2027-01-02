@@ -61,6 +61,12 @@ jobs:
           grep -Fq 'token_hash: tokenHash' scripts/production-moderation-smoke.mjs
           grep -Fq 'headers(syntheticMemberAccessToken)' scripts/production-moderation-smoke.mjs
           grep -Fq 'usePreprovisionedSyntheticModerator' scripts/production-moderation-smoke.mjs
+          grep -Fq 'const moderator = await usePreprovisionedSyntheticModerator();' scripts/production-moderation-smoke.mjs
+          grep -Fq 'headers(syntheticMemberAccessToken)' scripts/production-moderation-smoke.mjs
+          if grep -Fq '/rest/v1/user_roles?user_id=eq.' scripts/production-moderation-smoke.mjs; then
+            echo "::error::Smoke must not bypass protected user_roles grants through PostgREST."
+            exit 1
+          fi
           test -n "$MEDHOOKS_SYNTHETIC_MODERATOR_ID"
           test -n "$MEDHOOKS_SYNTHETIC_MODERATOR_EMAIL"
           if grep -Fq 'grant_type=password' scripts/production-moderation-smoke.mjs; then

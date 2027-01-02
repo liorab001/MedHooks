@@ -254,3 +254,16 @@ test("cloud sign-out clears moderator state and cache cleanup fails closed", () 
 
   assert.match(storageUtils, /if \(errors\.length\)[\s\S]*?throw new Error\("Could not clear all local persistence stores:/);
 });
+
+
+test("moderator navigation is hidden immediately across cloud account transitions", () => {
+  const authUi = between(prototype, "function updateCloudAuthUI()", "async function refreshCloudContent()");
+  assert.match(authUi, /const canModerate = cloudMode && state\.role === 'moderator'/);
+  assert.match(authUi, /document\.querySelectorAll\('\.mod-nav-btn'\)/);
+  assert.match(authUi, /sidebarModeratorButton\.classList\.toggle\('hidden', !canModerate\)/);
+  assert.match(authUi, /if \(!canModerate && state\.activeTab === 'moderator'\) switchTab\('browse'\)/);
+
+  const authTransitions = between(prototype, "cloudAuthUnsubscribe = cloudApi.onAuthStateChange", "// INITIAL_SESSION is handled");
+  assert.match(authTransitions, /if \(event === 'SIGNED_IN'\)[\s\S]*?state\.role = 'student'[\s\S]*?cloudRole = null[\s\S]*?updateCloudAuthUI\(\)/);
+  assert.match(authTransitions, /if \(event === 'SIGNED_OUT'\)[\s\S]*?state\.role = 'student'[\s\S]*?cloudRole = null[\s\S]*?cloudUser = null[\s\S]*?updateCloudAuthUI\(\)/);
+});

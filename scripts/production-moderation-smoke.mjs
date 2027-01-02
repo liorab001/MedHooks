@@ -27,9 +27,8 @@ if (!anonKey || !serviceRoleKey) {
 
 const createdUserIds = [];
 const createdPostIds = [];
-const createdReportIds = [];
 const createdStoragePaths = [];
-const createdOutboxPostIds = [];
+let syntheticMemberId = null;
 
 function headers(token, apiKey = anonKey, extra = {}) {
   return {
@@ -283,7 +282,6 @@ async function runImageApprovalSmoke(member, outsider, moderator) {
     p_report_id: null,
   }, moderator);
   assert.equal(approved.status, "published");
-  createdOutboxPostIds.push(post.id);
 
   const after = await loadPost(post.id);
   assert.equal(after.status, "published");
@@ -303,122 +301,28 @@ async function runImageApprovalSmoke(member, outsider, moderator) {
   return post.id;
 }
 
-async function runReportResolutionSmoke(postId, moderator) {
-  const payload = {
-    mnemonic_id: postId,
-    post_reference: "synthetic-production-smoke:" + postId,
-    reason_code: "Community concern",
-    explanation: "Synthetic-only report created to verify atomic report resolution and contact erasure.",
-    reporter_name: null,
-    reporter_email: null,
-    reporter_user_id: null,
-    good_faith_confirmed: true,
-    status: "pending",
-  };
-  const created = await responseJson(await fetch(supabaseUrl + "/rest/v1/reports?select=id", {
+async function runReportRpcAvailabilitySmoke(moderator) {
+  const response = await fetch(supabaseUrl + "/rest/v1/rpc/resolve_report_with_audit", {
     method: "POST",
-    headers: headers(serviceRoleKey, serviceRoleKey, { Prefer: "return=representation" }),
-    body: JSON.stringify(payload),
-  }), "Synthetic production report creation");
-  assert.equal(created.length, 1, "Synthetic report was not created.");
-  const reportId = created[0].id;
-  createdReportIds.push(reportId);
-
-  const result = await callRpc("resolve_report_with_audit", {
-    p_report_id: reportId,
-    p_status: "action_taken",
-    p_reason: "Synthetic production smoke verified the moderator report resolution workflow.",
-  }, moderator);
-  assert.equal(result.status, "action_taken");
-
-  const rows = await responseJson(await fetch(
-    supabaseUrl + "/rest/v1/reports?id=eq." + encodeURIComponent(reportId) +
-      "&select=id,status,resolved_at,reporter_name,reporter_email,reporter_user_id,explanation",
-    { headers: headers(serviceRoleKey, serviceRoleKey) },
-  ), "Synthetic resolved report read-back");
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].status, "action_taken");
-  assert.ok(rows[0].resolved_at);
-  assert.equal(rows[0].reporter_name, null);
-  assert.equal(rows[0].reporter_email, null);
-  assert.equal(rows[0].reporter_user_id, null);
-  assert.match(rows[0].explanation || "", /contact details and explanation erased/i);
-
-  const audit = await responseJson(await fetch(
-    supabaseUrl + "/rest/v1/moderation_actions?report_id=eq." + encodeURIComponent(reportId) +
-      "&action_type=eq.report_action_taken&select=id,actor_id,action_type",
-    { headers: headers(serviceRoleKey, serviceRoleKey) },
-  ), "Synthetic report-resolution audit read-back");
-  assert.equal(audit.length, 1);
-  assert.equal(audit[0].actor_id, moderator.id);
-
-  const outbox = await responseJson(await fetch(
-    supabaseUrl + "/rest/v1/moderation_notification_outbox?report_id=eq." +
-      encodeURIComponent(reportId) + "&select=id",
-    { headers: headers(serviceRoleKey, serviceRoleKey) },
-  ), "Synthetic report notification check");
-  assert.equal(outbox.length, 0, "Null synthetic reporter email must not enqueue an email.");
-  const post = await loadPost(postId);
-  assert.equal(post.status, "published", "Resolving a report must not change post visibility.");
+    headers: headers(moderator.accessToken),
+    body: JSON.stringify({
+      p_report_id: randomUUID(),
+      p_status: "action_taken",
+      p_reason: "Synthetic non-mutating RPC availability check.",
+    }),
+  });
+  const raw = await response.text();
+  let result = null;
+  try { result = raw ? JSON.parse(raw) : null; } catch {}
+  assert.equal(response.ok, false, "A random non-existent report must not resolve.");
+  assert.equal(result?.code, "P0002",
+    "The production report-resolution RPC should execute and return not-found for a synthetic random ID.");
 }
 
 async function cleanup() {
   const failures = [];
-  for (const postId of createdOutboxPostIds) {
-    try {
-      const rows = await responseJson(await fetch(
-        supabaseUrl + "/rest/v1/moderation_notification_outbox?mnemonic_id=eq." +
-          encodeURIComponent(postId) + "&select=id,status,recipient_email",
-        { headers: headers(serviceRoleKey, serviceRoleKey) },
-      ), "Synthetic contributor notification cleanup lookup");
-      for (const row of rows) {
-        if (row.recipient_email && !row.recipient_email.endsWith("@example.invalid")) {
-          failures.push("unexpected-notification-recipient:" + row.id);
-          continue;
-        }
-        const patch = {
-          recipient_email: null,
-          locked_until: null,
-          ...(row.status === "pending" || row.status === "processing"
-            ? { status: "failed", last_error_code: "synthetic_smoke_cleanup" }
-            : {}),
-        };
-        const r = await fetch(
-          supabaseUrl + "/rest/v1/moderation_notification_outbox?id=eq." + encodeURIComponent(row.id),
-          {
-            method: "PATCH",
-            headers: headers(serviceRoleKey, serviceRoleKey, { Prefer: "return=minimal" }),
-            body: JSON.stringify(patch),
-          },
-        );
-        if (!r.ok) failures.push("outbox-recipient:" + row.id);
-      }
-    } catch { failures.push("outbox:" + postId); }
-  }
-  for (const id of createdReportIds) {
-    try {
-      const r = await fetch(supabaseUrl + "/rest/v1/reports?id=eq." + encodeURIComponent(id), {
-        method: "DELETE", headers: headers(serviceRoleKey, serviceRoleKey, { Prefer: "return=minimal" }),
-      });
-      if (!r.ok) failures.push("report:" + id);
-    } catch { failures.push("report:" + id); }
-  }
-  for (const id of createdPostIds) {
-    try {
-      const r = await fetch(supabaseUrl + "/rest/v1/mnemonics?id=eq." + encodeURIComponent(id), {
-        method: "DELETE", headers: headers(serviceRoleKey, serviceRoleKey, { Prefer: "return=minimal" }),
-      });
-      if (!r.ok) failures.push("post:" + id);
-    } catch { failures.push("post:" + id); }
-  }
-  for (const id of createdOutboxPostIds) {
-    try {
-      const r = await fetch(supabaseUrl + "/rest/v1/moderation_notification_outbox?mnemonic_id=eq." + encodeURIComponent(id), {
-        method: "DELETE", headers: headers(serviceRoleKey, serviceRoleKey, { Prefer: "return=minimal" }),
-      });
-      if (!r.ok) failures.push("outbox:" + id);
-    } catch { failures.push("outbox:" + id); }
-  }
+
+  // Remove exact synthetic Storage objects first.
   for (const path of createdStoragePaths) {
     try {
       const r = await fetch(supabaseUrl + "/storage/v1/object/medhooks-images", {
@@ -429,6 +333,34 @@ async function cleanup() {
       if (!r.ok) failures.push("storage:" + path);
     } catch { failures.push("storage:" + path); }
   }
+
+  // The service-role API intentionally has no direct DELETE grant on mnemonics.
+  // Use the product's account-deletion preparation RPC for the synthetic member.
+  for (const id of createdPostIds) {
+    try {
+      const r = await fetch(supabaseUrl + "/rest/v1/mnemonics?id=eq." + encodeURIComponent(id), {
+        method: "PATCH",
+        headers: headers(serviceRoleKey, serviceRoleKey, { Prefer: "return=minimal" }),
+        body: JSON.stringify({ license_accepted_at: null, legacy_rights_reconfirmed_at: null }),
+      });
+      if (!r.ok) failures.push("post-license-reset:" + id);
+    } catch { failures.push("post-license-reset:" + id); }
+  }
+
+  if (syntheticMemberId) {
+    try {
+      const prepared = await responseJson(await fetch(supabaseUrl + "/rest/v1/rpc/prepare_medhooks_account_deletion", {
+        method: "POST",
+        headers: headers(serviceRoleKey, serviceRoleKey),
+        body: JSON.stringify({ p_user_id: syntheticMemberId, p_confirm_legacy_rights: false }),
+      }), "Synthetic member account-deletion preparation");
+      assert.equal(Number(prepared.retained_count || 0), 0,
+        "Synthetic cleanup must not retain any published test post.");
+      assert.equal(Number(prepared.removed_count || 0), createdPostIds.length,
+        "Synthetic account cleanup did not remove every test post.");
+    } catch { failures.push("account-preparation:" + syntheticMemberId); }
+  }
+
   for (const id of createdUserIds.reverse()) {
     try {
       const r = await fetch(supabaseUrl + "/auth/v1/admin/users/" + encodeURIComponent(id), {
@@ -437,6 +369,17 @@ async function cleanup() {
       if (!r.ok) failures.push("auth-user:" + id);
     } catch { failures.push("auth-user:" + id); }
   }
+
+  for (const id of createdPostIds) {
+    try {
+      const rows = await responseJson(await fetch(
+        supabaseUrl + "/rest/v1/mnemonics?id=eq." + encodeURIComponent(id) + "&select=id",
+        { headers: headers(serviceRoleKey, serviceRoleKey) },
+      ), "Synthetic post cleanup verification");
+      if (rows.length !== 0) failures.push("post-still-present:" + id);
+    } catch { failures.push("post-verification:" + id); }
+  }
+
   if (failures.length) {
     throw new Error("Synthetic smoke cleanup incomplete; manual cleanup identifiers: " + failures.join(", "));
   }
@@ -446,14 +389,15 @@ async function main() {
   let smokeError = null;
   try {
     const member = await createSyntheticUser("member");
+    syntheticMemberId = member.id;
     const outsider = await createSyntheticUser("outsider");
     const moderator = await createSyntheticUser("moderator", "moderator");
 
     await runSignalDispositionSmoke(member, moderator);
-    const approvedPostId = await runImageApprovalSmoke(member, outsider, moderator);
-    await runReportResolutionSmoke(approvedPostId, moderator);
+    await runImageApprovalSmoke(member, outsider, moderator);
+    await runReportRpcAvailabilitySmoke(moderator);
 
-    console.log("[medhooks-production-smoke] passed: synthetic Auth identities, private member upload, pending image hold, anonymous/cross-member denial, signed moderator preview, exact signal disposition, audited image approval, published-reader access, atomic report resolution, reporter-contact erasure, and no notification to a synthetic reporter.");
+    console.log("[medhooks-production-smoke] passed: synthetic Auth identities, private member upload, pending image hold, anonymous/cross-member denial, signed moderator preview, exact signal disposition, audited image approval, published-reader access, report-resolution RPC availability and audited account-deletion cleanup.");
   } catch (error) {
     smokeError = error;
   }

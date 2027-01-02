@@ -1,3 +1,17 @@
+# MODERATOR QUEUE ENUM REGRESSION — FIXED AND DEPLOYED (2027-01-02)
+
+**Production fix:** PR #7 merged into `Solo` as `06f83ea130d1a2ff65f0d59577b363f564b17dab`.
+
+- **Root cause:** `public.mnemonics.status` uses `public.mnemonic_status`, whose actual production values are `pending_review`, `published`, `hidden`, and `removed`. The string `pending` belongs to the separate `report_status` enum. The prior badge patch incorrectly used `pending` in the mnemonic query, so both moderator queue and exact pending-submission count queries failed with PostgreSQL enum error.
+- **Fix:** both mnemonic queries now use only `eq('status', 'pending_review')`. The reports query remains `eq('status', 'pending')` because that is valid for reports. No enum/schema migration was needed or applied.
+- **UI:** the “Run moderation screening patrol” button now has a brighter teal surface, dark high-contrast text, stronger weight/shadow, and visible keyboard-focus outline.
+- **Regression coverage:** tests assert valid mnemonic enum filters and preserve the distinct report enum filter; button contrast classes are covered.
+- **Verification:** PR CI passed 315/315; production Solo tests passed 315/315; production health checks passed; GitHub Pages deployment completed successfully.
+- **Scope:** frontend and browser Supabase client query only. No production data, database schema, Edge Functions, Storage policies, secrets, or moderation rules were changed.
+- **Owner follow-up:** reload `medhooks.app`, confirm the moderator queue loads without the enum error, confirm pending submissions are listed and the badge count is accurate, and check the brighter patrol button.
+
+---
+
 # LIVE MODERATOR BADGE REFRESH — MERGED / DEPLOYED (2027-01-02)
 
 **Production status:** PR #6 squash-merged into `Solo` as commit `dbecbeb92bccbc380468a8d9077ba92f9a3ae1ca`. GitHub Pages deployment #2074 completed successfully; production health checks #1865 passed; production-branch regression suite #2521 passed **314/314**.

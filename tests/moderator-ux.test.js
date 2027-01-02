@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { sanitizeRichHtml } from '../rich-text-utils.js';
+import richTextUtils from '../rich-text-utils.js';
+const { sanitizeRichHtml } = richTextUtils;
 
 const html = readFileSync(new URL('../MedHooks - Community Mnemonics Hub Prototype.html', import.meta.url), 'utf8');
 

@@ -1838,3 +1838,15 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 - **Tests:** [#53299332946](https://github.com/liorab001/MedHooks/actions/runs/53299332946) passed 300/300. Disposable validation [#53299191400](https://github.com/liorab001/MedHooks/actions/runs/53299191400) is running with the cache changes.
 - **Remaining acceptance:** owner-led shared-browser moderator sign-out and account-deletion test is still required. Use the checklist in `docs/TASKS.md`; inspect `MedHooksDB` stores `state` and `media` and localStorage fallback.
 - **Production:** unchanged; no deployment or live data mutation.
+
+
+## MSG-20270102-018 — P1 disposable validation passed
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **CI:** [#53299332946](https://github.com/liorab001/MedHooks/actions/runs/53299332946) passed 300/300.
+- **Disposable integration:** [#53299191400](https://github.com/liorab001/MedHooks/actions/runs/53299191400) passed with the cloud-cache hardening in the feature branch; the normal member/moderator browser journey passed. This does not replace the explicit shared-browser sign-out acceptance below.
+- **P1 code:** IndexedDB cleanup failures are surfaced; cloud startup fails closed before loading server data; sign-out clears moderator-only in-memory data including reports/audit log; account deletion and local reset warn on cleanup failure.
+- **Owner acceptance remains:** same-profile moderator sign-out/reload check and separate account-deletion test, per `docs/TASKS.md`.
+- **Production:** unchanged; no deployment or live data mutation.

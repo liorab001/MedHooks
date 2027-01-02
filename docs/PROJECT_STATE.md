@@ -1392,3 +1392,16 @@ The applied Supabase migration versions are authoritative. Four repository filen
 - `20270102090100_fix_curated_demo_reference_cleanup_scope.sql` → `20270102083833_fix_curated_demo_reference_cleanup_scope.sql`
 
 Read-only comparison now reports 35/35 local migration versions matching the live history. Historical log entries retain their original wording; use the corrected filenames above for current work. No migration was applied to production.
+
+
+## 2027-01-02 — Privacy and international-readiness branch checkpoint
+
+Working branch: `feat/privacy-legal-readiness-20270102` (created from the current Solo baseline). Production branch/deployment unchanged.
+
+- CI test suite: 298/298 passed in #53297222501.
+- Disposable migration/browser validation: #53297222433 pending/in progress.
+- P0 image-path source changes, SQL migration, dry-run/apply-gated script and runbook committed; production Storage/data migration not run.
+- P1 cloud IndexedDB cache fix committed; no production deployment or owner browser acceptance.
+- `send-welcome-email` v1 checked into Git; CORS supports www; JWT config declared; not deployed.
+- All 35 production-applied migration versions match repository filenames; one new feature-branch migration is unapplied.
+- Privacy notice now describes Israel-first and internationally open operation; formal Israeli legal review, vendor DPAs/transfer terms and OpenAI sharing setting remain open.

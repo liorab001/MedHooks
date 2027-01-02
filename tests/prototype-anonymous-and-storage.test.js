@@ -218,3 +218,20 @@ test("prototype features full-bleed search hero, scroll progress bar, bookmarks,
   assert.doesNotMatch(aboutSection, /Created by/);
 });
 
+
+
+test("cloud mode never persists or hydrates server-sourced content into local browser storage", () => {
+  assert.match(script, /async function persistAppState\(\) \{\s*if \(cloudMode\) return \{ persisted: false, backend: 'cloud' \}/);
+  assert.match(script, /async function hydrateAppState\(\) \{\s*if \(cloudMode\) return \{ snapshot: null, backend: 'cloud' \}/);
+  assert.match(script, /if \(event === 'SIGNED_OUT'\) \{\s*\/\/ Moderator\/member cloud rows must not survive sign-out[\s\S]*?storageClient\.clearAll\(\)/);
+  assert.match(script, /async function initializeCloudMode\(\) \{\s*cloudMode = true;[\s\S]*?await storageClient\.clearAll\(\)/);
+  assert.match(script, /async function confirmAccountDeletion\(\)[\s\S]*?await cloudApi\.deleteAccount\([\s\S]*?await storageClient\.clearAll\(\)/);
+});
+
+test("cloud mode disables local demo backup, import and reset controls", () => {
+  assert.match(html, /id="localStorageControls"/);
+  assert.match(script, /async function openStorageModal\(\)[\s\S]*?if \(cloudMode\)[\s\S]*?controls\.classList\.add\('hidden'\)/);
+  assert.match(script, /async function handleExportBackup\(\) \{\s*if \(cloudMode\)/);
+  assert.match(script, /async function handleImportBackup\(e\) \{\s*if \(cloudMode\)/);
+  assert.match(script, /async function handleResetLocalData\(\) \{\s*if \(cloudMode\)/);
+});

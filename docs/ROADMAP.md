@@ -748,3 +748,10 @@ undefined
 The feature branch is diverged from `Solo` (approximately 132 feature-only commits and 32–35 Solo-only commits per GitHub compare). This is a pre-merge integration gate: review and reconcile Solo-only changes, then rerun validation before any merge. No direct commit to `Solo` is permitted.
 
 The encrypted-backup workflow definition is present and includes database/migration/private-Storage export, encryption, HMAC integrity and 28-day artifact retention. The current artifact and passphrase recoverability are not verified. The owner must confirm these independently. The production P0 remains present; the candidate is not yet ready for deployment.
+
+
+### Privacy readiness — owner acceptance feedback (2027-01-02)
+
+Owner reports a stale Moderator navigation item appeared briefly after switching from an administrator account to a regular account; the click was denied and reload hid the item. A feature-branch hotfix now resets the UI role to student during auth transitions and synchronizes moderator navigation with the current resolved role. Regression coverage was added. The first CI attempt failed two assertions tied to the previous callback structure; follow-up CI must be confirmed before treating the fix as verified.
+
+Owner reports that account deletion displayed its success message and both test posts (anonymous and attributed) disappeared from the user's view. This is not yet a backend verification. The shared-browser IndexedDB/localStorage and guest-access checks, as well as cleanup-failure warning, remain incomplete. No production changes were made.

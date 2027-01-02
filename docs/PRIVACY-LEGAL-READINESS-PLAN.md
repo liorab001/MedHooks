@@ -172,3 +172,8 @@ The moderator-navigation hotfix regression suite subsequently passed (#533020712
 
 
 The moderator-navigation hotfix now has successful regression and disposable integration evidence: #53302071241 and #53302071186 respectively. This confirms feature-branch technical validation only; it does not replace owner browser acceptance or production deployment verification.
+
+
+### 2027-01-02 production read-only verification
+
+Owner's latest deletion test is corroborated by the newest production account_deletion_prepared audit row: 2 posts removed, 0 retained, and one profile and role row deleted. Auth deletion is executed by the Edge Function before its success response, but no direct Auth read-back was done. One published anonymous image still exposes an account UUID through its Storage path; the feature-branch migration/fix is tested but not deployed. Remaining open items: genuine licence reconfirmation or unpublish for 3 legacy community posts; backup passphrase entropy/recoverability; owner same-profile browser-cache acceptance; storage quota/blocked-user/orphan cleanup; removed-post and outbox retention; moderator direct table-write restriction; self-service export; vendor DPA, OpenAI data-sharing and Auth-provider checks; Israeli legal review before scaling. All production inspection in this checkpoint was read-only.

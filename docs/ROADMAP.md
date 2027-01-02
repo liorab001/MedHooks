@@ -637,3 +637,10 @@ All four are deferred. No code, UI, demo records, email templates, sender settin
 - **Scope stop-line:** Gates 1–3 are already passed on Solo in #53218912986; do not reopen them absent new evidence. No detector research, semantic vision, UPC-E completeness, OCR bake-off, broad benchmark, feature expansion, throttle weakening, live patrol, real user-data/Storage mutation, provider/billing change, or third-party image transfer. Image uploads stay enabled; all image-bearing posts remain private/pending until audited human approval; computed signals remain advisory only.
 - **Deployment authorization:** owner previously explicitly authorized production migrations, tested Edge Function deployment and synthetic production smoke. This update records no new deployment action; it delegates the already-authorized gated rollout to the next agent.
 
+
+
+### Category 2 review queue discoverability — 2027-01-02
+
+- Implemented on `Solo`: a counted Automated review tab plus an actionable entry-point notice on the Moderator Queue whenever Category 2 items exist. The moderator library is loaded on queue entry so the count/notice are available without first opening Manage posts or running patrol.
+- Existing Category 2 classification remains authoritative: open positive signals, legacy flags, and an explicit `review_required` state with zero recorded signals are included. Category 3 remains incomplete checks without Category 2 review state.
+- Health #53288538366 and GitHub Pages #53288536873 passed on head `a6b180c2499cb98a8f6368b9e8c73d76ab2916c5`; Tests #53288538392 was pending. No production backend/data changes; Netlify not used.

@@ -54,4 +54,5 @@ test("privacy migration preserves Solo direct-write throttle and moderation safe
   assert.match(migration, /owner_id = NEW\.author_id::text/);
   assert.match(migration, /TG_OP = 'INSERT' OR NEW\.image_path IS DISTINCT FROM OLD\.image_path/);
   assert.match(migration, /CREATE POLICY "Published mnemonic images and owners may read"/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION private\.is_mnemonic_image_owner\(text\) FROM PUBLIC, anon, authenticated;\s*--[\s\S]*?GRANT EXECUTE ON FUNCTION private\.is_mnemonic_image_owner\(text\) TO anon, authenticated;/);
 });

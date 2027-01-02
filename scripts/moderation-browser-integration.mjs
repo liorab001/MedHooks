@@ -153,9 +153,13 @@ try {
     "Supabase browser auth did not restore the synthetic moderator session: " + JSON.stringify(authDiagnostics));
   assert.ok(["moderator", "admin"].includes(authDiagnostics.identityRole),
     "The browser identity did not receive the moderator role: " + JSON.stringify(authDiagnostics));
-  const authStatus = authDiagnostics.authStatus;
-  assert.match(authStatus, /Synthetic moderator/i,
-    "The browser must be authenticated as the synthetic moderator.");
+  // getIdentity() above independently proves the injected session and role.
+  // The app refreshes its own cloudUser/profile asynchronously after initial boot;
+  // wait for the visible auth label to catch up instead of sampling "Community
+  // library" during that legitimate transition.
+  await waitFor(async () =>
+    /Synthetic moderator/i.test(await page.locator("#cloudAuthStatus").innerText()),
+  "the app header to finish reflecting the authenticated synthetic moderator");
   await page.locator("#modNavBtn").waitFor({ state: "visible", timeout: 15000 });
 
   const headerModeratorTab = page.locator("#headerInlineNav .mod-nav-btn");

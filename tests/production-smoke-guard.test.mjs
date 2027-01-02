@@ -17,6 +17,6 @@ test("production moderation smoke is owner-gated, project-pinned, synthetic-only
   assert.match(smoke, /async function cleanup\(\)/);
   assert.match(smoke, /prepare_medhooks_account_deletion/);
   assert.match(smoke, /license_accepted_at: null/);
-  assert.doesNotMatch(smoke, /DELETE.*\\/rest\\/v1\\/mnemonics/);
+  assert.doesNotMatch(smoke, /DELETE.*\/rest\/v1\/mnemonics/);
   assert.doesNotMatch(smoke, /mnemonic-patrol|PATROL_URL/);
 });

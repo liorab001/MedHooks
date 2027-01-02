@@ -1650,3 +1650,10 @@
 - **Precedence:** Open positive findings (including legacy automated flags) stay Category 2 even when another check is incomplete. Once all positive findings are dispositioned false-positive/corrected, remaining incomplete checks may become Category 3. No automatic post visibility or report state changes.
 - **Commits:** UI 244fc722ec373418fc3d5c9929aeea57998ac6de, panel routing 8b228e8b00fb1f71ed3f6bee22d075d7b16c322f, panel visibility correction e64e79efd016fafdeafad3122e5100e90ddebfe1; regression test 0a168fa69055f70c4b2a127f4b9db0c13d618830.
 - **Verification:** Tests #53286417623 passed; health checks #53286417649 passed. GitHub Pages deployment not independently confirmed in this run. Netlify not used; no backend/data changed.
+
+
+## 2027-01-02 — Patrol zero-work result clarity
+- Found that the Edge Function returned `upToDate: allPosts.length` whenever `selectPatrolBatch` returned empty, even though the selector intentionally skips images held for manual review or provider-quota recovery. The frontend also discarded `result.note` and displayed only `0 checked · 0 signals`.
+- Corrected the zero-work response to report current, manual-review-held, and quota-deferred counts separately; the toast now exposes total published and the explanatory note.
+- Commits: Edge Function `ba01ac34bf0f6081e25207a228c300d03b462521`; UI `a2832743221ffc0662757cebcf843f4a3d43ac14`; regression test `e2e616237cc1b093aad8fa453acdd1351c5b749a`.
+- Tests #53286918125 passed; health checks #53286918159 passed. Pages deployment not independently verified. Netlify not used; no backend data changed.

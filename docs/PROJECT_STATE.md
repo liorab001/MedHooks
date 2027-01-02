@@ -1316,4 +1316,4 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 
 - Backend response now distinguishes current published posts from image posts intentionally deferred for manual review or provider quota recovery when the patrol selects zero posts.
 - Moderator UI shows those counts and the backend explanation. A zero-check/zero-signal result is not described as an all-clear.
-- Tests #53286918125 passed; health checks #53286918159 passed. GitHub Pages deployment not independently verified. No forced rescreen, privacy-gate bypass, backend data mutation, or Netlify dependency.
+- Tests #53286918125 passed; health checks #53286918159 passed. Supabase `mnemonic-patrol` is now deployed in production as version 23 with `verify_jwt=true`; source is the Solo implementation. No forced rescreen, privacy-gate bypass, or database/user-data mutation. GitHub Pages frontend deployment for the toast change is not independently confirmed; Netlify not used.

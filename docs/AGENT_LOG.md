@@ -1663,3 +1663,13 @@
 - Supabase project `nyfmtjewncporixcowcf`: `mnemonic-patrol` successfully deployed as active **version 23**, `verify_jwt=true`.
 - Deployment included the Solo `index.ts` and all 13 transitive local dependency files, including OCR traineddata. No secrets or environment variables were changed.
 - GitHub Pages frontend deployment for the updated moderator toast remains unconfirmed. Netlify not used; no database or user data changed.
+
+
+## 2027-01-02 — Category 2 automated-review queue made discoverable
+
+- **Task:** `AUTOMATED-REVIEW-QUEUE-001`; **Branch:** `Solo`; **Agent:** ChatGPT engineering session.
+- Confirmed the report's `review_required` state with zero recorded signals was already classified by `hasPostAutomatedReviewSignal` as Category 2. The practical defect was that Category 2 had no dedicated Moderator Queue tab/count or queue-entry notice; the existing Screening follow-up tab represented Category 3 only.
+- Added an Automated review tab/count, routed it to the existing Manage posts renderer with the Category 2 filter, and load the moderator library on Moderator Queue entry. When Category 2 items exist, the Reports view now displays an actionable notice and Review now button. Category 3 remains a separate incomplete-only list.
+- Added regression assertions for zero-signal `review_required`, Category 2 count/tab routing, queue-entry notice and Category 2/3 separation. No production Supabase function, migration, database row, Storage object, secret, provider, billing or hosting setting changed.
+- Commits: `8cfd9068fe2cfa8c789fae5c55b8890ddea2155a`, `a71cef28a500b30d4a87a1e6c5d1ac89d9812cb9`, `351cf8ccc0b8fe1a4bede64176c6a66b9304a306`, `043c20ab61270a10bd367f1eb2831526598565f3`, `a6b180c2499cb98a8f6368b9e8c73d76ab2916c5`.
+- Verification: health #53288538366 passed; GitHub Pages deployment #53288536873 succeeded on the same final code head. Tests #53288538392 were still pending/queued at handoff. Netlify was not used. Do not mark the task fully verified until tests finish.

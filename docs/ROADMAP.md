@@ -682,3 +682,20 @@ This supersedes earlier roadmap language that treated broad detector research/co
 - Post-deploy read-only function listing confirmed `submit-mnemonic` v20 ACTIVE and `mnemonic-patrol` v24 ACTIVE, both JWT verification enabled.
 - CI for source head `2baf40b3fd1a60dd7655e659a01f12ca1828958d` is green: tests, health checks, GitHub Pages deployment, local image inspection runtime proofs, local image policy envelope integration, disposable migration validation and Edge Function bundle diagnostics all succeeded.
 - No production patrol or targeted post retry was executed. Next verification is the owner's authenticated end-to-end browser test: upload a controlled image fixture, inspect the new screening report, then use Retry local checks on one published image post with eligible incomplete local checks. Do not run broad live patrols. Screening progression remains additive and is not a small-group launch gate.
+
+
+## M-06 — Privacy, legal readiness and international operations
+**Status:** In progress — planning baseline recorded 2027-01-02; engineering fixes not yet implemented.
+
+**Direction:** Israel-first initial community; internationally open product; one shared global platform and privacy/security baseline. Israeli legal review is the first formal advice track for the planned operating model. GDPR and other jurisdictional obligations are assessed from actual establishment, targeting/monitoring, users and processing facts; do not assume relocation alone settles applicability.
+
+**Milestones**
+- M-06.1: remediate anonymous published-image path identity disclosure (`PRIVACY-ANON-IMAGE-PATH-001`); production verification required before invite-only cohort.
+- M-06.2: eliminate cloud-mode IndexedDB persistence of server-sourced member/moderator data and clear it on sign-out/account deletion (`PRIVACY-CLOUD-IDB-CACHE-001`); verification required before invite-only cohort.
+- M-06.3: reconcile active Edge Function source and applied migration identifiers (`OPS-SOURCE-PARITY-002`) before further production function/schema changes.
+- M-06.4: resolve three legacy posts without recorded licence acceptance through genuine contributor reconfirmation or unpublishing; never backfill timestamps.
+- M-06.5: improve Storage upload restrictions/quotas, removed-post retention and browser Anki package export.
+- M-06.6: map controller/operator, data flows, processors, retention and user-rights/incident procedures; obtain Israeli legal review for the initial operating model.
+- M-06.7: document GDPR and additional jurisdiction applicability before active targeting/expansion; maintain global baseline protections meanwhile.
+
+**Canonical execution plan:** `docs/PRIVACY-LEGAL-READINESS-PLAN.md`. This mission does not authorize production changes, paid services, or a Netlify dependency. Existing release contract remains in force; these new P0/P1 privacy findings add concrete gates without reopening detector perfection.

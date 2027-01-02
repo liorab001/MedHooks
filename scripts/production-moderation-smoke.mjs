@@ -562,7 +562,35 @@ async function cleanup() {
   }
 }
 
+async function provisionSyntheticModeratorOnly() {
+  const suffix = randomUUID().replace(/-/g, "").slice(0, 16);
+  const email = "medhooks-prod-smoke-moderator-" + suffix + "@example.invalid";
+  const created = await responseJson(await fetch(supabaseUrl + "/auth/v1/admin/users", {
+    method: "POST",
+    headers: headers(serviceRoleKey, serviceRoleKey),
+    body: JSON.stringify({
+      email,
+      email_confirm: true,
+      user_metadata: { full_name: "Synthetic MedHooks production smoke moderator" },
+    }),
+  }), "Synthetic moderator Auth account provisioning");
+  const user = created.user || created;
+  assert.ok(user.id, "Supabase Auth did not return the synthetic moderator ID.");
+  // The account is intentionally left without a moderator role here. The project
+  // owner assigns that role via the documented SQL editor path; this smoke never
+  // writes the protected user_roles table via REST or a service-role bypass.
+  console.log("[medhooks-synthetic-moderator-provisioned] " + JSON.stringify({
+    id: user.id,
+    email,
+    role_assignment: "pending_owner_sql",
+  }));
+}
+
 async function main() {
+  if (process.env.MEDHOOKS_PROVISION_SYNTHETIC_MODERATOR === "true") {
+    await provisionSyntheticModeratorOnly();
+    return;
+  }
   let smokeError = null;
   try {
     const member = await createSyntheticUser("member");

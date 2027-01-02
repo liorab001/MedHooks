@@ -43,6 +43,13 @@ WEB_PID=""
 CONFIG_BACKUP="$TMP_DIR/supabase-config.js.original"
 
 cleanup() {
+  local exit_status="$?"
+  if [[ "$exit_status" -ne 0 ]]; then
+    echo "Disposable submit-mnemonic handler log follows:" >&2
+    cat "$TMP_DIR/submit-mnemonic.log" >&2 2>/dev/null || true
+    echo "Disposable mnemonic-patrol handler log follows:" >&2
+    cat "$TMP_DIR/mnemonic-patrol.log" >&2 2>/dev/null || true
+  fi
   for pid in "$WEB_PID" "$SUBMIT_PID" "$PATROL_PID"; do
     if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; fi
   done
@@ -51,6 +58,7 @@ cleanup() {
   done
   if [[ -f "$CONFIG_BACKUP" ]]; then cp "$CONFIG_BACKUP" backend/supabase-config.js; fi
   rm -rf "$TMP_DIR"
+  return "$exit_status"
 }
 trap cleanup EXIT
 

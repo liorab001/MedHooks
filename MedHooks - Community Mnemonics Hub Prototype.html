@@ -2631,8 +2631,24 @@
       updateCloudAuthUI();
       if (cloudAuthUnsubscribe) cloudAuthUnsubscribe();
       cloudAuthUnsubscribe = cloudApi.onAuthStateChange((event, user) => {
-        if (event === 'SIGNED_IN') startAuthLoading();
+        if (event === 'SIGNED_IN') {
+          // Do not carry the previous account's moderator affordances across an
+          // account switch while the new server-side role is still resolving.
+          state.role = 'student';
+          cloudRole = null;
+          cloudUser = user || null;
+          cloudProfile = null;
+          updateCloudAuthUI();
+          startAuthLoading();
+        }
         if (event === 'SIGNED_OUT') {
+          // Revoke moderator UI immediately; the following identity refresh is
+          // asynchronous and must not leave a stale clickable queue entry.
+          state.role = 'student';
+          cloudRole = null;
+          cloudUser = null;
+          cloudProfile = null;
+          updateCloudAuthUI();
           // Moderator/member cloud rows must not survive sign-out on a shared browser.
           storageClient.clearAll().catch(error => {
             console.warn('Could not clear local cloud cache:', error);

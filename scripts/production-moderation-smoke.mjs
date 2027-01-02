@@ -103,7 +103,6 @@ async function createSyntheticUser(label, role = "member") {
 
 async function uploadImage(member, fixture, label) {
   const path = member.id + "/" + randomUUID() + ".png";
-  createdStoragePaths.push(path);
   const encoded = path.split("/").map(encodeURIComponent).join("/");
   const bytes = Buffer.from(fixture.base64, "base64");
   assert.ok(bytes.length > 32, label + " synthetic fixture is empty.");
@@ -118,6 +117,7 @@ async function uploadImage(member, fixture, label) {
     body: bytes,
   });
   await responseJson(response, label + " authenticated private image upload");
+  createdStoragePaths.push(path);
   return { path, bytes };
 }
 
@@ -403,8 +403,13 @@ async function cleanup() {
       }), "Synthetic member account-deletion preparation");
       assert.equal(Number(prepared.retained_count || 0), 0,
         "Synthetic cleanup must not retain any published test post.");
-      assert.equal(Number(prepared.removed_count || 0), createdPostIds.length,
-        "Synthetic account cleanup did not remove every test post.");
+      assert.ok(Number(prepared.removed_count || 0) >= createdPostIds.length,
+        "Synthetic account cleanup did not remove every acknowledged test post.");
+      const remaining = await responseJson(await fetch(
+        supabaseUrl + "/rest/v1/mnemonics?author_id=eq." + encodeURIComponent(syntheticMemberId) + "&select=id",
+        { headers: headers(serviceRoleKey, serviceRoleKey) },
+      ), "Synthetic account post-deletion verification");
+      assert.equal(remaining.length, 0, "Synthetic account cleanup left authored posts behind.");
       memberPrepared = true;
     } catch {
       failures.push("account-preparation:" + syntheticMemberId);

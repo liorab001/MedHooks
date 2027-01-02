@@ -1697,3 +1697,15 @@ These are deferred and must not block or be mixed into the current computed mode
 - **Safe next action:** after GitHub Pages deploy, open Manage posts, find Prevotella Spp., and click its one-post Retry local checks control. Then export a fresh report and inspect the persisted runtime/confidence values.
 - **Do not:** run a broad patrol, lower the 80% threshold, send image bytes to an external provider, or change the post's moderation/visibility state. Production functions v20/v24 are already active with JWT verification.
 - **Unverified:** GitHub Actions results, Pages deployment, actual targeted retry and fresh post-retry evidence.
+
+## MSG-20270102-008 — OCR retry fix verified in CI and deployed to Pages
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** source fix verified and frontend deployed; owner E2E retry pending.
+- **Final source head:** `cad8e86b4f60510c9fc6b4856236c89495e24ca4`.
+- **Verification:** tests #53293008718 passed 291/291; health checks #53293008743 passed; GitHub Pages deployment #53293007554 succeeded.
+- **Action:** open Manage posts at medhooks.app, find Prevotella Spp., and click **Retry local checks**. The button now appears even though its saved OCR record is v2.0.0. Then export a fresh screening report. Verify runtime `image-ocr-runtime-v2.1.0`, engine, numeric lower-decile word-confidence aggregate (or explicit unavailable), and PII preflight confidence/status.
+- **Do not:** run a broad patrol, change the 80% threshold, send images externally, or change post visibility/moderation outcome. Functions v20/v24 are already active and JWT verification remains enabled.
+- **Evidence boundary:** no targeted retry was executed by this agent because it requires the authenticated moderator browser session. A new report is the required proof that the current runtime processed this post.

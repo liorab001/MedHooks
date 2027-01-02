@@ -752,3 +752,14 @@ The current Solo source is the tested candidate: submission Moderations input co
 - Solo candidate submit sends text only to Moderations and keeps every image-bearing submission out of the screened state; the global auto-publish setting therefore applies only to text-only submissions. Patrol hard-disables external image vision and gates the call site behind that flag and local PII exclusion.
 - Third-party notices now include MediaPipe BlazeFace model attribution, immutable mirror commit, asset hashes, and full Apache 2.0 text. Isolated runtime proof #53221437473 passed OCR, face, combined, perceptual and privacy/no-network checks; only UPC-E was not detected. UPC-E is explicitly non-blocking and remains unverified; harness rerun #53221674982 queued.
 - Next: after current tests and runtime proof pass, use the protected one-shot workflow to deploy both functions with JWT verification. Verify source/version and perform synthetic production smoke only. Do not invoke live patrol or use real member data. No function deployment, live patrol, or image transfer has occurred yet.
+
+
+## January 2, 2027 — deployment secret blocker and synthetic smoke readiness
+
+- Production migrations 20270102000834 and 20270102000848 are applied; production schema is 33/33 with Solo and the report-resolution/signal-disposition RPCs and table are present.
+- Isolated Edge Runtime #53221674982 passed local OCR/redaction, offline BlazeFace, combined OCR/visual workload, perceptual fingerprinting and no-network/privacy checks. UPC-E remains unverified/non-blocking.
+- Deployed functions remain submit-mnemonic v18 and mnemonic-patrol v21. The owner-approved GitHub deployment workflow failed closed at preflight because SUPABASE_ACCESS_TOKEN is not configured as a repository Actions secret. A direct Supabase MCP deployment attempt returned an internal error; subsequent live read-back confirms no function version changed.
+- Synthetic production smoke is implemented in scripts/production-moderation-smoke.mjs. It creates temporary synthetic Auth identities, uploads only repository synthetic image fixtures, checks pending/private state, signed moderator preview, human signal disposition, audited approval and published-reader access, and checks report-resolution RPC availability. Cleanup uses the product account-deletion preparation RPC and Auth admin deletion; no direct mnemonic DELETE or live patrol invocation.
+- Before deployment, the owner must add SUPABASE_ACCESS_TOKEN as a GitHub Actions repository secret (never paste it into chat). SUPABASE_SERVICE_ROLE_KEY is also required for the smoke. The protected workflow then reruns all preflight tests and deploys both functions with JWT verification before smoke.
+- No production function, live patrol, real user data/Storage, provider, secret, billing or image transfer was changed/performed in this session.
+

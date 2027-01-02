@@ -9,6 +9,7 @@ const previewPolicy = read("../backend/image-preview-policy.mjs");
 const submit = read("../supabase/functions/submit-mnemonic/index.ts");
 const storageSetup = read("../supabase/migrations/20261230225445_initial_medhooks_backend.sql");
 const storageReadPolicy = read("../supabase/migrations/20261230225856_harden_rls_and_published_images.sql");
+const privacyMigration = read("../supabase/migrations/20270102121618_privacy_anon_image_storage_owner_paths.sql");
 
 test("signed-in contributor image upload stays available and sanitizes before private Storage upload", () => {
   assert.match(html, /id="mediaInput" type="file" accept="\.png,\.jpg,\.jpeg,\.webp"/);
@@ -32,6 +33,8 @@ test("Storage enforces a private five-megabyte bucket and identity-independent r
   assert.match(storageReadPolicy, /\(storage\.foldername\(name\)\)\[1\] = \(select auth\.uid\(\)\)::text/);
   assert.match(storageReadPolicy, /\(select private\.is_moderator\(\)\)/);
   assert.match(storageReadPolicy, /m\.image_path = name and m\.status = 'published'/);
+  assert.match(privacyMigration, /name ~\* '\^images\//);
+  assert.match(privacyMigration, /owner_id = \(SELECT auth\.uid\(\)\)::text/);
 });
 
 test("submission validates image ownership, scans locally, and keeps image posts pending for human approval", () => {
@@ -39,7 +42,9 @@ test("submission validates image ownership, scans locally, and keeps image posts
   assert.match(cloud, /client\.functions\.invoke\('submit-mnemonic'/);
   assert.match(cloud, /imagePath: newImagePath \|\| undefined/);
   assert.match(cloud, /if \(newImagePath\) await removeImage\(newImagePath\)/);
-  assert.match(submit, /imagePath\.startsWith\(user\.id \+ "\/"\)/);
+  assert.match(submit, /safeNewUploadPath = \/^images\\\//);
+  assert.match(submit, /admin\.schema\("storage"\)\.from\("objects"\)/);
+  assert.match(submit, /eq\("owner_id", user\.id\)/);
   assert.match(submit, /imagePath\.includes\("\.\."\)/);
   assert.match(submit, /admin\.storage\.from\("medhooks-images"\)\.download\(imagePath\)/);
   assert.match(submit, /inspectImageOcr\(fileBytes, imageMime, imageDimensions\)/);

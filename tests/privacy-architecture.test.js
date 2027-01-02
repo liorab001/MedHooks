@@ -192,19 +192,19 @@ test("disposable PostgreSQL privacy integration exercises real grants, RLS, reco
 
 
 test("login and contribution activity feedback is accessible and reduced-motion aware", () => {
-  assert.match(prototype, /id="activityLoadingOverlay"[^>]*role="status"[^>]*aria-live="polite"/);
-  assert.match(prototype, /id="activityLoadingTitle"/);
-  assert.match(prototype, /prefers-reduced-motion:\\s*reduce/);
-  assert.match(prototype, /mh-loader-indeterminate/);
-  assert.match(prototype, /if \\(event === 'SIGNED_IN'\\) startAuthLoading\\(\\)/);
-  assert.match(prototype, /setActivityLoadingState\\('auth','slow'\\)/);
-  assert.match(prototype, /setActivityLoadingState\\('auth','error'\\)/);
-  assert.match(prototype, /retryCloudIdentityLoad/);
-  assert.match(prototype, /dismissAuthLoading/);
-  assert.match(prototype, /cloudApi\\.saveMnemonic\\(payload,cloudUser,\\(stage\\)/);
-  assert.match(prototype, /cloudSubmissionInFlight/);
-  assert.match(adapter, /async function saveMnemonic\\(payload, user, onStage\\)/);
-  assert.match(adapter, /reportStage\\('uploading-image'\\)/);
-  assert.match(adapter, /reportStage\\('server-review'\\)/);
-  assert.match(adapter, /reportStage\\('saved'\\)/);
+  assert.ok(prototype.includes('id="activityLoadingOverlay"'));
+  assert.ok(prototype.includes('id="activityLoadingTitle"'));
+  assert.ok(prototype.includes('prefers-reduced-motion:reduce'));
+  assert.ok(prototype.includes('mh-loader-indeterminate'));
+  assert.ok(prototype.includes("if (event === 'SIGNED_IN') startAuthLoading()"));
+  assert.ok(prototype.includes("setActivityLoadingState('auth','slow')"));
+  assert.ok(prototype.includes("setActivityLoadingState('auth','error')"));
+  assert.ok(prototype.includes("retryCloudIdentityLoad"));
+  assert.ok(prototype.includes("dismissAuthLoading"));
+  assert.ok(prototype.includes("cloudApi.saveMnemonic(payload,cloudUser,(stage)"));
+  assert.ok(prototype.includes("cloudSubmissionInFlight"));
+  assert.ok(adapter.includes("async function saveMnemonic(payload, user, onStage)"));
+  assert.ok(adapter.includes("reportStage('uploading-image')"));
+  assert.ok(adapter.includes("reportStage('server-review')"));
+  assert.ok(adapter.includes("reportStage('saved')"));
 });

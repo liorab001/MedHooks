@@ -33,6 +33,7 @@ jobs:
         run: |
           deno cache --node-modules-dir=auto supabase/functions/submit-mnemonic/index.ts
           deno cache --node-modules-dir=auto supabase/functions/mnemonic-patrol/index.ts
+          deno cache --node-modules-dir=auto scripts/edge-runtime-image-smoke/tesseract-poc.ts
 
       - name: Measure TypeScript module dependency graphs
         run: |

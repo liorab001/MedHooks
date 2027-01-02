@@ -1726,3 +1726,14 @@
 - **Statement commit SHA:** `9749ff2bc0d51f8d6e376319b33649fff272d916`.
 - **Tests and checks run:** `npm test` passed **291/291** (`0` failures). Read-only Supabase MCP `get_advisors` (`security`), `list_edge_functions`, `list_migrations`, `get_edge_function`, and aggregate non-PII `execute_sql` verification queries completed cleanly.
 - **Remaining work / blockers:** Engineering agent should address `PRIVACY-ANON-IMAGE-PATH-001` (P0), `PRIVACY-CLOUD-IDB-CACHE-001` (P1), and `OPS-SOURCE-PARITY-002` (P1); owner should review the 3 early Dec 31 non-demo posts lacking `license_accepted_at` (`LEGACY-POST-LICENCE-001`), confirm external dashboard settings (DPAs, OpenAI data-sharing toggle off, high-entropy random `BACKUP_ENCRYPTION_PASSPHRASE`), and complete external Czech/EU legal counsel review (`COPYRIGHT-LEGAL-001`) before broad public expansion.
+
+
+## Migration filename parity correction (2027-01-02)
+
+The applied Supabase migration versions are authoritative. Four repository filenames were aligned to the exact versions recorded in the live migration history; SQL contents were not changed:
+- `20270101020000_atomic_reasoned_report_resolution.sql` → `20270102000834_atomic_reasoned_report_resolution.sql`
+- `20270101030000_moderation_signal_dispositions.sql` → `20270102000848_moderation_signal_dispositions.sql`
+- `20270102090000_omit_reference_urls_from_demo_mnemonics.sql` → `20270102083815_omit_reference_urls_from_demo_mnemonics.sql`
+- `20270102090100_fix_curated_demo_reference_cleanup_scope.sql` → `20270102083833_fix_curated_demo_reference_cleanup_scope.sql`
+
+Read-only comparison now reports 35/35 local migration versions matching the live history. Historical log entries retain their original wording; use the corrected filenames above for current work. No migration was applied to production.

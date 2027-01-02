@@ -1826,3 +1826,15 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 - **Verified:** clean disposable Supabase stack applied migration `20270102121618_privacy_anon_image_storage_owner_paths.sql`; actual submit/patrol Edge Function integration passed; real member/moderator browser journey passed; source regression suite passed 297/297.
 - **Important:** this is disposable-stack validation only. The live production image path remains unchanged; no production migration, Storage copy/delete, Edge Function deployment, or Solo Pages deployment occurred.
 - **Next:** review final diff; prepare owner-approved production maintenance window; run dry-run inventory; verify backup passphrase entropy; then request explicit approval before applying migration, running the guarded live image-path script, deploying Edge Function and releasing frontend.
+
+
+## MSG-20270102-017 — P1 IndexedDB cleanup hardening
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Branch:** `feat/privacy-legal-readiness-20270102`; production `Solo` unchanged.
+- **Code:** `storage-utils.js` `clearAll()` now clears both IndexedDB stores and localStorage fallback, collects errors, and throws if IndexedDB cannot be opened or any store cannot be cleared. Cloud startup clears in-memory data first and fails closed before loading server data if persistent cleanup fails. Sign-out clears `state.mnemonics`, `state.reports`, `state.auditLog`, author moderation metadata and cloud moderation arrays. Account deletion and local reset surface cleanup failures.
+- **Tests:** [#53299332946](https://github.com/liorab001/MedHooks/actions/runs/53299332946) passed 300/300. Disposable validation [#53299191400](https://github.com/liorab001/MedHooks/actions/runs/53299191400) is running with the cache changes.
+- **Remaining acceptance:** owner-led shared-browser moderator sign-out and account-deletion test is still required. Use the checklist in `docs/TASKS.md`; inspect `MedHooksDB` stores `state` and `media` and localStorage fallback.
+- **Production:** unchanged; no deployment or live data mutation.

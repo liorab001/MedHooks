@@ -1432,3 +1432,14 @@ These are deferred and must not block or be mixed into the current computed mode
 - **Solo candidate:** submission Moderations inputs are text-only; image checks are local and image status remains incomplete/positive rather than screened, so image posts remain pending; patrol explicitly sets EXTERNAL_IMAGE_VISION_ENABLED = false. Disposable acceptance proves zero image payloads to the loopback text Moderations stub.
 - **Next:** prepare an exact source/migration/privacy-notice diff and controlled rollout + synthetic production smoke plan. Read production migration history before proposing a migration. Stop for separate explicit owner approval before any production function/migration/patrol/data/Storage/provider/secret/billing change or external image transfer.
 - **Do not repeat:** no detector accuracy research, no semantic vision, no auth/navigation debugging, no 404 whitelisting, no throttle weakening, and no direct DB writes in place of real UI actions. No production action was taken in this session.
+
+
+## MSG-20270102-088 — production migration parity checked read-only
+
+- Production Supabase migration history has 31 applied versions; Solo contains 33 migration files. The only missing versions are:
+  - 20270101020000_atomic_reasoned_report_resolution
+  - 20270101030000_moderation_signal_dispositions
+- Read-only Postgres catalog inspection confirms public RPCs resolve_report_with_audit and record_moderation_signal_disposition are absent, and the moderation_signal_dispositions table is absent.
+- These are the report-resolution and exact computed-signal human-disposition schema/RPC changes exercised successfully by the disposable Solo workflow. They are not yet present in production, so the production human workflow cannot be considered deployed.
+- Together with deployed submit v18 image transfer/auto-publication and patrol v21 external image-vision paths, this defines the complete Gate 4 blocker set: reconcile functions, review/apply the two missing migrations in approved order, and align privacy wording.
+- No migration, function, data, Storage, secret, provider, billing or live patrol change was made. Explicit owner approval remains required.

@@ -104,7 +104,6 @@ async function createSyntheticUser(label, role = "member") {
 
 async function uploadImage(member, fixture, label) {
   const path = member.id + "/" + randomUUID() + ".png";
-  createdStoragePaths.push(path);
   const encoded = path.split("/").map(encodeURIComponent).join("/");
   const bytes = Buffer.from(fixture.base64, "base64");
   assert.ok(bytes.length > 32, label + " synthetic fixture is empty.");
@@ -119,6 +118,7 @@ async function uploadImage(member, fixture, label) {
     body: bytes,
   });
   await responseJson(response, label + " authenticated private image upload");
+  createdStoragePaths.push(path);
   return { path, bytes };
 }
 
@@ -175,7 +175,9 @@ async function assertModeratorPreview(path, moderator) {
     },
   ), "Moderator signed image preview");
   assert.equal(typeof result.signedURL, "string", "Storage did not return a signed preview URL.");
-  const signedUrl = new URL(result.signedURL, supabaseUrl).toString();
+  const signedUrl = /^https?:\\/\\//i.test(result.signedURL)
+    ? result.signedURL
+    : supabaseUrl + "/storage/v1" + (result.signedURL.startsWith("/") ? result.signedURL : "/" + result.signedURL);
   const token = new URL(signedUrl).searchParams.get("token");
   assert.ok(token, "Signed preview URL did not contain a token.");
   const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
@@ -270,8 +272,8 @@ async function runImageApprovalSmoke(member, outsider, moderator) {
   assert.equal(post.published_at, null);
   assert.notEqual(post.ai_moderation_categories?.image_status, "screened",
     "An image-bearing submission must never reach the screened publication state.");
-  assertStorageDenied(upload.path, anonKey, "Anonymous visitor");
-  assertStorageDenied(upload.path, outsider.accessToken, "Another member");
+  await assertStorageDenied(upload.path, anonKey, "Anonymous visitor");
+  await assertStorageDenied(upload.path, outsider.accessToken, "Another member");
   await assertModeratorPreview(upload.path, moderator);
 
   const approved = await callRpc("moderate_mnemonic_with_audit", {
@@ -281,6 +283,7 @@ async function runImageApprovalSmoke(member, outsider, moderator) {
     p_report_id: null,
   }, moderator);
   assert.equal(approved.status, "published");
+  createdOutboxPostIds.push(post.id);
 
   const after = await loadPost(post.id);
   assert.equal(after.status, "published");
@@ -297,7 +300,6 @@ async function runImageApprovalSmoke(member, outsider, moderator) {
   assert.ok(publicRead.ok, "Published-reader could not read the image after audited approval.");
   const bytes = Buffer.from(await publicRead.arrayBuffer());
   assert.ok(bytes.length > 32, "Published-reader image was empty.");
-  createdOutboxPostIds.push(post.id);
   return post.id;
 }
 
@@ -362,6 +364,37 @@ async function runReportResolutionSmoke(postId, moderator) {
 
 async function cleanup() {
   const failures = [];
+  for (const postId of createdOutboxPostIds) {
+    try {
+      const rows = await responseJson(await fetch(
+        supabaseUrl + "/rest/v1/moderation_notification_outbox?mnemonic_id=eq." +
+          encodeURIComponent(postId) + "&select=id,status,recipient_email",
+        { headers: headers(serviceRoleKey, serviceRoleKey) },
+      ), "Synthetic contributor notification cleanup lookup");
+      for (const row of rows) {
+        if (row.recipient_email && !row.recipient_email.endsWith("@example.invalid")) {
+          failures.push("unexpected-notification-recipient:" + row.id);
+          continue;
+        }
+        const patch = {
+          recipient_email: null,
+          locked_until: null,
+          ...(row.status === "pending" || row.status === "processing"
+            ? { status: "failed", last_error_code: "synthetic_smoke_cleanup" }
+            : {}),
+        };
+        const r = await fetch(
+          supabaseUrl + "/rest/v1/moderation_notification_outbox?id=eq." + encodeURIComponent(row.id),
+          {
+            method: "PATCH",
+            headers: headers(serviceRoleKey, serviceRoleKey, { Prefer: "return=minimal" }),
+            body: JSON.stringify(patch),
+          },
+        );
+        if (!r.ok) failures.push("outbox-recipient:" + row.id);
+      }
+    } catch { failures.push("outbox:" + postId); }
+  }
   for (const id of createdReportIds) {
     try {
       const r = await fetch(supabaseUrl + "/rest/v1/reports?id=eq." + encodeURIComponent(id), {

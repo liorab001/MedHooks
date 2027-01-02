@@ -7,8 +7,8 @@ import { createImagePerceptualFingerprint } from "./image-perceptual-fingerprint
 import { buildImageVisualPiiScreening, IMAGE_VISUAL_PII_VERSION } from "./image-visual-pii-screening.mjs";
 export { IMAGE_VISUAL_PII_VERSION };
 
-export const IMAGE_PERCEPTUAL_RUNTIME_VERSION = "image-perceptual-runtime-v1.5.0";
-export const IMAGE_PERCEPTUAL_ENGINE = "@matmen/imagescript@4.6.0 + jsqr@1.4.0 + @zxing/library@0.23.0 + local BlazeFace TFJS";
+export const IMAGE_PERCEPTUAL_RUNTIME_VERSION = "image-perceptual-runtime-v1.6.0";
+export const IMAGE_PERCEPTUAL_ENGINE = "@matmen/imagescript@4.6.0 + jsqr@1.4.0 + @zxing/library@0.23.0 (face inference deferred)";
 const decodeQr = ((jsQRModule as any).default || jsQRModule) as (data: Uint8ClampedArray, width: number, height: number, options?: { inversionAttempts?: "dontInvert" | "onlyInvert" | "attemptBoth" | "invertFirst" }) => unknown;
 
 const MAX_IMAGE_BYTES = 3_600_000;
@@ -131,38 +131,11 @@ export async function inspectImagePerceptualFingerprint(
       qrImage.width,
       qrImage.height,
     );
-    let faceStatus = "incomplete";
-    if (options.skipFaceDetection === true) {
-      // Invite-only release request path: face inference is deferred after its
-      // isolated worker exceeded the strict CPU budget. This is an abstention,
-      // never a negative match or privacy clearance.
-      faceStatus = "not_configured";
-    } else if (options.textPiiStatus === "blocked" || qrDetected || barcodeStatus === "detected") {
-      // A prior positive already blocks the image; additional inference cannot
-      // change the decision and would waste the strict Edge CPU budget.
-      faceStatus = "not_run_after_other_blocking_signal";
-    } else {
-      try {
-        const faceImage = image.clone();
-        const faceScale = Math.min(1, 1024 / Math.max(faceImage.width, faceImage.height));
-        if (faceScale < 1) {
-          faceImage.resize({
-            width: Math.max(1, Math.round(faceImage.width * faceScale)),
-            height: Math.max(1, Math.round(faceImage.height * faceScale)),
-          });
-        }
-        const { inspectImageFacePresence } = await import("./image-blazeface-runtime.ts");
-        const faceResult = await inspectImageFacePresence(
-          new Uint8Array(faceImage.bitmap),
-          faceImage.width,
-          faceImage.height,
-        );
-        faceStatus = faceResult.status;
-      } catch {
-        // A missing model, backend or runtime failure is never interpreted as a clean image.
-        faceStatus = "incomplete";
-      }
-    }
+    // Face inference is deliberately excluded from the production dependency graph
+    // for this invite-only release. It exceeded the isolated Edge Runtime's strict
+    // CPU budget when combined with OCR/visual checks. The abstention is surfaced
+    // explicitly; it is never a negative match, a clearance, or permission to publish.
+    const faceStatus = "not_configured";
     const visualPii = buildImageVisualPiiScreening({
       qr_code: qrDetected ? "detected" : "no_match",
       barcode_detection: barcodeStatus,

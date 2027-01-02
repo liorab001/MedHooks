@@ -1,8 +1,5 @@
 name: Synthetic production human-moderation smoke
-# One-time cleanup of a reserved synthetic test account after successful production smoke.
-# One-time bootstrap only: creates a synthetic Auth identity; owner assigns moderator role via SQL before final smoke.
-# Owner-authorized smoke retry after verified cleanup contract fix.
-# Final smoke retry: exact account-deletion RPC response contract and reserved synthetic cleanup are now aligned.
+# Reusable protected workflow. A future full smoke requires a fresh reserved synthetic moderator, provisioned in passwordless Auth and promoted via the documented owner SQL path. One-off bootstrap/cleanup modes default off.
 
 on:
   push:
@@ -36,10 +33,10 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       MEDHOOKS_PRODUCTION_SMOKE_APPROVED: "true"
       MEDHOOKS_PROVISION_SYNTHETIC_MODERATOR: "false"
-      MEDHOOKS_CLEANUP_STALE_SYNTHETIC_ONLY: "true"
-      MEDHOOKS_SYNTHETIC_MODERATOR_ID: 4935ba30-665e-4f61-9ee9-293a618aedca
-      MEDHOOKS_SYNTHETIC_MODERATOR_EMAIL: medhooks-prod-smoke-moderator-e5c36a71fc5f4c8f@example.invalid
-      MEDHOOKS_STALE_SYNTHETIC_USER_IDS: e32b8069-30b4-4a8d-a604-4a6287e63394
+      MEDHOOKS_CLEANUP_STALE_SYNTHETIC_ONLY: "false"
+      MEDHOOKS_SYNTHETIC_MODERATOR_ID: ""
+      MEDHOOKS_SYNTHETIC_MODERATOR_EMAIL: ""
+      MEDHOOKS_STALE_SYNTHETIC_USER_IDS: ""
     steps:
       - name: Check out the exact Solo source
         uses: actions/checkout@v4
@@ -72,12 +69,16 @@ jobs:
             echo "::error::Smoke must not bypass protected user_roles grants through PostgREST."
             exit 1
           fi
-          if [[ "$MEDHOOKS_PROVISION_SYNTHETIC_MODERATOR" != "true" ]]; then
+          if [[ "$MEDHOOKS_PROVISION_SYNTHETIC_MODERATOR" == "true" ]]; then
+            echo "Bootstrap mode creates a reserved synthetic Auth user; owner SQL role assignment is required."
+          elif [[ "$MEDHOOKS_CLEANUP_STALE_SYNTHETIC_ONLY" == "true" ]]; then
+            test -n "$MEDHOOKS_STALE_SYNTHETIC_USER_IDS"
+            grep -Fq 'cleanupStaleSyntheticUser' scripts/production-moderation-smoke.mjs
+          else
             test -n "$MEDHOOKS_SYNTHETIC_MODERATOR_ID"
             test -n "$MEDHOOKS_SYNTHETIC_MODERATOR_EMAIL"
+            grep -Fq 'const moderator = await usePreprovisionedSyntheticModerator();' scripts/production-moderation-smoke.mjs
           fi
-          test -n "$MEDHOOKS_STALE_SYNTHETIC_USER_IDS"
-          grep -Fq 'cleanupStaleSyntheticUser' scripts/production-moderation-smoke.mjs
           if grep -Fq 'grant_type=password' scripts/production-moderation-smoke.mjs; then
             echo "::error::Synthetic smoke must not assume password login is enabled."
             exit 1

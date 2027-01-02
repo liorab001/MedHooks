@@ -772,3 +772,11 @@ The current Solo request path uses pinned local Tesseract OCR v2.0.0 with a vend
 Face inference is deliberately deferred in both submit and patrol request paths because the combined OCR/visual workload exceeded the strict Edge Runtime CPU budget. The perceptual runtime is called with `skipFaceDetection: true`; resulting face status `not_configured` is an abstention, not a negative match and never privacy clearance. UPC-E no-match is an explicitly unverified diagnostic limitation.
 
 The first invite-only image policy remains conservative: every image-bearing post stays private/pending until an authenticated human moderator inspects the private signed preview and approves through the audited moderation action. No image is sent to OpenAI or another external vision provider; Moderations receives text only. No image-bearing post can auto-publish. Face coverage/precision, UPC-E completeness, semantic vision and independent detector-job architecture are post-launch improvements, not this release's acceptance gates.
+
+
+## January 2, 2027 — production release state
+
+The protected production rollout is complete: `submit-mnemonic` v19 and `mnemonic-patrol` v22 are ACTIVE with JWT verification. Synthetic production workflow #53231003573 passed the actual submission, private/pending image, outsider denial, moderator preview, audited approval, signal disposition and report-RPC checks. Cleanup-only #53231172478 passed; follow-up SQL audit found no reserved synthetic Auth users/posts/reports/known Storage objects.
+
+The production image path uses local Tesseract OCR and local QR/barcode/perceptual hints. OCR text is not retained and no image is sent to an external vision service. Face inference is deliberately `not_configured` in the production request path because of the strict Edge Runtime budget; this is an abstention and never a negative match or clearance. All image-bearing posts stay private/pending until mandatory human inspection and audited approval. The remaining release gate is the owner's manual browser E2E before the small invite-only launch.
+

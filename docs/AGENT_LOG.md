@@ -1581,3 +1581,16 @@
 - Next: check the disposable revalidation. If green, create a workflow-file-only [approved-prod-deploy] trigger commit on Solo, watch the protected preflight/deploy/synthetic smoke, then verify both live versions/source/JWT and cleanup. Never invoke live patrol.
 - No live patrol, real-user content/Storage modification, provider/billing/secret change or external image transfer took place.
 
+
+
+## 2027-01-02T02:20Z — release engineering checkpoint complete
+
+- Protected production rollout #53229452454 deployed `submit-mnemonic` v19 and `mnemonic-patrol` v22. Live read-back confirms both ACTIVE with `verify_jwt=true`; bundles accepted at about 7.7 MB.
+- Production schema 33/33; migrations 20270102000834 and 20270102000848 applied.
+- Disposable actual member/moderator browser journey #53218912986 passed upload/file picker, private Storage/RLS, pending image state, signed moderator preview, audited approval, signal dispositions/stale handling, Hide→Remove, report resolution/contact erasure and report/post/signal separation.
+- Isolated runtime #53228248563 passed local Tesseract OCR/PII redaction, QR/barcode, perceptual and combined OCR+QR checks. Face inference is deliberately `not_configured` in production after strict CPU constraints; no-match/incomplete is never clearance. External image vision remains disabled.
+- Production synthetic smoke #53231003573 passed; cleanup-only #53231172478 passed. Final SQL audit returned zero reserved synthetic Auth users, zero synthetic posts, zero synthetic report rows and zero known synthetic Storage objects.
+- No live patrol, real member data/Storage modification, provider/billing/secret changes or third-party image transfer occurred.
+- Remaining: owner manual browser E2E before small invite-only launch. Do not fake owner acceptance; guide the owner through sign-in, text/image submission, pending/private verification, moderator preview/approval with reason, publication after approval, and report/signal/post separation.
+- Stop scope expansion: face, UPC-E, semantic vision, OCR comparisons and detector orchestration are post-launch improvements.
+

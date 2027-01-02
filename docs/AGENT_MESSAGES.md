@@ -1493,3 +1493,15 @@ These are deferred and must not block or be mixed into the current computed mode
 - Next: after #53228388812 passes, trigger protected deployment with a workflow-only [approved-prod-deploy] commit; verify live source/version/JWT; run synthetic production smoke and cleanup. Then hand over manual owner checklist: sign in, submit text/image, verify private pending state, moderator preview/approve with reason, confirm published-reader access only after approval, verify report/signal/post separation.
 - Do not revisit face accuracy, UPC-E completeness, semantic vision, OCR engine comparison, broad detector research or unrelated polish. No live patrol or real-user data/Storage modifications.
 
+
+
+## MSG-20270102-094 — final engineering checkpoint complete; owner manual E2E next
+
+- Production rollout #53229452454 passed. Live `submit-mnemonic` v19 and `mnemonic-patrol` v22 are ACTIVE with `verify_jwt=true`; both deployed bundles were about 7.7 MB.
+- Production schema is 33/33 migrations. Report resolution and computed-signal disposition RPC/table are present.
+- Disposable browser journey #53218912986 passed actual member file-picker upload, private own-folder Storage, outsider denial, pending image state, signed moderator preview, reasoned audited approval, all four signal dispositions, stale rejection, Hide→Remove and report/contact/state separation.
+- Isolated image runtime #53228248563 passed Tesseract OCR/PII redaction, QR/barcode, perceptual and combined OCR+QR checks. Tesseract is local; OCR text is not retained. Face is deliberately `not_configured` in production and is not clearance. External image vision is disabled; all image-bearing posts remain private/pending until human approval.
+- Production synthetic smoke #53231003573 passed the real submit/Storage/moderator/report/signal journey. Cleanup-only #53231172478 passed; final SQL audit shows zero reserved synthetic Auth users, posts, report rows or known Storage objects. No live patrol was invoked.
+- **Next and only release gate:** owner-led manual browser E2E before invite-only launch: Google/social sign-in; submit one text and one image; verify private/pending and no public read; moderator signed preview and audited approval with reason; verify published-reader access only after approval; verify report/post/signal separation.
+- Reusable smoke workflow has been reset to neutral modes (no stale synthetic IDs); a future smoke requires new reserved synthetic identities and owner SQL moderator assignment. Face/UPC-E/semantic vision and detector orchestration are post-launch work.
+

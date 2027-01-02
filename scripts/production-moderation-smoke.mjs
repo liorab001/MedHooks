@@ -29,6 +29,7 @@ const createdUserIds = [];
 const createdPostIds = [];
 const createdStoragePaths = [];
 let syntheticMemberId = null;
+let syntheticMemberAccessToken = null;
 
 function headers(token, apiKey = anonKey, extra = {}) {
   return {
@@ -68,26 +69,6 @@ async function createSyntheticUser(label, role = "member") {
   assert.ok(user.id, "Supabase Auth did not return a synthetic user ID.");
   createdUserIds.push(user.id);
 
-  if (role !== "member") {
-    await responseJson(await fetch(
-      supabaseUrl + "/rest/v1/user_roles?user_id=eq." + encodeURIComponent(user.id),
-      {
-        method: "PATCH",
-        headers: headers(serviceRoleKey, serviceRoleKey, { Prefer: "return=minimal" }),
-        body: JSON.stringify({ role, is_suspended: false, posting_blocked: false }),
-      },
-    ), "Synthetic moderator role assignment");
-
-    const roleRows = await responseJson(await fetch(
-      supabaseUrl + "/rest/v1/user_roles?user_id=eq." + encodeURIComponent(user.id) + "&select=user_id,role,is_suspended,posting_blocked",
-      { headers: headers(serviceRoleKey, serviceRoleKey) },
-    ), "Synthetic moderator role verification");
-    assert.equal(roleRows.length, 1, "Synthetic moderator role row was not created.");
-    assert.equal(roleRows[0].role, "moderator", "Synthetic moderator role was not assigned.");
-    assert.equal(roleRows[0].is_suspended, false);
-    assert.equal(roleRows[0].posting_blocked, false);
-  }
-
   // MedHooks production Auth deliberately disables email/password login and uses
   // federated sign-in for members. Admin generate_link creates a one-time magic-link
   // token without sending an email; verifying it gives this synthetic user a real
@@ -107,6 +88,43 @@ async function createSyntheticUser(label, role = "member") {
   assert.ok(session.access_token, "Supabase Auth did not return a synthetic session.");
   assert.equal(session.user?.id, user.id, "Synthetic login returned a different user.");
   return { id: user.id, accessToken: session.access_token };
+}
+
+async function usePreprovisionedSyntheticModerator() {
+  const id = process.env.MEDHOOKS_SYNTHETIC_MODERATOR_ID || "";
+  const email = process.env.MEDHOOKS_SYNTHETIC_MODERATOR_EMAIL || "";
+  assert.ok(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id),
+    "A pre-provisioned synthetic moderator ID is required.");
+  assert.ok(email.startsWith("medhooks-prod-smoke-") && email.endsWith("@example.invalid"),
+    "The synthetic moderator email must use the reserved smoke address.");
+
+  const lookup = await responseJson(await fetch(
+    supabaseUrl + "/auth/v1/admin/users/" + encodeURIComponent(id),
+    { headers: headers(serviceRoleKey, serviceRoleKey) },
+  ), "Synthetic moderator Auth user lookup");
+  const user = lookup.user || lookup;
+  assert.equal(user.id, id, "The pre-provisioned synthetic moderator ID does not match.");
+  assert.equal(user.email, email, "The pre-provisioned synthetic moderator email does not match.");
+
+  // Role provisioning is intentionally performed by the project owner through
+  // the documented SQL-editor path. Never try to bypass protected user_roles grants
+  // using the service-role REST API from this smoke workflow.
+  createdUserIds.push(id);
+  const generated = await responseJson(await fetch(supabaseUrl + "/auth/v1/admin/generate_link", {
+    method: "POST",
+    headers: headers(serviceRoleKey, serviceRoleKey),
+    body: JSON.stringify({ type: "magiclink", email }),
+  }), "Synthetic moderator Auth magic-link generation");
+  const tokenHash = generated.properties?.hashed_token || generated.hashed_token;
+  assert.ok(tokenHash, "Supabase Auth did not return a synthetic moderator magic-link token hash.");
+  const session = await responseJson(await fetch(supabaseUrl + "/auth/v1/verify", {
+    method: "POST",
+    headers: { apikey: anonKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ token_hash: tokenHash, type: "magiclink" }),
+  }), "Synthetic moderator Auth magic-link verification");
+  assert.ok(session.access_token, "Supabase Auth did not return a synthetic moderator session.");
+  assert.equal(session.user?.id, id, "Synthetic moderator login returned a different user.");
+  return { id, accessToken: session.access_token };
 }
 
 async function uploadImage(member, fixture, label) {
@@ -404,9 +422,10 @@ async function cleanup() {
 
   if (syntheticMemberId && storageCleanupOk && postResetOk) {
     try {
+      assert.ok(syntheticMemberAccessToken, "Synthetic member session is required for account-deletion preparation.");
       const prepared = await responseJson(await fetch(supabaseUrl + "/rest/v1/rpc/prepare_medhooks_account_deletion", {
         method: "POST",
-        headers: headers(serviceRoleKey, serviceRoleKey),
+        headers: headers(syntheticMemberAccessToken),
         body: JSON.stringify({ p_user_id: syntheticMemberId, p_confirm_legacy_rights: false }),
       }), "Synthetic member account-deletion preparation");
       assert.equal(Number(prepared.retained_count || 0), 0,

@@ -1525,3 +1525,14 @@
 - Latest disposable rerun #53218912986 is in progress. Tests #53218912972, health #53218913061 and Pages #53218911410 passed.
 - Updated taskflow, project state, roadmap, README and next-agent handoff with this exact failure and the narrow diagnostic next step.
 - No application, SQL, production function, live data/Storage, secret, provider or billing change was performed in this documentation update.
+
+## 2027-01-01T23:54:00Z — Gate 1–3 acceptance passed; production privacy parity reconfirmed
+
+- Agent/session: ChatGPT GitHub/Supabase read-only repository session.
+- Task IDs: MODERATION-LIVE-ACCEPTANCE-001, MODERATION-MEMBER-BROWSER-ACCEPTANCE-001, MODERATION-PENDING-IMAGE-APPROVAL-001, IMAGE-LOCAL-REVIEW-MVP-001, IMAGE-SCREENING-INVITE-LAUNCH-001, IMAGE-PRODUCTION-PRIVACY-PARITY-001.
+- Current code head reviewed: 8d677b5f4aef8282f58d3d671ea94d33d98274cd.
+- Verified disposable #53218912986 passed migration replay, actual submit/patrol handlers, authenticated Storage and the full moderator + ordinary-member Playwright journey. The real member file picker/form created a pending/private image post; the moderator inspected and approved that same post through the audited UI. Four signal outcomes, stale rejection, Hide→Remove, report resolution/contact erasure and report/post/signal separation passed.
+- Current-head Tests #53218912972, Health #53218913061 and Pages #53218911410 passed.
+- Read-only live Supabase inspection reconfirmed deployed submit v18 and patrol v21. Submit v18 contains an OpenAI Moderations image-data-URL path and auto-publication gate; patrol v21 contains an OpenAI Responses image-vision path. This conflicts with DEC-031. No production function, migration, live patrol, live data/Storage, secret, provider, billing or image transfer was changed/performed.
+- Solo source keeps Moderations text-only, holds images while local privacy screening is incomplete, and hard-disables patrol external image vision. Taskflow, project state, roadmap and architecture handoff were updated; Gate 4 remains blocked pending explicit owner approval.
+- Documentation-only changes; no application code or database objects changed. Verification evidence is in the four GitHub Actions runs listed above. Remaining work: prepare precise source/migration/privacy diff and rollout + synthetic production smoke plan; do not perform production operations without separate owner approval.

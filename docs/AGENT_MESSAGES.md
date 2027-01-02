@@ -1896,3 +1896,11 @@ These are deferred and must not block or be mixed into the current computed mode
 - **Production functions:** submit-mnemonic v20 and mnemonic-patrol v24 ACTIVE, verify_jwt true. No function deployment in this checkpoint.
 - **After image move:** verify new key and DB row, published projection, owner/moderator/public access boundaries, no access to removed image; run targeted production smoke and same-browser sign-out/reload/cache acceptance. Keep GitHub Pages on Solo as primary; Netlify is backup only.
 - **Never:** delete/migrate the removed-post image without a separate retention decision; synthesize consent; reintroduce account identifiers into anonymous recovery; deploy functions or change unrelated moderation/OCR workflows as part of this narrowly scoped task.
+
+
+## MSG-20270102-IMAGE-MIGRATION-DRYRUN-PASS-001
+- Image migration workflow run #1 (53320012709) on Solo, mode DRY RUN, completed SUCCESS.
+- Actual log: 1 active image post inspected; exactly 1 UUID-prefixed image path eligible; no IDs or object paths printed.
+- Dry-run made no changes. The removed-post image remains excluded and untouched.
+- Owner's earlier explicit authorization covers apply mode for exactly this one active candidate after matching dry-run.
+- Next agent: instruct owner to run same workflow on Solo with mode=apply and confirm_live_data_change=true. Then inspect run logs and independently verify DB row, new object path, published projection, owner mapping, published public read, and removed-post object preserved. If anything other than one active object migrated, stop and investigate.

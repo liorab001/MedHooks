@@ -94,25 +94,41 @@ test("offline face smoke measures rotated, small and occluded derivatives withou
 });
 
 
-test("invite-only release defers OCR and keeps every image on the manual-review path", () => {
+test("bounded local Tesseract OCR is wired into submit and patrol while all images remain human-approved", () => {
+  const runtime = readFileSync(new URL("../supabase/functions/_shared/image-ocr-runtime.ts", import.meta.url), "utf8");
+  const model = readFileSync(new URL("../supabase/functions/_shared/models/tesseract/eng-traineddata-base64.mjs", import.meta.url), "utf8");
   const perceptual = readFileSync(new URL("../supabase/functions/_shared/image-perceptual-runtime.ts", import.meta.url), "utf8");
   const engine = readFileSync(new URL("../supabase/functions/_shared/moderation-engine.mjs", import.meta.url), "utf8");
+  const notices = readFileSync(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8");
 
-  assert.match(submission, /image-ocr-deferred-manual-review-v1\.0\.0/);
-  assert.match(patrol, /image-ocr-deferred-manual-review-v1\.0\.0/);
-  assert.match(submission, /OCR is deferred from the invite-only manual-review release; human inspection is required/);
-  assert.match(patrol, /OCR is deferred from the invite-only manual-review release; human inspection is required/);
-  assert.doesNotMatch(submission, /inspectImageOcr\s*\(/);
-  assert.doesNotMatch(patrol, /inspectImageOcr\s*\(/);
+  assert.ok(runtime.includes("image-ocr-runtime-v2.0.0"));
+  assert.ok(runtime.includes('npm:tesseract-wasm@0.11.0'));
+  assert.ok(runtime.includes('import.meta.resolve("npm:tesseract-wasm@0.11.0")'));
+  assert.ok(runtime.includes("createOCREngine({ wasmBinary: wasmBytes })"));
+  assert.ok(runtime.includes("engine.loadModel(new Uint8Array(decompressedModel))"));
+  assert.ok(runtime.includes("engine.getText()"));
+  assert.ok(runtime.includes("TESSERACT_ENG_TRAINEDDATA_GZ_BASE64"));
+  assert.ok(runtime.includes("MAX_MODEL_COMPRESSED_BYTES"));
+  assert.ok(runtime.includes("MAX_MODEL_BYTES"));
+  assert.ok(runtime.includes("external_vision_allowed: false"));
+  assert.ok(runtime.includes("raw_text_retained: false"));
+  assert.ok(model.includes("730a6a59010b9440e38dd85f9fe6b6bf0637e6eb"));
+  assert.match(notices, /tesseract-wasm 0\.11\.0 — BSD 2-Clause/i);
+  assert.match(notices, /Tesseract English traineddata 4\.0\.0_best_int — Apache License 2\.0/i);
+  assert.ok(!runtime.includes("@xberg-io"));
+  assert.ok(!runtime.includes("xberg_wasm"));
+  assert.ok(!runtime.includes("fetch("));
+
+  assert.match(submission, /inspectImageOcr\(fileBytes, imageMime, imageDimensions\)/);
+  assert.match(patrol, /inspectImageOcr\(imageBytes, imageMime, imageDimensions\)/);
   assert.match(submission, /inspectImagePerceptualFingerprint\s*\(/);
   assert.match(patrol, /inspectImagePerceptualFingerprint\s*\(/);
+  assert.match(patrol, /skipFaceDetection:\s*true/);
   assert.match(patrol, /const EXTERNAL_IMAGE_VISION_ENABLED = false/);
   assert.match(submission, /shouldAutoPublishSubmission\(\{/);
   assert.match(engine, /return !hasImage && safetyClear === true/);
-  assert.match(submission, /Automated image-content\/OCR screening is incomplete in this release; human inspection is mandatory/);
-  assert.match(patrol, /Automated image-content\/OCR screening is incomplete in this release; human inspection is mandatory/);
-  assert.match(perceptual, /barcode_detection/);
-  assert.match(perceptual, /face_detection/);
+  assert.match(submission, /raw_text_retained:\s*false/);
+  assert.match(patrol, /raw_text_retained:\s*false/);
 });
 
 test("Edge Runtime isolates OCR WASM initialization from other image detectors", () => {

@@ -727,3 +727,12 @@ M-06 validation correction: the earlier successful run checked out Solo and vali
 ## M-06 trigger hardening update — 2027-01-02
 
 The first feature-branch integration exposed a legacy database trigger still enforcing UUID-folder image paths. The new migration now replaces it with random-key format enforcement and author ownership validation for direct authenticated writes. CI is 297/297; feature-branch disposable validation #53298352967 is pending. No production changes.
+
+
+## M-06 feature-branch validation result — 2027-01-02
+
+- [Disposable validation #53298352967](https://github.com/liorab001/MedHooks/actions/runs/53298352967) passed on the feature branch (not Solo).
+- New Storage migration applied successfully on a clean disposable Supabase stack.
+- Actual moderation handler and browser member/moderator journeys passed.
+- Regression suite: 297/297.
+- Production remains unchanged; live object migration and deployment require explicit owner approval.

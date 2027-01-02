@@ -194,6 +194,11 @@ test("disposable PostgreSQL privacy integration exercises real grants, RLS, reco
 
 test("login and contribution activity feedback is accessible and reduced-motion aware", () => {
   assert.ok(prototype.includes('id="activityLoadingOverlay"'));
+  assert.ok(prototype.includes("overflow:hidden;overscroll-behavior:none"));
+  assert.ok(prototype.includes("html.mh-loading-active,html.mh-loading-active body{height:100%;overflow:hidden!important;overscroll-behavior:none}"));
+  assert.ok(prototype.includes("document.documentElement.classList.add('mh-loading-active')"));
+  assert.ok(prototype.includes("document.documentElement.classList.remove('mh-loading-active')"));
+  assert.ok(prototype.includes("calc((100dvh - 40px)*1.666667)"));
   assert.ok(prototype.includes('id="activityLoadingTitle"'));
   assert.ok(prototype.includes('prefers-reduced-motion:reduce'));
   assert.ok(prototype.includes('id="mhHookMotion"'));

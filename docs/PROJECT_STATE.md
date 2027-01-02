@@ -1455,3 +1455,15 @@ Hotfix follow-up complete: regression #53302071241 passed and disposable migrati
 
 
 Production read-only follow-up (2027-01-02): the latest deletion audit row records 2 removed posts, 0 retained posts, and deletion of one profile and one role row, corroborating the owner's anonymous + attributed deletion test. Auth identity deletion is part of the successful Edge Function path but was not separately queried by identifier. The live P0 anonymous-image UUID-path leak still exists on one published row; feature-branch fix remains undeployed pending backup evidence and explicit approval. Remaining audit gates: same-browser acceptance of IndexedDB/localStorage cleanup; genuine licence reconfirmation or unpublish of 3 legacy community posts; public backup secret entropy and recovery proof; storage quota/blocked-user/orphan cleanup; removed-post/outbox retention; moderator direct-write grant restriction; self-service data export; vendor DPAs/OpenAI sharing setting/Auth provider settings; Israeli legal review before wider launch.
+
+
+## 2027-01-02 — critical-only privacy scope (owner decision)
+
+Owner directed that only genuinely critical, evidenced problems block invite-only launch. The triage decision is now explicit:
+
+- **Firm engineering blockers:** (1) one published anonymous image exposes an account UUID through its Storage path; (2) cloud-mode browser persistence could expose moderator/member data after sign-out on a shared device. Both require production verification; the second also requires owner same-profile acceptance. No other speculative hardening is to be allowed to hold the launch hostage.
+- **Finite conditional checks:** verify backup encryption provenance/recovery; genuinely reconfirm licence rights for three legacy posts or unpublish those posts; verify applicable vendor DPA/transfer safeguards and OpenAI data-sharing setting; confirm Google OAuth-only Auth configuration. Escalate only on a concrete failed check.
+- **Post-launch improvements:** Storage quotas/suspension guard/orphan cleanup; removed-post/outbox retention; moderator direct-write restriction; self-service data export (manual requests handled meanwhile); Anki CSP/CDN defect; broader international legal work before active jurisdictional expansion.
+- Generic Supabase lint warnings and RLS-enabled/no-policy internal tables are not blockers absent evidence of an actual access path. The SECURITY DEFINER moderation RPC explicitly checks moderator status before writing; its direct grant is a defense-in-depth follow-up, not a demonstrated privilege bypass.
+
+The feature branch is still divergent from Solo and must be reconciled and revalidated before deployment. Production still has the anonymous image-path leak. This scope decision does not authorize production mutation or deployment.

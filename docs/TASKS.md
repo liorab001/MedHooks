@@ -464,7 +464,7 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 ## SCREENING-FOLLOW-UP-001 — moderator queue for incomplete screening (2027-01-02)
 
-- **Status:** Implemented on Solo; automated CI and Pages deployment pending.
+- **Status:** Implemented on Solo; Tests #53286417623 passed and health checks #53286417649 passed. GitHub Pages deployment status not independently confirmed in this run.
 - **Queue taxonomy:** Category 2 (Automated review) takes precedence whenever there is an unresolved positive detector finding or legacy automated moderation/copyright flag. Category 3 (Screening follow-up) is only for posts with one or more failed/incomplete policy modules and no open positive finding. A positive finding remains Category 2 even when other modules are incomplete. A signal already dispositioned as false-positive/corrected does not keep reopening Category 2; any remaining incomplete modules can then place the post in Category 3.
 - **UI:** Added a dedicated Screening follow-up tab/count to Moderator Queue. It reuses the Manage posts card renderer and actions, filters to Category 3 only, and labels those cards with the number of incomplete checks. Existing broad failed/incomplete filter remains available as a diagnostic filter.
 - **Safety:** No auto-hide, auto-remove, auto-flag, report creation, or publication change. Incomplete checks remain uncertainty, not a positive finding or clearance.

@@ -138,14 +138,46 @@ export async function runMemberBrowserSubmission({ browser, state, rest, waitFor
 
     const title = "Synthetic browser upload " + state.approvalMemberId.slice(0, 8);
     await page.locator('#headerInlineNav button[data-tab="submit"]').click();
-    await waitFor(async () => {
-      if (await page.locator("#view-submit").isVisible()) return true;
-      const toast = await page.locator("#toastMessage").innerText().catch(() => "");
-      if (/Sign in with Google before submitting/i.test(toast)) {
-        throw new Error("Submit navigation was blocked because the app still considers the member signed out: " + toast);
-      }
-      return null;
-    }, "the actual Submit view after member authentication");
+    try {
+      await waitFor(async () => {
+        if (await page.locator("#view-submit").isVisible()) return true;
+        const toast = await page.locator("#toastMessage").innerText().catch(() => "");
+        if (/Sign in with Google before submitting/i.test(toast)) {
+          throw new Error("Submit navigation was blocked because the app still considers the member signed out: " + toast);
+        }
+        return null;
+      }, "the actual Submit view after member authentication");
+    } catch (error) {
+      const navigationDiagnostic = await page.evaluate(() => {
+        const inspect = (id) => {
+          const element = document.getElementById(id);
+          if (!element) return { found: false };
+          const style = getComputedStyle(element);
+          const rect = element.getBoundingClientRect();
+          return {
+            found: true,
+            display: style.display,
+            visibility: style.visibility,
+            opacity: style.opacity,
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+            className: typeof element.className === "string" ? element.className : "",
+          };
+        };
+        return {
+          activeTab: document.querySelector("#headerInlineNav .nav-tab.is-active")?.dataset.tab || null,
+          submitNav: inspect("headerInlineNav"),
+          submitView: inspect("view-submit"),
+          welcomeGate: inspect("welcomeGate"),
+          signOutButton: inspect("cloudSignOutBtn"),
+          authStatus: document.getElementById("cloudAuthStatus")?.innerText?.trim() || null,
+          toast: document.getElementById("toastMessage")?.innerText?.trim() || null,
+          bodyTextTail: document.body.innerText.slice(-1200),
+        };
+      });
+      throw new Error("Member Submit navigation did not complete. Diagnostic: " +
+        JSON.stringify(navigationDiagnostic) + ". Original failure: " + error.message);
+    }
     await page.locator("#submitForm").waitFor({ state: "visible" });
     const editorState = await page.evaluate(() => {
       const ids = ["view-submit", "submitForm", "inputTitle", "inputHookEditor", "inputExplanationEditor"];

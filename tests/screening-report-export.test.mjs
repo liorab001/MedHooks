@@ -94,3 +94,13 @@ test("screening report summarizes coverage conservatively and separates positive
   assert.match(exporter, /Positive findings are shown separately/);
   assert.match(exporter, /Coverage cannot be calculated from this report/);
 });
+
+
+test("screening export exposes only redacted OCR runtime and confidence diagnostics", () => {
+  assert.match(exporter, /imageOcr\.version/);
+  assert.match(exporter, /imageOcr\.engine/);
+  assert.match(exporter, /imageOcr\.ocr_confidence_percent/);
+  assert.match(exporter, /textPii\.confidence/);
+  assert.match(exporter, /lower-decile word confidence/);
+  assert.doesNotMatch(exporter, /recognizedText|rawText|wordBoxes/);
+});

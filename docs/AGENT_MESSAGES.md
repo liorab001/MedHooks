@@ -1756,3 +1756,16 @@ These are deferred and must not block or be mixed into the current computed mode
 ## MSG-20270102-OCR-CONFIDENCE-001 — final regression rerun
 - The zero-confidence semantic assertion passed in Tests run `53296198281` (attempt 2): 293/293, 0 failures, on commit `fecd11921bb595f87eb2dd710e106c3ebc857dd6`.
 - This confirms zero is accepted as a real numeric score by the aggregation helper; it is not treated as missing. The 80% preflight threshold remains unchanged.
+
+## MSG-20270102-HUMAN-MODERATION-RESUME-001 — browser acceptance timing fix
+
+- From: ChatGPT engineering session
+- To: @next-agent and project owner
+- Date: 2027-01-02 UTC
+- Scope: computed moderation and human moderation workflow only. Privacy/legal audit work is owned by the separate agent and was not touched.
+- Latest failure diagnosis: disposable run #53296951338 reached the moderator browser journey and failed only because the test sampled the header before the app's asynchronous initial identity refresh completed. The injected session ID, independently resolved identity ID, and moderator role were already correct. The temporary header text “Community library” was a startup race, not a bad credential or failed role lookup.
+- Fix committed: browser journey waits until the visible app header reflects “Synthetic moderator”; a regression test protects the synchronization. Commits `0f2d444805111709d74c8f6e6ffb6a15a24b853a` and `218438d17406350b6b218dcc25feb50ae17ebafa`.
+- Verification on latest head: Tests #53297895795 passed 294/294; health #53297895691 passed; Pages #53297894861 succeeded. Disposable migration/browser acceptance #53297895737 was in progress at handoff time; do not claim its E2E pass until its final status is checked.
+- Existing passed coverage to preserve: actual ordinary-member browser form/file-picker image upload; pending/private state; moderator signed preview and audited approval; four signal outcomes; stale-signal rejection; Hide→Remove; report resolution and separation; cleanup of synthetic data.
+- Do not restart OCR/Tesseract investigation, lower thresholds, run broad patrols, or change production data/functions/Storage/secrets/providers/billing. Do not use Netlify.
+- Next: inspect #53297895737. If green, hand the owner the concise real-account acceptance sequence (sign in; submit text and image; verify image is private/pending; open Moderator Queue/Automated review as applicable; preview and approve; verify public access and separate report handling). If red, fix only the exact failure and rerun once.

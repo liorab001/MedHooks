@@ -1931,3 +1931,12 @@ These are deferred and must not block or be mixed into the current computed mode
 - Tests #53322122007 passed 309/309; health checks #53322121976 passed. Pages deploy #53322120824 was still in progress.
 - No production changes in run #4; no objects deleted. Never rerun apply.
 - After Pages deploy passes, owner reruns workflow on Solo with mode=finalize-cleanup and confirmation checked. Then verify old active gone, new active and removed-post objects remain, and row/projection references unchanged.
+
+
+## MSG-20270102-IMAGE-MIGRATION-COMPLETE-HANDOFF-005
+- Image migration is COMPLETE. Workflow #5 (53322368026) on Solo, mode finalize-cleanup, succeeded.
+- Logs confirm active post ref, published projection, new object owner, removed-post row/object all verified; old active legacy object removed; new active and removed-post objects preserved.
+- Independent live SQL confirms exactly 2 Storage objects: active `images/338e687c-78e6-4446-afb9-ad551555d418.webp` (48,638 bytes, owner matches author) and removed-post legacy object `ca133287-c011-4714-840f-955de130020e/aff13fea-bd9f-45f3-96e1-29f7ae6f83ee.webp` (1,842,327 bytes). Old active legacy object absent.
+- Prevotella Spp. remains published and both base row + published projection point to new path. Removed post remains removed and linked to its preserved image.
+- Do not rerun migration/finalizer or delete removed-post object. Mark migration task complete.
+- Remaining follow-up: post-migration functional acceptance only: public published image loads; owner can view/edit; new identity-independent upload works; sign-out cache isolation; removed-post image not publicly exposed. Investigate only failures; don't reopen completed migration otherwise.

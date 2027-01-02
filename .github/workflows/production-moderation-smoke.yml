@@ -33,6 +33,7 @@ jobs:
       MEDHOOKS_PRODUCTION_SMOKE_APPROVED: "true"
       MEDHOOKS_SYNTHETIC_MODERATOR_ID: 9b1a9098-047f-4d54-8049-9f5e75e7cfed
       MEDHOOKS_SYNTHETIC_MODERATOR_EMAIL: medhooks-prod-smoke-member-12a52505cb0b4e0c@example.invalid
+      MEDHOOKS_STALE_SYNTHETIC_USER_IDS: f816d0ea-0b7d-4459-b4c2-e704dcfb9529
     steps:
       - name: Check out the exact Solo source
         uses: actions/checkout@v4
@@ -69,6 +70,8 @@ jobs:
           fi
           test -n "$MEDHOOKS_SYNTHETIC_MODERATOR_ID"
           test -n "$MEDHOOKS_SYNTHETIC_MODERATOR_EMAIL"
+          test -n "$MEDHOOKS_STALE_SYNTHETIC_USER_IDS"
+          grep -Fq 'cleanupStaleSyntheticUser' scripts/production-moderation-smoke.mjs
           if grep -Fq 'grant_type=password' scripts/production-moderation-smoke.mjs; then
             echo "::error::Synthetic smoke must not assume password login is enabled."
             exit 1

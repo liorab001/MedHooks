@@ -300,6 +300,10 @@ if (result.combined_blocked === true) {
 '
 done
 
+# The Edge Runtime worker resolves npm: specifiers from the mounted workspace's node_modules.
+# Pre-cache the QR fixture generator used only by the combined visual smoke route.
+deno cache --node-modules-dir=auto npm:qrcode-generator@2.0.4
+
 # Run bounded synthetic image size-tier and cold/warm OCR measurements after isolated cold/warm face checks and a second NASA public-domain positive.
 deno run --node-modules-dir=auto --allow-net --allow-read \
   scripts/image-resource-benchmark.ts "http://127.0.0.1:$port"

@@ -1,6 +1,24 @@
--- Replace Auth-UUID folder paths with Storage ownership checks.
--- New client uploads use identity-independent keys: images/<random-uuid>.<extension>.
--- Existing objects remain accessible through owner_id or the protected mnemonic row.
+-- Replace Auth-UUID folder paths with identity-independent Storage keys.
+-- New client uploads use images/<random-uuid>.<extension>.
+-- Storage assigns owner_id after upload; it is used for subsequent owner access.
+
+CREATE OR REPLACE FUNCTION private.is_mnemonic_image_owner(p_object_name text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.mnemonics AS m
+    WHERE m.image_path = p_object_name
+      AND m.author_id = (SELECT auth.uid())
+  );
+$$;
+
+REVOKE ALL ON FUNCTION private.is_mnemonic_image_owner(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.is_mnemonic_image_owner(text) TO PUBLIC;
 
 DROP POLICY IF EXISTS "Members upload own images" ON storage.objects;
 CREATE POLICY "Members upload own images" ON storage.objects
@@ -17,12 +35,7 @@ USING (
   bucket_id = 'medhooks-images'
   AND (
     owner_id = (SELECT auth.uid())::text
-    OR EXISTS (
-      SELECT 1
-      FROM public.mnemonics AS m
-      WHERE m.image_path = objects.name
-        AND m.author_id = (SELECT auth.uid())
-    )
+    OR private.is_mnemonic_image_owner(objects.name)
   )
 );
 
@@ -33,12 +46,7 @@ USING (
   bucket_id = 'medhooks-images'
   AND (
     owner_id = (SELECT auth.uid())::text
-    OR EXISTS (
-      SELECT 1
-      FROM public.mnemonics AS m
-      WHERE m.image_path = objects.name
-        AND m.author_id = (SELECT auth.uid())
-    )
+    OR private.is_mnemonic_image_owner(objects.name)
     OR (SELECT private.is_moderator())
     OR EXISTS (
       SELECT 1

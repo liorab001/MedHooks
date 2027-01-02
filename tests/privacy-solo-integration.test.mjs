@@ -40,8 +40,8 @@ test("new uploads use identity-independent keys and the server verifies Storage 
   assert.match(cloud, /const path = 'images\/' \+ crypto\.randomUUID\(\) \+ '\.webp'/);
   assert.doesNotMatch(cloud, /userId \+ '\/' \+ crypto\.randomUUID/);
   assert.match(submit, /safeNewUploadPath = \/\^images\\\//);
-  assert.match(submit, /admin\.schema\("storage"\)\.from\("objects"\)/);
-  assert.match(submit, /eq\("owner_id", user\.id\)/);
+  assert.match(submit, /admin\.rpc\(\s*"medhooks_storage_object_owner_matches"/);
+  assert.doesNotMatch(submit, /admin\.schema\("storage"\)/);
 });
 
 test("privacy migration preserves Solo direct-write throttle and moderation safeguards", () => {
@@ -55,4 +55,6 @@ test("privacy migration preserves Solo direct-write throttle and moderation safe
   assert.match(migration, /TG_OP = 'INSERT' OR NEW\.image_path IS DISTINCT FROM OLD\.image_path/);
   assert.match(migration, /CREATE POLICY "Published mnemonic images and owners may read"/);
   assert.match(migration, /REVOKE ALL ON FUNCTION private\.is_mnemonic_image_owner\(text\) FROM PUBLIC, anon, authenticated;\s*--[\s\S]*?GRANT EXECUTE ON FUNCTION private\.is_mnemonic_image_owner\(text\) TO anon, authenticated;/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.medhooks_storage_object_owner_matches/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.medhooks_storage_object_owner_matches\(text, uuid\)\s+FROM PUBLIC, anon, authenticated;\s+GRANT EXECUTE ON FUNCTION public\.medhooks_storage_object_owner_matches\(text, uuid\)\s+TO service_role;/);
 });

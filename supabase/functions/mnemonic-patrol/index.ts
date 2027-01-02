@@ -326,16 +326,49 @@ Deno.serve(getLocalHandlerServeOptions({
     selectedEntries = await selectPatrolBatch(allPosts, { limit: batchLimit, force: forceRescreen });
   }
   if (!selectedEntries.length) {
+    // A zero-work patrol can mean either genuinely current records or images
+    // intentionally held for human review / provider quota recovery. Do not
+    // report every published post as up-to-date when some are held.
+    const manualReviewHeld = allPosts.filter((post) => {
+      const categories = post?.ai_moderation_categories && typeof post.ai_moderation_categories === "object"
+        ? post.ai_moderation_categories
+        : {};
+      const imageScreen = categories.image_content_screening;
+      const previous = categories.copyright_screening;
+      return Boolean(post.image_path &&
+        imageScreen?.status === "incomplete" &&
+        imageScreen?.blocked_by_privacy_gate === true &&
+        imageScreen?.retry_state === IMAGE_MANUAL_REVIEW_RETRY_STATE &&
+        imageScreen?.privacy_gate_version === IMAGE_PRIVACY_GATE_VERSION &&
+        typeof imageScreen?.image_sha256 === "string" &&
+        imageScreen.image_sha256.length === 64 &&
+        imageScreen.image_sha256 === previous?.image_sha256);
+    }).length;
+    const quotaBlocked = allPosts.filter((post) => {
+      const categories = post?.ai_moderation_categories && typeof post.ai_moderation_categories === "object"
+        ? post.ai_moderation_categories
+        : {};
+      const imageScreen = categories.image_content_screening;
+      const previous = categories.copyright_screening;
+      return Boolean(post.image_path && isImageVisionQuotaBlocked(imageScreen) &&
+        imageScreen?.image_sha256 && imageScreen.image_sha256 === previous?.image_sha256);
+    }).length;
+    const deferred = manualReviewHeld + quotaBlocked;
+    const upToDate = Math.max(0, allPosts.length - deferred);
     return json({
       checked: 0,
       totalPublished: allPosts.length,
-      upToDate: allPosts.length,
+      upToDate,
+      deferredForManualReview: manualReviewHeld,
+      deferredForProviderQuota: quotaBlocked,
       safetyFlags: 0,
       copyrightFlags: 0,
       similarityFlags: 0,
       sampledForQa: 0,
       screeningVersion: SCREENING_VERSION,
-      note: "All published posts are already screened with the current screening version.",
+      note: deferred
+        ? "No posts were selected for this patrol. Some image checks are intentionally deferred; the remaining posts are current for this screening version."
+        : "All published posts are already screened with the current screening version.",
     }, 200, headers);
   }
 

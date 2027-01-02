@@ -95,5 +95,17 @@ test('moderator mnemonic queries use only the live mnemonic_status enum values',
   assert.doesNotMatch(queue, /\.in\('status', \['pending_review', 'pending'\]\)/);
   assert.doesNotMatch(counts, /\.in\('status', \['pending_review', 'pending'\]\)/);
   assert.match(queue, /\.eq\('status', 'pending'\)/); // report_status enum remains distinct and valid
-  assert.match(html, /bg-teal-300 text-slate-950[\s\S]*?focus-visible:outline-teal-200/);
+  assert.match(html, /id="runModeratorScreeningPatrol"[^>]*class="mh-moderator-patrol-btn/);
+});
+
+
+test('moderator queue action buttons have explicit high-contrast styling independent of Tailwind utilities', () => {
+  assert.match(html, /id="runModeratorScreeningPatrol"[^>]*class="mh-moderator-patrol-btn/);
+  assert.match(html, /\.mh-moderator-patrol-btn\s*\{[\s\S]*?background-color:\s*#5eead4 !important;[\s\S]*?color:\s*#042f2e !important;/);
+  assert.match(html, /\.mh-moderator-patrol-btn:hover\s*\{[\s\S]*?background-color:\s*#99f6e4 !important;/);
+  assert.match(html, /class="mh-screening-follow-up-copy/);
+  assert.match(html, /\.mh-screening-follow-up-copy\s*\{\s*color:\s*#fde68a !important;/);
+  assert.match(html, /class="mh-screening-follow-up-review-btn/);
+  assert.match(html, /\.mh-screening-follow-up-review-btn\s*\{[\s\S]*?background-color:\s*#fbbf24 !important;[\s\S]*?color:\s*#1c1917 !important;/);
+  assert.match(html, /\.mh-moderator-patrol-btn:focus-visible[\s\S]*?outline:\s*3px solid #f8fafc !important;/);
 });

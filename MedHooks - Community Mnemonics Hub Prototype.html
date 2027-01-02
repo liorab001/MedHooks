@@ -1099,6 +1099,41 @@
     html.dark .mh-loader-action{color:#e2e8f0}html.dark .mh-loader-action.secondary{color:#cbd5e1}
     @media(max-width:640px){.mh-loader-stage{width:min(100%,calc((100dvh - 32px)*1.25));aspect-ratio:5/4;max-height:calc(100dvh - 32px)}.mh-loader-title{font-size:20px}.mh-loader-message{font-size:16px}}
     @media(prefers-reduced-motion:reduce){.mh-loader-action{transition:none}}
+
+    /* Explicit high-contrast actions in the dark moderator queue. These rules
+       intentionally avoid relying on Tailwind CDN utility generation/overrides. */
+    .mh-moderator-patrol-btn {
+      background-color: #5eead4 !important;
+      color: #042f2e !important;
+      border: 1px solid #99f6e4 !important;
+      box-shadow: 0 2px 0 rgba(4, 47, 46, 0.28), 0 6px 18px rgba(45, 212, 191, 0.18) !important;
+      transition: background-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+    }
+    .mh-moderator-patrol-btn:hover {
+      background-color: #99f6e4 !important;
+      box-shadow: 0 3px 0 rgba(4, 47, 46, 0.24), 0 8px 22px rgba(45, 212, 191, 0.24) !important;
+      transform: translateY(-1px);
+    }
+    .mh-moderator-patrol-btn:focus-visible,
+    .mh-screening-follow-up-review-btn:focus-visible {
+      outline: 3px solid #f8fafc !important;
+      outline-offset: 3px !important;
+    }
+    .mh-screening-follow-up-review-btn {
+      background-color: #fbbf24 !important;
+      color: #1c1917 !important;
+      border: 1px solid #fde68a !important;
+      box-shadow: 0 2px 0 rgba(28, 25, 23, 0.24), 0 5px 16px rgba(251, 191, 36, 0.16) !important;
+    }
+    .mh-screening-follow-up-review-btn:hover {
+      background-color: #fcd34d !important;
+    }
+    html.dark .mh-screening-follow-up-copy {
+      color: #fde68a !important;
+    }
+    html.dark .mh-screening-follow-up-review-btn:focus-visible {
+      outline-color: #f8fafc !important;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased">
@@ -1651,7 +1686,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Moderator Queue</h1>
-          <p class="text-sm text-slate-500 mt-1">Review reported posts, track repeat-infringer strikes, and keep a simple audit log.</p><button type="button" onclick="runAiPatrol()" class="mt-3 inline-flex items-center gap-2 rounded-xl border border-teal-100 bg-teal-300 text-slate-950 px-4 py-2 text-xs font-extrabold shadow-md hover:bg-teal-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-200">Run moderation screening patrol</button>
+          <p class="text-sm text-slate-500 mt-1">Review reported posts, track repeat-infringer strikes, and keep a simple audit log.</p><button id="runModeratorScreeningPatrol" type="button" onclick="runAiPatrol()" class="mh-moderator-patrol-btn mt-3 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold">Run moderation screening patrol</button>
         </div>
         <div class="inline-flex p-1 rounded-xl bg-slate-200/70 self-start">
           <button type="button" onclick="switchModTab('reports')" id="modTabReports" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">
@@ -4063,8 +4098,8 @@
           (screeningFollowUpCount
             ? '<div class="mb-4 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 flex flex-wrap items-center justify-between gap-3">' +
               '<div><p class="text-sm font-bold text-amber-950">' + screeningFollowUpCount + ' post' + (screeningFollowUpCount === 1 ? '' : 's') + ' need screening follow-up</p>' +
-              '<p class="mt-1 text-xs text-amber-900/80">These posts have incomplete or unavailable checks without a recorded positive finding. They still need a human look; incomplete does not mean clear.</p></div>' +
-              '<button type="button" onclick="openScreeningFollowUpQueue()" class="rounded-xl bg-amber-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-800">Review checks</button></div>'
+              '<p class="mh-screening-follow-up-copy mt-1 text-xs">These posts have incomplete or unavailable checks without a recorded positive finding. They still need a human look; incomplete does not mean clear.</p></div>' +
+              '<button type="button" onclick="openScreeningFollowUpQueue()" class="mh-screening-follow-up-review-btn rounded-xl px-3.5 py-2 text-xs font-bold">Review checks</button></div>'
             : '');
         if (queueNoticeMarkup) panel.insertAdjacentHTML('afterbegin', queueNoticeMarkup);
       } catch (error) {

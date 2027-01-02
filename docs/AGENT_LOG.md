@@ -1821,3 +1821,11 @@
 - Reviewed fresh Prevotella report (generated 13:20:50Z): 8 complete, 3 incomplete, 2 not configured, no positive findings; OCR extraction complete with lower-decile confidence 0.0%; text-PII remains incomplete; post remains published.
 - No new OCR defect or positive moderation signal. No further retry, broad patrol, threshold adjustment, or moderation-state change performed.
 - Handoff: proceed with remaining owner-led real-account acceptance (text submit; image submit; verify pending/private; signed preview; reasoned approval; public access; independent report handling). Do not ask the owner to reconfirm the banner. Record actual results only.
+
+
+## 2027-01-02 — Privacy rollout read-only checkpoint resumed
+- Owner confirmed the existing 64-character randomly generated backup passphrase is securely stored. No secret value was requested or exposed.
+- Prior encrypted backup run #53125659310 and isolated restore drill #53125978203 passed on Jan 1; a fresh backup/restore is still required before rollout.
+- Live Supabase: 33 migrations applied; privacy migration 20270102121618 not applied. Edge Function inventory: submit-mnemonic v20 and mnemonic-patrol v24 ACTIVE, JWT verification enabled.
+- Storage inventory: 2 objects total; one is referenced by an active post, one only by a removed post, and none are unreferenced. Three published non-demo posts lack rights-confirmation timestamps. Existing Storage policies still enforce account-UUID folder prefixes and therefore do not yet match the identity-independent upload paths in Solo.
+- No production writes, migration, Storage mutation, Edge Function deployment, or Pages release occurred. The removed-post object remains untouched pending a retention decision. Next step is a fresh encrypted backup plus isolated restore, then reconcile the exact migration inventory and rights exceptions before seeking explicit approval for the production rollout.

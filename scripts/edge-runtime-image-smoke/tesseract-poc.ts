@@ -5,6 +5,8 @@ import {
 } from "npm:tesseract-wasm@0.11.0";
 import { inspectOcrTextForImagePii } from "../../supabase/functions/_shared/image-ocr-screening.mjs";
 import { SYNTHETIC_OCR_PII_IMAGE } from "../../tests/fixtures/synthetic-ocr-pii-image.mjs";
+// Explicitly pin/cache the English model package so the Edge Runtime can read it locally.
+import "npm:@tesseract.js-data/eng@1.0.0";
 
 async function readResolvedAsset(specifier: string) {
   const resolved = import.meta.resolve(specifier);
@@ -48,14 +50,14 @@ export async function runTesseractPiiProbe() {
     wasmBytes = await Deno.readFile(new URL(wasmName, packageEntry));
 
     stage = "resolve_local_english_model";
-    const modelSpecifier = "npm:@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz";
-    const modelUrl = import.meta.resolve(modelSpecifier);
-    if (!modelUrl.startsWith("file:")) {
-      throw new Error("English OCR model did not resolve to a local file.");
+    const modelPackageEntry = import.meta.resolve("npm:@tesseract.js-data/eng@1.0.0");
+    if (!modelPackageEntry.startsWith("file:")) {
+      throw new Error("English OCR model package did not resolve to a local file.");
     }
+    const modelUrl = new URL("./4.0.0_best_int/eng.traineddata.gz", modelPackageEntry);
 
     stage = "read_local_english_model";
-    const compressedModel = await Deno.readFile(new URL(modelUrl));
+    const compressedModel = await Deno.readFile(modelUrl);
 
     stage = "decompress_english_model";
     const decompressedModel = await new Response(

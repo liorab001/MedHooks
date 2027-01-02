@@ -295,6 +295,7 @@ Deno.serve(async (request: Request) => {
         dimensions,
         layoutMetrics: ocr.layout_metrics,
         textPiiStatus: ocr.text_pii?.status ?? "incomplete",
+        skipFaceDetection: true,
       });
       const visualWallMs = Math.round(performance.now() - visualStarted);
       const memoryReader = (Deno as unknown as {
@@ -309,7 +310,7 @@ Deno.serve(async (request: Request) => {
         visual.visual_pii?.external_vision_allowed === false &&
         networkAttempts === 0;
       const faceStatus = visual.visual_pii?.detectors?.face_detection ?? "incomplete";
-      const completed = ["detected", "no_match_unverified", "not_run_after_other_blocking_signal"].includes(faceStatus);
+      const completed = faceStatus === "not_configured";
       return Response.json({
         ok: safe && completed,
         source: sourceId,
@@ -317,6 +318,9 @@ Deno.serve(async (request: Request) => {
         ocr_extraction_status: ocr.extraction_status,
         text_pii_status: ocr.text_pii?.status ?? "incomplete",
         face_status: faceStatus,
+        face_detector_deferred: faceStatus === "not_configured",
+        face_detection_clearance: false,
+        human_review_required: true,
         barcode_status: visual.visual_pii?.detectors?.barcode_detection ?? "incomplete",
         qr_status: visual.visual_pii?.detectors?.qr_code ?? "incomplete",
         ocr_wall_ms: ocrWallMs,
@@ -335,7 +339,7 @@ Deno.serve(async (request: Request) => {
         raw_face_data_retained: visual.visual_pii?.raw_face_data_retained ?? null,
         external_vision_allowed: false,
         resource_limits: { cpu_soft_limit_ms: 1500, cpu_hard_limit_ms: 2000, memory_limit_mb: 256 },
-      }, { status: safe ? 200 : 500 });
+      }, { status: safe && completed ? 200 : 500 });
     } finally {
       globalThis.fetch = originalFetch;
     }

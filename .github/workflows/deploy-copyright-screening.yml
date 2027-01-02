@@ -56,13 +56,18 @@ jobs:
             echo "::error::Unexpected Supabase production target."
             exit 1
           fi
+          missing=()
           for name in SUPABASE_ACCESS_TOKEN SUPABASE_SERVICE_ROLE_KEY; do
             if [[ -z "${!name}" ]]; then
-              echo "::error::Missing required Actions secret: $name"
-              exit 1
+              missing+=("$name")
+            else
+              echo "::add-mask::${!name}"
             fi
-            echo "::add-mask::${!name}"
           done
+          if (( ${#missing[@]} > 0 )); then
+            printf '::error::Missing required Actions secret(s): %s\n' "${missing[*]}"
+            exit 1
+          fi
           test -f supabase/config.toml
           test -f supabase/functions/submit-mnemonic/index.ts
           test -f supabase/functions/mnemonic-patrol/index.ts

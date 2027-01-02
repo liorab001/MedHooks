@@ -83,6 +83,8 @@ export async function runTesseractPiiProbe() {
     stage = "recognize_synthetic_text";
     recognizedText = engine.getText();
 
+    // v0.11.0 TextItem contract: { rect, flags, confidence: 0..1, text }.
+    // Keep only numeric aggregates; never return the word text or rectangles.
     stage = "inspect_documented_word_confidence";
     const wordItems = engine.getTextBoxes("word");
     const confidenceApiShapeValid = wordItems.every((item) =>

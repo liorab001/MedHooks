@@ -733,3 +733,11 @@ A read-only inspection of live Edge Function bundles reconfirmed:
 The current Solo source is the tested candidate: submission Moderations input contains text only; image-derived checks run locally; privacy-preflight-incomplete or positive image states remain non-clear and cannot satisfy image publication eligibility; patrol sets EXTERNAL_IMAGE_VISION_ENABLED = false. The disposable handler/browser test asserts no image material reaches the text Moderations stub and verifies pending/private-before-approval behavior.
 
 **Release boundary:** do not describe production as local-only, invite the pilot cohort, deploy functions/migrations, run a live patrol, mutate live data/Storage, change secrets/providers/billing, or send live images to a third party without separate explicit owner approval. Prepare a precise source/migration/privacy-notice diff and controlled rollout + synthetic production smoke plan first. No production operation was performed in this audit.
+
+
+### Production migration parity — read-only check, January 2, 2027
+
+- Production migration history contains 31 versions; Solo contains 33 migration files. The only missing production versions are 20270101020000_atomic_reasoned_report_resolution and 20270101030000_moderation_signal_dispositions.
+- Read-only Postgres catalog query returned no public functions named resolve_report_with_audit or record_moderation_signal_disposition. The public moderation_signal_dispositions table is also absent.
+- Therefore the report-resolution and computed-signal-disposition UI implemented/tested on Solo is not yet schema/RPC-complete in production. These migrations must be part of any owner-approved controlled rollout, after review of their SQL and deployment ordering.
+- No migration was applied and no production data was changed.

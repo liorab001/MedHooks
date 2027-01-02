@@ -1780,3 +1780,14 @@
 - Verification on head `218438d17406350b6b218dcc25feb50ae17ebafa`: Tests #53297895795 passed 294/294; health #53297895691 passed; Pages #53297894861 succeeded. Disposable migration/browser acceptance #53297895737 was still in progress at log time.
 - No production function/database/Storage/secret/provider/billing changes; no Netlify usage. No user-data or real-member browser action.
 - Safe next action: inspect #53297895737 to terminal result. If green, close the synthetic human-moderation acceptance gate and leave only owner-led real-account browser acceptance. If red, use the exact failing assertion/log to make one targeted correction; do not repeat already-passed detector or OCR investigations.
+
+
+## 2027-01-02T12:38Z — Instrument member browser 404 failure
+
+- Agent: ChatGPT engineering session. Task: complete synthetic human-moderation browser acceptance on `Solo`; privacy/legal audit excluded.
+- Run #53297895737 confirms the moderator auth wait fix worked and the member browser completed the real form submit, image upload, pending/private state, own Storage read and anonymous denial. The remaining failure was one generic HTTP 404 console error; the browser log did not include its URL.
+- Added `page.on("response")` diagnostics to record status, method and URL for HTTP errors and included the list in the console-error assertion. This does not ignore or whitelist 404s.
+- Files: `scripts/moderation-browser-member-journey.mjs`, `tests/moderator-browser-preview.test.mjs`.
+- Commits: `6c975a41925702993aa8f491c0b0f693f160fb84`, `ea6e8c1f9d98329d1e3dcb3d1f84d6c6102e86d8`.
+- Tests #53298370422 passed; health #53298370397 passed. Disposable acceptance #53298370405 was still running. Pages #53298369203 was pending. No production changes.
+- Next: inspect #53298370405 for the exact failed URL, fix only that path and rerun once. Do not restart detector/OCR work or weaken browser assertions.

@@ -2402,6 +2402,10 @@
     let cloudRole = null;
     let cloudReports = [];
     let cloudPendingSubmissions = [];
+    let cloudPendingSubmissionCount = null;
+    let cloudPendingReportCount = null;
+    let moderatorBadgeRefreshInterval = null;
+    let moderatorBadgeRefreshPromise = null;
     let cloudModeratorPosts = [];
     let pendingCloudModeration = null;
     let cloudAuthUnsubscribe = null;
@@ -2593,12 +2597,16 @@
       updateCloudAuthUI();
       await refreshCloudContent();
       if (state.role === 'moderator') {
-        // Fetch the moderator-only pending queue as soon as the active moderator identity
-        // is resolved, so the navigation badge is correct even before opening the queue tab.
-        await renderCloudModeratorQueue();
+        // Refresh the badge independently of the full queue and keep it current while this
+        // moderator session is active, even when other users submit new posts.
+        startModeratorBadgeRefresh();
+        if (state.activeTab === 'moderator') await renderCloudModeratorQueue();
       } else {
+        stopModeratorBadgeRefresh();
         cloudReports = [];
         cloudPendingSubmissions = [];
+        cloudPendingSubmissionCount = null;
+        cloudPendingReportCount = null;
         cloudModeratorPosts = [];
         pendingCloudModeration = null;
         if (state.activeTab === 'moderator') switchTab('browse');
@@ -2624,8 +2632,11 @@
       state.authorNotices = [];
       cloudReports = [];
       cloudPendingSubmissions = [];
+      cloudPendingSubmissionCount = null;
+      cloudPendingReportCount = null;
       cloudModeratorPosts = [];
       pendingCloudModeration = null;
+      stopModeratorBadgeRefresh();
 
       // Fail closed: never load cloud data if legacy local persistence cannot be cleared.
       try {
@@ -2639,12 +2650,20 @@
       if (cloudAuthUnsubscribe) cloudAuthUnsubscribe();
       cloudAuthUnsubscribe = cloudApi.onAuthStateChange((event, user) => {
         if (event === 'SIGNED_IN') {
-          // Do not carry the previous account's moderator affordances across an
+          // Do not carry the previous account's moderator affordances or counts across an
           // account switch while the new server-side role is still resolving.
+          stopModeratorBadgeRefresh();
+          cloudReports = [];
+          cloudPendingSubmissions = [];
+          cloudPendingSubmissionCount = null;
+          cloudPendingReportCount = null;
+          cloudModeratorPosts = [];
+          pendingCloudModeration = null;
           state.role = 'student';
           cloudRole = null;
           cloudUser = user || null;
           cloudProfile = null;
+          updateBadges();
           updateCloudAuthUI();
           startAuthLoading();
         }
@@ -2674,10 +2693,14 @@
           hideActivityLoading();
           cloudInitialIdentityResolved = true;
           state.profileAuthor = null;
+          stopModeratorBadgeRefresh();
           cloudReports = [];
           cloudPendingSubmissions = [];
+          cloudPendingSubmissionCount = null;
+          cloudPendingReportCount = null;
           cloudModeratorPosts = [];
           pendingCloudModeration = null;
+          updateBadges();
           if (state.activeTab === 'profile' || state.activeTab === 'moderator') switchTab('browse');
         }
         if (event === 'SIGNED_IN') {
@@ -3901,6 +3924,8 @@
       try {
         const queue = await cloudApi.getModeratorQueue();
         cloudPendingSubmissions = Array.isArray(queue.pending) ? queue.pending : [];
+        cloudPendingSubmissionCount = cloudPendingSubmissions.length;
+        cloudPendingReportCount = Array.isArray(queue.reports) ? queue.reports.length : 0;
         cloudReports = await Promise.all((queue.reports || []).map(async report => {
           // A PostgREST nested relation can be absent even when mnemonic_id is
           // present (for example, when relationship embedding is unavailable).
@@ -3919,6 +3944,8 @@
           }
         }));
         updateBadges();
+        // Refresh exact, uncapped counts in parallel with rendering the queue snapshot.
+        refreshCloudModeratorBadgeCounts();
         const pendingHtml = queue.pending.map(post => {
           const uploader = post.isAnonymous ? 'Anonymous · uploader: ' + escapeHtml(post.author) : escapeHtml(post.author);
           const aiScreen = post.aiModerationCategories || {};
@@ -7337,9 +7364,11 @@
     }
 
     function updateBadges() {
-      const reportCount = cloudMode ? cloudReports.length : state.reports.length;
+      const reportCount = cloudMode
+        ? (Number.isFinite(cloudPendingReportCount) ? cloudPendingReportCount : cloudReports.length)
+        : state.reports.length;
       const pendingSubmissionCount = cloudMode
-        ? cloudPendingSubmissions.length
+        ? (Number.isFinite(cloudPendingSubmissionCount) ? cloudPendingSubmissionCount : cloudPendingSubmissions.length)
         : state.mnemonics.filter(post => ['pending', 'pending_review'].includes(post.status)).length;
       const pendingLabel = pendingSubmissionCount >= 100 ? '100+' : String(pendingSubmissionCount);
       const pendingBadge = document.getElementById('pendingBadge');
@@ -7348,6 +7377,52 @@
       document.querySelectorAll('.mod-pending-badge').forEach(el => { el.textContent = pendingLabel; });
       if (reportBadge) reportBadge.textContent = String(reportCount);
     }
+
+    async function refreshCloudModeratorBadgeCounts() {
+      if (!cloudMode || !cloudApi || state.role !== 'moderator' || !cloudUser?.id ||
+          typeof cloudApi.getModeratorQueueCounts !== 'function') return;
+      if (moderatorBadgeRefreshPromise) return moderatorBadgeRefreshPromise;
+
+      const requestingUserId = cloudUser.id;
+      const request = cloudApi.getModeratorQueueCounts();
+      const refreshPromise = Promise.resolve(request)
+        .then(counts => {
+          // A delayed result from a previous session must never update a newly signed-in account.
+          if (cloudUser?.id !== requestingUserId || state.role !== 'moderator') return;
+          cloudPendingSubmissionCount = Math.max(0, Number(counts?.pendingSubmissions) || 0);
+          cloudPendingReportCount = Math.max(0, Number(counts?.pendingReports) || 0);
+          updateBadges();
+        })
+        .catch(error => {
+          // Preserve the last known count on transient network failures; do not falsely show zero.
+          console.warn('Could not refresh moderator queue badge counts:', error);
+        })
+        .finally(() => {
+          if (moderatorBadgeRefreshPromise === refreshPromise) moderatorBadgeRefreshPromise = null;
+        });
+      moderatorBadgeRefreshPromise = refreshPromise;
+      return refreshPromise;
+    }
+
+    function startModeratorBadgeRefresh() {
+      if (moderatorBadgeRefreshInterval !== null) return;
+      refreshCloudModeratorBadgeCounts();
+      moderatorBadgeRefreshInterval = window.setInterval(() => {
+        if (document.visibilityState === 'visible') refreshCloudModeratorBadgeCounts();
+      }, 30000);
+    }
+
+    function stopModeratorBadgeRefresh() {
+      if (moderatorBadgeRefreshInterval !== null) {
+        window.clearInterval(moderatorBadgeRefreshInterval);
+        moderatorBadgeRefreshInterval = null;
+      }
+    }
+
+    window.addEventListener('focus', () => refreshCloudModeratorBadgeCounts());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') refreshCloudModeratorBadgeCounts();
+    });
 
     // Moderator Queue
     function switchModTab(tab) {

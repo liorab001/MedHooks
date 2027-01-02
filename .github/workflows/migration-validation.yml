@@ -13,6 +13,8 @@ on:
       - "supabase/functions/send-welcome-email/**"
       - "supabase/config.toml"
       - "backend/supabase-client.js"
+      - "storage-utils.js"
+      - "tests/storage-utils.test.js"
       - "scripts/migrate-image-paths-to-identity-independent.mjs"
       - "scripts/production-moderation-smoke.mjs"
       - "tests/cloud-integration.test.js"

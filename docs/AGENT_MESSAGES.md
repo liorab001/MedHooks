@@ -1838,3 +1838,11 @@ These are deferred and must not block or be mixed into the current computed mode
 - Do not merge/deploy automatically. Create/review a draft PR only. Because GitHub Pages on Solo is production, obtain explicit owner approval before merging. Then follow the guarded backup → pause uploads → migration → dry-run/apply Storage copy → verify projection → submit function deploy → Solo Pages release → synthetic smoke → resume sequence.
 - Owner acceptance remains required after release: same-browser moderator sign-out/reload + IndexedDB/localStorage inspection and account-deletion cleanup. Owner-only conditional checks remain backup restore/entropy, genuine licence reconfirmation or unpublish for 3 legacy posts, applicable vendor transfer terms, OpenAI data-sharing setting and Google OAuth-only provider config.
 - Do not expand scope: quotas/orphan cleanup, retention/outbox, moderator direct-write defense-in-depth, self-service export, Anki CSP and broad international legal expansion remain post-launch/conditional. Do not reopen OCR/detector perfection. Preserve identity-detached anonymous recovery.
+
+
+### Draft review handoff — 2027-01-02
+
+- Draft PR #4 opened: https://github.com/liorab001/MedHooks/pull/4
+- Base: Solo at 5b57d004633c67bf6aeafb5443fafaef7ca00732. Head: feat/privacy-solo-integration-20270102 at 5b06bd80da20fc7d8f1d5320ea1c582518054fca.
+- PR is open, draft, unmerged and mergeable. Do not merge automatically: Solo is the GitHub Pages production path and merge/deployment requires explicit owner approval.
+- Latest branch-head regression run #53307433839 passed 302/302. Disposable migration/browser proof remains #53306958693 (passed).

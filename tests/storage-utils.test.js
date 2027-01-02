@@ -19,7 +19,7 @@ function createMemoryLocalStorage() {
   };
 }
 
-function createFakeIndexedDB() {
+function createFakeIndexedDB({ failClear = false } = {}) {
   const stores = {
     state: new Map(),
     media: new Map()
@@ -79,7 +79,10 @@ function createFakeIndexedDB() {
           return req;
         },
         clear() {
-          const req = makeReq(() => storeMap.clear());
+          const req = makeReq(() => {
+            if (failClear) throw new Error("Synthetic IndexedDB clear failure");
+            return storeMap.clear();
+          });
           finish();
           return req;
         }
@@ -253,4 +256,50 @@ test("storage client falls back to localStorage when IndexedDB is unavailable", 
   const loaded = await client.loadState();
   assert.equal(loaded.backend, "localStorage");
   assert.equal(loaded.snapshot.mnemonics[0].id, "MH-111");
+});
+
+
+test("clearAll empties IndexedDB state/media and localStorage fallback", async () => {
+  const localStore = createMemoryLocalStorage();
+  const client = createStorageClient({
+    indexedDB: createFakeIndexedDB(),
+    localStorage: localStore
+  });
+
+  await client.saveState({
+    mnemonics: [{ id: "MH-CLEAR", title: "Private", hook: "H", explanation: "E", author: "Moderator" }],
+    reports: [{ id: "R-1", reporterEmail: "private@example.test" }],
+    auditLog: [{ action: "moderation" }],
+    authorStrikes: { "@private": 1 },
+    blockedAuthors: {},
+    authorWarnings: {},
+    authorNotices: []
+  }, []);
+  await client.saveMedia({
+    id: "media-clear",
+    dataUrl: SAMPLE_PNG_DATA_URL,
+    fileName: "private.png",
+    mimeType: "image/png",
+    size: 68
+  });
+
+  assert.ok(localStore.getItem("medhooks_state_v1") === null);
+  await client.clearAll();
+  const loaded = await client.loadState();
+  assert.equal(loaded.snapshot, null);
+  assert.deepEqual(await client.getAllMedia(), []);
+});
+
+test("clearAll reports IndexedDB failures instead of claiming secure cleanup succeeded", async () => {
+  const localStore = createMemoryLocalStorage();
+  const client = createStorageClient({
+    indexedDB: createFakeIndexedDB({ failClear: true }),
+    localStorage: localStore
+  });
+
+  await assert.rejects(
+    client.clearAll(),
+    /Could not clear all local persistence stores: Synthetic IndexedDB clear failure/
+  );
+  assert.equal(localStore.getItem("medhooks_state_v1"), null);
 });

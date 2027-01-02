@@ -1793,3 +1793,12 @@ These are deferred and must not block or be mixed into the current computed mode
 - The transient generic 404 from #53297895737 did not recur on the instrumented rerun. The browser harness now records exact HTTP status/method/URL if it happens again; no 404s were whitelisted.
 - **Owner's remaining action:** real-account browser acceptance on production: sign in; submit a text post and an image post; verify the image is pending/private; open Moderator Queue and Automated review as applicable; inspect the signed preview; approve; verify public access; verify report handling remains separate. This cannot be claimed on the owner's behalf.
 - No production backend/data/Storage/function/secret/provider/billing changes; no Netlify use. Do not reopen detector/OCR accuracy investigations as launch blockers.
+
+
+## MSG-20270102-001 — Owner OCR retry result and next engineering actions
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** Owner test completed; confidence investigation remains open.
+- **Evidence:** Owner supplied a fresh Prevotella Spp. screening report after the targeted one-post retry. It records OCR runtime v2.1.0, extraction complete (75 characters, 317 ms), lower-decile word confidence 0.0%, unknown PII preflight confidence, and incomplete text-PII screening. No positive signal was recorded. Do not treat this as clearance.
+- **Next:** Verify the actual pinned Tesseract v0.11.0 `getTextBoxes("word")` output and confidence scale in runtime, determine whether zero is a genuine low-confidence token or an adapter/API issue, and confirm the Review required post is visible in the human moderation queue. Keep the 80% threshold; do not broaden patrol. Owner does not need to repeat the retry/export.

@@ -741,3 +741,14 @@ The current Solo source is the tested candidate: submission Moderations input co
 - Read-only Postgres catalog query returned no public functions named resolve_report_with_audit or record_moderation_signal_disposition. The public moderation_signal_dispositions table is also absent.
 - Therefore the report-resolution and computed-signal-disposition UI implemented/tested on Solo is not yet schema/RPC-complete in production. These migrations must be part of any owner-approved controlled rollout, after review of their SQL and deployment ordering.
 - No migration was applied and no production data was changed.
+
+
+## January 2, 2027 — production schema rollout and function deployment gate
+
+- The owner authorized production migrations, tested function deployment and synthetic production smoke.
+- Production migrations 20270102000834 and 20270102000848 were applied successfully. Production history now contains 33 applied migrations, matching Solo. Read-only catalog checks confirm the atomic report-resolution RPC, computed-signal-disposition RPC and table are present.
+- The signal disposition RPC is SECURITY DEFINER by design because authenticated users have no direct INSERT/UPDATE grants on the table. It has an empty search_path, explicit auth.uid() and private.is_moderator() checks, anon EXECUTE revoked and authenticated EXECUTE granted. RLS allows moderator-only SELECT; authenticated users cannot write directly. Supabase advisor's one warning is scoped to this intentional privileged RPC.
+- Production Edge Functions remain submit-mnemonic v18 and mnemonic-patrol v21 until the protected rollout runs. Their source still has external image-transfer paths. Do not describe production as local-only before replacement.
+- Solo candidate submit sends text only to Moderations and keeps every image-bearing submission out of the screened state; the global auto-publish setting therefore applies only to text-only submissions. Patrol hard-disables external image vision and gates the call site behind that flag and local PII exclusion.
+- Third-party notices now include MediaPipe BlazeFace model attribution, immutable mirror commit, asset hashes, and full Apache 2.0 text. Isolated runtime proof #53221437473 passed OCR, face, combined, perceptual and privacy/no-network checks; only UPC-E was not detected. UPC-E is explicitly non-blocking and remains unverified; harness rerun #53221674982 queued.
+- Next: after current tests and runtime proof pass, use the protected one-shot workflow to deploy both functions with JWT verification. Verify source/version and perform synthetic production smoke only. Do not invoke live patrol or use real member data. No function deployment, live patrol, or image transfer has occurred yet.

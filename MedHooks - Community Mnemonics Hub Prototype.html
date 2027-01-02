@@ -7142,7 +7142,8 @@
     function switchModTab(tab) {
       state.activeModTab = tab;
       ['reports', 'content', 'screening', 'strikes', 'audit'].forEach(t => {
-        const panel = document.getElementById(`modPanel${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        const panelKey = t === 'screening' ? 'content' : t;
+        const panel = document.getElementById(`modPanel${panelKey.charAt(0).toUpperCase() + panelKey.slice(1)}`);
         const btn = document.getElementById(`modTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
         if (!panel || !btn) return;
         panel.classList.toggle('hidden', t !== tab);

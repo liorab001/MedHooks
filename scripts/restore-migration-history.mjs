@@ -23,7 +23,7 @@ export function reconcileRestoreMigrationVersions(baselineVersions, localMigrati
   const seen = new Set();
 
   for (const version of baselineVersions) {
-    if (!/^\\d{14}$/.test(version)) {
+    if (!/^\d{14}$/.test(version)) {
       throw new Error("Backup migration-history manifest contains an invalid version.");
     }
 

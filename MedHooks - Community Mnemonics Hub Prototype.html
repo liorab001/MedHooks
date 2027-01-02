@@ -1656,6 +1656,7 @@
           <button type="button" onclick="switchModTab('content')" id="modTabContent" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
             Manage posts
           </button>
+          <button type="button" onclick="openScreeningFollowUpQueue()" id="modTabScreening" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">Screening follow-up (<span id="screeningFollowUpCount">0</span>)</button>
           <button type="button" onclick="switchModTab('strikes')" id="modTabStrikes" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
             Strikes
           </button>
@@ -1683,7 +1684,8 @@
             <option value="flagged">Moderator-flagged</option>
             <option value="copyright_risk">Copyright risk signal</option>
             <option value="review_signals">Automated review signals</option>
-            <option value="screening_incomplete">Failed / incomplete checks</option>
+            <option value="screening_incomplete">All failed / incomplete checks</option>
+            <option value="screening_follow_up">Screening follow-up (no open positive signal)</option>
             <option value="qa_sample">QA spot-check sample (unflagged)</option>
           </select>
         </div>
@@ -3520,6 +3522,12 @@
         : [];
     }
 
+    function needsPostScreeningFollowUp(post) {
+      // Category 3 is strictly for incomplete checks without an unresolved
+      // positive finding. Open positive findings stay in category 2.
+      return getPostIncompletePolicyModules(post).length > 0 && !hasPostAutomatedReviewSignal(post);
+    }
+
     function getPostSignalPriority(post) {
       const ranks = { critical: 4, high: 3, medium: 2, human_review: 1, low: 0 };
       return getPostOpenPolicySignals(post).reduce((highest, signal) =>
@@ -3539,6 +3547,7 @@
         if (status === 'copyright_risk' && !post.copyrightRiskFlagged) return false;
         if (status === 'review_signals' && !hasPostAutomatedReviewSignal(post)) return false;
         if (status === 'screening_incomplete' && !incompleteModules.length) return false;
+        if (status === 'screening_follow_up' && !needsPostScreeningFollowUp(post)) return false;
         if (status === 'qa_sample' && !isQaSample) return false;
         if (status === 'published' && post.status !== 'published') return false;
         if (status === 'hidden' && post.status !== 'flagged') return false;
@@ -3564,7 +3573,7 @@
         Number(hasPostAutomatedReviewSignal(b)) - Number(hasPostAutomatedReviewSignal(a)) ||
         Number(Boolean(b.copyrightRiskFlagged)) - Number(Boolean(a.copyrightRiskFlagged)) ||
         getPostSignalPriority(b) - getPostSignalPriority(a) ||
-        Number(Boolean(getPostIncompletePolicyModules(b).length)) - Number(Boolean(getPostIncompletePolicyModules(a).length)) ||
+        Number(needsPostScreeningFollowUp(b)) - Number(needsPostScreeningFollowUp(a)) ||
         new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()
       );
       if (!prioritized.length) {
@@ -3581,7 +3590,7 @@
           (post.moderatorFlagged ? '<span class="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">Moderator flagged</span>' : '') +
           (post.copyrightRiskFlagged ? '<span class="rounded-full bg-rose-100 px-2 py-1 text-[10px] font-bold text-rose-800">Copyright triage signal</span>' : '') +
           (hasPostAutomatedReviewSignal(post) ? '<span class="rounded-full bg-violet-100 px-2 py-1 text-[10px] font-bold text-violet-800">Automated review' + (openPolicySignals.length ? ' · ' + openPolicySignals.length : '') + '</span>' : '') +
-          (incompleteModules.length ? '<span class="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">Checks incomplete · ' + incompleteModules.length + '</span>' : '') +
+          (needsPostScreeningFollowUp(post) ? '<span class="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">Screening follow-up · ' + incompleteModules.length + '</span>' : '') +
           (isQaSample ? '<span class="rounded-full bg-indigo-100 px-2 py-1 text-[10px] font-bold text-indigo-800">QA sample</span>' : '');
         const dispositionLabels = {
           confirmed_concern: 'Confirmed concern',
@@ -3640,6 +3649,9 @@
       panel.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">Loading posts…</div>';
       try {
         cloudModeratorPosts = await cloudApi.getModeratorLibrary();
+        const followUpCount = cloudModeratorPosts.filter(needsPostScreeningFollowUp).length;
+        const countNode = document.getElementById('screeningFollowUpCount');
+        if (countNode) countNode.textContent = String(followUpCount);
         renderCloudModeratorContentResults();
       } catch (error) {
         console.error('Could not load moderator post library:', error);
@@ -7129,7 +7141,7 @@
     // Moderator Queue
     function switchModTab(tab) {
       state.activeModTab = tab;
-      ['reports', 'content', 'strikes', 'audit'].forEach(t => {
+      ['reports', 'content', 'screening', 'strikes', 'audit'].forEach(t => {
         const panel = document.getElementById(`modPanel${t.charAt(0).toUpperCase() + t.slice(1)}`);
         const btn = document.getElementById(`modTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
         if (!panel || !btn) return;
@@ -7138,8 +7150,15 @@
           t === tab ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
         }`;
       });
-      if (cloudMode && tab === 'content') renderCloudModeratorContent();
+      if (cloudMode && (tab === 'content' || tab === 'screening')) renderCloudModeratorContent();
       if (cloudMode && tab === 'audit') renderCloudModeratorAudit();
+    }
+
+    function openScreeningFollowUpQueue() {
+      switchModTab('screening');
+      const filter = document.getElementById('moderatorPostStatusFilter');
+      if (filter) filter.value = 'screening_follow_up';
+      renderCloudModeratorContent();
     }
 
     function getModeratorTagDraft(post) {

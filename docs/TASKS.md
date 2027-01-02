@@ -589,7 +589,7 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 ### PRIVACY-ANON-IMAGE-PATH-001 — live evidence and implementation design (2027-01-02)
 
-- **Status:** source implementation committed on `feat/privacy-legal-readiness-20270102`; CI 298/298 passed; disposable migration/browser validation [#53297222433](https://github.com/liorab001/MedHooks/actions/runs/53297222433) is pending/in progress. Production rows and Storage objects remain unchanged.
+- **Status:** source implementation committed on `feat/privacy-legal-readiness-20270102`; CI 298/298 passed; disposable migration/browser validation [ #53297603457](https://github.com/liorab001/MedHooks/actions/runs/53297222433) is pending/in progress. Production rows and Storage objects remain unchanged.
 - **Live evidence:** one active image post, one anonymous image post, and one UUID-prefixed path. `storage.objects.owner_id` exists as text. Supabase Storage assigns it after upload; service-role/API-key-only copies have null owner. Never edit Storage metadata rows directly.
 - **Implemented:** random `images/<uuid>.<extension>` client uploads; Storage RLS enforces the reserved key format; owner reads/deletes use `owner_id` plus a private security-definer row-ownership helper; `submit-mnemonic` verifies new objects through `storage.objects.owner_id` and accepts unchanged paths only from the submitter's own row. Added migration `20270102121618_privacy_anon_image_storage_owner_paths.sql`, guarded script `scripts/migrate-image-paths-to-identity-independent.mjs`, and runbook `docs/anonymous-image-path-migration-runbook.md`.
 - **Live migration order:** Storage API copy to random key; update `mnemonics.image_path`; verify `published_mnemonics` projection; only then remove old object. Script is dry-run by default and requires `--apply`, `--confirm-live-data-change`, and `MEDHOOKS_ALLOW_LIVE_STORAGE_MUTATION=1` to mutate. It reports counts only, never IDs/paths.
@@ -600,7 +600,7 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 - **Welcome email function:** deployed v1 source checked into `supabase/functions/send-welcome-email/index.ts`; CORS now includes both `https://medhooks.app` and `https://www.medhooks.app`; `supabase/config.toml` declares `verify_jwt = true`. Source is not deployed.
 - **Migration history:** read-only comparison shows all 35 production-applied migration versions match repository filenames exactly. The branch contains one additional unapplied migration `20270102121618_privacy_anon_image_storage_owner_paths.sql`. No production migration was run.
-- **Verification:** CI #53297222501 passed 298/298; disposable migration/browser validation #53297222433 is pending/in progress.
+- **Verification:** CI #53297222501 passed 298/298; disposable migration/browser validation  #53297603457 is pending/in progress.
 
 
 ### PRIVACY-NOTICE-ISRAEL-INTERNATIONAL-001 — public notice update (2027-01-02)
@@ -608,3 +608,8 @@ These are **documentation-only backlog items** requested by the project owner. T
 - **Status:** updated on the feature branch; CI coverage added.
 - **Changes:** Israel-first and internationally open positioning; 16+ described as a platform rule, not a universal legal threshold; Israeli Privacy Protection Authority named; GDPR rights conditional on territorial scope; Netlify clarified as backup-only; vendor transfer and OpenAI API data-sharing settings accurately marked as owner checks.
 - **Not production deployed.** The notice must not be treated as legal certification; Israeli counsel review and actual controller/operator details remain outstanding.
+
+
+### CI validation scope correction — 2027-01-02
+
+The earlier run #53297222433 passed but checked out `Solo` because the workflow explicitly pinned that ref; it validated the production baseline, not this feature branch. The workflow has now been corrected to check out the triggering branch by default. Actual feature-branch disposable validation is [#53297603457](https://github.com/liorab001/MedHooks/actions/runs/53297603457), currently running.

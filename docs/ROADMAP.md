@@ -742,3 +742,9 @@ The first feature-branch integration exposed a legacy database trigger still enf
 
 Cloud-mode cache cleanup now propagates IndexedDB failures, fails closed before cloud data loads, clears in-memory moderator reports/audit details on sign-out, and surfaces account-deletion/reset cleanup warnings. Regression suite: 300/300. Disposable browser validation [#53299191400](https://github.com/liorab001/MedHooks/actions/runs/53299191400) passed; owner-led shared-browser sign-out acceptance remains a launch gate. Production unchanged.
 undefined
+
+### Privacy readiness — integration and backup gates (2027-01-02)
+
+The feature branch is diverged from `Solo` (approximately 132 feature-only commits and 32–35 Solo-only commits per GitHub compare). This is a pre-merge integration gate: review and reconcile Solo-only changes, then rerun validation before any merge. No direct commit to `Solo` is permitted.
+
+The encrypted-backup workflow definition is present and includes database/migration/private-Storage export, encryption, HMAC integrity and 28-day artifact retention. The current artifact and passphrase recoverability are not verified. The owner must confirm these independently. The production P0 remains present; the candidate is not yet ready for deployment.

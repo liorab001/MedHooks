@@ -69,7 +69,7 @@ jobs:
         id: tesseract_probe
         continue-on-error: true
         run: bash scripts/run-edge-runtime-image-smoke.sh --tesseract-only
-      - name: Run offline BlazeFace inside isolated Supabase Edge Runtime
+      - name: Diagnostic only — offline BlazeFace (deferred from invite-only request path)
         id: face_probe
         continue-on-error: true
         run: bash scripts/run-edge-runtime-image-smoke.sh --face-only
@@ -95,7 +95,7 @@ jobs:
           echo "barcode_fixture_diagnostic=${{ steps.barcode_fixture_diagnostic.outcome }}"
           echo "ocr_init_probe=${{ steps.ocr_init_probe.outcome }}"
           echo "tesseract_probe=${{ steps.tesseract_probe.outcome }}"
-          echo "face_probe=${{ steps.face_probe.outcome }}"
+          echo "face_probe=${{ steps.face_probe.outcome }} (diagnostic only; face inference deferred from invite-only request path)"
           echo "barcode_matrix=${{ steps.barcode_matrix.outcome }}"
           echo "combined_probe=${{ steps.combined_probe.outcome }}"
           echo "perceptual_proof=${{ steps.perceptual_proof.outcome }}"
@@ -103,7 +103,6 @@ jobs:
                 "${{ steps.barcode_fixture_diagnostic.outcome }}" != "success" ||
                 "${{ steps.ocr_init_probe.outcome }}" != "success" ||
                 "${{ steps.tesseract_probe.outcome }}" != "success" ||
-                "${{ steps.face_probe.outcome }}" != "success" ||
                 "${{ steps.barcode_matrix.outcome }}" != "success" ||
                 "${{ steps.combined_probe.outcome }}" != "success" ||
                 "${{ steps.perceptual_proof.outcome }}" != "success" ]]; then

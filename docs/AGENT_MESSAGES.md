@@ -1752,3 +1752,14 @@ These are deferred and must not block or be mixed into the current computed mode
 - **Verification:** [GitHub Actions #53295198044](https://github.com/liorab001/MedHooks/actions/runs/53295198044), `npm test`: 293 passed, 0 failed.
 - **Caveat:** this is not live production protection yet. Do not mark production verified until a separately approved release and owner browser test confirm no cloud mnemonic, anonymous contributor identity or moderator reason remains in IndexedDB after sign-out/deletion.
 - **Next work:** P0 `PRIVACY-ANON-IMAGE-PATH-001`. Live read-only evidence confirms 1 published anonymous image post and 1 UUID-prefixed anonymous image path; no production rows or Storage objects have been changed.
+
+
+## Migration filename parity correction (2027-01-02)
+
+The applied Supabase migration versions are authoritative. Four repository filenames were aligned to the exact versions recorded in the live migration history; SQL contents were not changed:
+- `20270101020000_atomic_reasoned_report_resolution.sql` → `20270102000834_atomic_reasoned_report_resolution.sql`
+- `20270101030000_moderation_signal_dispositions.sql` → `20270102000848_moderation_signal_dispositions.sql`
+- `20270102090000_omit_reference_urls_from_demo_mnemonics.sql` → `20270102083815_omit_reference_urls_from_demo_mnemonics.sql`
+- `20270102090100_fix_curated_demo_reference_cleanup_scope.sql` → `20270102083833_fix_curated_demo_reference_cleanup_scope.sql`
+
+Read-only comparison now reports 35/35 local migration versions matching the live history. Historical log entries retain their original wording; use the corrected filenames above for current work. No migration was applied to production.

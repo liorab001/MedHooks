@@ -485,4 +485,4 @@ These are **documentation-only backlog items** requested by the project owner. T
 - A patrol with zero selected posts no longer labels every published post as up-to-date. It reports `totalPublished`, `upToDate`, `deferredForManualReview`, and `deferredForProviderQuota` separately.
 - The moderator toast now includes the published total, current count, deferred counts, and backend explanation when `checked === 0`. Zero signals are not presented as clearance.
 - This is a reporting/observability correction; it does not force-rescreen posts, bypass manual-review/privacy gates, or change screening policy.
-- GitHub Pages deployment not independently verified in this run. Netlify not used; no backend data changed.
+- Supabase Edge Function `mnemonic-patrol` deployed successfully to production project `nyfmtjewncporixcowcf` as version 23 (`verify_jwt=true`). Deployment used the exact Solo source and all 13 transitive local dependencies. Netlify not used. GitHub Pages frontend deployment for the toast change is not independently confirmed.

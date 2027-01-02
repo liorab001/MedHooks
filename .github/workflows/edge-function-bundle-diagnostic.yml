@@ -18,7 +18,7 @@ concurrency:
 jobs:
   inspect-bundles:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,24 +29,32 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Measure submit-mnemonic dependency graph
+      - name: Resolve the complete npm dependency graph
+        run: |
+          deno check --node-modules-dir=auto supabase/functions/submit-mnemonic/index.ts
+          deno check --node-modules-dir=auto supabase/functions/mnemonic-patrol/index.ts
+
+      - name: Measure TypeScript module dependency graphs
         run: |
           echo "::group::submit-mnemonic"
           deno info --json supabase/functions/submit-mnemonic/index.ts > /tmp/submit-info.json
           deno info supabase/functions/submit-mnemonic/index.ts | sed -n '1,80p'
           echo "::endgroup::"
-
-      - name: Measure mnemonic-patrol dependency graph
-        run: |
           echo "::group::mnemonic-patrol"
           deno info --json supabase/functions/mnemonic-patrol/index.ts > /tmp/patrol-info.json
           deno info supabase/functions/mnemonic-patrol/index.ts | sed -n '1,80p'
           echo "::endgroup::"
 
-      - name: Inventory large cached package and binary assets
+      - name: Inventory large resolved npm assets
         run: |
-          echo "::group::Deno cache files larger than 500 KiB"
-          find "$HOME/.cache/deno" -type f -size +500k -printf '%s %p\\n' | sort -nr | head -n 60
+          echo "::group::Resolved npm directory footprint"
+          du -sh node_modules 2>/dev/null || true
+          echo "::endgroup::"
+          echo "::group::Files larger than 500 KiB"
+          find node_modules -type f -size +500k -printf '%s %p\\n' 2>/dev/null | sort -nr | head -n 100
+          echo "::endgroup::"
+          echo "::group::WASM assets"
+          find node_modules -type f -name '*.wasm' -printf '%s %p\\n' 2>/dev/null | sort -nr
           echo "::endgroup::"
 
       - name: Publish machine-readable dependency graphs

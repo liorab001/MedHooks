@@ -148,3 +148,12 @@ The P0 anonymous-image path and P1 shared-browser cache safeguards are implement
 Read-only production evidence confirms the project is healthy, 35 migrations are applied through `20270102083833`, the new `20270102121618` migration is not applied, `submit-mnemonic` v20 and `mnemonic-patrol` v24 are active with JWT verification, and one active/published UUID-prefixed image path remains. Thus production is not yet verified for the P0 anonymity fix.
 
 Owner-led shared-browser acceptance, separate account-deletion acceptance, backup/passphrase evidence, and explicit production approval remain outstanding. Vendor/legal/licence checks are tracked separately and do not invalidate already completed technical tests. Progression remains additive: future compliance work does not erase completed implementation or test evidence.
+
+
+## Additional release-candidate gates — branch and backup
+
+A final integration check found that the feature branch and `Solo` have diverged. GitHub compare reports approximately 132 commits unique to the feature branch and 32–35 unique to `Solo` (the compare endpoints returned a small discrepancy in the behind count). This candidate must not be merged or deployed until the Solo-only delta is reviewed, changes are reconciled, and validation is rerun on the resulting branch. No force-push or automatic merge is authorized.
+
+The backup workflow source has been inspected, but the latest successful encrypted artifact and its recovery have not been independently verified. Its 32-character minimum is not proof of cryptographic entropy. The owner must verify the artifact, integrity sidecar, passphrase quality and isolated decrypt/restore without disclosing the secret.
+
+Production remains blocked: read-only inspection still finds one active and one published UUID-prefixed image path. Obtain explicit owner approval for the maintenance window and each live migration/deployment stage; do not infer approval from this handoff.

@@ -1884,3 +1884,6 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 - **Hotfix:** feature branch resets role/navigation to student on auth transitions and shows moderator nav only after current identity confirms active moderator/admin role. Regression test added. Initial run #53301974977 failed two stale assertions (old callback shape and comment placement); assertions/order adjusted. Follow-up CI for latest head still needs confirmation.
 - **Account deletion:** owner reports two uploaded posts (anonymous + attributed) disappeared after deletion and the success toast appeared. This is UI-observed only; server DB rows, Auth identity, and Storage cleanup were not independently checked.
 - **Still pending:** full IndexedDB/localStorage inspection, guest access checks, backup/export unavailable check, cleanup-failure warning. Production untouched.
+
+
+- **Follow-up CI:** regression run #53302071241 passed for corrected hotfix code commit `3bf85ce9782e4a8e17c39be7c858c6e0120d318f`. Disposable migration validation #53302071186 remained in progress at last inspection. Await completion before considering the hotfix fully integration-tested.

@@ -493,7 +493,7 @@ BEGIN
   EXECUTE 'RESET ROLE';
   ALTER TABLE public.moderation_actions
     ADD CONSTRAINT privacy_drill_report_audit_reject
-    CHECK (report_id IS NULL OR action_type <> 'report_action_taken');
+    CHECK (reason <> 'Synthetic audit failure rollback test');
   EXECUTE 'SET LOCAL ROLE authenticated';
   v_rejected := false;
   BEGIN

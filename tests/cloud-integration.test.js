@@ -25,6 +25,7 @@ const restoreStorage = readFileSync(new URL('../scripts/restore-storage.mjs', im
 const backupVerifier = readFileSync(new URL('../scripts/verify-backup.mjs', import.meta.url), 'utf8');
 const backupRunbook = readFileSync(new URL('../docs/backup-and-restore.md', import.meta.url), 'utf8');
 const supabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
+const welcomeEmailFunction = readFileSync(new URL('../supabase/functions/send-welcome-email/index.ts', import.meta.url), 'utf8');
 const submissionGuard = readFileSync(new URL('../supabase/migrations/20261231011900_force_unverified_member_writes_to_human_review.sql', import.meta.url), 'utf8');
 const imagePrivacy = readFileSync(new URL('../supabase/migrations/20261231011339_use_safe_public_view_for_image_access.sql', import.meta.url), 'utf8');
 const licenseDeletionMigration = readFileSync(new URL('../supabase/migrations/20261231191303_account_deletion_and_license_acceptance.sql', import.meta.url), 'utf8');
@@ -381,10 +382,8 @@ test('moderator report cards expose the linked post and separate post moderation
 
 
 test("deployed welcome email function is checked into source with origin-aware CORS and JWT verification", () => {
-  const fs = require("node:fs");
-  const path = require("node:path");
-  const fn = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "send-welcome-email", "index.ts"), "utf8");
-  const config = fs.readFileSync(path.join(__dirname, "..", "supabase", "config.toml"), "utf8");
+  const fn = welcomeEmailFunction;
+  const config = supabaseConfig;
   assert.match(fn, /https:\/\/www\.medhooks\.app/);
   assert.match(fn, /https:\/\/medhooks\.app/);
   assert.match(fn, /function corsHeadersFor\(req: Request\)/);

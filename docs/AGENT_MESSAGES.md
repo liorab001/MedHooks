@@ -2062,3 +2062,18 @@ These are deferred and must not block or be mixed into the current computed mode
 - No Edge Functions, migrations, Storage policies, secrets, or production data were changed.
 - Owner should reload the live site and confirm a non-zero badge with the existing pending post, then keep the moderator session open while a second account submits a post and verify the count changes without signing out. Confirm Reports count remains separate.
 
+
+
+## MSG-20270102-MODERATOR-ENUM-REGRESSION-003 — production fix deployed
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** PR #7 merged to `Solo` as `06f83ea130d1a2ff65f0d59577b363f564b17dab`; Pages deployment succeeded; production health succeeded; Solo regression tests 315/315.
+- User screenshots showed: Moderator badge remained 0, queue displayed `invalid input value for enum mnemonic_status: "pending"`, while the screening patrol completed and reported one checked post.
+- Root cause: actual `public.mnemonic_status` enum is `pending_review | published | hidden | removed`; `pending` is only valid for `report_status`. Prior PR #6 incorrectly added `pending` to mnemonic queue and count filters.
+- Corrected both mnemonic queries to `.eq('status', 'pending_review')`; left report query `.eq('status', 'pending')` unchanged. No migration needed.
+- Increased contrast on the “Run moderation screening patrol” button with brighter teal, dark text, heavier weight, shadow and focus outline.
+- Tests verify the correct enum split and button contrast; CI 315/315. No DB, Edge Function, Storage, secret or production data change.
+- Owner should reload the live site and confirm the queue now loads without the enum error and the pending badge matches the listed pending posts.
+

@@ -584,3 +584,11 @@ All four are deferred. No code, UI, demo records, email templates, sender settin
 - The remaining P0 is Gate 4, not detector accuracy. Read-only inspection of deployed Supabase source reconfirmed submit-mnemonic v18 sends image data URLs to OpenAI Moderations and can auto-publish clear images; mnemonic-patrol v21 contains an OpenAI Responses image-vision path. Both conflict with DEC-031.
 - Solo source keeps Moderations text-only, runs image checks locally, holds image-bearing posts pending, and sets patrol EXTERNAL_IMAGE_VISION_ENABLED=false. This is the tested candidate behavior, not current production behavior.
 - Next: prepare the exact source/migration/privacy-notice diff and controlled rollout + synthetic production smoke plan. Do not deploy, migrate, run live patrol, mutate live data/Storage, change providers/secrets/billing or transmit live images without separate explicit owner approval. The owner performs live manual acceptance only after the approved smoke succeeds.
+
+
+### Read-only production migration parity check (2027-01-02)
+
+- Supabase production has 31 applied migrations; the Solo branch contains 33 migration files. No production-only migration was found.
+- The two missing production migrations are 20270101020000_atomic_reasoned_report_resolution and 20270101030000_moderation_signal_dispositions.
+- Read-only database catalog inspection confirms the report-resolution RPC, computed-signal-disposition RPC and moderation_signal_dispositions table are absent in production. The disposable acceptance already proves both migrations and their workflows on Solo; they have not been applied to production.
+- This is part of Gate 4 and must be included in the owner-reviewed rollout order. Do not apply either migration without separate explicit owner approval.

@@ -1904,3 +1904,12 @@ These are deferred and must not block or be mixed into the current computed mode
 - Dry-run made no changes. The removed-post image remains excluded and untouched.
 - Owner's earlier explicit authorization covers apply mode for exactly this one active candidate after matching dry-run.
 - Next agent: instruct owner to run same workflow on Solo with mode=apply and confirm_live_data_change=true. Then inspect run logs and independently verify DB row, new object path, published projection, owner mapping, published public read, and removed-post object preserved. If anything other than one active object migrated, stop and investigate.
+
+
+## MSG-20270102-IMAGE-MIGRATION-PARTIAL-APPLY-HANDOFF-002
+- Apply workflow #2 (53320367987) partially copied/updated the one active Prevotella image, then failed in its post-update verification path. Do NOT rerun apply.
+- Current live state verified: active mnemonic row + published projection both point to `images/338e687c-78e6-4446-afb9-ad551555d418.webp`; copied object exists, ETag/size match original (48,638 bytes); old active object still exists; removed-post object remains intact. Total objects temporarily 3.
+- Copied object's owner_id was NULL; repaired exact new Storage object owner_id to author UUID with guarded SQL, read-after-write confirmed. Do not change image bytes or row path.
+- New `scripts/finalize-image-path-migration.mjs` + workflow mode `finalize-cleanup` added. It verifies exact row/projection, owner RPC, old/new ETag+size equality, and removed-post object/link before deleting only old active object. Then it verifies new and removed objects remain and old active is gone.
+- Run regression/health/Pages on latest workflow commit before asking owner to run. Then instruct owner to run image migration workflow on Solo: mode=finalize-cleanup, confirmation checked. Never run apply again.
+- After success independently verify exactly 2 objects remain: new active image + removed-post legacy image; row/projection unchanged; removed row/object unchanged.

@@ -2,6 +2,7 @@ name: Deploy moderation functions (owner-approved)
 # Owner-approved release trigger for bounded local Tesseract/QR + mandatory human image approval. Source head before trigger: 03912190d1f5baf4f68968586d7d33869db29449.
 
 # This workflow is deliberately one-shot for the current owner approval.
+# [approved-prod-deploy] retry after the current-head release tracking test fix; application source is unchanged.
 # Owner-authorized execution trigger recorded 2027-01-02; no application behavior changed.
 # Retry after signed-preview URL parsing fix and smoke-script syntax regression coverage.
 # A push only triggers it when the commit message contains [approved-prod-deploy]

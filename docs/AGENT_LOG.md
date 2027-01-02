@@ -1726,3 +1726,12 @@
 - **Statement commit SHA:** `9749ff2bc0d51f8d6e376319b33649fff272d916`.
 - **Tests and checks run:** `npm test` passed **291/291** (`0` failures). Read-only Supabase MCP `get_advisors` (`security`), `list_edge_functions`, `list_migrations`, `get_edge_function`, and aggregate non-PII `execute_sql` verification queries completed cleanly.
 - **Remaining work / blockers:** Engineering agent should address `PRIVACY-ANON-IMAGE-PATH-001` (P0), `PRIVACY-CLOUD-IDB-CACHE-001` (P1), and `OPS-SOURCE-PARITY-002` (P1); owner should review the 3 early Dec 31 non-demo posts lacking `license_accepted_at` (`LEGACY-POST-LICENCE-001`), confirm external dashboard settings (DPAs, OpenAI data-sharing toggle off, high-entropy random `BACKUP_ENCRYPTION_PASSPHRASE`), and complete external Czech/EU legal counsel review (`COPYRIGHT-LEGAL-001`) before broad public expansion.
+
+## 2027-01-02 — Owner E2E OCR retry confirmed; confidence investigation queued
+
+- Task: SCREENING-OCR-CONFIDENCE-INVESTIGATION-001 (follow-up to SCREENING-OCR-RETRY-UNBLOCK-001).
+- Owner action observed: owner ran general screening, then clicked Retry local checks for published Prevotella Spp. post 2c3228e7-e1c6-4195-98ae-7ed43cc5b03b.
+- Evidence: fresh report generated 2027-01-02T11:53:55.787Z records OCR runtime v2.1.0, extraction complete (75 characters, 331 ms), lower-decile word confidence 0.0%, PII preflight confidence unknown, and text-PII incomplete. Read-only Supabase SELECT confirms the same persisted fields, no positive PII signals, and post status remains published.
+- Implementation review: image-ocr-runtime.ts consumes engine.getTextBoxes('word') and passes items to summarizeOcrWordConfidence; helper currently expects confidence in [0,1]. This could be valid data or package-contract mismatch; not enough evidence yet to label it a bug.
+- Next: verify exact tesseract-wasm@0.11.0 API contract and actual result shape/scale; add deterministic adapter tests and aggregate-only diagnostics; fix only a demonstrated mismatch. Do not lower 80% threshold, store/log OCR words or boxes, transfer images externally, run broad patrols, or change moderation/visibility.
+- Operational status: no owner action required now. No production write, retry, broad patrol, external image transfer, or moderation decision was made by this session. This is additive hardening and does not gate invite-only launch.

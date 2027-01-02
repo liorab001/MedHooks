@@ -7,10 +7,11 @@ import {
   inspectOcrTextForCopyright,
   inspectOcrTextForImagePii,
   inspectOcrTextForLayout,
+  summarizeOcrWordConfidence,
 } from "./image-ocr-screening.mjs";
 import { TESSERACT_ENG_TRAINEDDATA_GZ_BASE64 } from "./models/tesseract/eng-traineddata-base64.mjs";
 
-export const IMAGE_OCR_RUNTIME_VERSION = "image-ocr-runtime-v2.0.0";
+export const IMAGE_OCR_RUNTIME_VERSION = "image-ocr-runtime-v2.1.0";
 export const IMAGE_OCR_ENGINE = "tesseract-wasm@0.11.0 (eng 4.0.0_best_int)";
 
 const MAX_IMAGE_BYTES = 3_600_000;
@@ -33,6 +34,7 @@ function incomplete(reason: string, elapsedMs: number | null = null) {
     version: IMAGE_OCR_RUNTIME_VERSION,
     engine: IMAGE_OCR_ENGINE,
     text_characters: 0,
+    ocr_confidence_percent: null,
     elapsed_ms: elapsedMs,
     text_pii: inspectOcrTextForImagePii({ status: "incomplete" }),
     copyright_status: "incomplete",
@@ -134,8 +136,13 @@ async function runExtraction(bytes: Uint8Array, mime: string) {
       height: image.height,
     } as ImageData);
     recognizedText = engine.getText();
+    // tesseract-wasm exposes per-word confidence in [0, 1] through getTextBoxes.
+    // The helper returns only a conservative aggregate; word text/boxes are not persisted.
+    const wordItems = engine.getTextBoxes("word");
+    const confidence = summarizeOcrWordConfidence(wordItems);
     return {
       text: recognizedText,
+      confidence,
       width: image.width,
       height: image.height,
     };
@@ -192,7 +199,7 @@ export async function inspectImageOcr(
     const textPii = inspectOcrTextForImagePii({
       status: "complete",
       text: recognizedText,
-      confidence: null,
+      confidence: output.confidence,
       maxCharacters: MAX_OCR_CHARACTERS,
     });
     const copyright = inspectOcrTextForCopyright({
@@ -211,6 +218,7 @@ export async function inspectImageOcr(
       version: IMAGE_OCR_RUNTIME_VERSION,
       engine: IMAGE_OCR_ENGINE,
       text_characters: recognizedText.length,
+      ocr_confidence_percent: output.confidence,
       elapsed_ms: elapsedMs,
       text_pii: textPii,
       copyright_status: copyright.status,
@@ -225,7 +233,9 @@ export async function inspectImageOcr(
       external_vision_allowed: false,
       reason: elapsedMs > MAX_OCR_ELAPSED_MS
         ? "OCR exceeded the soft time budget; result remains incomplete."
-        : "OCR output is advisory only; confidence and non-text image PII coverage remain incomplete, so external image processing is blocked.",
+        : output.confidence === null || output.confidence < 80
+          ? "OCR completed, but its conservative lower-decile word confidence is missing or below threshold; image text-PII coverage remains incomplete."
+          : "OCR text confidence is adequate for text-derived PII triage only; non-text image PII coverage remains incomplete, so external image processing is blocked.",
     };
   } catch {
     return incomplete(

@@ -570,7 +570,7 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 ## PRIVACY-LEGAL-READINESS-001 — Israel-first, internationally sound privacy readiness (2027-01-02)
 
-- **Priority:** P0/P1 coordination task; **Mission:** M-04 + M-05; **Status:** plan recorded; implementation not started; **Working branch:** `feat/privacy-legal-readiness-20270102`; **Production:** `Solo` unchanged.
+- **Priority:** P0/P1 coordination task; **Mission:** M-04 + M-05; **Status:** implementation in progress; source fixes committed; CI 298/298 passed; disposable migration/browser validation pending; production unchanged; **Working branch:** `feat/privacy-legal-readiness-20270102`; **Production:** `Solo` unchanged.
 - **Canonical plan:** `docs/PRIVACY-LEGAL-READINESS-PLAN.md`.
 - **Product direction:** Israel-first initial community, internationally open product, one global platform. Do not fork by jurisdiction or assume that leaving Czechia removes GDPR applicability. Confirm actual controller/operator, establishment, users, targeting and processing with qualified counsel.
 - **Execution order:** (0) read-only baseline/evidence; (1) `PRIVACY-ANON-IMAGE-PATH-001` P0; (2) `PRIVACY-CLOUD-IDB-CACHE-001` P1; (3) `OPS-SOURCE-PARITY-002` P1; (4) `LEGACY-POST-LICENCE-001` owner action; (5) P2 storage/retention/Anki fixes; (6) Israeli legal review and GDPR/jurisdiction assessment.
@@ -581,7 +581,7 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 ### PRIVACY-CLOUD-IDB-CACHE-001 — source implementation checkpoint (2027-01-02)
 
-- **Status:** implemented on `feat/privacy-legal-readiness-20270102`; **verification:** CI #53295198044 passed 293/293, 0 failures.
+- **Status:** implemented on `feat/privacy-legal-readiness-20270102`; **verification:** CI #53297222501 passed 298/298, 0 failures.
 - **Changes:** cloud mode no longer persists or hydrates server-sourced mnemonic collections through legacy browser persistence; cloud-mode startup clears any legacy snapshot; sign-out and successful account deletion clear the legacy local database; local demo backup/import/reset controls are hidden and guarded in cloud mode.
 - **Not yet complete:** no production deployment, no owner browser acceptance, and no claim that existing users' browsers are fixed until the branch is released. Preserve local demo-mode persistence.
 - **Next:** review diff, run browser acceptance on a disposable account/moderator session after approved release; verify direct IndexedDB inspection is empty for cloud mnemonic rows and moderator metadata.
@@ -589,8 +589,22 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 ### PRIVACY-ANON-IMAGE-PATH-001 — live evidence and implementation design (2027-01-02)
 
-- **Status:** live finding confirmed read-only; implementation pending. Production has 1 active image post, 1 anonymous image post, and 1 UUID-prefixed image path. No production rows or Storage objects changed.
-- **Verified foundation:** `storage.objects.owner_id` exists as text. Supabase Storage sets it from the signed-in user's JWT; service-role/API-key-only copies have null owner. Do not edit Storage metadata rows directly.
-- **Chosen design:** new uploads use identity-independent `images/<random-uuid>.webp` paths. Storage RLS restricts uploads to the reserved `images/<random-uuid>.<extension>` key format (owner_id is assigned after upload) and uses `owner_id = auth.uid()::text` for owner reads/deletes; a protected base-row ownership check preserves author access to migrated service-role copies; moderators retain access; public reads remain limited to paths in `published_mnemonics`. Submission Edge Function validates a new object by `owner_id` and accepts unchanged existing paths only from the user's own row.
-- **Migration order:** use Storage API to copy old object to random key; update `mnemonics.image_path` and verify the projection trigger updates `published_mnemonics`; only then remove the old object. Make script idempotent and report counts only (never author UUIDs).
-- **Next:** create the SQL migration with Supabase CLI, implement RLS/client/Edge Function/test updates, add a dry-run/apply-gated migration script, run the disposable migration/browser workflow, then request separate approval for production deployment and the one-row live migration.
+- **Status:** source implementation committed on `feat/privacy-legal-readiness-20270102`; CI 298/298 passed; disposable migration/browser validation [#53297222433](https://github.com/liorab001/MedHooks/actions/runs/53297222433) is pending/in progress. Production rows and Storage objects remain unchanged.
+- **Live evidence:** one active image post, one anonymous image post, and one UUID-prefixed path. `storage.objects.owner_id` exists as text. Supabase Storage assigns it after upload; service-role/API-key-only copies have null owner. Never edit Storage metadata rows directly.
+- **Implemented:** random `images/<uuid>.<extension>` client uploads; Storage RLS enforces the reserved key format; owner reads/deletes use `owner_id` plus a private security-definer row-ownership helper; `submit-mnemonic` verifies new objects through `storage.objects.owner_id` and accepts unchanged paths only from the submitter's own row. Added migration `20270102121618_privacy_anon_image_storage_owner_paths.sql`, guarded script `scripts/migrate-image-paths-to-identity-independent.mjs`, and runbook `docs/anonymous-image-path-migration-runbook.md`.
+- **Live migration order:** Storage API copy to random key; update `mnemonics.image_path`; verify `published_mnemonics` projection; only then remove old object. Script is dry-run by default and requires `--apply`, `--confirm-live-data-change`, and `MEDHOOKS_ALLOW_LIVE_STORAGE_MUTATION=1` to mutate. It reports counts only, never IDs/paths.
+- **Next:** finish disposable validation, then request separate owner approval for production migration/function deployment and the one-row live object migration. Keep the public notice caveat until production verification proves UUIDs are no longer exposed.
+
+
+### OPS-SOURCE-PARITY-002 — branch checkpoint (2027-01-02)
+
+- **Welcome email function:** deployed v1 source checked into `supabase/functions/send-welcome-email/index.ts`; CORS now includes both `https://medhooks.app` and `https://www.medhooks.app`; `supabase/config.toml` declares `verify_jwt = true`. Source is not deployed.
+- **Migration history:** read-only comparison shows all 35 production-applied migration versions match repository filenames exactly. The branch contains one additional unapplied migration `20270102121618_privacy_anon_image_storage_owner_paths.sql`. No production migration was run.
+- **Verification:** CI #53297222501 passed 298/298; disposable migration/browser validation #53297222433 is pending/in progress.
+
+
+### PRIVACY-NOTICE-ISRAEL-INTERNATIONAL-001 — public notice update (2027-01-02)
+
+- **Status:** updated on the feature branch; CI coverage added.
+- **Changes:** Israel-first and internationally open positioning; 16+ described as a platform rule, not a universal legal threshold; Israeli Privacy Protection Authority named; GDPR rights conditional on territorial scope; Netlify clarified as backup-only; vendor transfer and OpenAI API data-sharing settings accurately marked as owner checks.
+- **Not production deployed.** The notice must not be treated as legal certification; Israeli counsel review and actual controller/operator details remain outstanding.

@@ -1723,3 +1723,18 @@ These are deferred and must not block or be mixed into the current computed mode
   3. **`OPS-SOURCE-PARITY-002` (P1):** Commit deployed `send-welcome-email` v1 into `supabase/functions/send-welcome-email/index.ts` and `supabase/config.toml` (aligning CORS with `allowedOrigins`), and rename the 4 drifted migration filenames in `supabase/migrations/` (`20270101020000`, `20270101030000`, `20270102090000`, `20270102090100`) to match live `supabase_migrations.schema_migrations` (`20270102000834`, `20270102000848`, `20270102083815`, `20270102083833`) without re-running SQL in production.
   4. **P2 hardening (`STORAGE-QUOTA-GUARD-001`, `RETENTION-REMOVED-POSTS-001`, `ANKI-CSP-CDNJS-001`):** Add `NOT (is_suspended OR posting_blocked)` + orphan cleanup/quota guard to `storage.objects` upload policy; add bounded retention for `status = 'removed'` rows in `private.cleanup_medhooks_retention()` and null `recipient_email` on 20-attempt failure in `claim_moderation_notification_batch`; vendor `sql.js` locally (or allow `cdnjs.cloudflare.com` in CSP) so `.apkg` Anki export works in browsers.
 - **What remains unverified externally (owner dashboard check):** Signed DPAs with Supabase/OpenAI/Resend/Cloudflare, OpenAI organization training/data-sharing toggle OFF, `BACKUP_ENCRYPTION_PASSPHRASE` cryptographic randomness (≥256 bits entropy, given public repo artifacts), reconfirmation or cleanup of the 3 Dec 31 non-demo posts missing `license_accepted_at` (`LEGACY-POST-LICENCE-001`), and external Czech/EU counsel review (`COPYRIGHT-LEGAL-001`).
+
+
+## MSG-20270102-010 — Privacy and international-readiness execution axis established
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Task:** `PRIVACY-LEGAL-READINESS-001`
+- **Working branch:** `work/privacy-legal-readiness-20270102` (created from current `Solo`); production branch remains unchanged.
+- **Canonical plan:** `docs/PRIVACY-LEGAL-READINESS-PLAN.md`.
+- **Direction:** Israel-first initial community, internationally open product, one shared global core. Do not infer that the operator's move from Czechia automatically removes GDPR applicability; assess actual establishment, targeting, monitoring and data flows. Israeli counsel review is the primary legal track for the planned operating model; international legal assessment scales with actual expansion.
+- **Ordered work:** (0) read-only evidence baseline; (1) P0 anonymous published-image storage path must not expose/link Auth UUIDs; (2) P1 cloud-mode IndexedDB must not retain moderator/member cloud data after sign-out/deletion; (3) P1 production/source parity and migration filename reconciliation; (4) genuine legacy licence reconfirmation or unpublish; (5) P2 storage quota, retention and Anki CSP; (6) operator/data-flow/subprocessor map and legal review.
+- **Release boundary:** the anonymous image-path leak and cloud IndexedDB exposure are added invite-only release blockers. Existing owner-led browser E2E and image-human-approval contract remain in force. No detector research expansion.
+- **Safety boundary:** no merge/push to `Solo`, Pages deployment, production Supabase migration/function deployment, live patrol, provider/secret/billing change, or live user-data/Storage mutation without separate explicit owner approval. No Netlify dependency. Preserve identity-detached recovery; never fabricate licence consent or expose secret values.
+- **Current status:** documentation/taskflow/handoff/decision axis recorded on the working branch. Code inspection and implementation remain the next step; do not report the privacy defects fixed yet.

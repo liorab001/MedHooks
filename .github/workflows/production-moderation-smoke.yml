@@ -34,9 +34,9 @@ jobs:
       SUPABASE_URL: https://nyfmtjewncporixcowcf.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       MEDHOOKS_PRODUCTION_SMOKE_APPROVED: "true"
-      MEDHOOKS_PROVISION_SYNTHETIC_MODERATOR: "true"
-      MEDHOOKS_SYNTHETIC_MODERATOR_ID: 9b1a9098-047f-4d54-8049-9f5e75e7cfed
-      MEDHOOKS_SYNTHETIC_MODERATOR_EMAIL: medhooks-prod-smoke-member-12a52505cb0b4e0c@example.invalid
+      MEDHOOKS_PROVISION_SYNTHETIC_MODERATOR: "false"
+      MEDHOOKS_SYNTHETIC_MODERATOR_ID: 4935ba30-665e-4f61-9ee9-293a618aedca
+      MEDHOOKS_SYNTHETIC_MODERATOR_EMAIL: medhooks-prod-smoke-moderator-e5c36a71fc5f4c8f@example.invalid
       MEDHOOKS_STALE_SYNTHETIC_USER_IDS: f816d0ea-0b7d-4459-b4c2-e704dcfb9529
     steps:
       - name: Check out the exact Solo source

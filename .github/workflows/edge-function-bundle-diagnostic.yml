@@ -29,10 +29,10 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Resolve the complete npm dependency graph
+      - name: Resolve the complete npm dependency graph without type-checking unrelated database generics
         run: |
-          deno check --node-modules-dir=auto supabase/functions/submit-mnemonic/index.ts
-          deno check --node-modules-dir=auto supabase/functions/mnemonic-patrol/index.ts
+          deno cache --node-modules-dir=auto supabase/functions/submit-mnemonic/index.ts
+          deno cache --node-modules-dir=auto supabase/functions/mnemonic-patrol/index.ts
 
       - name: Measure TypeScript module dependency graphs
         run: |

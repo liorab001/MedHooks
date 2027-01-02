@@ -1,38 +1,56 @@
-# Current execution handoff — 2027-01-02 (supersedes stale checkpoints below)
+| IMAGE-SCREENING-INVITE-LAUNCH-001 | M-04 | P0 | **Gates 1–3 passed on Solo; production parity Gate 4 remains blocking** | Disposable #53218912986 passed actual handler/migration/Storage/Playwright acceptance: local image screening, text-only Moderations stub, member file-picker upload, pending/private state, signed moderator preview, audited same-post approval and private-before/public-after access. All supported signal and post actions plus report/state separation passed. Tests #53218912972, Health #53218913061 and Pages #53218911410 passed. Production v18/v21 still have image-transfer paths and submit v18 can auto-publish images; do not launch the pilot until Gate 4 is reconciled with explicit owner approval. |
 
-**Current `Solo` head at this handoff:** `8d677b5f4aef8282f58d3d671ea94d33d98274cd`.
-**Latest change:** `scripts/moderation-browser-integration.mjs` now captures the URL, method and status of every HTTP response ≥400 so the next run can identify the two unexpected 404s. No application, SQL or production code changed.
+**Current Solo code head:** 8d677b5f4aef8282f58d3d671ea94d33d98274cd.
+**Latest validation:** disposable Supabase/handler/Storage/Playwright #53218912986 passed; source Tests #53218912972 passed; Health #53218913061 passed; Pages #53218911410 passed.
 
-## Verified progress
+## Verified release gates on Solo
 
-- **Gate 1 — actual backend request path: passed.** Disposable #53218572973 reached the handler integration and logged `[moderation-handler-integration] passed`: real `submit-mnemonic` / `mnemonic-patrol` handlers, positive/benign/incomplete/unsupported image cases, retry/hold, persisted envelope, text-only moderation stub and zero image payloads. Its later browser-stage failure does not invalidate this handler result.
-- **Gate 2 — authenticated Storage: passed.** The same handler integration logged successful own-member upload/read, second-member/anonymous denial, foreign-path protection, signed moderator preview, private-before-approval and public-after-audited-approval. Earlier same-branch runs #53217746570 and #53218240727 reached the same passing handler/Storage stage.
-- **Moderator workflow evidence:** #53215520586 passed signal discovery/evidence, all four reasoned outcomes, stale-signal rejection, signed private preview, Hide, audited image approval, report resolution/contact erasure and report/post/signal separation. #53215892945 separately passed the actual Manage posts Hide→Remove action with actor, reason, null report link and hidden→removed audit.
-- **Latest full browser attempt:** [#53218572973](https://github.com/liorab001/MedHooks/actions/runs/53218572973) failed at the moderator-browser console-error assertion. The deliberate stale-signal rejection correctly returned its expected HTTP 500, but there were also two HTTP 404 console errors. Those responses' URLs/methods were not captured in that run. Commit `8d677b5` adds that diagnostic capture.
-- **Member-browser path:** implemented, but not yet reached in the current overall browser run because the moderator journey stops at the 404 assertion. Its earlier auth-hydration race was addressed in `25ff32a`; the subsequent fade-in sampling issue was addressed in `fb2c934`. Do not mark member upload verified until the full browser journey reaches file selection, actual submit, private/pending read-back, moderator signed preview and same-post audited approval.
-- Current-head CI: Tests [#53218912972](https://github.com/liorab001/MedHooks/actions/runs/53218912972) passed; Health [#53218913061](https://github.com/liorab001/MedHooks/actions/runs/53218913061) passed; Pages [#53218911410](https://github.com/liorab001/MedHooks/actions/runs/53218911410) passed. Fresh disposable validation [#53218912986](https://github.com/liorab001/MedHooks/actions/runs/53218912986) is in progress.
-- The workflow path filter already includes the member-browser helper and the browser server; do not spend a patch re-adding workflow paths.
+- **Gate 1 — actual backend request path: PASS.** Fresh disposable Supabase stack replayed the checked-in migrations and exercised the real submit/patrol Deno handlers, local computed/image-screening envelope, retry/hold behavior and persistence. Text Moderations was loopback-stubbed; image payloads were rejected by the stub and no image bytes/data URLs left the test environment.
+- **Gate 2 — authenticated Storage: PASS.** Actual Storage HTTP/RLS checks covered member-owned upload/read, denial to another member and anonymous visitors, foreign-path protection, signed moderator preview, private access before approval and published-reader access after approval.
+- **Gate 3 — authenticated human moderation: PASS.** The Playwright journey used a separate ordinary-member browser session and the real Submit form/file picker, actual member-scoped upload and submit handler, then the moderator inspected and approved that same post. It verified pending/private state, signed preview, reasoned audited approval, private-before/public-after access, all four computed-signal outcomes, stale-signal rejection, audited Hide→Remove, report resolution/contact erasure, and independence of report, signal and post state.
+- **Current-head CI is green:** #53218912986, #53218912972, #53218913061 and #53218911410 all completed successfully. This closes the previous two-404 diagnostic loop; do not reopen it without new evidence.
+- **Human workflow is implemented and non-production acceptance is complete.** The only supported post actions remain publish, hide, remove, flag, unflag, and clear_copyright_risk. pending_review is the held state; there is no separate Hold or Reject action/state. Do not invent either.
 
-## Next agent — bounded sequence
+## Gate 4 — production privacy/parity blocker (read-only audit)
 
-1. Inspect the terminal result/logs for [#53218912986](https://github.com/liorab001/MedHooks/actions/runs/53218912986). If it fails at the same assertion, use the newly captured `httpErrorResponses` to identify both 404 URLs and methods. Fix the actual missing resource/route or stale request; do not whitelist generic 404s.
-2. Once the moderator browser proceeds past the stale-signal negative test, verify the existing Hide/Remove, approval and report-resolution assertions, then allow the separate ordinary-member browser context to run.
-3. The member browser must use the real Submit navigation click, actual `#mediaInput` file selection and actual submit Edge Function. Verify pending/private state and have the moderator preview and approve the same post via the reasoned atomic RPC. Preserve auth/RLS, egress guard and 5/minute throttle.
-4. If the full disposable workflow passes, close Gates 1–3 and prepare the **read-only** production-parity diff for `submit-mnemonic` v18 / `mnemonic-patrol` v21, applied migrations and privacy wording. Stop for separate explicit owner approval before any production operation.
+Live Supabase inspection reconfirmed the active deployed functions and read their actual source bundles:
 
-## Product and release boundaries
+- submit-mnemonic v18, ACTIVE, verify_jwt=true, source SHA-256 f2b0ccc7dfe5ae234e053a9e22679c6fa1d99e6eea11ad675b623a15fdd29022.
+- mnemonic-patrol v21, ACTIVE, verify_jwt=true, source SHA-256 5d1f471240acbf5e3fb629ae8e0a7a18c996e08b3a0fd4650eaf8fa7306e14d0.
 
-- Text and image uploads are both in the invite-only pilot. Do not disable image upload. Image-bearing posts remain private/pending until human approval through the audited moderation action.
-- Computed signals are advisory only; they never autonomously publish, hide, remove, resolve reports, strike or ban.
-- Current audited RPC actions are `publish`, `hide`, `remove`, `flag`, `unflag` and `clear_copyright_risk`. The UI's **Approve & publish** maps to `publish`. `pending_review` is the held state; there is no separate `hold` or `reject` action/state. Do not invent one in this patch.
-- No semantic vision, detector accuracy/recall, face/barcode/UPC-E completeness, OCR-engine bake-off or broad benchmark is on the launch path. Image bytes/data URLs must not be sent to a third-party vision provider in this MVP. Incomplete/no-match is not clearance.
-- Synthetic disposable identities and generated images only. Keep the 5/minute throttle unchanged. Never use the owner account, live posts/reports or production Storage for acceptance.
-- Gate 4 remains owner-controlled. Production `submit-mnemonic` v18 and `mnemonic-patrol` v21 were previously found to retain old external image-transfer paths. No production deploy, migration, live patrol, live data/Storage change, secret/provider/billing change or external image transfer without separate explicit owner approval.
-- A push to `Solo` triggers GitHub Pages deployment to `medhooks.app`; account for this side effect.
+**Confirmed deployed code-path mismatches with DEC-031:**
+
+1. Deployed submit v18 constructs an image_url data URL from uploaded image bytes and includes it in the OpenAI Moderations request. It sets autoPublishEnabled = true and treats a successfully screened image as safe for the required gate; therefore an image-bearing post can be auto-published when the external safety/copyright checks return clear. This contradicts the rule that no user image leaves MedHooks and every image post remains private/pending until human approval.
+2. Deployed patrol v21 includes an image-data-URL call to inspectImageForCopyright via the OpenAI Responses API. It can send eligible image bytes to external vision (bounded by its per-patrol call budget). This also contradicts DEC-031.
+3. The presence of these code paths proves capability, not that a particular live image was transmitted or that a particular post was auto-published by them. No live patrol or provider call was made in this audit.
+
+**Solo source is materially safer and was the source exercised by the passing disposable workflow:**
+
+- Submit Moderations input is text-only. Image bytes are processed locally for bounded header/dimension, metadata, OCR and perceptual/PII evidence. Image status remains privacy_preflight_incomplete or a local positive state; imageSafeToPublish therefore remains false for image posts.
+- Patrol explicitly sets EXTERNAL_IMAGE_VISION_ENABLED = false; image vision is held as incomplete/manual review. Local OCR/metadata/perceptual modules remain independently represented.
+- The passing handler/browser workflow asserts no image data reaches the text Moderations stub and verifies that image posts cannot publish before audited human approval.
+
+**Stop line:** Gates 1–3 are complete on Solo, but production is not reconciled. Do not invite the pilot cohort, describe production as local-only, deploy functions/migrations, run a live patrol, mutate production data/Storage, change secrets/providers/billing, or send any live image to a third party without separate explicit owner approval. Before requesting that approval, prepare the exact source/migration/privacy-notice diff and a controlled rollout + synthetic production smoke plan. Read the production migration history before proposing any migration. No production operation was performed in this session.
+
+## Next bounded work
+
+1. Close the stale browser 404 diagnostic task as resolved; do not spend more patches on it.
+2. Prepare a precise read-only parity package for submit-mnemonic v18 and mnemonic-patrol v21: tested Solo source diff, required migration-history comparison, affected user-facing privacy wording, deployment order and rollback/smoke plan.
+3. Stop for explicit owner approval before any production change. After approval, deploy in a controlled order and run only synthetic production smoke: text submission; image submission remains pending/private; moderator signed preview; audited approval; private/public read-access checks; verify deployed versions and database state.
+4. The owner performs manual live end-to-end acceptance only after the controlled production smoke succeeds. Detector accuracy, semantic vision and broader image research remain outside this release gate.
+
+## Product and test boundaries
+
+- Image uploads stay enabled for invite-eligible members. Never disable the feature to work around incomplete detectors.
+- Computed signals are advisory only. They never autonomously publish, hide, remove, resolve reports, strike or ban.
+- All acceptance fixtures are synthetic and disposable. Preserve Auth/RLS, egress guards, image privacy and the five-attempt/minute submission throttle.
+- No semantic vision, detector accuracy/recall, face/barcode/UPC-E completeness, OCR-engine bake-off or broad benchmark is a launch blocker.
+- A push to Solo triggers GitHub Pages deployment to medhooks.app; account for this side effect.
 
 ## When the owner should begin manual end-to-end acceptance
 
-The project is close, but **not yet at the live manual-acceptance stage**. Gate 1/2 are proven and the moderator-side actions are covered. The remaining non-production gate is to identify the two 404s, complete the full moderator browser path, and reach the actual member file-picker submission plus same-post audited approval. After that, prepare the read-only production-parity diff. The owner should manually test the live end-to-end system only after Gate 4 is reviewed, explicitly approved, deployed in a controlled order, and a synthetic production smoke succeeds.
+The non-production human moderation workflow is now fully browser-verified. The owner should begin live manual acceptance only after Gate 4 has been reviewed, explicitly approved, deployed in a controlled order, and the synthetic production smoke has passed. The owner should not be asked to validate the current deployed image path as-is because its source-level behavior contradicts the local-first image policy.
+
 
 ---
 # MedHooks invite-only release contract (binding stop line — 2027-01-01)

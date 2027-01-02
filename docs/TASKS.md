@@ -453,3 +453,10 @@ These are **documentation-only backlog items** requested by the project owner. T
 - Treat missing, unknown, failed, and unrecognized statuses conservatively as Incomplete. If no module breakdown exists, explicitly state that coverage cannot be calculated.
 - Show positive findings separately from coverage: a completed check can still produce a finding requiring human review. Do not present coverage as a clearance score.
 - Regression coverage added for status classification, unknown-state fallback, missing breakdown, and separate positive findings. Frontend-only; no backend, production data, provider, secrets, or hosting changes.
+
+
+### POST-SCREENING-COVERAGE-001 verification
+
+- Source/tests/docs are committed on `Solo` at head `a66b7a3def606ac9757324d3cb626b7dc3e17f35`.
+- GitHub Actions Tests #53284966217 passed **283/283**; MedHooks health checks #53284966363 passed; GitHub Pages deployment #53284965403 succeeded on the same head.
+- This confirms the frontend update was deployed through the primary GitHub Pages path. Netlify was not used.

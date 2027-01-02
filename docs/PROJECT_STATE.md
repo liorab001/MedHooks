@@ -1317,3 +1317,12 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Backend response now distinguishes current published posts from image posts intentionally deferred for manual review or provider quota recovery when the patrol selects zero posts.
 - Moderator UI shows those counts and the backend explanation. A zero-check/zero-signal result is not described as an all-clear.
 - Tests #53286918125 passed; health checks #53286918159 passed. Supabase `mnemonic-patrol` is now deployed in production as version 23 with `verify_jwt=true`; source is the Solo implementation. No forced rescreen, privacy-gate bypass, or database/user-data mutation. GitHub Pages frontend deployment for the toast change is not independently confirmed; Netlify not used.
+
+
+## 2027-01-02 — Category 2 automated-review queue discoverability fix
+
+- Root cause: the existing classification helper already treated an explicit `policy_screening.review_required` with zero recorded signals as Category 2, but the Moderator Queue had no Category 2 tab/count or entry-point notice. Only Category 3 had its own tab; Category 2 required manually opening Manage posts and selecting a filter.
+- Added a counted **Automated review** tab and a main-queue notice with **Review now** whenever Category 2 posts exist. Opening the queue now loads the moderator library and updates both Category 2 and Category 3 counts. Category 2 routes to the existing Manage posts cards/evidence/actions; Category 3 remains incomplete-only.
+- Regression assertions cover the explicit zero-signal `review_required` path, queue count, entry-point notice, tab routing and Category 2/3 separation.
+- Solo implementation commits: `8cfd9068fe2cfa8c789fae5c55b8890ddea2155a`, `a71cef28a500b30d4a87a1e6c5d1ac89d9812cb9`, `351cf8ccc0b8fe1a4bede64176c6a66b9304a306`, `043c20ab61270a10bd367f1eb2831526598565f3`, `a6b180c2499cb98a8f6368b9e8c73d76ab2916c5`.
+- Health #53288538366 passed; GitHub Pages #53288536873 deployed the same head. Tests #53288538392 remained pending at this checkpoint. No Supabase functions, migrations, production data/Storage, secrets, providers, billing or Netlify were changed.

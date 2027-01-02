@@ -3887,6 +3887,18 @@
           (pendingHtml || '<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No submissions waiting for review.</div>') + '</section>' +
           '<section class="mt-7 space-y-3"><div class="flex flex-wrap items-center justify-between gap-3"><h2 class="text-sm font-extrabold text-slate-900">Pending reports</h2>' + reportFilterSelect + '</div>' +
           (reportsHtml || '<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No pending reports match this filter.</div>') + '</section>';
+        // Load computed screening at queue entry so Category 2/3 counts are
+        // visible immediately, without requiring the moderator to discover
+        // Manage posts or run a patrol first.
+        await renderCloudModeratorContent();
+        const automatedCount = cloudModeratorPosts.filter(hasPostAutomatedReviewSignal).length;
+        if (automatedCount) {
+          panel.insertAdjacentHTML('afterbegin',
+            '<div class="mb-4 rounded-2xl border border-violet-200 bg-violet-50/80 p-4 flex flex-wrap items-center justify-between gap-3">' +
+            '<div><p class="text-sm font-bold text-violet-950">' + automatedCount + ' post' + (automatedCount === 1 ? '' : 's') + ' need automated review</p>' +
+            '<p class="mt-1 text-xs text-violet-900/80">These posts are awaiting human review of automated screening findings or an explicit review-required status.</p></div>' +
+            '<button type="button" onclick="openAutomatedReviewQueue()" class="rounded-xl bg-violet-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-violet-800">Review now</button></div>');
+        }
       } catch (error) {
         console.error('Could not load moderator queue:', error);
         panel.innerHTML = '<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">' + escapeHtml(error.message || 'Could not load the moderator queue.') + '</div>';

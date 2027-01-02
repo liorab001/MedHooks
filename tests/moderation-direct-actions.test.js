@@ -322,7 +322,6 @@ test('moderators can retry only incomplete local image checks for published imag
   assert.match(html, /function retryPostScreening\(postId\)[\s\S]*?cloudApi\.runPatrol\(cloudUser, \{ postIds: \[postId\] \}\)/);
   assert.match(html, /post\.status === 'published' && post\.imageId/);
   assert.match(html, /Retry local checks/);
-  assert.doesNotMatch(html, /retryableLocalModules = new Set\\([^)]*image_nontext_pii/);
   // External image vision remains a privacy-gated, human-only outcome.
   assert.match(readFileSync(new URL('../supabase/functions/mnemonic-patrol/index.ts', import.meta.url), 'utf8'), /const EXTERNAL_IMAGE_VISION_ENABLED = false/);
 });

@@ -1922,3 +1922,12 @@ These are deferred and must not block or be mixed into the current computed mode
 - Added regression test; latest tests 308/308 passed (#53321387953); health checks passed (#53321387857); Pages deploy passed (#53321386736). Disposable migration validation #53321381159 was still running.
 - Live image state unchanged: active row + published projection point to new image; new object owner matches; old active object still exists; removed-post object still exists. Do not run apply.
 - Next: wait for disposable migration validation. Then owner reruns workflow on Solo, mode=finalize-cleanup, confirmation checked. Inspect run log. If success, independently verify new active object remains, old active object is gone, removed-post image remains and row/projection still point to new path. Stop if anything differs.
+
+
+## MSG-20270102-IMAGE-FINALIZER-RECURSIVE-INVENTORY-FIX-004
+- Finalizer run #4 (53321691411) failed with `Expected active/removed Storage objects are not all present`; no deletion occurred.
+- Live DB confirms all three objects still present: old active legacy path, new images/UUID.webp path, removed-post legacy path. New and old active copies match ETag/48,638 bytes; new owner_id correct; active row and published projection point new path; removed post row remains removed and linked to its object.
+- Root cause: Storage list API is folder-scoped, not recursive; finalizer queried root only. Fixed `scripts/finalize-image-path-migration.mjs` to list `images` and contributor UUID folder and normalize child names. Regression test added.
+- Tests #53322122007 passed 309/309; health checks #53322121976 passed. Pages deploy #53322120824 was still in progress.
+- No production changes in run #4; no objects deleted. Never rerun apply.
+- After Pages deploy passes, owner reruns workflow on Solo with mode=finalize-cleanup and confirmation checked. Then verify old active gone, new active and removed-post objects remain, and row/projection references unchanged.

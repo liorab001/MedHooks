@@ -5358,7 +5358,13 @@
         return;
       }
       if (!window.confirm('Reset all locally saved mnemonics, images, reports, and moderation data back to sample defaults?')) return;
-      await storageClient.clearAll();
+      try {
+        await storageClient.clearAll();
+      } catch (error) {
+        console.error('Could not clear local demo persistence:', error);
+        showToast('Could not clear all local data. Please clear MedHooks site data in your browser settings and try again.');
+        return;
+      }
       revokeAllMediaUrls();
       applySnapshotToState(JSON.parse(JSON.stringify(DEFAULT_SEED_DATA)));
       updateBadges();

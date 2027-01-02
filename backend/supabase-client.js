@@ -403,6 +403,7 @@ async function getModeratorQueueCounts() {
   const pendingSubmissions = posts.filter(post => post.status === 'pending').length;
   const postWorkIds = new Set();
   for (const post of posts) {
+    if (!['pending', 'published', 'flagged'].includes(post.status)) continue;
     if (post.status === 'pending' || moderatorPostHasOpenAutomatedSignal(post) || moderatorPostNeedsScreeningFollowUp(post)) {
       postWorkIds.add(post.id);
     }

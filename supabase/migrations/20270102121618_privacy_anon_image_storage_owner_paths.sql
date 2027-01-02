@@ -70,7 +70,7 @@ BEGIN
 
   IF NEW.image_path IS NOT NULL
      AND (TG_OP = 'INSERT' OR NEW.image_path IS DISTINCT FROM OLD.image_path)
-     AND NEW.image_path !~* '^images/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(webp|png|jpe?g)    RAISE EXCEPTION 'Mnemonic images must use identity-independent random paths';
+     AND NEW.image_path !~* '^images/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(webp|png|jpe?g)$' THEN
   END IF;
 
   IF auth.role() IS DISTINCT FROM 'service_role'

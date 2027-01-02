@@ -1,6 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { inspectOcrTextForImagePii, inspectOcrTextForCopyright, inspectOcrTextForLayout, isExternalImageVisionAllowed, IMAGE_OCR_SCREENING_VERSION } from "../supabase/functions/_shared/image-ocr-screening.mjs";
+import { inspectOcrTextForImagePii, inspectOcrTextForCopyright, inspectOcrTextForLayout, summarizeOcrWordConfidence, isExternalImageVisionAllowed, IMAGE_OCR_SCREENING_VERSION } from "../supabase/functions/_shared/image-ocr-screening.mjs";
+
+test("Tesseract word confidence uses a conservative lower decile and rejects insufficient samples", () => {
+  const words = [
+    { text: "A", confidence: 0.99 },
+    { text: "B", confidence: 0.96 },
+    { text: "C", confidence: 0.94 },
+    { text: "D", confidence: 0.91 },
+    { text: "E", confidence: 0.89 },
+    { text: "F", confidence: 0.87 },
+    { text: "G", confidence: 0.85 },
+    { text: "H", confidence: 0.83 },
+    { text: "I", confidence: 0.79 },
+    { text: "J", confidence: 0.72 },
+  ];
+  assert.equal(summarizeOcrWordConfidence(words), 72);
+  assert.equal(summarizeOcrWordConfidence(words.slice(0, 2)), null);
+  assert.equal(summarizeOcrWordConfidence([{ text: "A", confidence: 1 }, { text: " ", confidence: 1 }, { text: "B", confidence: 1 }]), null);
+  assert.equal(summarizeOcrWordConfidence([{ text: "A", confidence: 2 }, { text: "B", confidence: 0.9 }, { text: "C", confidence: 0.9 }]), null);
+});
 
 test("OCR image PII preflight flags labelled MRN, DOB and patient name with redacted evidence only", () => {
   const raw = "MRN: HOSP-839201\nDOB: 1985-04-12\nPatient name: Jane Example";

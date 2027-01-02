@@ -1763,3 +1763,8 @@
 - Clarified that synthetic human-moderation Gate 3 is already passed, while owner-led final practical browser acceptance remains separate; the targeted Prevotella retry has already been completed and must not be repeated just to force a confidence pass.
 - No application, production function, database, Storage, secret, or provider changes.
 - Documentation commit: `9431340bee6e773f11f07f7189ace321a2250878`.
+
+## 2027-01-02 12:20 UTC — stale taskflow note cleanup
+- Removed the obsolete pending-investigation instructions from `docs/TASKS.md` after the upstream API and synthetic runtime proof passed; corrected the final health-check run reference.
+- Task status remains API/data-format verification complete. Prevotella's 0% remains conservatively incomplete; no live retry or production change is needed.
+- Commit: `7fa37c7b8e7fc84302047ed5f6c19b17afb517fe`.

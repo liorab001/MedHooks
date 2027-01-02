@@ -780,3 +780,14 @@ The protected production rollout is complete: `submit-mnemonic` v19 and `mnemoni
 
 The production image path uses local Tesseract OCR and local QR/barcode/perceptual hints. OCR text is not retained and no image is sent to an external vision service. Face inference is deliberately `not_configured` in the production request path because of the strict Edge Runtime budget; this is an abstention and never a negative match or clearance. All image-bearing posts stay private/pending until mandatory human inspection and audited approval. The remaining release gate is the owner's manual browser E2E before the small invite-only launch.
 
+
+
+## 2027-01-02 — screening progression must remain additive to launch
+
+The owner has explicitly separated the invite-only/small-group launch from the longer-term screening coverage roadmap. The roadmap is not a gate that must be perfected before launch.
+
+- Existing launch baseline is preserved: text-only submissions continue through the current required safety/copyright gate; image-bearing submissions remain private/pending until authenticated human moderator approval. No new detector is allowed to bypass that approval.
+- Optional/unconfigured/incomplete modules remain visible as coverage gaps and may feed the screening follow-up queue, but their completion is not a precondition for starting the small group. In particular, semantic image vision, full OCR recovery, face/barcode detection, medical accuracy and 100% historical coverage are follow-on work.
+- Each new module is integrated additively with its own status, version, redacted evidence and uncertainty. Retryable incomplete, unavailable/not configured, and intentionally human-only must be distinct outcomes. A module is never marked complete merely because it was attempted.
+- Phase 1 uses the pinned Tesseract WASM word-level confidence API. A conservative lower-decile confidence aggregate is derived from at least three usable words; only the aggregate is persisted. Positive PII matches remain actionable at low confidence. Missing/low confidence with no positive signal remains incomplete. Raw OCR text and word boxes are discarded.
+- No external image transfer, provider, cost, secrets, production deployment, live patrol or production data mutation is authorized by this roadmap task. Those require separate explicit approval.

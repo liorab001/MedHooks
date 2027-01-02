@@ -1622,3 +1622,9 @@ These are deferred and must not block or be mixed into the current computed mode
 - Zero-work patrol responses now separate published posts that are current from image checks deferred for manual review or provider quota. Moderator toast displays those counts and the backend note. This avoids implying zero checks/zero signals equals clearance.
 - No force-rescreen, privacy-gate bypass, or backend data mutation was introduced. GitHub Pages deployment remains unverified in this run; Netlify not used.
 - Commits: `ba01ac34bf0f6081e25207a228c300d03b462521`, `a2832743221ffc0662757cebcf843f4a3d43ac14`, `e2e616237cc1b093aad8fa453acdd1351c5b749a`.
+
+
+## MSG-20270102-003 — Production deployment completed
+- Supabase project `nyfmtjewncporixcowcf`, Edge Function `mnemonic-patrol`: deployed successfully as active **version 23** with `verify_jwt=true`.
+- Deployed exact `Solo` source plus 13 local dependency files. No secret/environment changes and no database/user-data mutation.
+- Frontend toast source is committed (`a2832743221ffc0662757cebcf843f4a3d43ac14`), but GitHub Pages deployment for that UI change still needs confirmation. Netlify was not used.

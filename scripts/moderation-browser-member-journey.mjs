@@ -136,6 +136,21 @@ export async function runMemberBrowserSubmission({ browser, state, rest, waitFor
     assert.equal(await page.locator("#headerInlineNav .mod-nav-btn:visible").count(), 0,
       "An ordinary member must not see moderator navigation.");
 
+    // Auth UI can become signed-in before initializeCloudMode finishes its
+    // initial content refresh and the DOMContentLoaded handler's final
+    // switchTab("browse"). Wait for the app's own cloud-connected boot marker
+    // before clicking Submit, otherwise the startup browse switch can race
+    // with and overwrite a valid contributor navigation click.
+    await waitFor(async () => {
+      const storageStatus = await page.locator("#storageStatusText").innerText().catch(() => "");
+      const browseVisible = await page.locator("#view-browse").isVisible();
+      const welcomeHidden = await page.locator("#welcomeGate").evaluate((element) =>
+        element.classList.contains("hidden")
+      ).catch(() => false);
+      return /Connected to shared MedHooks cloud/i.test(storageStatus) &&
+        browseVisible && welcomeHidden;
+    }, "the application to finish its initial cloud boot before contributor navigation");
+
     const title = "Synthetic browser upload " + state.approvalMemberId.slice(0, 8);
     await page.locator('#headerInlineNav button[data-tab="submit"]').click();
     try {

@@ -53,7 +53,7 @@ This plan is not a legal opinion or a claim of regulatory certification. Legal a
 
 **Task:** `PRIVACY-CLOUD-IDB-CACHE-001`
 
-**Progress (2027-01-02):** Source fix implemented on this feature branch; CI run [#53297222501](https://github.com/liorab001/MedHooks/actions/runs/53297222501) passed 298/298 tests. Sign-out/account-deletion cleanup failures now produce an accurate warning rather than falsely reporting the server action failed. Not production deployed or browser-accepted. Owner acceptance remains required after a separately approved release.
+**Progress (2027-01-02):** Source fix implemented on this feature branch; CI run [#53298352978](https://github.com/liorab001/MedHooks/actions/runs/53298352978) passed 297/297 tests. Sign-out/account-deletion cleanup failures now produce an accurate warning rather than falsely reporting the server action failed. Not production deployed or browser-accepted. Owner acceptance remains required after a separately approved release.
 
 - Make legacy demo-state persistence/hydration a no-op in cloud mode for server-sourced mnemonic collections and moderator-only details.
 - Disable the legacy demo JSON backup/export in cloud mode.

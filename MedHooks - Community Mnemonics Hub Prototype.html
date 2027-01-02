@@ -2799,6 +2799,20 @@
         }], 'Safety screening');
       }
       const finalSignals = [...signalMap.values()];
+      // Count only saved policy-module results. Unknown/failed states are incomplete.
+      const coverageCounts = { complete: 0, incomplete: 0, notConfigured: 0, notApplicable: 0 };
+      for (const module of Object.values(policy.modules || {})) {
+        const status = String(module?.status || '').toLowerCase().replaceAll('-', '_').replaceAll(' ', '_');
+        if (['complete', 'completed', 'success', 'passed', 'no_match'].includes(status)) coverageCounts.complete++;
+        else if (['not_configured', 'disabled', 'unconfigured'].includes(status)) coverageCounts.notConfigured++;
+        else if (['not_applicable', 'skipped'].includes(status)) coverageCounts.notApplicable++;
+        else coverageCounts.incomplete++;
+      }
+      const coverageTotal = coverageCounts.complete + coverageCounts.incomplete + coverageCounts.notConfigured;
+      const hasPositiveFinding = Boolean(finalSignals.length || policy.review_required || copyright.flagged || post.aiModerationFlagged || post.copyrightRiskFlagged);
+      const positiveFindingLabel = finalSignals.length
+        ? String(finalSignals.length) + ' recorded signal(s)'
+        : hasPositiveFinding ? 'Flag recorded; signal details unavailable' : 'None recorded';
       const esc = value => escapeHtml(String(value ?? ''));
       const row = (label, value, note = '') => '<tr><th>' + esc(label) + '</th><td><strong>' + esc(value) + '</strong>' + (note ? '<small>' + esc(note) + '</small>' : '') + '</td></tr>';
       const moduleTable = moduleRows.length
@@ -2816,8 +2830,18 @@
       const generatedAt = new Date().toISOString();
       const safeTitle = String(post.title || 'post').replace(/[^a-z0-9-_]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'post';
       const reportHtml = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MedHooks screening report — ' + esc(post.title || 'Untitled post') + '</title><style>' +
-        'body{font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;max-width:900px;margin:36px auto;padding:0 22px}h1{font-size:26px;margin-bottom:4px}.muted,small{color:#64748b}section{margin:26px 0}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #e2e8f0;vertical-align:top}th{width:30%;color:#475569;font-weight:600}td small{display:block;margin-top:3px}article{border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin:10px 0}article h3{margin:0 0 6px;font-size:15px}article h3 span{font-size:11px;text-transform:uppercase;color:#64748b}article p{margin:5px 0}.notice{background:#f8fafc;border-left:4px solid #0f766e;padding:14px}.footer{border-top:1px solid #e2e8f0;padding-top:12px;font-size:12px;color:#64748b}@media print{body{margin:0 auto;padding:0 12mm}article{break-inside:avoid}}' +
+        'body{font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;max-width:900px;margin:36px auto;padding:0 22px}h1{font-size:26px;margin-bottom:4px}.muted,small{color:#64748b}section{margin:26px 0}.coverage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:12px 0}.coverage-card{border:1px solid #cbd5e1;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:3px}.coverage-card strong{font-size:22px;line-height:1.2}.coverage-card span{font-size:12px;color:#475569}.coverage-card.complete{background:#f0fdf4;border-color:#bbf7d0}.coverage-card.incomplete{background:#fff7ed;border-color:#fed7aa}.coverage-card.unconfigured{background:#f8fafc}.coverage-card.positive{background:#fef2f2;border-color:#fecaca}.coverage-empty{border:1px solid #cbd5e1;background:#f8fafc;padding:12px;border-radius:10px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #e2e8f0;vertical-align:top}th{width:30%;color:#475569;font-weight:600}td small{display:block;margin-top:3px}article{border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin:10px 0}article h3{margin:0 0 6px;font-size:15px}article h3 span{font-size:11px;text-transform:uppercase;color:#64748b}article p{margin:5px 0}.notice{background:#f8fafc;border-left:4px solid #0f766e;padding:14px}.footer{border-top:1px solid #e2e8f0;padding-top:12px;font-size:12px;color:#64748b}@media print{body{margin:0 auto;padding:0 12mm}article{break-inside:avoid}}' +
         '</style></head><body><header><p class="muted">MedHooks · Moderator screening report</p><h1>' + esc(post.title || 'Untitled post') + '</h1><p class="muted">Post reference: ' + esc(post.id) + ' · Status: ' + esc(post.status || 'unknown') + '</p><p class="muted">Generated: ' + esc(generatedAt) + '</p></header>' +
+        '<section><h2>Overall screening coverage</h2>' +
+        (coverageTotal
+          ? '<p class="muted">Saved policy-module results: ' + coverageTotal + ' applicable checks; not-applicable: ' + coverageCounts.notApplicable + ' (excluded from coverage totals).</p>' +
+            '<div class="coverage-grid">' +
+            '<div class="coverage-card complete"><strong>' + coverageCounts.complete + '</strong><span>Complete</span></div>' +
+            '<div class="coverage-card incomplete"><strong>' + coverageCounts.incomplete + '</strong><span>Incomplete</span></div>' +
+            '<div class="coverage-card unconfigured"><strong>' + coverageCounts.notConfigured + '</strong><span>Not configured</span></div>' +
+            '<div class="coverage-card positive"><strong>' + esc(positiveFindingLabel) + '</strong><span>Positive findings</span></div></div>'
+          : '<p class="coverage-empty">No saved policy-module breakdown is available. Coverage cannot be calculated from this report.</p>') +
+        '<p class="muted">Positive findings are shown separately because a check can be complete and still identify something for human review. Coverage is not a clearance score.</p></section>' +
         '<section><h2>Screening overview</h2><table>' +
         row('Review required', policy.review_required ? 'Yes' : 'No signal recorded') +
         row('Screening engine', policy.engine_version || policy.version || 'not recorded') +

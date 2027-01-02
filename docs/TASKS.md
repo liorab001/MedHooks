@@ -657,3 +657,11 @@ Release gates:
 5. Finite conditional owner checks: genuine licence reconfirmation or unpublish of three legacy posts; applicable vendor DPA/transfer terms; OpenAI API data-sharing setting; Google-OAuth-only Auth provider configuration.
 
 Do not promote post-launch items into blockers without new concrete evidence: upload quotas/orphan cleanup, removed-post/outbox retention, moderator direct-write defense-in-depth, self-service export, Anki CSP/CDN, or broad international legal expansion. Do not reopen OCR/detector perfection. Human moderation remains authoritative.
+
+
+### Draft review handoff — 2027-01-02
+
+- Draft PR #4 opened: https://github.com/liorab001/MedHooks/pull/4
+- Base: Solo at 5b57d004633c67bf6aeafb5443fafaef7ca00732. Head: feat/privacy-solo-integration-20270102 at 5b06bd80da20fc7d8f1d5320ea1c582518054fca.
+- PR is open, draft, unmerged and mergeable. Do not merge automatically: Solo is the GitHub Pages production path and merge/deployment requires explicit owner approval.
+- Latest branch-head regression run #53307433839 passed 302/302. Disposable migration/browser proof remains #53306958693 (passed).

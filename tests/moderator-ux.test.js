@@ -95,7 +95,7 @@ test('moderator mnemonic queries use only the live mnemonic_status enum values',
   assert.doesNotMatch(queue, /\.in\('status', \['pending_review', 'pending'\]\)/);
   assert.doesNotMatch(counts, /\.in\('status', \['pending_review', 'pending'\]\)/);
   assert.match(queue, /\.eq\('status', 'pending'\)/); // report_status enum remains distinct and valid
-  assert.match(html, /bg-teal-300 text-slate-950[\s\S]*?focus-visible:outline-teal-200/);
+  assert.match(html, /id="runModeratorScreeningPatrol"[^>]*class="mh-moderator-patrol-btn/);
 });
 
 

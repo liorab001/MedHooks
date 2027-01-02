@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const migration = readFileSync(new URL('../supabase/migrations/20261231233354_moderator_direct_actions_and_atomic_audit.sql', import.meta.url), 'utf8');
 const strikeMigration = readFileSync(new URL('../supabase/migrations/20270101001314_add_audited_manual_contributor_strikes.sql', import.meta.url), 'utf8');
-const signalDispositionMigration = readFileSync(new URL('../supabase/migrations/20270101030000_moderation_signal_dispositions.sql', import.meta.url), 'utf8');
+const signalDispositionMigration = readFileSync(new URL('../supabase/migrations/20270102000848_moderation_signal_dispositions.sql', import.meta.url), 'utf8');
 const cloud = readFileSync(new URL('../backend/supabase-client.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../MedHooks - Community Mnemonics Hub Prototype.html', import.meta.url), 'utf8');
 const integration = readFileSync(new URL('../scripts/privacy-postgres-integration.sql', import.meta.url), 'utf8');
@@ -148,7 +148,7 @@ test('moderator action dropdown is portaled out of clipped cards and flips to st
 });
 
 test('report disposition uses a required-rationale atomic moderator RPC and never edits post visibility', () => {
-  const resolutionMigration = readFileSync(new URL('../supabase/migrations/20270101020000_atomic_reasoned_report_resolution.sql', import.meta.url), 'utf8');
+  const resolutionMigration = readFileSync(new URL('../supabase/migrations/20270102000834_atomic_reasoned_report_resolution.sql', import.meta.url), 'utf8');
   assert.match(resolutionMigration, /resolve_report_with_audit/);
   assert.match(resolutionMigration, /security invoker/i);
   assert.match(resolutionMigration, /private\.is_moderator\(\)/);

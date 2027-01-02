@@ -219,3 +219,14 @@ test("login and contribution activity feedback is accessible and reduced-motion 
   assert.ok(adapter.includes("reportStage('server-review')"));
   assert.ok(adapter.includes("reportStage('saved')"));
 });
+
+
+test("public privacy notice reflects Israel-first international operation without overclaiming GDPR scope", () => {
+  assert.ok(prototype.includes("MedHooks is initially focused on Israeli medical students and welcomes international students."));
+  assert.ok(prototype.includes("The 16+ minimum is a platform eligibility rule, not a statement that 16 is the legal age in every country."));
+  assert.ok(prototype.includes("Privacy Protection Authority (PPA)"));
+  assert.ok(prototype.includes("GDPR rights apply where the GDPR's territorial scope is met"));
+  assert.ok(prototype.includes("Netlify is retained only as an optional backup deployment"));
+  assert.ok(prototype.includes("Vendor data-processing terms and transfer safeguards are being reviewed and documented"));
+  assert.doesNotMatch(prototype, /Czech Office for Personal Data Protection/);
+});

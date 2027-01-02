@@ -2552,6 +2552,17 @@
         : 'Community library';
       if (signIn) signIn.classList.toggle('hidden', Boolean(cloudUser));
       if (signOut) signOut.classList.toggle('hidden', !cloudUser);
+
+      // Moderator navigation is role-derived, never inherited from the previous
+      // account on a shared browser. Keep it absent until the current identity
+      // has been resolved and confirmed as an active moderator/admin.
+      const canModerate = cloudMode && state.role === 'moderator';
+      document.querySelectorAll('.mod-nav-btn').forEach(button => {
+        button.classList.toggle('hidden', !canModerate);
+      });
+      const sidebarModeratorButton = document.getElementById('modNavBtn');
+      if (sidebarModeratorButton) sidebarModeratorButton.classList.toggle('hidden', !canModerate);
+      if (!canModerate && state.activeTab === 'moderator') switchTab('browse');
     }
 
     async function refreshCloudContent() {

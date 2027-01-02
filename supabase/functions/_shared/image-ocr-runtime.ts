@@ -194,8 +194,8 @@ export async function inspectImageOcr(
       return incomplete("OCR output exceeds the configured text bound.", elapsedMs);
     }
 
-    // Tesseract does not provide a confidence contract in this integration.
-    // Positive identifier matches still require human review; no-match stays incomplete.
+    // Confidence is the conservative lower-decile aggregate of Tesseract word boxes.
+    // Positive identifier matches still require human review; low/missing confidence keeps no-match incomplete.
     const textPii = inspectOcrTextForImagePii({
       status: "complete",
       text: recognizedText,

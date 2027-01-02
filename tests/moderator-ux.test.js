@@ -18,7 +18,7 @@ test('moderator badge shows total outstanding work while Reports retains its own
   const queueLoader = html.slice(html.indexOf('async function renderCloudModeratorQueue'), html.indexOf('function switchModTab'));
   assert.match(queueLoader, /cloudPendingSubmissions = Array\.isArray\(queue\.pending\) \? queue\.pending : \[\]/);
   assert.match(queueLoader, /Pending submissions/);
-  assert.match(html, /Pending submissions awaiting moderator review/);
+  assert.match(html, /Outstanding moderator work/);
 });
 
 test('direct moderation actions open with an editable, action-specific audit-reason suggestion', () => {
@@ -111,4 +111,15 @@ test('moderator queue action buttons have explicit high-contrast styling indepen
   assert.match(html, /class="mh-screening-follow-up-review-btn/);
   assert.match(html, /\.mh-screening-follow-up-review-btn\s*\{[\s\S]*?background-color:\s*#fbbf24 !important;[\s\S]*?color:\s*#1c1917 !important;/);
   assert.match(html, /\.mh-moderator-patrol-btn:focus-visible[\s\S]*?outline:\s*3px solid #f8fafc !important;/);
+});
+
+
+test('moderator workload badge forces high-contrast numerals in dark mode', () => {
+  assert.ok(html.includes('html.dark .mod-pending-badge,'));
+  assert.ok(html.includes('html.dark #pendingBadge {'));
+  assert.ok(html.includes('background-color: #fbbf24 !important;'));
+  assert.ok(html.includes('color: #111827 !important;'));
+  assert.ok(html.includes('-webkit-text-fill-color: #111827 !important;'));
+  assert.ok(html.includes('font-weight: 800 !important;'));
+  assert.ok(html.includes('title="Outstanding moderator work" aria-label="Outstanding moderator work"'));
 });

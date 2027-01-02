@@ -1,13 +1,19 @@
-name: Deploy copyright screening functions
-# HARD DISABLED: experimental local image engines are not approved for production.
-# Re-enable only after exact asset/dependency licence provenance, redistribution notices,
-# isolated Edge Runtime acceptance, and separate project-owner release approval.
+name: Deploy moderation functions (owner-approved)
+
+# This workflow is deliberately one-shot for the current owner approval.
+# A push only triggers it when the commit message contains [approved-prod-deploy]
+# and only when this workflow file itself changes. Manual dispatch still requires
+# the explicit confirmation checkbox. Every preflight must pass before deployment.
 
 on:
+  push:
+    branches: ["Solo"]
+    paths:
+      - ".github/workflows/deploy-copyright-screening.yml"
   workflow_dispatch:
     inputs:
       confirm_production_deploy:
-        description: "I explicitly authorize deploying the two listed Edge Functions to the MedHooks production project"
+        description: "I explicitly authorize deploying the two tested Edge Functions and running the synthetic production smoke"
         required: true
         type: boolean
         default: false
@@ -16,25 +22,29 @@ permissions:
   contents: read
 
 concurrency:
-  group: medhooks-copyright-functions-production
+  group: medhooks-moderation-functions-production
   cancel-in-progress: false
 
 jobs:
   deploy:
-    # Deliberate fail-closed lock. A manual dispatch/checkbox cannot deploy unapproved engines.
-    if: ${{ false }}
+    if: >-
+      ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[approved-prod-deploy]')) ||
+          (github.event_name == 'workflow_dispatch' && inputs.confirm_production_deploy) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_URL: https://nyfmtjewncporixcowcf.supabase.co
       PROJECT_REF: nyfmtjewncporixcowcf
+      MEDHOOKS_PRODUCTION_SMOKE_APPROVED: "true"
     steps:
       - name: Check out the exact Solo source
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Validate deployment prerequisites
+      - name: Validate owner approval, production target, secrets, source and notices
         shell: bash
         run: |
           set -euo pipefail
@@ -42,20 +52,39 @@ jobs:
             echo "::error::Production deployment is restricted to the Solo branch."
             exit 1
           fi
-          if [[ -z "${SUPABASE_ACCESS_TOKEN:-}" ]]; then
-            echo "::error::Add the Supabase personal access token as the SUPABASE_ACCESS_TOKEN Actions secret."
+          if [[ "$SUPABASE_URL" != "https://nyfmtjewncporixcowcf.supabase.co" || "$PROJECT_REF" != "nyfmtjewncporixcowcf" ]]; then
+            echo "::error::Unexpected Supabase production target."
             exit 1
           fi
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_SERVICE_ROLE_KEY; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing required Actions secret: $name"
+              exit 1
+            fi
+            echo "::add-mask::${!name}"
+          done
           test -f supabase/config.toml
           test -f supabase/functions/submit-mnemonic/index.ts
           test -f supabase/functions/mnemonic-patrol/index.ts
           test -f supabase/functions/_shared/copyright-screening.mjs
           test -f supabase/functions/_shared/image-perceptual-fingerprint.mjs
           test -f supabase/functions/_shared/image-perceptual-runtime.ts
+          test -f supabase/functions/_shared/models/blazeface/full/NOTICE.md
+          test -f third_party_licenses/MEDIAPIPE-BLAZEFACE-APACHE-2.0.txt
           test -f scripts/edge-runtime-image-smoke/user/index.ts
           test -f scripts/run-edge-runtime-image-smoke.sh
           test -f scripts/generate-edge-runtime-stress-fixtures.ts
-          echo "Validated repository layout and required shared helpers."
+          test -f scripts/production-moderation-smoke.mjs
+          grep -Fq "MediaPipe BlazeFace sparse full-range model" THIRD_PARTY_NOTICES.md
+          grep -Fq "28b4c9165fba2e7f4fba72f4bca8fdb40c22d3ac" supabase/functions/_shared/models/blazeface/full/NOTICE.md
+          grep -Fq "5c3f885a2fd36cb36a6e8bf96a902d9702d486dc76454536e7c15ba73c4e5b42" supabase/functions/_shared/models/blazeface/full/NOTICE.md
+          if grep -Fq 'type: "image_url"' supabase/functions/submit-mnemonic/index.ts || grep -Fq 'data:${imageMime};base64' supabase/functions/submit-mnemonic/index.ts; then
+            echo "::error::Submission handler contains an external image payload path."
+            exit 1
+          fi
+          grep -Fq "const EXTERNAL_IMAGE_VISION_ENABLED = false;" supabase/functions/mnemonic-patrol/index.ts
+          node --check scripts/production-moderation-smoke.mjs
+          echo "Production target, owner approval, credentials, local-first source and licence notices validated."
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -65,13 +94,13 @@ jobs:
       - name: Run regression suite
         run: npm test
 
-      - name: Set up Deno for local OCR proof
+      - name: Set up Deno for local image proofs
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
 
       - name: Type-check bounded local image screening runtimes
-        run: deno check --node-modules-dir=auto supabase/functions/_shared/image-ocr-runtime.ts supabase/functions/_shared/image-perceptual-runtime.ts
+        run: deno check --node-modules-dir=auto supabase/functions/_shared/image-ocr-runtime.ts supabase/functions/_shared/image-perceptual-runtime.ts supabase/functions/_shared/image-blazeface-runtime.ts
 
       - name: Verify local OCR and PII redaction on synthetic image
         run: deno run --node-modules-dir=auto --allow-net --allow-read scripts/image-ocr-runtime-smoke.ts
@@ -96,9 +125,12 @@ jobs:
       - name: Deploy mnemonic-patrol with repository-aware bundling
         run: supabase functions deploy mnemonic-patrol --project-ref "$PROJECT_REF" --yes
 
+      - name: Run synthetic production human-moderation smoke and cleanup
+        run: node scripts/production-moderation-smoke.mjs
+
       - name: Deployment boundary
         if: success()
         run: |
-          echo "Both selected functions were submitted to Supabase."
+          echo "Both selected functions were deployed and synthetic production smoke passed."
           echo "Verify ACTIVE versions and source before treating the rollout as live."
-          echo "Do not invoke mnemonic-patrol manually as a deployment smoke test."
+          echo "No live patrol was invoked; all smoke identities, posts, reports and image objects were cleaned up."

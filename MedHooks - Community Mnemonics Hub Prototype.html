@@ -2401,6 +2401,8 @@
     let cloudModeratorPosts = [];
     let pendingCloudModeration = null;
     let cloudAuthUnsubscribe = null;
+    let cloudSignOutInProgress = false;
+    let cloudAccountDeletionInProgress = false;
 
 
     let authLoadingActive = false;
@@ -2607,8 +2609,17 @@
         if (event === 'SIGNED_IN') startAuthLoading();
         if (event === 'SIGNED_OUT') {
           // Moderator/member cloud rows must not survive sign-out on a shared browser.
-          storageClient.clearAll().catch(error => console.warn('Could not clear local cloud cache:', error));
+          storageClient.clearAll().catch(error => {
+            console.warn('Could not clear local cloud cache:', error);
+            if (!cloudSignOutInProgress && !cloudAccountDeletionInProgress) {
+              showToast('Signed out, but local browser cache cleanup failed. Clear MedHooks site data before sharing this device.');
+            }
+          });
           state.mnemonics = [];
+          state.authorStrikes = {};
+          state.blockedAuthors = {};
+          state.authorWarnings = {};
+          state.authorNotices = [];
           authLoadingActive = false;
           hideActivityLoading();
           cloudInitialIdentityResolved = true;
@@ -2700,13 +2711,20 @@
 
     async function cloudSignOut() {
       if (!cloudApi) return;
+      cloudSignOutInProgress = true;
+      let signOutCompleted = false;
       try {
         await cloudApi.signOut();
+        signOutCompleted = true;
         await storageClient.clearAll();
         showToast('Signed out of MedHooks.');
       } catch (error) {
-        console.error('Sign-out failed:', error);
-        showToast('Could not sign out. Please try again.');
+        console.error(signOutCompleted ? 'Signed out, but local cache cleanup failed:' : 'Sign-out failed:', error);
+        showToast(signOutCompleted
+          ? 'Signed out, but local browser cache cleanup failed. Clear MedHooks site data before sharing this device.'
+          : 'Could not sign out. Please try again.');
+      } finally {
+        cloudSignOutInProgress = false;
       }
     }
 
@@ -5598,12 +5616,19 @@
       const button = document.getElementById('confirmDeleteAccountBtn');
       const status = document.getElementById('deleteAccountStatus');
       button.disabled = true;
+      cloudAccountDeletionInProgress = true;
       status.textContent = 'Preparing account and content deletion…';
       status.classList.remove('hidden');
       status.className = 'text-xs leading-relaxed text-slate-600';
       try {
         const deletionResult = await cloudApi.deleteAccount({ keepPublishedPosts: !deleteAllPublishedPosts });
-        await storageClient.clearAll();
+        let localCacheCleared = true;
+        try {
+          await storageClient.clearAll();
+        } catch (cacheError) {
+          localCacheCleared = false;
+          console.error('Account was deleted, but local browser cache cleanup failed:', cacheError);
+        }
         closeAccountDeletionModal();
         if (deletionResult?.recoveryCode) {
           showRecoveryCodeModal(deletionResult.recoveryCode, deletionResult.recoveryEmailSent === true);
@@ -5617,9 +5642,11 @@
         cloudRole = null;
         state.profileAuthor = null;
         switchTab('browse');
-        showToast(deleteAllPublishedPosts
-          ? 'Account deleted. Your published posts and private account data were removed.'
-          : 'Account deleted. Eligible published posts were retained anonymously; private account data and ineligible posts were removed.');
+        showToast(!localCacheCleared
+          ? 'Account deleted, but local browser cache cleanup failed. Clear MedHooks site data before sharing this device.'
+          : deleteAllPublishedPosts
+            ? 'Account deleted. Your published posts and private account data were removed.'
+            : 'Account deleted. Eligible published posts were retained anonymously; private account data and ineligible posts were removed.');
         try {
           await refreshCloudIdentityAndContent();
         } catch (refreshError) {
@@ -5635,6 +5662,8 @@
         status.className = 'text-xs leading-relaxed text-rose-700';
         status.classList.remove('hidden');
         button.disabled = false;
+      } finally {
+        cloudAccountDeletionInProgress = false;
       }
     }
 

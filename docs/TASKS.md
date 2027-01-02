@@ -570,7 +570,7 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 ## PRIVACY-LEGAL-READINESS-001 — Israel-first, internationally sound privacy readiness (2027-01-02)
 
-- **Priority:** P0/P1 coordination task; **Mission:** M-04 + M-05; **Status:** implementation in progress; source fixes committed; CI 297/297 passed; disposable migration/browser validation passed; production unchanged; **Working branch:** `feat/privacy-legal-readiness-20270102`; **Production:** `Solo` unchanged.
+- **Priority:** P0/P1 coordination task; **Mission:** M-04 + M-05; **Status:** implementation in progress; source fixes committed; CI 300/300 passed; disposable migration/browser validation passed; production unchanged; **Working branch:** `feat/privacy-legal-readiness-20270102`; **Production:** `Solo` unchanged.
 - **Canonical plan:** `docs/PRIVACY-LEGAL-READINESS-PLAN.md`.
 - **Product direction:** Israel-first initial community, internationally open product, one global platform. Do not fork by jurisdiction or assume that leaving Czechia removes GDPR applicability. Confirm actual controller/operator, establishment, users, targeting and processing with qualified counsel.
 - **Execution order:** (0) read-only baseline/evidence; (1) `PRIVACY-ANON-IMAGE-PATH-001` P0; (2) `PRIVACY-CLOUD-IDB-CACHE-001` P1; (3) `OPS-SOURCE-PARITY-002` P1; (4) `LEGACY-POST-LICENCE-001` owner action; (5) P2 storage/retention/Anki fixes; (6) Israeli legal review and GDPR/jurisdiction assessment.
@@ -581,15 +581,16 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 ### PRIVACY-CLOUD-IDB-CACHE-001 — source implementation checkpoint (2027-01-02)
 
-- **Status:** implemented on `feat/privacy-legal-readiness-20270102`; **verification:** CI #53298352978 passed 297/297, 0 failures.
-- **Changes:** cloud mode no longer persists or hydrates server-sourced mnemonic collections through legacy browser persistence; cloud-mode startup clears any legacy snapshot; sign-out and successful account deletion clear the legacy local database; local demo backup/import/reset controls are hidden and guarded in cloud mode.
-- **Not yet complete:** no production deployment, no owner browser acceptance, and no claim that existing users' browsers are fixed until the branch is released. Preserve local demo-mode persistence.
-- **Next:** review diff, run browser acceptance on a disposable account/moderator session after approved release; verify direct IndexedDB inspection is empty for cloud mnemonic rows and moderator metadata.
+- **Status:** implemented on `feat/privacy-legal-readiness-20270102`; **verification:** CI #53299332946 passed 300/300, 0 failures.
+- **Changes:** cloud mode no longer persists/hydrates server-sourced mnemonic collections; cloud startup clears in-memory state before persistent cleanup and fails closed if cleanup fails; `clearAll()` clears both IndexedDB stores plus localStorage fallback and propagates failures; sign-out clears mnemonic, report, audit and moderator-only in-memory state; account deletion and local reset show explicit cleanup warnings; cloud demo backup/import/reset remains blocked.
+- **Verification:** CI #53299332946 passed 300/300. Disposable migration/browser validation #53299191400 is running against the feature branch.
+- **Not yet complete:** no production deployment and no owner browser acceptance. Preserve local demo-mode persistence.
+- **Next manual E2E:** use one browser profile; sign in as moderator; load anonymous-post contributor details and moderation reasons; sign out; confirm the same profile shows no moderator/member cloud rows, reports or audit details; inspect IndexedDB `MedHooksDB` stores `state` and `media` (both empty) and confirm cloud backup/export is unavailable. Repeat after reload. Then test account deletion separately.
 
 
 ### PRIVACY-ANON-IMAGE-PATH-001 — live evidence and implementation design (2027-01-02)
 
-- **Status:** source implementation committed on `feat/privacy-legal-readiness-20270102`; CI 297/297 passed; disposable migration/browser validation [ #53298352967](https://github.com/liorab001/MedHooks/actions/runs/53297222433) is passed. Production rows and Storage objects remain unchanged.
+- **Status:** source implementation committed on `feat/privacy-legal-readiness-20270102`; CI 300/300 passed; disposable migration/browser validation [ #53298352967](https://github.com/liorab001/MedHooks/actions/runs/53297222433) is passed. Production rows and Storage objects remain unchanged.
 - **Live evidence:** one active image post, one anonymous image post, and one UUID-prefixed path. `storage.objects.owner_id` exists as text. Supabase Storage assigns it after upload; service-role/API-key-only copies have null owner. Never edit Storage metadata rows directly.
 - **Implemented:** random `images/<uuid>.<extension>` client uploads; Storage RLS enforces the reserved key format; owner reads/deletes use `owner_id` plus a private security-definer row-ownership helper; the replaced `guard_member_mnemonic_writes` trigger enforces both the random path format and author ownership for direct authenticated writes; `submit-mnemonic` verifies new objects through `storage.objects.owner_id` and accepts unchanged paths only from the submitter's own row. Added migration `20270102121618_privacy_anon_image_storage_owner_paths.sql`, guarded script `scripts/migrate-image-paths-to-identity-independent.mjs`, and runbook `docs/anonymous-image-path-migration-runbook.md`.
 - **Live migration order:** Storage API copy to random key; update `mnemonics.image_path`; verify `published_mnemonics` projection; only then remove old object. Script is dry-run by default and requires `--apply`, `--confirm-live-data-change`, and `MEDHOOKS_ALLOW_LIVE_STORAGE_MUTATION=1` to mutate. It reports counts only, never IDs/paths.
@@ -600,7 +601,7 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 - **Welcome email function:** deployed v1 source checked into `supabase/functions/send-welcome-email/index.ts`; CORS now includes both `https://medhooks.app` and `https://www.medhooks.app`; `supabase/config.toml` declares `verify_jwt = true`. Source is not deployed.
 - **Migration history:** read-only comparison shows all 35 production-applied migration versions match repository filenames exactly. The branch contains one additional unapplied migration `20270102121618_privacy_anon_image_storage_owner_paths.sql`. No production migration was run.
-- **Verification:** CI #53298352978 passed 297/297; disposable migration/browser validation  #53298352967 is passed.
+- **Verification:** CI #53299332946 passed 297/297; disposable migration/browser validation  #53298352967 is passed.
 
 
 ### PRIVACY-NOTICE-ISRAEL-INTERNATIONAL-001 — public notice update (2027-01-02)
@@ -620,7 +621,7 @@ The earlier run #53297222433 passed but checked out `Solo` because the workflow 
 - Feature-branch validation exposed the remaining legacy database guard: `private.guard_member_mnemonic_writes()` still required the Auth UUID as the first image-path segment, rejecting the new random `images/<uuid>.<extension>` path.
 - The migration now replaces that trigger function. It enforces the random key format and checks `storage.objects.owner_id = NEW.author_id::text` for new/changed images submitted by authenticated users. Unchanged paths on the author's own existing row remain allowed for service-role-migrated objects with null owner_id; service-role migration still must use a valid random key.
 - The exact failed-run diagnostic was `Submission insert failed: Mnemonic images must belong to the author account`; no production code/data was involved.
-- CI #53298352978 passed 297/297. Feature-branch disposable migration/browser validation #53298352967 passed.
+- CI #53299332946 passed 297/297. Feature-branch disposable migration/browser validation #53298352967 passed.
 
 
 ### P0 disposable validation result — 2027-01-02
@@ -631,3 +632,16 @@ The earlier run #53297222433 passed but checked out `Solo` because the workflow 
 - Real member/moderator browser integration passed, including file picker upload, private-to-public image access and report/contact-erasure flow.
 - Source regression suite passed 297/297.
 - **Not production deployed:** live UUID-prefixed image remains until explicit owner-approved maintenance sequence and guarded Storage API migration.
+
+
+### P1 shared-browser acceptance checklist — owner-led
+
+1. Use a disposable moderator account in a dedicated browser profile.
+2. Load the moderation queue and inspect a synthetic anonymous post so the browser has moderator-only contributor details and moderation reasons in memory.
+3. Sign out without closing the browser.
+4. Confirm the UI returns to public/guest state and no report, audit, contributor identity or moderation-reason data remains accessible.
+5. Inspect IndexedDB database `MedHooksDB`: object stores `state` and `media` should be empty; the localStorage fallback key `medhooks_state_v1` should be absent.
+6. Reload the same profile and confirm the private data does not reappear and cloud backup/export controls remain unavailable.
+7. Test account deletion separately, including the warning path if local cleanup fails.
+
+This owner-led browser acceptance is still required before the invite-only launch; the 300 unit/regression tests do not replace it.

@@ -53,7 +53,7 @@ async function responseJson(response, label) {
   return value;
 }
 
-async function createSyntheticUser(label, role = "member") {
+async function createSyntheticUser(label) {
   const suffix = randomUUID().replace(/-/g, "").slice(0, 16);
   const email = "medhooks-prod-smoke-" + label + "-" + suffix + "@example.invalid";
   const created = await responseJson(await fetch(supabaseUrl + "/auth/v1/admin/users", {
@@ -482,8 +482,9 @@ async function main() {
   try {
     const member = await createSyntheticUser("member");
     syntheticMemberId = member.id;
+    syntheticMemberAccessToken = member.accessToken;
     const outsider = await createSyntheticUser("outsider");
-    const moderator = await createSyntheticUser("moderator", "moderator");
+    const moderator = await usePreprovisionedSyntheticModerator();
 
     await runSignalDispositionSmoke(member, moderator);
     await runImageApprovalSmoke(member, outsider, moderator);

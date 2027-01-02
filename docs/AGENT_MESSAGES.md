@@ -1753,3 +1753,6 @@ These are deferred and must not block or be mixed into the current computed mode
 - Tests `53296044527`: 293/293 passed. Health `53296044535` and Pages build/deploy `53296043108` passed.
 - Exact 80% threshold is preserved. Zero is a valid confidence value and remains incomplete for a benign/no-positive-match image. The Prevotella 0% report remains incomplete; the synthetic fixture does not establish the per-word cause on that particular image.
 - No broad patrol, live retry, moderation/visibility change, production data mutation, function deployment, secret/provider/billing change, or external image transfer occurred. No follow-up owner action is required for this investigation.
+## MSG-20270102-OCR-CONFIDENCE-001 — final regression rerun
+- The zero-confidence semantic assertion passed in Tests run `53296198281` (attempt 2): 293/293, 0 failures, on commit `fecd11921bb595f87eb2dd710e106c3ebc857dd6`.
+- This confirms zero is accepted as a real numeric score by the aggregation helper; it is not treated as missing. The 80% preflight threshold remains unchanged.

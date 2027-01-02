@@ -1753,3 +1753,7 @@
 - Regression tests passed 293/293 in run `53296044527`; health checks passed in `53296044535`; GitHub Pages build/deploy passed in `53296043108`.
 - Conclusion: API shape and decimal [0,1] scale are correct; existing conversion to percentage is correct. The user's Prevotella 0% remains a valid conservative low-confidence result and its exact per-word cause is not established by the synthetic fixture. Keep 80% threshold; no production OCR code, moderation outcomes, post visibility, data, Storage, functions or secrets changed.
 - Remaining: no further code change is justified unless a future targeted, one-post diagnostic proves otherwise. This investigation does not gate invite-only launch.
+## 2027-01-02 12:18 UTC — final regression rerun
+- The explicit regression assertion that a zero word-confidence value is valid on Tesseract's 0..1 scale was added to the existing confidence test.
+- Re-ran the cancelled Tests job (attempt 2) for commit `fecd11921bb595f87eb2dd710e106c3ebc857dd6`; run `53296198281` passed 293/293, 0 failures.
+- This was a test-only assertion. No production OCR behavior, threshold, moderation action, post visibility, or deployment changed.

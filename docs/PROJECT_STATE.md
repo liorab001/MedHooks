@@ -1,3 +1,18 @@
+# MODERATOR UX + DARK-MODE LOADER POLISH — VERIFIED ON FEATURE BRANCH (2027-01-02)
+
+**Scope:** small post-launch frontend quality-of-life pass. PR #5 targets production branch `Solo`; this checkpoint records the implementation and verification before merge/deployment.
+
+- **Moderator badge:** fixed the shared badge updater to count pending submissions, not pending community reports. The Reports tab retains its own independent pending-report count. Cloud moderator queue is fetched as soon as the active moderator identity is resolved, so the badge is accurate even before opening the Moderator tab. Demo/local mode counts local pending statuses. Queue cap is represented as `100+` rather than implying an exact 100.
+- **Audit-reason convenience:** moderation action modal now pre-fills concise action-specific suggestions for publish/restore, hide, remove, flag, unflag and copyright-clear actions. Suggestions remain editable. Existing 8–1000 character validation and atomic server-side audit RPC are intentionally unchanged; no audit requirement was weakened.
+- **Legacy description rendering:** entity-encoded legacy content is decoded one level before markup detection and then passed through the existing rich-text sanitizer. This fixes visible `&quot;` / `&lt;br />` artifacts without bypassing the allowlist sanitizer.
+- **Dark-mode loader:** keeps the dark navy backdrop and teal accents but renders navy SVG artwork (stethoscope/hook/ECG and wordmark) white in dark mode for legible contrast.
+- **Regression coverage:** new `tests/moderator-ux.test.js` covers the badge split and sign-in initialization, editable reason suggestions with unchanged minimum validation, safe entity-encoded markup rendering, and dark-mode SVG contrast.
+- **CI:** Tests run #2505 (commit `01470b766a6f903255dbac059baa772f7d934f3b`) passed **313/313**. Earlier failed run #2503 was a test-import syntax issue and was corrected; the current run is green. No failing tests remain.
+- **Change boundary:** frontend + regression test only. No Supabase Edge Function, migration, Storage policy, secret/provider/billing, database, Storage object, or production user data was changed.
+- **Next:** merge PR #5 into `Solo`, verify the GitHub Pages deployment, then owner spot-check the moderator badge with a pending post, action reason prefill, escaped legacy description, and dark-mode loading screen. Do not deploy Supabase functions or alter screening rules for this UX work.
+
+---
+
 # IMAGE UPLOAD v21 — OWNER ACCEPTANCE COMPLETE / NEXT QUALITY-OF-LIFE GOAL
 
 **Verified by the project owner on 2027-01-02. This checkpoint supersedes older statements below that describe submit-mnemonic v21 deployment or owner browser acceptance as pending. Historical entries remain for auditability.**

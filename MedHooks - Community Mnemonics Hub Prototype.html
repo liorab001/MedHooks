@@ -1082,6 +1082,9 @@
     .mh-loading-overlay.hidden{display:none}
     html.mh-loading-active,html.mh-loading-active body{height:100%;overflow:hidden!important;overscroll-behavior:none}
     html.dark .mh-loading-overlay{background:rgba(15,23,42,.985);color:#e2e8f0}
+    html.dark .mh-loader-scene [fill="#0A2A43"]{fill:#f8fafc !important}
+    html.dark .mh-loader-scene [stroke="#0A2A43"]{stroke:#f8fafc !important}
+    html.dark .mh-loader-wordmark{fill:#f8fafc}
     .mh-loader-stage{width:min(100%,1080px,calc((100dvh - 40px)*1.666667));height:auto;max-height:calc(100dvh - 40px);aspect-ratio:5/3;display:grid;place-items:center}
     .mh-loader-scene{display:block;width:100%;height:100%;overflow:visible}
     .mh-loader-wordmark{font-weight:750;letter-spacing:-1.7px}
@@ -1186,7 +1189,7 @@
             <button type="button" data-tab="about" onclick="switchTab('about')" class="nav-tab inline-nav-tab" data-i18n="navAbout">About</button>
             <button type="button" data-tab="moderator" onclick="switchTab('moderator')" class="nav-tab mod-nav-btn inline-nav-tab hidden">
               <span data-i18n="navModerator">Moderator</span>
-              <span class="mod-pending-badge inline-flex items-center justify-center min-w-[18px] h-4 px-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">1</span>
+              <span class="mod-pending-badge inline-flex items-center justify-center min-w-[18px] h-4 px-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800" title="Pending submissions awaiting moderator review" aria-label="Pending submissions awaiting moderator review">0</span>
             </button>
           </nav>
         </div>
@@ -1282,7 +1285,7 @@
           </svg>
           <span data-i18n="navModeratorQueue">Moderator Queue</span>
         </span>
-        <span id="pendingBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">1</span>
+        <span id="pendingBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800" title="Pending submissions awaiting moderator review" aria-label="Pending submissions awaiting moderator review">0</span>
       </button>
 
       <div class="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
@@ -1652,7 +1655,7 @@
         </div>
         <div class="inline-flex p-1 rounded-xl bg-slate-200/70 self-start">
           <button type="button" onclick="switchModTab('reports')" id="modTabReports" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">
-            Reports (<span id="modReportsCount">1</span>)
+            Reports (<span id="modReportsCount">0</span>)
           </button>
           <button type="button" onclick="switchModTab('content')" id="modTabContent" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
             Manage posts
@@ -1764,9 +1767,9 @@
             <p id="moderationClarificationTemplateText" class="text-[11px] leading-relaxed text-slate-700"></p>
           </div>
           <label for="moderationActionReason" class="block text-xs font-semibold text-slate-700">Reason (required)</label>
-          <textarea id="moderationActionReason" rows="4" maxlength="1000" placeholder="Explain what you observed and why this action is appropriate (8–1000 characters)." class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
+          <textarea id="moderationActionReason" rows="4" maxlength="1000" placeholder="Edit the suggested audit note if needed (8–1000 characters)." class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
           <div class="flex items-center justify-between gap-3">
-            <span class="text-[11px] text-slate-500">8–1000 characters. Visible to moderators; do not include patient or private personal data.</span>
+            <span class="text-[11px] text-slate-500">A suggested audit note is prefilled; edit when needed (8–1000 characters). Visible to moderators; do not include patient or private personal data.</span>
             <div class="flex gap-2">
               <button type="button" onclick="closeCloudModerationModal()" class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700">Cancel</button>
               <button id="moderationActionConfirm" type="button" onclick="cloudConfirmModerationAction()" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Record action</button>
@@ -2398,6 +2401,7 @@
     let cloudProfile = null;
     let cloudRole = null;
     let cloudReports = [];
+    let cloudPendingSubmissions = [];
     let cloudModeratorPosts = [];
     let pendingCloudModeration = null;
     let cloudAuthUnsubscribe = null;
@@ -2588,15 +2592,16 @@
       state.role = ['moderator', 'admin'].includes(roleName) && !cloudRole?.is_suspended ? 'moderator' : 'student';
       updateCloudAuthUI();
       await refreshCloudContent();
-      if (state.activeTab === 'moderator') {
-        if (state.role === 'moderator') {
-          await renderCloudModeratorQueue();
-        } else {
-          cloudReports = [];
-          cloudModeratorPosts = [];
-          pendingCloudModeration = null;
-          switchTab('browse');
-        }
+      if (state.role === 'moderator') {
+        // Fetch the moderator-only pending queue as soon as the active moderator identity
+        // is resolved, so the navigation badge is correct even before opening the queue tab.
+        await renderCloudModeratorQueue();
+      } else {
+        cloudReports = [];
+        cloudPendingSubmissions = [];
+        cloudModeratorPosts = [];
+        pendingCloudModeration = null;
+        if (state.activeTab === 'moderator') switchTab('browse');
       }
       updateBadges();
       cloudInitialIdentityResolved = true;
@@ -2618,6 +2623,7 @@
       state.authorWarnings = {};
       state.authorNotices = [];
       cloudReports = [];
+      cloudPendingSubmissions = [];
       cloudModeratorPosts = [];
       pendingCloudModeration = null;
 
@@ -2669,6 +2675,7 @@
           cloudInitialIdentityResolved = true;
           state.profileAuthor = null;
           cloudReports = [];
+          cloudPendingSubmissions = [];
           cloudModeratorPosts = [];
           pendingCloudModeration = null;
           if (state.activeTab === 'profile' || state.activeTab === 'moderator') switchTab('browse');
@@ -3160,6 +3167,31 @@
       return '<div class="space-y-2">' + imageEvidenceMarkup + groupMarkup + incompleteMarkup + legacyFallback + '</div>';
     }
 
+    const MODERATION_ACTION_REASON_SUGGESTIONS = Object.freeze({
+      publish: 'Reviewed by moderator; approved for publication.',
+      hide: 'Reviewed by moderator; not approved for publication.',
+      remove: 'Reviewed by moderator; removed under community policy.',
+      flag: 'Reviewed by moderator; flagged for follow-up.',
+      unflag: 'Reviewed by moderator; follow-up flag cleared after review.',
+      clear_copyright_risk: 'Reviewed by moderator; copyright concern cleared after inspection.'
+    });
+
+    function getModerationActionReasonSuggestion(action, post, classification = 'general') {
+      if (action === 'publish' && classification === 'copyright_cleared') {
+        return 'Reviewed by moderator; copyright concern cleared and post approved.';
+      }
+      if (action === 'publish' && post && post.status && post.status !== 'pending') {
+        return 'Reviewed by moderator; post restored to public browsing.';
+      }
+      if (classification === 'copyright_suspected' && action === 'hide') {
+        return 'Potential copyright concern; post hidden pending verification.';
+      }
+      if (classification === 'copyright_suspected' && action === 'flag') {
+        return 'Potential copyright concern; flagged for verification.';
+      }
+      return MODERATION_ACTION_REASON_SUGGESTIONS[action] || '';
+    }
+
     function openCloudModerationModal(id, action, reportId = null) {
       if (!cloudUser || !id || !['publish', 'hide', 'remove', 'flag', 'unflag', 'clear_copyright_risk'].includes(action)) {
         showToast('Moderator access is required.');
@@ -3188,6 +3220,9 @@
           classificationSelect.value = 'general';
         }
       }
+      document.getElementById('moderationActionReason').value = getModerationActionReasonSuggestion(
+        action, post, classificationSelect?.value || 'general'
+      );
       document.getElementById('moderationActionHelp').textContent = action === 'flag'
         ? 'This adds an internal moderator flag for follow-up. It does not hide the post or create a community report.'
         : action === 'unflag'
@@ -3865,6 +3900,7 @@
       if (desc) desc.textContent = 'Review rights-holder notices and community reports, browse any post for direct moderation, and inspect the audit trail. Every action is recorded.';
       try {
         const queue = await cloudApi.getModeratorQueue();
+        cloudPendingSubmissions = Array.isArray(queue.pending) ? queue.pending : [];
         cloudReports = await Promise.all((queue.reports || []).map(async report => {
           // A PostgREST nested relation can be absent even when mnemonic_id is
           // present (for example, when relationship embedding is unavailable).
@@ -4098,8 +4134,10 @@
 
     function renderRichValue(value, flaggedTerms) {
       const str = String(value == null ? '' : value);
-      if (/<[a-z][\s\S]*>/i.test(str)) {
-        const safeHtml = sanitizeRichHtml(str);
+      // Decode one level of legacy entity-encoded content before deciding whether it is rich markup.
+      const decoded = /&(?:quot|#0*39|apos|amp|lt|gt|nbsp);/i.test(str) ? decodeHtmlEntities(str) : str;
+      if (/<[a-z][\s\S]*>/i.test(decoded)) {
+        const safeHtml = sanitizeRichHtml(decoded);
         const terms = Array.isArray(flaggedTerms) ? flaggedTerms.filter(Boolean) : [];
         if (terms.length === 0 || typeof document === 'undefined') return safeHtml;
         // Highlight flagged terms inside text nodes so rich formatting (colors, bold) is preserved.
@@ -4117,8 +4155,6 @@
         });
         return tpl.innerHTML;
       }
-      // Decode any HTML entities left over from previously saved plain-text posts so we don't double-escape them.
-      const decoded = /&(?:quot|#0*39|apos|amp|lt|gt|nbsp);/i.test(str) ? decodeHtmlEntities(str) : str;
       return renderHighlightedText(decoded, flaggedTerms);
     }
 
@@ -7301,10 +7337,16 @@
     }
 
     function updateBadges() {
-      const n = cloudMode ? cloudReports.length : state.reports.length;
-      document.getElementById('pendingBadge').textContent = n;
-      document.querySelectorAll('.mod-pending-badge').forEach(el => { el.textContent = n; });
-      document.getElementById('modReportsCount').textContent = n;
+      const reportCount = cloudMode ? cloudReports.length : state.reports.length;
+      const pendingSubmissionCount = cloudMode
+        ? cloudPendingSubmissions.length
+        : state.mnemonics.filter(post => ['pending', 'pending_review'].includes(post.status)).length;
+      const pendingLabel = pendingSubmissionCount >= 100 ? '100+' : String(pendingSubmissionCount);
+      const pendingBadge = document.getElementById('pendingBadge');
+      const reportBadge = document.getElementById('modReportsCount');
+      if (pendingBadge) pendingBadge.textContent = pendingLabel;
+      document.querySelectorAll('.mod-pending-badge').forEach(el => { el.textContent = pendingLabel; });
+      if (reportBadge) reportBadge.textContent = String(reportCount);
     }
 
     // Moderator Queue

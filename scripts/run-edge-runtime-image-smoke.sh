@@ -276,7 +276,8 @@ if (result.combined_blocked === true) {
   const checks = [
     ["combined OCR/visual workload completed safely", result.ok === true],
     ["raw OCR text and image pixels were not retained", result.raw_text_retained === false && result.raw_pixels_retained === false],
-    ["face geometry and barcode payload were not retained", result.raw_face_data_retained === false && result.raw_payload_retained === false],
+    ["face detector is explicitly deferred, not treated as clear", result.face_status === "not_configured" && result.face_detector_deferred === true && result.face_detection_clearance === false],
+    ["barcode payload was not retained", result.raw_payload_retained === false],
     ["no outbound network was attempted", result.network_attempts === 0],
     ["external image vision stayed disabled", result.external_vision_allowed === false],
     ["runtime limits were unchanged", result.resource_limits?.cpu_soft_limit_ms === 1500 && result.resource_limits?.cpu_hard_limit_ms === 2000 && result.resource_limits?.memory_limit_mb === 256],

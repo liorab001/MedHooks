@@ -1711,3 +1711,8 @@
 - **Commits:** `5e7256b0c9f66e2e6327d853929ce2438d2ecc29`, `08e7a876c763711e17f23024b9da9ab455f48727`, `45c4e7019447dda03d650d5432edf67c4d8504ef`, `f88d43ea52115d181726581744ede5316d5c3713`.
 - **Checks:** live Supabase read-only inspection confirmed production functions `submit-mnemonic` v20 and `mnemonic-patrol` v24 ACTIVE, both `verify_jwt=true`; no production write/retry/patrol was executed. GitHub Actions verification pending at log time.
 - **Remaining:** inspect CI/health/Pages results on final Solo head; after Pages deployment, owner/moderator must deliberately click the single-post Retry local checks action and inspect a newly generated report. Do not run broad patrols or alter moderation outcome. Threshold and privacy boundaries unchanged.
+
+### Verification follow-up — SCREENING-OCR-RETRY-UNBLOCK-001
+- The first regression run exposed an outdated assertion in `tests/moderation-direct-actions.test.js` that still required the old version gate. Updated the assertion to verify the new unconditional retry eligibility for the incomplete image_text_pii module.
+- Final source head `cad8e86b4f60510c9fc6b4856236c89495e24ca4`: tests #53293008718 passed **291/291**; health #53293008743 passed; Pages deployment #53293007554 succeeded. The earlier failed test runs were superseded by this green final run.
+- Remaining verification is an authenticated moderator click on the targeted Prevotella Spp. retry and inspection of a newly exported report. No live retry or broad patrol was run by this session.

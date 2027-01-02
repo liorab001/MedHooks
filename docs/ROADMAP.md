@@ -699,3 +699,14 @@ This supersedes earlier roadmap language that treated broad detector research/co
 - M-06.7: document GDPR and additional jurisdiction applicability before active targeting/expansion; maintain global baseline protections meanwhile.
 
 **Canonical execution plan:** `docs/PRIVACY-LEGAL-READINESS-PLAN.md`. This mission does not authorize production changes, paid services, or a Netlify dependency. Existing release contract remains in force; these new P0/P1 privacy findings add concrete gates without reopening detector perfection.
+
+
+## Migration filename parity correction (2027-01-02)
+
+The applied Supabase migration versions are authoritative. Four repository filenames were aligned to the exact versions recorded in the live migration history; SQL contents were not changed:
+- `20270101020000_atomic_reasoned_report_resolution.sql` → `20270102000834_atomic_reasoned_report_resolution.sql`
+- `20270101030000_moderation_signal_dispositions.sql` → `20270102000848_moderation_signal_dispositions.sql`
+- `20270102090000_omit_reference_urls_from_demo_mnemonics.sql` → `20270102083815_omit_reference_urls_from_demo_mnemonics.sql`
+- `20270102090100_fix_curated_demo_reference_cleanup_scope.sql` → `20270102083833_fix_curated_demo_reference_cleanup_scope.sql`
+
+Read-only comparison now reports 35/35 local migration versions matching the live history. Historical log entries retain their original wording; use the corrected filenames above for current work. No migration was applied to production.

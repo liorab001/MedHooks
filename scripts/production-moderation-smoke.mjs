@@ -103,6 +103,7 @@ async function createSyntheticUser(label, role = "member") {
 
 async function uploadImage(member, fixture, label) {
   const path = member.id + "/" + randomUUID() + ".png";
+  createdStoragePaths.push(path);
   const encoded = path.split("/").map(encodeURIComponent).join("/");
   const bytes = Buffer.from(fixture.base64, "base64");
   assert.ok(bytes.length > 32, label + " synthetic fixture is empty.");
@@ -117,7 +118,6 @@ async function uploadImage(member, fixture, label) {
     body: bytes,
   });
   await responseJson(response, label + " authenticated private image upload");
-  createdStoragePaths.push(path);
   return { path, bytes };
 }
 
@@ -321,8 +321,39 @@ async function runReportRpcAvailabilitySmoke(moderator) {
 
 async function cleanup() {
   const failures = [];
+  let storageCleanupOk = true;
+  let postResetOk = true;
+  let memberPrepared = false;
 
-  // Remove exact synthetic Storage objects first.
+  // Re-list the synthetic member's folder as well as tracked paths, so an
+  // upload whose HTTP response was interrupted is still cleaned up.
+  if (syntheticMemberId) {
+    try {
+      const objects = await responseJson(await fetch(
+        supabaseUrl + "/storage/v1/object/list/medhooks-images",
+        {
+          method: "POST",
+          headers: headers(serviceRoleKey, serviceRoleKey),
+          body: JSON.stringify({
+            prefix: syntheticMemberId,
+            limit: 100,
+            offset: 0,
+            sortBy: { column: "name", order: "asc" },
+          }),
+        },
+      ), "Synthetic Storage cleanup listing");
+      for (const object of objects) {
+        if (object?.name && object.id) {
+          const path = syntheticMemberId + "/" + object.name;
+          if (!createdStoragePaths.includes(path)) createdStoragePaths.push(path);
+        }
+      }
+    } catch {
+      failures.push("storage-list:" + syntheticMemberId);
+      storageCleanupOk = false;
+    }
+  }
+
   for (const path of createdStoragePaths) {
     try {
       const r = await fetch(supabaseUrl + "/storage/v1/object/medhooks-images", {
@@ -330,24 +361,40 @@ async function cleanup() {
         headers: headers(serviceRoleKey, serviceRoleKey),
         body: JSON.stringify({ prefixes: [path] }),
       });
-      if (!r.ok) failures.push("storage:" + path);
-    } catch { failures.push("storage:" + path); }
+      if (!r.ok) {
+        failures.push("storage:" + path);
+        storageCleanupOk = false;
+      }
+    } catch {
+      failures.push("storage:" + path);
+      storageCleanupOk = false;
+    }
   }
 
   // The service-role API intentionally has no direct DELETE grant on mnemonics.
   // Use the product's account-deletion preparation RPC for the synthetic member.
-  for (const id of createdPostIds) {
-    try {
-      const r = await fetch(supabaseUrl + "/rest/v1/mnemonics?id=eq." + encodeURIComponent(id), {
-        method: "PATCH",
-        headers: headers(serviceRoleKey, serviceRoleKey, { Prefer: "return=minimal" }),
-        body: JSON.stringify({ license_accepted_at: null, legacy_rights_reconfirmed_at: null }),
-      });
-      if (!r.ok) failures.push("post-license-reset:" + id);
-    } catch { failures.push("post-license-reset:" + id); }
+  if (storageCleanupOk) {
+    for (const id of createdPostIds) {
+      try {
+        const r = await fetch(supabaseUrl + "/rest/v1/mnemonics?id=eq." + encodeURIComponent(id), {
+          method: "PATCH",
+          headers: headers(serviceRoleKey, serviceRoleKey, { Prefer: "return=minimal" }),
+          body: JSON.stringify({ license_accepted_at: null, legacy_rights_reconfirmed_at: null }),
+        });
+        if (!r.ok) {
+          failures.push("post-license-reset:" + id);
+          postResetOk = false;
+        }
+      } catch {
+        failures.push("post-license-reset:" + id);
+        postResetOk = false;
+      }
+    }
+  } else {
+    postResetOk = false;
   }
 
-  if (syntheticMemberId) {
+  if (syntheticMemberId && storageCleanupOk && postResetOk) {
     try {
       const prepared = await responseJson(await fetch(supabaseUrl + "/rest/v1/rpc/prepare_medhooks_account_deletion", {
         method: "POST",
@@ -358,26 +405,39 @@ async function cleanup() {
         "Synthetic cleanup must not retain any published test post.");
       assert.equal(Number(prepared.removed_count || 0), createdPostIds.length,
         "Synthetic account cleanup did not remove every test post.");
-    } catch { failures.push("account-preparation:" + syntheticMemberId); }
+      memberPrepared = true;
+    } catch {
+      failures.push("account-preparation:" + syntheticMemberId);
+    }
   }
 
   for (const id of createdUserIds.reverse()) {
+    if (id === syntheticMemberId && !memberPrepared) {
+      failures.push("auth-user-kept-for-safe-retry:" + id);
+      continue;
+    }
     try {
       const r = await fetch(supabaseUrl + "/auth/v1/admin/users/" + encodeURIComponent(id), {
         method: "DELETE", headers: headers(serviceRoleKey, serviceRoleKey),
       });
       if (!r.ok) failures.push("auth-user:" + id);
-    } catch { failures.push("auth-user:" + id); }
+    } catch {
+      failures.push("auth-user:" + id);
+    }
   }
 
-  for (const id of createdPostIds) {
-    try {
-      const rows = await responseJson(await fetch(
-        supabaseUrl + "/rest/v1/mnemonics?id=eq." + encodeURIComponent(id) + "&select=id",
-        { headers: headers(serviceRoleKey, serviceRoleKey) },
-      ), "Synthetic post cleanup verification");
-      if (rows.length !== 0) failures.push("post-still-present:" + id);
-    } catch { failures.push("post-verification:" + id); }
+  if (memberPrepared) {
+    for (const id of createdPostIds) {
+      try {
+        const rows = await responseJson(await fetch(
+          supabaseUrl + "/rest/v1/mnemonics?id=eq." + encodeURIComponent(id) + "&select=id",
+          { headers: headers(serviceRoleKey, serviceRoleKey) },
+        ), "Synthetic post cleanup verification");
+        if (rows.length !== 0) failures.push("post-still-present:" + id);
+      } catch {
+        failures.push("post-verification:" + id);
+      }
+    }
   }
 
   if (failures.length) {

@@ -1747,3 +1747,8 @@ Created `feat/privacy-legal-readiness-20270102` from Solo and recorded the execu
 ## 2027-01-02 — Validation workflow scope correction
 
 The disposable workflow had a hard-coded checkout of Solo despite running on feature branches. Removed that pin so it validates the triggering ref. The previous green run validated Solo only; feature-branch validation #53297603457 is now running. No production changes.
+
+
+## 2027-01-02 — P0 trigger finding
+
+Disposable integration log confirmed the old database trigger rejected the new random image path. Updated the feature migration to replace the trigger with random-path format and author ownership checks. CI 297/297; feature-branch validation #53298352967 pending. No production mutation.

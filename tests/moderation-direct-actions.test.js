@@ -302,6 +302,11 @@ test('zero-work patrol reports published, current, and intentionally deferred co
 test('review-required posts without recorded positive signals are surfaced in the counted Category 2 queue', () => {
   assert.match(html, /function hasPostAutomatedReviewSignal\(post\)[\s\S]*?return Boolean\(post\?\.aiModerationFlagged \|\| post\?\.copyrightRiskFlagged \|\| policy\.review_required\)/);
   assert.match(html, /const automatedReviewCount = cloudModeratorPosts\.filter\(hasPostAutomatedReviewSignal\)\.length/);
+  const queueRenderer = html.slice(html.indexOf('async function renderCloudModeratorQueue'), html.indexOf('// Language Switcher'));
+  assert.match(queueRenderer, /await renderCloudModeratorContent\(\)/);
+  assert.match(queueRenderer, /cloudModeratorPosts\.filter\(hasPostAutomatedReviewSignal\)\.length/);
+  assert.match(queueRenderer, /posts need automated review/);
+  assert.match(queueRenderer, /openAutomatedReviewQueue\(\)/);
   assert.match(html, /function openAutomatedReviewQueue\(\)[\s\S]*?filter\.value = 'review_signals'/);
   assert.match(html, /\['screening', 'automated'\]\.includes\(tab\)/);
   assert.match(html, /\['reports', 'content', 'automated', 'screening', 'strikes', 'audit'\]/);

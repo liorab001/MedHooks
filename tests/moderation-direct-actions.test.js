@@ -281,3 +281,16 @@ test('screening follow-up queue separates incomplete checks from unresolved posi
   assert.match(helpers, /getPostOpenPolicySignals\(post\)\.length \|\| post\?\.copyrightRiskFlagged/);
   assert.match(helpers, /post\?\.aiModerationFlagged \|\| post\?\.copyrightRiskFlagged \|\| policy\.review_required/);
 });
+
+
+test('zero-work patrol reports published, current, and intentionally deferred counts without claiming all are current', () => {
+  const patrol = readFileSync(new URL('../supabase/functions/mnemonic-patrol/index.ts', import.meta.url), 'utf8');
+  assert.match(patrol, /deferredForManualReview: manualReviewHeld/);
+  assert.match(patrol, /deferredForProviderQuota: quotaBlocked/);
+  assert.match(patrol, /upToDate,/);
+  assert.match(patrol, /No posts were selected for this patrol\. Some image checks are intentionally deferred/);
+  assert.doesNotMatch(patrol, /upToDate: allPosts\.length/);
+  assert.match(html, /deferredForManualReview/);
+  assert.match(html, /deferredForProviderQuota/);
+  assert.match(html, /No posts were selected\. Check the screening status before interpreting this as clearance/);
+});

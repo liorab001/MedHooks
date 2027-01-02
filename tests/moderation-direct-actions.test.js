@@ -96,7 +96,7 @@ test('Manage posts exposes computed review signals and incomplete screening as s
   assert.match(managedRenderer, /signal\.module_id, signal\.category, signal\.priority/);
   assert.match(managedRenderer, /Number\(hasPostAutomatedReviewSignal\(b\)\) - Number\(hasPostAutomatedReviewSignal\(a\)\)/);
   assert.match(managedRenderer, /Automated review/);
-  assert.match(managedRenderer, /Checks incomplete/);
+  assert.match(managedRenderer, /Screening follow-up/);
 });
 
 

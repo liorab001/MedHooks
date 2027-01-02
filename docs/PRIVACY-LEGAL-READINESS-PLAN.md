@@ -157,3 +157,12 @@ A final integration check found that the feature branch and `Solo` have diverged
 The backup workflow source has been inspected, but the latest successful encrypted artifact and its recovery have not been independently verified. Its 32-character minimum is not proof of cryptographic entropy. The owner must verify the artifact, integrity sidecar, passphrase quality and isolated decrypt/restore without disclosing the secret.
 
 Production remains blocked: read-only inspection still finds one active and one published UUID-prefixed image path. Obtain explicit owner approval for the maintenance window and each live migration/deployment stage; do not infer approval from this handoff.
+
+
+## Owner acceptance update — 2027-01-02
+
+The owner observed a stale Moderator navigation item after changing from an administrator account to a regular account. The click was rejected, and the item disappeared after reload. A feature-branch UI fix now resets moderator affordances on auth transitions and derives visibility from the currently resolved server-side role. A regression test was added; the initial CI attempt exposed two outdated test assertions and the latest run must be checked before declaring this fix verified.
+
+The owner also tested account deletion with two newly uploaded posts, one anonymous and one attributed. The success toast appeared and both posts disappeared from the owner's view. This is recorded as manual UI evidence only; backend deletion of rows, Auth identity, and Storage objects has not been independently verified.
+
+The broader shared-browser test remains partial. IndexedDB stores, localStorage key, guest access to moderator data, cloud backup/export, and cleanup-failure warning still require verification. No production operation was performed.

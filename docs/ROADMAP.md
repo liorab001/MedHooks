@@ -592,3 +592,14 @@ All four are deferred. No code, UI, demo records, email templates, sender settin
 - The two missing production migrations are 20270101020000_atomic_reasoned_report_resolution and 20270101030000_moderation_signal_dispositions.
 - Read-only database catalog inspection confirms the report-resolution RPC, computed-signal-disposition RPC and moderation_signal_dispositions table are absent in production. The disposable acceptance already proves both migrations and their workflows on Solo; they have not been applied to production.
 - This is part of Gate 4 and must be included in the owner-reviewed rollout order. Do not apply either migration without separate explicit owner approval.
+
+
+## Production rollout checkpoint — 2027-01-02
+
+- Owner authorization received for production migrations, tested function deployment and synthetic smoke.
+- Applied migrations 20270102000834 and 20270102000848 successfully. Production migration history now matches Solo at 33 applied migrations; both RPCs and the signal-disposition table verified in the catalog.
+- submit-mnemonic v18 / mnemonic-patrol v21 remain deployed. Production function parity is not complete.
+- Solo candidate remains local-first: text-only Moderations input, image posts held until audited human approval, patrol external vision disabled. The image status never reaches screened for an image-bearing submission.
+- MediaPipe model provenance, hashes, Apache license and third-party notice were added. Isolated runtime proof passed OCR, face, combined OCR/visual and perceptual tests; barcode matrix missed only UPC-E. This is explicitly non-blocking and remains unverified. Rerun #53221674982 is queued with that limitation correctly classified.
+- After current runtime and regression checks pass, enable the one-shot deployment workflow behind an explicit approval marker and full preflight. Then verify deployed function versions/source and run synthetic production smoke. No live patrol or real-user data changes.
+

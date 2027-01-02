@@ -43,6 +43,12 @@ jobs:
           deno info supabase/functions/mnemonic-patrol/index.ts | sed -n '1,80p'
           echo "::endgroup::"
 
+      - name: Inventory large cached package and binary assets
+        run: |
+          echo "::group::Deno cache files larger than 500 KiB"
+          find "$HOME/.cache/deno" -type f -size +500k -printf '%s %p\\n' | sort -nr | head -n 60
+          echo "::endgroup::"
+
       - name: Publish machine-readable dependency graphs
         uses: actions/upload-artifact@v4
         with:

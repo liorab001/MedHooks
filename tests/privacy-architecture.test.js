@@ -28,10 +28,10 @@ test("image provider disclosure stays conservative until production privacy pari
   const parityTask = taskflow.split("\n").find((line) => line.startsWith("| IMAGE-PRODUCTION-PRIVACY-PARITY-001 |"));
   assert.ok(parityTask, "production privacy parity remains a tracked P0 task");
   assert.match(parityTask, /\| M-04 \| P0 \|/);
-  assert.match(parityTask, /Solo candidate now uses local OCR\\+QR\\/barcode and mandatory human image approval; protected production rollout pending/);
-  assert.match(taskflow, /`submit-mnemonic` v18 and `mnemonic-patrol` v21, both ACTIVE with `verify_jwt=true`/);
-  assert.match(taskflow, /Every image-bearing submission remains private\\/pending and cannot reach the `screened` publication state/);
-  assert.match(taskflow, /Moderations receives text only; no image data URL is sent/);
+  assert.ok(parityTask.includes("Solo candidate now uses local OCR+QR/barcode and mandatory human image approval; protected production rollout pending"));
+  assert.ok(taskflow.includes("`submit-mnemonic` v18 and `mnemonic-patrol` v21, both ACTIVE with `verify_jwt=true`"));
+  assert.ok(taskflow.includes("Every image-bearing submission remains private/pending and cannot reach the `screened` publication state"));
+  assert.ok(taskflow.includes("Moderations receives text only; no image data URL is sent"));
 });
 
 test("recovery tables persist only opaque token/hash and exact post mapping, with no identity columns", () => {

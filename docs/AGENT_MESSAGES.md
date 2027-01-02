@@ -1987,3 +1987,17 @@ These are deferred and must not block or be mixed into the current computed mode
 - **Production acceptance is not yet fully proven.** A real authenticated image submission and end-to-end checks remain required: upload, pending-review state, moderator private preview, human approval/public image visibility, and a text-only submission regression check. Do not mark image submission acceptance complete until these are verified.
 - Source-lineage caveat remains: Supabase's deployed-source retrieval did not provide the previous v20 source for a cryptographic before/after comparison. The replacement is the current Solo source, its dependency bundle compiled successfully, and the post-deploy inventory confirms no unrelated function changed.
 - This deployment record supersedes the earlier pending-deployment statements immediately above/in prior taskflow entries. Do not redeploy or modify other functions as part of this task.
+
+
+## MSG-20270102-IMAGE-UPLOAD-V21-OWNER-ACCEPTANCE-001 — live acceptance complete
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** Owner-led live acceptance PASS for the deployed `submit-mnemonic` v21.
+- Owner confirmed a real image submission succeeded and entered pending review; moderator private preview displayed the image; owner recorded audited approval; the published post and image rendered correctly; public visibility was confirmed while logged out; a separate text-only submission also worked.
+- This closes the v21 image-upload acceptance scope: upload, pending queue, private moderator preview, audited human approval, published/public image rendering, and text-only regression. Do not repeat deployment or alter unrelated Edge Functions.
+- The sample screening report still showed incomplete OCR/layout/image-safety/image-content/text-PII/non-text-PII checks, with face detection not configured. Incomplete/abstaining checks are not clearance. Keep all image-bearing posts in manual review for now.
+- **Next quality-of-life objective, not a launch blocker:** automatic publication only after all required screening/privacy checks pass; flagged, uncertain, incomplete, unavailable, or abstaining checks remain in human review. Preserve the existing upload, screening, privacy, reporting, audit, and moderator-removal behavior.
+- Backlog: clarify the moderator badge counter's meaning and show accurate distinct queue counts; add predefined approval/decline/removal audit-reason templates with optional detail and no arbitrary 8-character friction for routine actions; investigate escaped markup visible in moderator description text. These are UX improvements, not deployment blockers.
+- Do not claim same-browser sign-out/cache isolation or removed-post image non-exposure were tested in this acceptance; retain separately if still required by the privacy taskflow.

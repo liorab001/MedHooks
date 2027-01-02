@@ -1301,3 +1301,16 @@ MedHooks includes the MediaPipe Face Detection BlazeFace sparse full-range versi
 - Full Apache License 2.0 text: `third_party_licenses/MEDIAPIPE-BLAZEFACE-APACHE-2.0.txt`.
 
 The model is loaded from bundled source assets; no TFHub/Kaggle runtime fetch is permitted. The detector returns only a redacted presence status and does not retain face geometry. Its negative result remains unverified and is never a clearance signal.
+
+
+
+## tesseract-wasm 0.11.0 — BSD 2-Clause
+
+MedHooks uses the low-level Tesseract WebAssembly OCR engine locally for bounded English text extraction from user-uploaded images. The worker supplies its own bundled WASM bytes and the vendored English traineddata; it does not fetch models or transfer user images to a third party. Upstream: https://github.com/robertknight/tesseract-wasm. Full BSD-2-Clause licence: `third_party_licenses/TESSERACT-WASM-BSD-2-CLAUSE.txt`.
+
+
+## Tesseract English traineddata 4.0.0_best_int — Apache License 2.0
+
+MedHooks vendors the English-only integerized Tesseract traineddata from `naptha/tessdata`, branch `gh-pages`, path `4.0.0_best_int/eng.traineddata.gz`, upstream blob `730a6a59010b9440e38dd85f9fe6b6bf0637e6eb`. The compressed model is embedded in the local OCR module and decompressed in memory by the Edge Function. It is not downloaded at runtime. Upstream: https://github.com/naptha/tessdata. Full Apache License 2.0 text: `third_party_licenses/TESSDATA-APACHE-2.0.txt`.
+
+The OCR module returns only redacted signal categories and counts. It does not retain recognized text, and an OCR no-match is not a clearance signal.

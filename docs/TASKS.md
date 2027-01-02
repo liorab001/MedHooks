@@ -469,3 +469,11 @@ These are **documentation-only backlog items** requested by the project owner. T
 - **UI:** Added a dedicated Screening follow-up tab/count to Moderator Queue. It reuses the Manage posts card renderer and actions, filters to Category 3 only, and labels those cards with the number of incomplete checks. Existing broad failed/incomplete filter remains available as a diagnostic filter.
 - **Safety:** No auto-hide, auto-remove, auto-flag, report creation, or publication change. Incomplete checks remain uncertainty, not a positive finding or clearance.
 - **Verification:** Regression coverage added for queue visibility and Category 2 precedence. Run the full test suite, health checks and GitHub Pages deployment on Solo. Do not use Netlify or mutate production backend/data.
+
+
+### UX-LOADING-VIEWPORT-001 — Center loading screen and prevent scrolling
+- **Status:** Implemented on `Solo`; automated verification and GitHub Pages deployment pending.
+- **Requirement:** The shared login/submission loading overlay must occupy the viewport, keep the full branded animation and MedHooks title centered and visible, and prevent both overlay and background-page scrolling.
+- **Implementation:** Replaced vertical overlay scrolling with a fixed viewport-sized, overflow-hidden layer; sized the scene against viewport height on desktop and mobile; lock document scrolling while visible and restore it when hidden.
+- **Scope:** Preserve animation, login/submission stages, retry/dismiss actions, accessibility and reduced-motion behavior. No moderation, backend, production data, email branding, or Netlify changes.
+- **Verification:** Regression assertions added for viewport sizing and scroll-lock lifecycle. Run full tests, health checks and GitHub Pages deployment on `Solo`.

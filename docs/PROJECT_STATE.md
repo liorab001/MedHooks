@@ -1445,3 +1445,11 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Validation: Tests #53306958714 passed 302/302. Disposable migration/browser workflow #53306958693 passed, including actual member upload, private Storage checks, moderator preview, approval and public read after approval.
 - Production remains unchanged: 35 migrations through 20270102083833; new privacy migration unapplied; submit v20 and patrol v24 active/JWT-verified; one active published UUID-folder image path remains. No production migration, Storage mutation, Edge Function deploy or Pages release.
 - Remaining: draft PR/review only; explicit approval before merge/deploy; verified restorable backup; owner same-browser sign-out/cache acceptance; three legacy licence outcomes; vendor/OpenAI/Auth provider checks. Production image-path remediation remains a separate approved maintenance sequence.
+
+
+### Privacy integration security review checkpoint — 2027-01-02
+
+- Focused review compared the replacement trigger with Solo's latest deployed-source migration. Existing throttle, forced human review, demo/AI protections, moderation resets and licence safeguards remain present; identity-independent path validation and Storage owner checks are additive.
+- Tightened `private.is_mnemonic_image_owner(text)` execution from `PUBLIC` to `anon, authenticated`, matching the Storage policy callers. Regression assertion added.
+- Latest integration head `9c18b98c100358a32c411b48790da23f57653341`; GitHub Actions #53308913409 passed 302/302.
+- PR #4 remains draft/open and mergeable. No production branch, Supabase migration/function, Storage object or GitHub Pages deployment was changed.

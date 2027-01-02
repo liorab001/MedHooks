@@ -576,3 +576,11 @@ All four are deferred. No code, UI, demo records, email templates, sender settin
 - #53218572973 failed at the moderator stale-signal negative-path assertion: the intended 500 was accompanied by two other HTTP 404 console errors. Commit `8d677b5` now records response URL, method and status; disposable rerun #53218912986 is in progress.
 - Member-browser journey code includes auth hydration (`25ff32a`) and fade-in readiness (`fb2c934`) fixes but has not yet been reached in the full acceptance run. Gate 3 stays open until actual member file selection, submit, pending/private state and same-post moderator approval pass.
 - After Gate 3, produce a read-only production parity diff for submit v18 / patrol v21. Deployment and live testing require separate owner approval.
+
+## Human moderation workflow — Gate 3 completion and production parity stop line (2027-01-02)
+
+- Disposable workflow #53218912986 passed the complete non-production release journey: clean migration replay, real submit/patrol handlers, authenticated Storage, separate ordinary-member browser file-picker submission, same-post moderator preview/approval, all four computed-signal dispositions, stale-signal rejection, audited Hide→Remove, report resolution/contact erasure and state separation.
+- Current-head Tests #53218912972, Health #53218913061 and Pages #53218911410 also passed. Gates 1–3 are complete on Solo; the prior 404 diagnostic is closed.
+- The remaining P0 is Gate 4, not detector accuracy. Read-only inspection of deployed Supabase source reconfirmed submit-mnemonic v18 sends image data URLs to OpenAI Moderations and can auto-publish clear images; mnemonic-patrol v21 contains an OpenAI Responses image-vision path. Both conflict with DEC-031.
+- Solo source keeps Moderations text-only, runs image checks locally, holds image-bearing posts pending, and sets patrol EXTERNAL_IMAGE_VISION_ENABLED=false. This is the tested candidate behavior, not current production behavior.
+- Next: prepare the exact source/migration/privacy-notice diff and controlled rollout + synthetic production smoke plan. Do not deploy, migrate, run live patrol, mutate live data/Storage, change providers/secrets/billing or transmit live images without separate explicit owner approval. The owner performs live manual acceptance only after the approved smoke succeeds.

@@ -22,10 +22,18 @@ async function json(url, options = {}, label = "Request") {
   try { return body ? JSON.parse(body) : null; } catch { throw new Error(`${label} returned invalid JSON.`); }
 }
 async function listObjects() {
-  return json(`${base}/storage/v1/object/list/${bucket}`, {
-    method: "POST",
-    body: JSON.stringify({ prefix: "", limit: 100, offset: 0, sortBy: { column: "name", order: "asc" } }),
-  }, "Storage inventory");
+  // Storage list is folder-scoped; listing the bucket root does not recurse into folders.
+  // Inspect each known folder explicitly and normalize returned child names to full object paths.
+  const prefixes = ["images", active.author];
+  const inventories = await Promise.all(prefixes.map(async (prefix) => {
+    const rows = await json(`${base}/storage/v1/object/list/${bucket}`, {
+      method: "POST",
+      body: JSON.stringify({ prefix, limit: 100, offset: 0, sortBy: { column: "name", order: "asc" } }),
+    }, `Storage inventory (${prefix})`);
+    if (!Array.isArray(rows)) throw new Error(`Storage inventory for ${prefix} returned an unexpected response.`);
+    return rows.map((row) => ({ ...row, name: `${prefix}/${row.name}` }));
+  }));
+  return inventories.flat();
 }
 async function getRow(id) {
   const u = new URL(`${base}/rest/v1/mnemonics`);

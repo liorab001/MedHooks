@@ -1893,3 +1893,13 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 
 
 - Production verification update (2027-01-02): latest account-deletion audit row confirms 2 posts removed, 0 retained, and one profile + role row deleted, matching owner test. Auth deletion was not independently queried, although the Edge Function returns success only after Auth admin deletion succeeds. A live read-only query still finds one published anonymous image exposing an account UUID in its Storage path; P0 feature fix is tested but not deployed. Remaining audit items: 3 legacy licence reconfirmations/unpublish, backup secret entropy/recovery evidence, shared-browser cache acceptance, storage quota/orphan controls, removed-post/outbox retention, moderator direct-write grant hardening, self-service export, vendor DPA/OpenAI/Auth provider checks, Israeli legal review. No production writes.
+
+
+## MSG-20270102-PRIVACY-SCOPE-001 — critical-only launch triage
+
+- **Owner direction:** address only genuinely critical problems; do not let theoretical/perfection work hold the invite-only launch. Move lower-risk hardening into a clearly separate post-launch checklist.
+- **Firm launch blockers (2):** (1) demonstrated anonymous-image Storage path UUID leak (one published production row); (2) cloud-mode IndexedDB/localStorage cache could expose moderator/member data after sign-out on a shared browser. Both need production verification; same-profile owner acceptance is required for the browser fix.
+- **Conditional finite checks:** backup passphrase provenance + restore test; genuine licence reconfirmation for the three legacy posts or unpublish those specific posts; applicable vendor DPAs/transfer safeguards and OpenAI API data-sharing setting; confirm Google OAuth is the only enabled Auth provider. Escalate only when a check proves an actual failed requirement/exposure. Never share secrets.
+- **Post-launch only:** storage quotas/suspension/orphan cleanup; removed-post/outbox retention; moderator direct-write hardening; self-service export (manual requests meanwhile); Anki CSP/CDN defect; broad international legal readiness before active expansion.
+- The SECURITY DEFINER moderation signal RPC has an explicit moderator authorization check; direct execute grant is defense-in-depth, not a demonstrated privilege escalation. RLS-enabled internal tables without policies are deny-by-default. Do not treat generic linter output as a blocker.
+- **No production mutation/deployment authorized.** The feature branch remains divergent from Solo and must be reconciled/revalidated before release. Current production anonymous-image leak remains open.

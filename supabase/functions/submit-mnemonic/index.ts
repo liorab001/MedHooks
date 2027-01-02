@@ -161,8 +161,26 @@ Deno.serve(getLocalHandlerServeOptions({
   } else if (!removeImage) {
     imagePath = existing?.image_path || null;
   }
-  if (imagePath && (!imagePath.startsWith(user.id + "/") || imagePath.includes("..") || imagePath.length > 512)) {
-    return json({ error: "Image path is not owned by this account" }, 403, corsHeaders);
+  if (imagePath) {
+    const isExistingImageOnOwnPost = Boolean(existing?.image_path && imagePath === existing.image_path);
+    const safeNewUploadPath = /^images\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:webp|png|jpe?g)$/i.test(imagePath);
+    if (imagePath.startsWith("/") || imagePath.includes("..") || imagePath.length > 512) {
+      return json({ error: "Image path is not valid" }, 403, corsHeaders);
+    }
+    if (!isExistingImageOnOwnPost) {
+      if (!safeNewUploadPath) {
+        return json({ error: "New image paths must be identity-independent" }, 403, corsHeaders);
+      }
+      const ownedObject = await admin.schema("storage").from("objects")
+        .select("name")
+        .eq("bucket_id", "medhooks-images")
+        .eq("name", imagePath)
+        .eq("owner_id", user.id)
+        .maybeSingle();
+      if (ownedObject.error || !ownedObject.data) {
+        return json({ error: "Image path is not owned by this account" }, 403, corsHeaders);
+      }
+    }
   }
 
   // Basic per-account throttle: no more than 5 submission attempts per minute.

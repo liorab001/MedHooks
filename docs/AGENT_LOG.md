@@ -1762,3 +1762,14 @@ The corrected disposable workflow checked out the triggering feature branch, app
 ## 2027-01-02 — P1 cache cleanup failure handling
 
 Hardened `storage-utils.clearAll()` to surface IndexedDB/localStorage cleanup failures; cloud startup fails closed; sign-out clears report/audit/moderator state; account deletion and local reset show warnings. Tests 300/300. Disposable validation #53299191400 passed; owner browser acceptance still required.
+
+
+## 2027-01-02 — privacy release-candidate checkpoint
+
+- **Branch:** `feat/privacy-legal-readiness-20270102`; production branch `Solo` untouched.
+- Reviewed the seven handoff documents/runbook and confirmed the existing P0/P1 implementation and recorded CI evidence; no implementation was recreated and no refactor was made.
+- Read-only Supabase inspection: project ACTIVE_HEALTHY in `eu-west-1`; 35 migrations applied through `20270102083833`; branch migration `20270102121618` not applied; `submit-mnemonic` v20 and `mnemonic-patrol` v24 ACTIVE with `verify_jwt=true`. Aggregate read-only query: 1 active UUID-prefixed path, 1 published UUID-prefixed path, 1 active image post. P0 production issue remains present.
+- Existing evidence retained: regression suite 300/300 (#53299332946); P0 disposable migration/moderation integration (#53298352967); P1 disposable cache/browser integration (#53299191400). No claim that owner manual acceptance passed.
+- No production mutation, Storage copy/delete, Edge Function deployment, Pages deployment, secret/provider/billing change, or live user-data change. Backup/passphrase evidence not independently verified.
+- Remaining: owner shared-browser acceptance and separate deletion test; owner backup confirmation; explicit approval for each production operation; post-deployment verification; separate DPA/transfer, OpenAI setting, licence reconfirmation, and legal review gates.
+- Exact next action: owner completes the manual tests and confirms a recoverable encrypted backup; then provide explicit production-migration approval. Do not merge or deploy automatically.

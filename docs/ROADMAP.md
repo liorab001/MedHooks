@@ -719,3 +719,6 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 - Welcome email function source parity restored in Git; www CORS and JWT config updated; no deployment.
 - 35/35 production-applied migration versions match repository filenames; one new branch-only migration remains unapplied.
 - Public privacy notice updated for Israel-first/international scope; legal/vendor owner checks remain open.
+
+
+M-06 validation correction: the earlier successful run checked out Solo and validated only the production baseline. Feature-branch validation now runs against the triggering branch in #53297603457; do not mark P0 locally verified until this run passes.

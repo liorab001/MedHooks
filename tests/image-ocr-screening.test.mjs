@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { inspectOcrTextForImagePii, inspectOcrTextForCopyright, inspectOcrTextForLayout, summarizeOcrWordConfidence, isExternalImageVisionAllowed, IMAGE_OCR_SCREENING_VERSION } from "../supabase/functions/_shared/image-ocr-screening.mjs";
 
+// Zero is a valid score on Tesseract confidence scale 0..1, not a missing-value sentinel.
 test("Tesseract word confidence uses a conservative lower decile and rejects insufficient samples", () => {
   const words = [
     { text: "A", confidence: 0.99 },

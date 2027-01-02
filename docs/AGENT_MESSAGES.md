@@ -1455,3 +1455,16 @@ These are deferred and must not block or be mixed into the current computed mode
 - First isolated runtime proof #53221437473 passed OCR, face, combined OCR/visual, perceptual and 11/12 barcode formats; only UPC-E missed. UPC-E completeness is expressly non-blocking under release contract and remains unverified. Harness now treats that specific no-match as expected/non-blocking; rerun #53221674982 queued.
 - Tests/Health/Pages passed on d065afebc35efd3b6de6c8d98e21f690bee016e1; latest current-head runs are queued after docs/script updates.
 - Next: wait for current isolated runtime and CI to pass; then enable the one-shot deployment workflow with owner-approved marker and full preflight. Verify deployed source/version and run synthetic production smoke. Never invoke live patrol. No Edge Function deploy, production live patrol, real user-data/Storage change, secret/provider/billing change, or external image transfer has happened yet.
+
+
+## MSG-20270102-090 — function deployment blocked only by missing GitHub Actions token
+
+- Owner authorized production migrations, tested Edge Function deployment and synthetic production smoke.
+- Production migrations 20270102000834 and 20270102000848 applied successfully; production is now 33/33 migrations and both RPCs/table are present.
+- Isolated Edge Runtime #53221674982 passed; UPC-E remains explicitly unverified/non-blocking.
+- Protected GitHub deployment workflow #53222218645 failed in preflight before any deployment because repository secret SUPABASE_ACCESS_TOKEN is missing. A direct Supabase MCP deployment attempt returned an internal error; subsequent read-back confirms submit-mnemonic v18 and mnemonic-patrol v21 remain ACTIVE with verify_jwt=true. No production function changed.
+- Synthetic production smoke script is ready and statically guarded. It uses synthetic member/outsider/moderator identities and fixtures, tests private/pending image state, signed preview, signal disposition, audited approval and report-RPC availability, and cleans through prepare_medhooks_account_deletion plus Auth admin deletion. It never invokes mnemonic-patrol.
+- **Owner action:** add SUPABASE_ACCESS_TOKEN as a GitHub Actions repository secret under Settings → Secrets and variables → Actions. Do not paste it in chat. SUPABASE_SERVICE_ROLE_KEY is also required for the smoke; the workflow checks both.
+- After the secret is added, re-trigger the one-shot workflow with the [approved-prod-deploy] commit marker. It reruns npm tests, Deno checks, OCR/perceptual and isolated Edge Runtime smoke before deploying both functions and running synthetic production smoke.
+- Current-head Tests #53223046386 and Health #53223046332 passed; Pages #53223044885 was queued. No Edge Function deploy, live patrol, real user-data/Storage mutation, secret/provider/billing change, or third-party image transfer occurred.
+

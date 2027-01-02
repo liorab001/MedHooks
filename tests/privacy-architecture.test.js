@@ -237,7 +237,7 @@ test("cloud sign-out clears moderator state and cache cleanup fails closed", () 
   const signOutHandler = between(
     prototype,
     "if (event === 'SIGNED_OUT')",
-    "authLoadingActive = false;",
+    "if (state.activeTab === 'profile' || state.activeTab === 'moderator')",
   );
   assert.match(signOutHandler, /storageClient\.clearAll\(\)\.catch/);
   assert.match(signOutHandler, /state\.mnemonics = \[\]/);

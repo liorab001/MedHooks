@@ -1628,3 +1628,16 @@ These are deferred and must not block or be mixed into the current computed mode
 - Supabase project `nyfmtjewncporixcowcf`, Edge Function `mnemonic-patrol`: deployed successfully as active **version 23** with `verify_jwt=true`.
 - Deployed exact `Solo` source plus 13 local dependency files. No secret/environment changes and no database/user-data mutation.
 - Frontend toast source is committed (`a2832743221ffc0662757cebcf843f4a3d43ac14`), but GitHub Pages deployment for that UI change still needs confirmation. Netlify was not used.
+
+
+## MSG-20270102-004 — Category 2 automated-review queue discoverability
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** Implemented on `Solo`; health and Pages passed; full regression run pending.
+- **Root cause:** The Category 2 helper already returned true for `policy_screening.review_required=true` when the saved signal array was empty. However, the top-level Moderator Queue had no dedicated Category 2 tab/count or notice. Only Category 3 Screening follow-up had a dedicated tab; Category 2 required manual discovery through Manage posts filters.
+- **Change:** Added a counted Automated review tab, loaded the moderator library on queue entry, and show a visible actionable notice plus Review now button when Category 2 items exist. The tab uses the existing Manage posts card renderer and evidence/actions. Category 3 remains separate.
+- **Commits:** `8cfd9068fe2cfa8c789fae5c55b8890ddea2155a`, `a71cef28a500b30d4a87a1e6c5d1ac89d9812cb9`, `351cf8ccc0b8fe1a4bede64176c6a66b9304a306`, `043c20ab61270a10bd367f1eb2831526598565f3`, `a6b180c2499cb98a8f6368b9e8c73d76ab2916c5`.
+- **Checks:** Health #53288538366 passed; Pages #53288536873 succeeded on the final code head; Tests #53288538392 pending. No production backend/data/functions or secrets changed; GitHub Pages remains primary and Netlify backup only.
+- **Next:** Confirm the queued Tests workflow result. If it passes, run the owner's manual browser acceptance for this exact Prevotella post: open Moderator Queue and verify the notice/count, click Review now, inspect the post/evidence, and confirm the same post is Category 2 rather than Category 3. Do not run live patrol or change the post's moderation outcome without the owner's decision.

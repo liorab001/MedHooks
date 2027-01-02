@@ -17,7 +17,7 @@
 
 ## POST-SCREENING-EXPORT-001 — moderator screening report export (2027-01-02)
 
-- **Priority:** P2; **Status:** implementation in progress; **Owner:** project engineering agent.
+- **Priority:** P2; **Status:** implemented in source; CI verification pending; **Owner:** project engineering agent.
 - **Scope:** Add a moderator-only, one-click export for an individual post's computed screening report from Manage posts. Produce a portable, readable standalone HTML file suitable for sharing or printing to PDF; do not require a backend endpoint or external service.
 - **Contents:** post title/reference ID/status and export timestamp; screening engine/version; per-module status including incomplete/not-configured/not-applicable; image OCR/PII/non-text/metadata/perceptual/provider status where present; redacted detector signals with category, priority, explanation, evidence and uncertainty; explicit coverage/clearance disclaimer.
 - **Privacy/security:** do not include contributor identity, reporter/contact details, raw OCR text, image bytes, signed preview URLs, auth identifiers, or secrets. Require an active moderator/admin session at invocation. Escape all exported content and use a local Blob download only.

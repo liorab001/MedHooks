@@ -7679,7 +7679,15 @@
         if (state.activeModTab === 'reports') await renderCloudModeratorQueue();
         const copyrightCount = result.copyrightFlags ?? result.similarityFlags ?? 0;
         const qaCount = result.sampledForQa ?? 0;
-        showToast(`Patrol checked ${result.checked} posts · ${copyrightCount} copyright signals · ${result.safetyFlags} safety flags · ${qaCount} QA samples`);
+        const deferredManual = Number(result.deferredForManualReview || 0);
+        const deferredQuota = Number(result.deferredForProviderQuota || 0);
+        const totalPublished = Number(result.totalPublished || 0);
+        if (Number(result.checked || 0) === 0) {
+          const note = result.note || 'No posts were selected. Check the screening status before interpreting this as clearance.';
+          showToast(`Patrol checked 0 posts · ${totalPublished} published · ${Number(result.upToDate || 0)} current · ${deferredManual} held for manual review · ${deferredQuota} deferred by provider quota. ${note}`);
+        } else {
+          showToast(`Patrol checked ${result.checked} posts · ${copyrightCount} copyright signals · ${result.safetyFlags} safety flags · ${qaCount} QA samples`);
+        }
       } catch (error) { console.error('AI patrol failed:', error); showToast(error.message || 'AI patrol failed.'); }
     }
 

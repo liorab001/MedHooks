@@ -1863,3 +1863,10 @@ These are deferred and must not block or be mixed into the current computed mode
 - Added regression assertions for the server-only grant, SQL function delimiter and Edge Function RPC usage; latest test run is pending at this checkpoint. The prior 302/302 run #53309317155 predates the SQL delimiter assertion fix.
 - The SQL function delimiter was checked directly after editing and corrected to the explicit `$function$` delimiter before the latest test run. No production migration or API setting was changed.
 - Disposable migration/browser E2E #53306958693 passed before this RPC compatibility adjustment. It must be rerun against the final migration/function before merge; the existing workflow is manual-dispatch and its current checkout is pinned to Solo, so do not claim a post-adjustment disposable pass.
+
+
+### Final-branch disposable validation enabled — 2027-01-02
+
+- Updated `.github/workflows/migration-validation.yml` narrowly: added only `feat/privacy-solo-integration-20270102` to its push branches and changed checkout to `${{ github.ref }}`. Existing Solo pushes still check out Solo; this branch now validates its own migration/Edge Function/frontend source on the same disposable local Supabase + PostgreSQL + Playwright workflow.
+- On integration head `3c6736de06afe140f7dc53e0fb3641b7def46502`, Tests run #53309525304 passed 302/302. Disposable migration validation run #53309525320 is in progress; do not claim success until its handler and browser steps finish.
+- This is CI-only. No production service or data is touched by the workflow.

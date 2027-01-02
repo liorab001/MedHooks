@@ -263,3 +263,21 @@ test('stale computed-signal conflicts are warned rather than logged as unexpecte
   assert.match(handler, /console\.warn\('Rejected stale human signal outcome/);
   assert.match(handler, /console\.error\('Could not record human signal outcome/);
 });
+
+
+test('screening follow-up queue separates incomplete checks from unresolved positive findings', () => {
+  assert.match(html, /id="modTabScreening"/);
+  assert.match(html, /openScreeningFollowUpQueue\(\)/);
+  assert.match(html, /id="screeningFollowUpCount"/);
+  assert.match(html, /status === 'screening_follow_up' && !needsPostScreeningFollowUp\(post\)/);
+  assert.match(html, /function needsPostScreeningFollowUp\(post\)[\s\S]*?getPostIncompletePolicyModules\(post\)\.length > 0 && !hasPostAutomatedReviewSignal\(post\)/);
+  assert.match(html, /Automated review/);
+  assert.match(html, /Screening follow-up · /);
+  assert.match(html, /const panelKey = t === 'screening' \? 'content' : t/);
+  // A post with an open positive finding remains category 2 even if another
+  // module is incomplete; category 3 is only for incomplete checks without
+  // any unresolved positive finding.
+  const helpers = html.slice(html.indexOf('function hasPostAutomatedReviewSignal'), html.indexOf('function getPostSignalPriority'));
+  assert.match(helpers, /getPostOpenPolicySignals\(post\)\.length \|\| post\?\.copyrightRiskFlagged/);
+  assert.match(helpers, /post\?\.aiModerationFlagged \|\| post\?\.copyrightRiskFlagged \|\| policy\.review_required/);
+});

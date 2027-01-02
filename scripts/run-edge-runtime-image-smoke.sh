@@ -70,6 +70,10 @@ for await (const chunk of process.stdin) raw += chunk;
 const result = JSON.parse(raw);
 const checks = [
   ["lightweight local Tesseract WASM detected synthetic PII", result.ok === true && result.pii_status === "blocked"],
+  ["getTextBoxes returns the documented TextItem shape", result.confidence_api_shape_valid === true],
+  ["word-level confidence sample is non-empty", result.word_count > 0 && result.confidence_sample_count >= 3],
+  ["confidence is normalized to a bounded 0..100 aggregate", Number.isFinite(result.ocr_confidence_percent) && result.ocr_confidence_percent >= 0 && result.ocr_confidence_percent <= 100 && result.lower_decile_confidence_percent === result.ocr_confidence_percent],
+  ["word-level diagnostics retain aggregates only", !("word_items" in result) && !("word_boxes" in result) && !("recognized_text" in result)],
   ["Tesseract OCR used only local assets", result.network_required === false && result.network_attempts === 0],
   ["OCR text was not retained", result.raw_text_retained === false],
   ["external image vision stayed disabled", result.external_vision_allowed === false],
@@ -83,6 +87,13 @@ console.log("MEASURED_TESSERACT_ONLY " + JSON.stringify({
   compressed_model_bytes: result.compressed_model_bytes,
   model_bytes: result.model_bytes,
   elapsed_ms: result.elapsed_ms,
+  word_count: result.word_count,
+  confidence_sample_count: result.confidence_sample_count,
+  zero_confidence_word_count: result.zero_confidence_word_count,
+  min_confidence_percent: result.min_confidence_percent,
+  median_confidence_percent: result.median_confidence_percent,
+  lower_decile_confidence_percent: result.lower_decile_confidence_percent,
+  max_confidence_percent: result.max_confidence_percent,
   pii_status: result.pii_status,
   network_attempts: result.network_attempts,
 }));

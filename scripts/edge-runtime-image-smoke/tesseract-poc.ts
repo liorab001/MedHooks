@@ -3,7 +3,7 @@ import {
   createOCREngine,
   supportsFastBuild,
 } from "npm:tesseract-wasm@0.11.0";
-import { inspectOcrTextForImagePii } from "../../supabase/functions/_shared/image-ocr-screening.mjs";
+import { inspectOcrTextForImagePii, summarizeOcrWordConfidence } from "../../supabase/functions/_shared/image-ocr-screening.mjs";
 import { SYNTHETIC_OCR_PII_IMAGE } from "../../tests/fixtures/synthetic-ocr-pii-image.mjs";
 import { TESSERACT_ENG_TRAINEDDATA_GZ_BASE64 } from "../../supabase/functions/_shared/models/tesseract/eng-traineddata-base64.mjs";
 
@@ -83,11 +83,48 @@ export async function runTesseractPiiProbe() {
     stage = "recognize_synthetic_text";
     recognizedText = engine.getText();
 
+    stage = "inspect_documented_word_confidence";
+    const wordItems = engine.getTextBoxes("word");
+    const confidenceApiShapeValid = wordItems.every((item) =>
+      item !== null &&
+      typeof item === "object" &&
+      typeof item.text === "string" &&
+      typeof item.flags === "number" &&
+      item.rect !== null &&
+      typeof item.rect === "object" &&
+      Number.isFinite(item.confidence) &&
+      item.confidence >= 0 &&
+      item.confidence <= 1
+    );
+    const confidenceSamples = wordItems
+      .filter((item) => typeof item.text === "string" && item.text.trim() &&
+        Number.isFinite(item.confidence) && item.confidence >= 0 && item.confidence <= 1)
+      .map((item) => item.confidence * 100)
+      .sort((a, b) => a - b);
+    const confidenceSummary = summarizeOcrWordConfidence(wordItems);
+    const medianConfidence = confidenceSamples.length
+      ? confidenceSamples[Math.floor(confidenceSamples.length / 2)]
+      : null;
+    const confidenceDiagnostics = {
+      confidence_api_shape_valid: confidenceApiShapeValid,
+      word_count: wordItems.length,
+      confidence_sample_count: confidenceSamples.length,
+      zero_confidence_word_count: confidenceSamples.filter((score) => score === 0).length,
+      min_confidence_percent: confidenceSamples.length ? confidenceSamples[0] : null,
+      median_confidence_percent: medianConfidence === null ? null : Math.round(medianConfidence * 10) / 10,
+      lower_decile_confidence_percent: confidenceSummary,
+      max_confidence_percent: confidenceSamples.length
+        ? confidenceSamples[confidenceSamples.length - 1]
+        : null,
+    };
+    // Discard the per-word records immediately. Only numeric aggregate diagnostics survive.
+    wordItems.length = 0;
+
     stage = "classify_redacted_pii_signals";
     const pii = inspectOcrTextForImagePii({
       status: "complete",
       text: recognizedText,
-      confidence: null,
+      confidence: confidenceSummary,
       maxCharacters: 12000,
     });
 
@@ -102,6 +139,8 @@ export async function runTesseractPiiProbe() {
       image_width: image.width,
       image_height: image.height,
       text_characters: recognizedText.length,
+      ocr_confidence_percent: confidenceSummary,
+      ...confidenceDiagnostics,
       pii_status: pii.status,
       pii_signal_count: pii.signals.length,
       raw_text_retained: false,

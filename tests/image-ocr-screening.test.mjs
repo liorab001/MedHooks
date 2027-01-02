@@ -21,6 +21,24 @@ test("Tesseract word confidence uses a conservative lower decile and rejects ins
   assert.equal(summarizeOcrWordConfidence([{ text: "A", confidence: 2 }, { text: "B", confidence: 0.9 }, { text: "C", confidence: 0.9 }]), null);
 });
 
+test("pinned Tesseract v0.11.0 TextItem shape uses decimal confidence and returns only a percentage aggregate", () => {
+  const items = [
+    { text: "alpha", confidence: 0.99, rect: { x: 1, y: 2, width: 3, height: 4 }, flags: 0 },
+    { text: "beta", confidence: 0.80, rect: { x: 5, y: 6, width: 7, height: 8 }, flags: 1 },
+    { text: "gamma", confidence: 0.95, rect: { x: 9, y: 10, width: 11, height: 12 }, flags: 2 },
+  ];
+  assert.equal(summarizeOcrWordConfidence(items), 80);
+  assert.equal(summarizeOcrWordConfidence(items.map(item => ({ ...item, confidence: 80 }))), null);
+  assert.equal(summarizeOcrWordConfidence(items.map(item => ({ ...item, confidence: 1.01 }))), null);
+});
+
+test("the OCR preflight keeps the exact 80 percent confidence boundary", () => {
+  const options = { status: "complete", text: "Original student mnemonic" };
+  assert.equal(inspectOcrTextForImagePii({ ...options, confidence: 79.9 }).status, "incomplete");
+  assert.equal(inspectOcrTextForImagePii({ ...options, confidence: 80 }).status, "complete");
+  assert.equal(inspectOcrTextForImagePii({ ...options, confidence: 100 }).status, "complete");
+});
+
 test("OCR image PII preflight flags labelled MRN, DOB and patient name with redacted evidence only", () => {
   const raw = "MRN: HOSP-839201\nDOB: 1985-04-12\nPatient name: Jane Example";
   const result = inspectOcrTextForImagePii({ status: "complete", text: raw, confidence: 96 });

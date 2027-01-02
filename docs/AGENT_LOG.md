@@ -1735,3 +1735,14 @@
 - Implementation review: image-ocr-runtime.ts consumes engine.getTextBoxes('word') and passes items to summarizeOcrWordConfidence; helper currently expects confidence in [0,1]. This could be valid data or package-contract mismatch; not enough evidence yet to label it a bug.
 - Next: verify exact tesseract-wasm@0.11.0 API contract and actual result shape/scale; add deterministic adapter tests and aggregate-only diagnostics; fix only a demonstrated mismatch. Do not lower 80% threshold, store/log OCR words or boxes, transfer images externally, run broad patrols, or change moderation/visibility.
 - Operational status: no owner action required now. No production write, retry, broad patrol, external image transfer, or moderation decision was made by this session. This is additive hardening and does not gate invite-only launch.
+
+
+## 2027-01-02 12:45 UTC — SCREENING-OCR-CONFIDENCE-INVESTIGATION-001
+- Agent: ChatGPT engineering session.
+- Scope: verify pinned Tesseract confidence API/data format; preserve 80% preflight threshold; ensure diagnostics do not expose per-word text or boxes.
+- Evidence: inspected upstream `robertknight/tesseract-wasm` tag `v0.11.0` source. `TextItem` is `{ rect, flags, confidence, text }`; confidence is decimal [0,1]. The WASM binding converts Tesseract's native 0–100 score via `Confidence(level) * 0.01`. Existing production adapter scale is correct.
+- Changes: isolated synthetic runtime probe now exercises `getTextBoxes("word")` and returns only aggregate numeric confidence diagnostics; tests cover the actual documented item shape and 80% boundary; taskflow updated.
+- Files: `scripts/edge-runtime-image-smoke/tesseract-poc.ts`, `scripts/run-edge-runtime-image-smoke.sh`, `tests/image-ocr-screening.test.mjs`, `docs/TASKS.md`, `docs/AGENT_LOG.md`, `docs/AGENT_MESSAGES.md`.
+- Tests: pending GitHub Actions after commit; no test result claimed yet.
+- Safety: synthetic fixture only; no live retry/patrol, production mutation, deployment, raw OCR persistence, or moderation/visibility change. No external image request.
+- Remaining: inspect isolated Tesseract workflow output; if valid, explain zero as low-confidence recognition on the owner fixture unless further evidence proves otherwise.

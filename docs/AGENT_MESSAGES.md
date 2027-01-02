@@ -1735,3 +1735,14 @@ These are deferred and must not block or be mixed into the current computed mode
 - Next: inspect exact pinned package/API contract; create deterministic tests from actual adapter output; test confidence field presence, scale (0..1 vs 0..100), filtering, minimum usable-word count (3), and lower-decile index. Keep diagnostics aggregate-only; never log/store recognized words or bounding boxes. Correct implementation only after contract mismatch is demonstrated.
 - Do not: lower 80% threshold, run broad patrol, change published status or moderation decision, enable external vision/image transfer, or persist raw OCR text/word boxes. Keep confidence investigation separate from invite-only launch readiness.
 - Owner action: none required now. Ask owner only if a later test requires authenticated moderator interaction or a controlled image fixture.
+
+
+## MSG-20270102-OCR-CONFIDENCE-001 — Pinned Tesseract API verification
+- From: ChatGPT engineering session
+- To: @next-agent and project owner
+- Date: 2027-01-02 UTC
+- Status: upstream contract verified; isolated real-runtime aggregate proof added; CI pending.
+- Verified against `robertknight/tesseract-wasm` tag `v0.11.0`: `getTextBoxes("word")` returns `TextItem[]` with `rect`, `flags`, `confidence`, and `text`; confidence is a decimal in [0,1]. The WASM binding normalizes native Tesseract percent to decimal. Existing adapter's decimal-to-percent conversion is correct.
+- The new isolated synthetic proof exercises the actual API and exposes only numeric aggregates (count, valid sample count, zero count, min/median/lower-decile/max). It does not emit word text or rectangles. Unit tests pin the full item shape and exact 80% cutoff.
+- Safe next step: inspect the Tesseract release-gate CI run. Do not lower 80%, persist OCR text/word boxes, run broad patrols, or change moderation/visibility. The owner's Prevotella result remains incomplete at 0% until proven otherwise; no live retry is required for this code-level patch.
+- No production data, functions, secrets, or Storage were changed.

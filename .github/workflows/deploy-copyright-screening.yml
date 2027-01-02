@@ -1,6 +1,7 @@
 name: Deploy moderation functions (owner-approved)
 
 # This workflow is deliberately one-shot for the current owner approval.
+# Owner-authorized execution trigger recorded 2027-01-02; no application behavior changed.
 # A push only triggers it when the commit message contains [approved-prod-deploy]
 # and only when this workflow file itself changes. Manual dispatch still requires
 # the explicit confirmation checkbox. Every preflight must pass before deployment.

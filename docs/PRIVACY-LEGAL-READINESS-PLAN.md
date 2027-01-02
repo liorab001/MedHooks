@@ -139,3 +139,12 @@ A task is not complete because code was written. Distinguish source implementati
 
 
 **Branch validation result (2027-01-02):** [#53298352967](https://github.com/liorab001/MedHooks/actions/runs/53298352967) passed on `feat/privacy-legal-readiness-20270102`. It applied `20270102121618_privacy_anon_image_storage_owner_paths.sql` to a clean disposable Supabase stack, passed the actual submit/patrol HTTP handler integration, passed the real member/moderator browser journey, and passed 297/297 source regression tests. Production remains unchanged.
+
+
+## 2027-01-02 — Privacy release-candidate status
+
+The P0 anonymous-image path and P1 shared-browser cache safeguards are implemented on the dedicated feature branch and have passed regression and disposable integration validation. The feature branch has not been merged into `Solo`; no production mutation or deployment is authorized by this checkpoint.
+
+Read-only production evidence confirms the project is healthy, 35 migrations are applied through `20270102083833`, the new `20270102121618` migration is not applied, `submit-mnemonic` v20 and `mnemonic-patrol` v24 are active with JWT verification, and one active/published UUID-prefixed image path remains. Thus production is not yet verified for the P0 anonymity fix.
+
+Owner-led shared-browser acceptance, separate account-deletion acceptance, backup/passphrase evidence, and explicit production approval remain outstanding. Vendor/legal/licence checks are tracked separately and do not invalidate already completed technical tests. Progression remains additive: future compliance work does not erase completed implementation or test evidence.

@@ -570,7 +570,7 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 ## PRIVACY-LEGAL-READINESS-001 — Israel-first, internationally sound privacy readiness (2027-01-02)
 
-- **Priority:** P0/P1 coordination task; **Mission:** M-04 + M-05; **Status:** plan recorded; implementation not started; **Working branch:** `work/privacy-legal-readiness-20270102`; **Production:** `Solo` unchanged.
+- **Priority:** P0/P1 coordination task; **Mission:** M-04 + M-05; **Status:** plan recorded; implementation not started; **Working branch:** `feat/privacy-legal-readiness-20270102`; **Production:** `Solo` unchanged.
 - **Canonical plan:** `docs/PRIVACY-LEGAL-READINESS-PLAN.md`.
 - **Product direction:** Israel-first initial community, internationally open product, one global platform. Do not fork by jurisdiction or assume that leaving Czechia removes GDPR applicability. Confirm actual controller/operator, establishment, users, targeting and processing with qualified counsel.
 - **Execution order:** (0) read-only baseline/evidence; (1) `PRIVACY-ANON-IMAGE-PATH-001` P0; (2) `PRIVACY-CLOUD-IDB-CACHE-001` P1; (3) `OPS-SOURCE-PARITY-002` P1; (4) `LEGACY-POST-LICENCE-001` owner action; (5) P2 storage/retention/Anki fixes; (6) Israeli legal review and GDPR/jurisdiction assessment.

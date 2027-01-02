@@ -226,10 +226,11 @@ async function sanitizeImageForUpload(file) {
   }
 }
 
-async function uploadImage(file, userId) {
+async function uploadImage(file) {
   if (!file) return null;
   const sanitizedFile = await sanitizeImageForUpload(file);
-  const path = userId + '/' + crypto.randomUUID() + '.webp';
+  // Never put an Auth UUID in an object key: public anonymous image URLs must be unlinkable.
+  const path = 'images/' + crypto.randomUUID() + '.webp';
   const result = await client.storage.from('medhooks-images').upload(path, sanitizedFile, {
     cacheControl: '3600',
     upsert: false,
@@ -268,7 +269,7 @@ async function saveMnemonic(payload, user, onStage) {
   try {
     if (payload.imageFile) {
       reportStage('uploading-image');
-      newImagePath = await uploadImage(payload.imageFile,user.id);
+      newImagePath = await uploadImage(payload.imageFile);
     }
     reportStage('server-review');
     const { data, error } = await client.functions.invoke('submit-mnemonic', {

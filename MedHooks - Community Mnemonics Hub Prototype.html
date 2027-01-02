@@ -2173,11 +2173,11 @@
         </button>
       </div>
       <div class="p-6 space-y-4">
-        <p class="text-xs text-slate-600 leading-relaxed">
-          Uploaded mnemonics, images, custom tags, upvotes, reports, and moderation actions are automatically saved in this browser using <strong>IndexedDB</strong> so your uploads persist across reloads.
+        <p id="storageModalDescription" class="text-xs text-slate-600 leading-relaxed">
+          Local demo data is saved in this browser using IndexedDB. In cloud mode, community content stays on MedHooks servers and local demo backup tools are disabled.
         </p>
         <div id="storageStatsBox" class="grid grid-cols-3 gap-2.5 text-center"></div>
-        <div class="space-y-2 pt-1">
+        <div id="localStorageControls" class="space-y-2 pt-1">
           <button type="button" onclick="handleExportBackup()" class="w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
             Export backup (.json with images)
           </button>
@@ -2592,6 +2592,8 @@
 
     async function initializeCloudMode() {
       cloudMode = true;
+      // Remove any legacy local demo snapshot that may have been written by an older cloud-mode build.
+      await storageClient.clearAll();
       state.mnemonics = [];
       state.reports = [];
       state.auditLog = [];
@@ -2604,6 +2606,9 @@
       cloudAuthUnsubscribe = cloudApi.onAuthStateChange((event, user) => {
         if (event === 'SIGNED_IN') startAuthLoading();
         if (event === 'SIGNED_OUT') {
+          // Moderator/member cloud rows must not survive sign-out on a shared browser.
+          storageClient.clearAll().catch(error => console.warn('Could not clear local cloud cache:', error));
+          state.mnemonics = [];
           authLoadingActive = false;
           hideActivityLoading();
           cloudInitialIdentityResolved = true;
@@ -2697,6 +2702,7 @@
       if (!cloudApi) return;
       try {
         await cloudApi.signOut();
+        await storageClient.clearAll();
         showToast('Signed out of MedHooks.');
       } catch (error) {
         console.error('Sign-out failed:', error);
@@ -5211,6 +5217,7 @@
     }
 
     async function persistAppState() {
+      if (cloudMode) return { persisted: false, backend: 'cloud' };
       const result = await storageClient.saveState(state, Array.from(tagPool.values()));
       if (result.persisted) {
         updateStorageStatusLabel(`Saved locally (${result.backend === 'indexeddb' ? 'IndexedDB' : 'localStorage'})`);
@@ -5221,6 +5228,7 @@
     }
 
     async function hydrateAppState() {
+      if (cloudMode) return { snapshot: null, backend: 'cloud' };
       const loaded = await storageClient.loadState();
       if (loaded.snapshot) {
         revokeAllMediaUrls();
@@ -5253,7 +5261,19 @@
     }
 
     async function openStorageModal() {
-      await renderStorageStats();
+      const description = document.getElementById('storageModalDescription');
+      const controls = document.getElementById('localStorageControls');
+      const stats = document.getElementById('storageStatsBox');
+      if (cloudMode) {
+        if (description) description.textContent = 'Cloud content is stored on MedHooks servers. Local demo backup and reset tools are unavailable in cloud mode.';
+        if (controls) controls.classList.add('hidden');
+        if (stats) stats.classList.add('hidden');
+      } else {
+        if (description) description.textContent = 'Local demo mnemonics, images, tags, votes and moderation examples are saved in this browser using IndexedDB.';
+        if (controls) controls.classList.remove('hidden');
+        if (stats) stats.classList.remove('hidden');
+        await renderStorageStats();
+      }
       document.getElementById('storageModal').classList.remove('hidden');
     }
 
@@ -5262,6 +5282,10 @@
     }
 
     async function handleExportBackup() {
+      if (cloudMode) {
+        showToast('Local demo backups are unavailable in cloud mode.');
+        return;
+      }
       const backup = await storageClient.exportBackup(state, Array.from(tagPool.values()));
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -5276,6 +5300,11 @@
     }
 
     async function handleImportBackup(e) {
+      if (cloudMode) {
+        if (e?.target) e.target.value = '';
+        showToast('Local demo backups cannot be imported in cloud mode.');
+        return;
+      }
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       try {
@@ -5303,6 +5332,10 @@
     }
 
     async function handleResetLocalData() {
+      if (cloudMode) {
+        showToast('Local demo data cannot be reset in cloud mode.');
+        return;
+      }
       if (!window.confirm('Reset all locally saved mnemonics, images, reports, and moderation data back to sample defaults?')) return;
       await storageClient.clearAll();
       revokeAllMediaUrls();
@@ -5570,6 +5603,7 @@
       status.className = 'text-xs leading-relaxed text-slate-600';
       try {
         const deletionResult = await cloudApi.deleteAccount({ keepPublishedPosts: !deleteAllPublishedPosts });
+        await storageClient.clearAll();
         closeAccountDeletionModal();
         if (deletionResult?.recoveryCode) {
           showRecoveryCodeModal(deletionResult.recoveryCode, deletionResult.recoveryEmailSent === true);

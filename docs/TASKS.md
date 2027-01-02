@@ -14,6 +14,15 @@
 - **Only remaining release gate:** owner-led manual browser acceptance. Tomorrow verify Google/social sign-in; submit text-only and image posts; confirm image stays private/pending and invisible to public readers; as moderator inspect the private preview and approve with a reason; confirm public readability only after audited approval; check report resolution, post actions and signal dispositions remain separate.
 - **Stop line:** do not reopen face detection, UPC-E completeness, OCR engine comparison, semantic vision or detector/job orchestration before the owner E2E. These are post-launch improvements.
 
+
+## POST-SCREENING-EXPORT-001 — moderator screening report export (2027-01-02)
+
+- **Priority:** P2; **Status:** implementation in progress; **Owner:** project engineering agent.
+- **Scope:** Add a moderator-only, one-click export for an individual post's computed screening report from Manage posts. Produce a portable, readable standalone HTML file suitable for sharing or printing to PDF; do not require a backend endpoint or external service.
+- **Contents:** post title/reference ID/status and export timestamp; screening engine/version; per-module status including incomplete/not-configured/not-applicable; image OCR/PII/non-text/metadata/perceptual/provider status where present; redacted detector signals with category, priority, explanation, evidence and uncertainty; explicit coverage/clearance disclaimer.
+- **Privacy/security:** do not include contributor identity, reporter/contact details, raw OCR text, image bytes, signed preview URLs, auth identifiers, or secrets. Require an active moderator/admin session at invocation. Escape all exported content and use a local Blob download only.
+- **Acceptance:** source regression tests cover authorization guard, all relevant screening fields/statuses, redacted-only evidence, safe HTML escaping, download action and disclaimer. Run full npm test; run health and GitHub Pages checks. Commit only to Solo. Do not deploy Supabase functions, mutate production data, or depend on Netlify.
+
 # MedHooks invite-only release contract (binding stop line — 2027-01-01)
 
 This section defines when engineering stops and the project moves to owner-led end-to-end testing and a controlled invite-only launch. It supersedes any vague estimate such as "nearly done." Do not add new launch criteria unless a test below exposes a concrete release-blocking defect.

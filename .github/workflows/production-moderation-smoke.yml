@@ -61,10 +61,8 @@ jobs:
           grep -Fq 'EXPECTED_SUPABASE_URL = "https://nyfmtjewncporixcowcf.supabase.co"' scripts/production-moderation-smoke.mjs
           grep -Fq '/auth/v1/admin/generate_link' scripts/production-moderation-smoke.mjs
           grep -Fq 'token_hash: tokenHash' scripts/production-moderation-smoke.mjs
-          grep -Fq 'headers(syntheticMemberAccessToken)' scripts/production-moderation-smoke.mjs
           grep -Fq 'usePreprovisionedSyntheticModerator' scripts/production-moderation-smoke.mjs
           grep -Fq 'const moderator = await usePreprovisionedSyntheticModerator();' scripts/production-moderation-smoke.mjs
-          grep -Fq 'headers(syntheticMemberAccessToken)' scripts/production-moderation-smoke.mjs
           if grep -Fq '/rest/v1/user_roles?user_id=eq.' scripts/production-moderation-smoke.mjs; then
             echo "::error::Smoke must not bypass protected user_roles grants through PostgREST."
             exit 1

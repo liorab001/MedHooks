@@ -1737,3 +1737,8 @@ The applied Supabase migration versions are authoritative. Four repository filen
 - `20270102090100_fix_curated_demo_reference_cleanup_scope.sql` → `20270102083833_fix_curated_demo_reference_cleanup_scope.sql`
 
 Read-only comparison now reports 35/35 local migration versions matching the live history. Historical log entries retain their original wording; use the corrected filenames above for current work. No migration was applied to production.
+
+
+## 2027-01-02 — Privacy readiness execution started
+
+Created `feat/privacy-legal-readiness-20270102` from Solo and recorded the execution axis in TASKS, ROADMAP, DECISIONS and AGENT_MESSAGES. CI passed 298/298. P0 image path remediation, P1 cloud cache isolation, welcome-email source parity and Israel-first international notice updates are committed on the feature branch only. Disposable migration/browser validation is pending. No production branch, database, Storage objects, Edge Function deployments, secrets or provider settings were changed.

@@ -8,6 +8,8 @@ async function inspectImagePerceptualFingerprint(bytes: Uint8Array, mime: string
   return await inspect(bytes, mime, options);
 }
 import { SYNTHETIC_OCR_PII_IMAGE } from "../../../tests/fixtures/synthetic-ocr-pii-image.mjs";
+// Preload the small OCR module graph before per-request network guards are installed.
+import { runTesseractPiiProbe } from "../tesseract-poc.ts";
 
 const piiImageBytes = Uint8Array.from(
   atob(SYNTHETIC_OCR_PII_IMAGE.base64),
@@ -28,7 +30,6 @@ Deno.serve(async (request: Request) => {
       throw new Error("Outbound network is disabled during the local Tesseract OCR proof.");
     }) as typeof fetch;
     try {
-      const { runTesseractPiiProbe } = await import("../tesseract-poc.ts");
       const result = await runTesseractPiiProbe();
       return Response.json({
         ...result,

@@ -758,3 +758,6 @@ Owner reports that account deletion displayed its success message and both test 
 
 
 The moderator-navigation fix has passed regression CI (#53302071241). Its disposable migration validation (#53302071186) remained in progress at last inspection; do not mark the patch fully integration-tested until that workflow completes successfully.
+
+
+The moderator-navigation patch has passed both regression and disposable migration validation (#53302071241 and #53302071186). The stale-role UI defect is fixed and CI-tested on the feature branch; owner manual acceptance and production verification remain separate gates.

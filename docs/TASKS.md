@@ -688,3 +688,32 @@ This owner-led browser acceptance is still required before the invite-only launc
 - **Critical privacy leak remains live:** read-only query still finds exactly one published anonymous image whose public image_path contains an account-UUID folder. P0 migration/edge/frontend implementation is already regression- and disposable-integration-tested on this feature branch, but the migration is not applied in production. Keep the upload pause → migration → guarded Storage copy/path rewrite → verification → updated submit function → Solo frontend release sequence frozen behind explicit owner approval and verified backup.
 - **Other audit items:** shared-browser IndexedDB/localStorage fix is implemented and CI/disposable browser-tested, but owner same-profile acceptance remains pending. Three legacy community posts still need genuine contributor licence reconfirmation or unpublishing. Public GitHub backup passphrase entropy and recoverability are unverified. Storage quota/blocked-user/orphan cleanup, removed-post retention/outbox exhaustion cleanup, moderator direct table-write grants, and self-service data export remain open. The record_moderation_signal_disposition SECURITY DEFINER RPC is executable by authenticated users but checks private.is_moderator() before any write; retain only if that explicit role gate is intentional and add regression coverage. Supabase advisor also reports password-leak protection disabled; verify Email/Password and Anonymous Auth providers are actually off before treating that as inapplicable.
 - **No production mutation performed.** All checks above were read-only.
+
+
+## Launch-scope decision — critical-only triage (2027-01-02; owner-directed)
+
+This section supersedes any broader audit backlog wording that implies every listed item blocks the invite-only launch. Do not expand launch scope through speculative hardening.
+
+### True pre-launch blockers
+1. **PRIVACY-ANON-IMAGE-PATH-001 (P0):** one published anonymous image still exposes an account UUID through its public Storage path. Fix and verify production before invite-only launch. Existing feature-branch implementation and disposable tests are evidence, not production remediation. Follow the guarded backup → pause uploads → migration → dry-run → owner-approved Storage path rewrite → verification → updated function → Solo frontend release → smoke test sequence.
+2. **PRIVACY-CLOUD-IDB-CACHE-001 (P1):** moderator/member cloud data could survive sign-out in browser IndexedDB/localStorage. Fix is implemented on feature branch; complete same-profile owner acceptance and ensure the corrected code is integrated/deployed before launch. This is a real shared-device exposure, not a cosmetic concern.
+
+### Conditional checks (verify facts; do not create open-ended engineering projects)
+- **Backup encryption:** public GitHub artifacts contain encrypted backups. Owner verifies the current artifact/sidecar can be restored and the passphrase was generated cryptographically. If entropy/provenance is weak or restore fails, remediate before launch; otherwise close the check. Never share the secret.
+- **Legacy content rights:** three non-demo posts lack recorded licence timestamps. Ask contributors for genuine reconfirmation; unpublish only the affected posts if rights cannot be established. Do not block the platform if those posts are removed.
+- **Vendor/privacy settings:** verify applicable DPAs/transfer safeguards for actual processors and the OpenAI API data-sharing setting. If a required safeguard is missing, pause the affected processing or obtain the required terms; do not invent extra engineering work. Record outcome/date, not credentials.
+- **Auth provider warning:** confirm Google OAuth is the only enabled sign-in method. The leaked-password lint is not a launch blocker if password sign-in is disabled. Four internal tables with RLS and no policies are intentionally deny-by-default unless a concrete feature proves otherwise.
+
+### Explicitly post-launch improvements — not launch gates
+- Storage upload quotas, suspension guard parity and orphan-image cleanup.
+- Retention schedule for removed mnemonic rows and terminal notification outbox cleanup.
+- Restrict moderator direct table writes to audited RPCs (defense-in-depth; no current evidence of member privilege escalation).
+- Self-service account data export; until implemented, continue handling valid requests manually within applicable legal deadlines.
+- Anki `.apkg` CDN/CSP defect (functional issue; track separately from privacy/security launch readiness).
+- Broader international legal/governance work, including counsel review before active targeting or expansion into additional jurisdictions.
+
+### Triage rule
+Only promote an item into the pre-launch blocker list when there is evidence of (a) unauthorized access or disclosure, (b) a material rights/consent defect in content that remains published, or (c) a concrete legal/contractual requirement currently unmet for processing actually taking place. A lint warning, hypothetical scale problem, auditability improvement or future convenience is not by itself a blocker. Every item must have an owner, evidence and a finite acceptance test.
+
+### Current release posture
+The two technical privacy fixes remain the only engineering release blockers. Production still has the anonymous-image path leak; the shared-browser fix awaits owner acceptance and branch integration. Do not deploy the divergent feature branch as-is. Reconcile against Solo and rerun validation before production changes. No production mutation is authorized by this triage note.

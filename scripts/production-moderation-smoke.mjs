@@ -29,7 +29,6 @@ const createdUserIds = [];
 const createdPostIds = [];
 const createdStoragePaths = [];
 let syntheticMemberId = null;
-let syntheticMemberAccessToken = null;
 
 function headers(token, apiKey = anonKey, extra = {}) {
   return {
@@ -568,7 +567,6 @@ async function main() {
   try {
     const member = await createSyntheticUser("member");
     syntheticMemberId = member.id;
-    syntheticMemberAccessToken = member.accessToken;
     const outsider = await createSyntheticUser("outsider");
     const moderator = await usePreprovisionedSyntheticModerator();
 

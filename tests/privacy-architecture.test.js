@@ -208,7 +208,7 @@ test("login and contribution activity feedback is accessible and reduced-motion 
   assert.ok(prototype.includes('window.MedHooksLoaderAnimation?.start()'));
   assert.ok(prototype.includes('window.MedHooksLoaderAnimation?.stop()'));
   assert.ok(prototype.includes('prefers-reduced-motion:reduce'));
-  assert.ok(prototype.includes("if (event === 'SIGNED_IN') startAuthLoading()"));
+  assert.match(prototype, /if \(event === 'SIGNED_IN'\) \{[\s\S]*?startAuthLoading\(\);/);
   assert.ok(prototype.includes("setActivityLoadingState('auth','slow')"));
   assert.ok(prototype.includes("setActivityLoadingState('auth','error')"));
   assert.ok(prototype.includes("retryCloudIdentityLoad"));

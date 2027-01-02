@@ -1,3 +1,19 @@
+# IMAGE UPLOAD v21 — OWNER ACCEPTANCE COMPLETE / NEXT QUALITY-OF-LIFE GOAL
+
+**Verified by the project owner on 2027-01-02. This checkpoint supersedes older statements below that describe submit-mnemonic v21 deployment or owner browser acceptance as pending. Historical entries remain for auditability.**
+
+- **Production deployment:** `submit-mnemonic` v21 was reported deployed ACTIVE with JWT verification enabled. Deployment replaced only that function; the other seven Edge Functions remained active at their previous versions. No database migration, Storage-policy change, or unrelated function deployment was part of this deployment.
+- **Owner end-to-end acceptance: PASS.** A real owner-created image submission succeeded; the post appeared pending review; moderator private preview loaded the actual image; the owner recorded an audited approval; the post became published and the image rendered correctly; the owner confirmed public visibility while logged out; a separate text-only submission also worked.
+- **What this proves:** the deployed image submission path, pending-review state, moderator preview, audited human approval, published image rendering/public visibility, and text-only regression path all worked in the owner's live browser test.
+- **What this does not prove:** incomplete screening modules are not clearance. The sample screening report showed OCR/layout/image-safety/image-content/text-PII/non-text-PII gaps, including face detection not configured. Keep all image-bearing submissions in manual review until required privacy/safety checks are demonstrably reliable. Do not treat zero signals or incomplete checks as clearance.
+- **No further v21 deployment work is required** based on the completed acceptance checks above. Do not redeploy or modify unrelated functions to repeat this test.
+- **Next post-launch quality-of-life goal (not a launch blocker):** automatic publication of images only when every required screening/privacy gate passes. Route positive findings, uncertain results, incomplete/unavailable checks, and detector abstentions to human review. Preserve all existing upload, OCR, copyright, duplicate, privacy, reporting, audit, and moderator-removal functionality; never weaken safeguards to increase automation.
+- **Post-launch moderator UX backlog:** (1) clarify/fix the Moderator badge counter so pending posts awaiting review are not represented by a misleading zero; first verify whether the current badge counts reports, pending posts, or another queue category, and keep those counts semantically distinct; (2) offer concise predefined approval/decline/removal audit reasons with optional moderator detail; remove the arbitrary eight-character minimum for routine decisions or allow a one-click template to satisfy the audit reason requirement. Preserve meaningful audit records and require detailed rationale where the action genuinely needs it.
+- **Minor observed display defect:** a moderator view rendered escaped description markup literally (`&quot;` / `&lt;br />`). Record for later UI triage; not a v21 acceptance blocker because the published card rendered the content correctly.
+- **Remaining checks not covered by this acceptance:** same-browser sign-out/cache isolation and removed-post image non-exposure were not part of the owner's reported v21 test. Do not claim those checks passed; retain them in the privacy verification taskflow if still applicable.
+
+---
+
 # CURRENT PRIVACY TASKFLOW CHECKPOINT — 2027-01-02 17:20 UTC
 
 **This checkpoint supersedes older privacy rollout entries below wherever their production status conflicts.** Historical notes remain for auditability.

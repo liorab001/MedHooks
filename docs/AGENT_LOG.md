@@ -1536,3 +1536,12 @@
 - Read-only live Supabase inspection reconfirmed deployed submit v18 and patrol v21. Submit v18 contains an OpenAI Moderations image-data-URL path and auto-publication gate; patrol v21 contains an OpenAI Responses image-vision path. This conflicts with DEC-031. No production function, migration, live patrol, live data/Storage, secret, provider, billing or image transfer was changed/performed.
 - Solo source keeps Moderations text-only, holds images while local privacy screening is incomplete, and hard-disables patrol external image vision. Taskflow, project state, roadmap and architecture handoff were updated; Gate 4 remains blocked pending explicit owner approval.
 - Documentation-only changes; no application code or database objects changed. Verification evidence is in the four GitHub Actions runs listed above. Remaining work: prepare precise source/migration/privacy diff and rollout + synthetic production smoke plan; do not perform production operations without separate owner approval.
+
+
+## 2027-01-01T23:56:00Z — production migration parity checked read-only
+
+- Read-only Supabase migration history: 31 applied production versions versus 33 Solo migration files.
+- Exact missing versions: 20270101020000_atomic_reasoned_report_resolution and 20270101030000_moderation_signal_dispositions; no production-only version was found.
+- Read-only Postgres catalog query confirms resolve_report_with_audit and record_moderation_signal_disposition are absent; public.moderation_signal_dispositions is absent.
+- This adds a schema/RPC blocker to Gate 4: production lacks the atomic report-resolution and exact computed-signal disposition features already verified in the disposable Solo workflow.
+- No migration/function/data/Storage/provider/secret/billing/live patrol operation was performed. These changes remain behind explicit owner approval.

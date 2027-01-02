@@ -344,7 +344,7 @@ async function getModeratorQueue() {
   const results = await Promise.all([
     client.from('mnemonics')
       .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,copyright_risk_flagged,copyright_risk_reason,moderator_flagged,moderator_flag_reason,moderator_flagged_at,moderation_reviewed_at,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
-      .in('status', ['pending_review', 'pending']).order('created_at', { ascending: true }).limit(100),
+      .eq('status', 'pending_review').order('created_at', { ascending: true }).limit(100),
     client.from('reports')
       .select('id,mnemonic_id,post_reference,reason_code,explanation,reporter_name,reporter_email,reporter_user_id,status,created_at,mnemonics(id,title,hook,explanation,tags,status,image_path,is_anonymous,author_id)')
       .eq('status', 'pending').order('created_at', { ascending: true }).limit(100)
@@ -365,7 +365,7 @@ async function getModeratorQueueCounts() {
   const [pendingPosts, pendingReports] = await Promise.all([
     client.from('mnemonics')
       .select('id', { count: 'exact', head: true })
-      .in('status', ['pending_review', 'pending']),
+      .eq('status', 'pending_review'),
     client.from('reports')
       .select('id', { count: 'exact', head: true })
       .eq('status', 'pending')

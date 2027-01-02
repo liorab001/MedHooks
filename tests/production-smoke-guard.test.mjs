@@ -1,0 +1,19 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const smoke = readFileSync(new URL("../scripts/production-moderation-smoke.mjs", import.meta.url), "utf8");
+
+test("production moderation smoke is owner-gated, project-pinned, synthetic-only, and never invokes patrol", () => {
+  assert.match(smoke, /MEDHOOKS_PRODUCTION_SMOKE_APPROVED !== "true"/);
+  assert.match(smoke, /GITHUB_REF !== "refs\/heads\/Solo"/);
+  assert.match(smoke, /EXPECTED_SUPABASE_URL = "https:\/\/nyfmtjewncporixcowcf\.supabase\.co"/);
+  assert.match(smoke, /SYNTHETIC_OCR_PII_IMAGE/);
+  assert.match(smoke, /SYNTHETIC_BENIGN_TEXT_IMAGE/);
+  assert.match(smoke, /@example\.invalid/);
+  assert.match(smoke, /record_moderation_signal_disposition/);
+  assert.match(smoke, /resolve_report_with_audit/);
+  assert.match(smoke, /moderate_mnemonic_with_audit/);
+  assert.match(smoke, /async function cleanup\(\)/);
+  assert.doesNotMatch(smoke, /mnemonic-patrol|PATROL_URL/);
+});

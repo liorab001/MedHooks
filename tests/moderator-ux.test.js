@@ -9,7 +9,7 @@ const html = readFileSync(new URL('../MedHooks - Community Mnemonics Hub Prototy
 test('moderator badge counts pending submissions separately from pending community reports', () => {
   assert.match(html, /let cloudPendingSubmissions = \[\]/);
   const updater = html.slice(html.indexOf('function updateBadges'), html.indexOf('// Moderator Queue'));
-  assert.match(updater, /const reportCount = cloudMode \? cloudReports\.length : state\.reports\.length/);
+  assert.match(updater, /const reportCount = cloudMode[\s\S]*?cloudPendingReportCount[\s\S]*?: state\.reports\.length/);
   assert.match(updater, /cloudPendingSubmissions\.length/);
   assert.match(updater, /state\.mnemonics\.filter\(post => \['pending', 'pending_review'\]\.includes\(post\.status\)\)/);
   assert.match(updater, /modReportsCount/);

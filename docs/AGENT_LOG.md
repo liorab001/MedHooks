@@ -1791,3 +1791,13 @@
 - Commits: `6c975a41925702993aa8f491c0b0f693f160fb84`, `ea6e8c1f9d98329d1e3dcb3d1f84d6c6102e86d8`.
 - Tests #53298370422 passed; health #53298370397 passed. Disposable acceptance #53298370405 was still running. Pages #53298369203 was pending. No production changes.
 - Next: inspect #53298370405 for the exact failed URL, fix only that path and rerun once. Do not restart detector/OCR work or weaken browser assertions.
+
+
+## 2027-01-02T12:40Z — Synthetic human-moderation browser workflow passed
+
+- Agent: ChatGPT engineering session. Scope: computed moderation and human moderation only; privacy/legal audit excluded.
+- Final disposable run: #53298370405 **passed** on code head `ea6e8c1f9d98329d1e3dcb3d1f84d6c6102e86d8`. Logs: `[moderation-handler-integration] passed` and `[moderation-browser-integration] passed`.
+- Verified in the synthetic browser: authenticated moderator; computed screening evidence/private image preview; four reasoned outcomes; stale-signal rejection; audited Hide/Remove; real ordinary-member file-picker and Submit form upload; pending/private state; moderator approval and private-to-public image access; separate report dismissal/contact erasure; report/post/signal independence. Handler integration also verifies targeted patrol and retry safety.
+- The 404 seen in #53297895737 did not reproduce. Added exact HTTP response diagnostics in commits `6c975a41925702993aa8f491c0b0f693f160fb84` / `ea6e8c1f9d98329d1e3dcb3d1f84d6c6102e86d8`; no generic 404 exception was introduced.
+- Tests #53298370422 passed; health #53298370397 passed. Latest Pages run #53298602040 was pending after documentation-only commits. No production app/backend/data/Storage/function/secret/provider/billing changes; no Netlify usage.
+- Remaining acceptance is owner-led real-account browser testing. Synthetic CI does not substitute for the owner signing in and testing the actual production experience.

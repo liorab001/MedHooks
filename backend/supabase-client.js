@@ -459,10 +459,13 @@ async function recordModerationSignalDisposition(mnemonicId, scope, disposition,
     p_reason: cleanReason
   }));
 }
-async function runPatrol(user) {
+async function runPatrol(user, options = {}) {
   assertConfigured();
   if (!user?.id) throw new Error('Moderator sign-in required.');
-  const { data, error } = await client.functions.invoke('mnemonic-patrol', { body: {} });
+  const body = {};
+  if (Array.isArray(options.postIds)) body.postIds = options.postIds;
+  if (Number.isInteger(options.limit)) body.limit = options.limit;
+  const { data, error } = await client.functions.invoke('mnemonic-patrol', { body });
   if (error || !data || data.error) throw error || new Error(data?.error || 'AI patrol failed');
   return data;
 }

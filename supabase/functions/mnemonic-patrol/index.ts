@@ -3,11 +3,8 @@ import { getLocalHandlerServeOptions, resolveOpenAIModerationsEndpoint } from ".
 import { buildModerationEnvelope, deterministicAuditUuid, imagePiiPolicyModuleStatus } from "../_shared/moderation-engine.mjs";
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
 import { isExternalImageVisionAllowed } from "../_shared/image-ocr-screening.mjs";
+import { inspectImageOcr, IMAGE_OCR_RUNTIME_VERSION } from "../_shared/image-ocr-runtime.ts";
 import { inspectImagePerceptualFingerprint, IMAGE_PERCEPTUAL_RUNTIME_VERSION, IMAGE_VISUAL_PII_VERSION } from "../_shared/image-perceptual-runtime.ts";
-
-// OCR is deferred from the invite-only manual-review release cut. Never treat
-// missing OCR as a clean image; the moderator remains responsible for review.
-const IMAGE_OCR_RUNTIME_VERSION = "image-ocr-deferred-manual-review-v1.0.0";
 import { inspectImageForCopyright, IMAGE_COPYRIGHT_SCREENING_VERSION, isImageVisionQuotaBlocked } from "../_shared/image-copyright-vision.mjs";
 import {
   buildModerationInputs,
@@ -470,15 +467,15 @@ Deno.serve(getLocalHandlerServeOptions({
         imageMetadataScreening = imageMime ? inspectImageCopyrightMetadata(imageBytes, imageMime) : { status: "incomplete", version: "image-metadata-copyright-v1.0.0", signals: [], reason: "Image MIME type is unsupported." };
         imageStatus = imageDimensions ? "geometry_checked" : "unreadable_headers";
         if (imageBytes && imageMime && imageDimensions) {
-          if (imageBytesLength !== null && imageBytesLength <= 3_600_000) {
-            imagePerceptualScreening = await inspectImagePerceptualFingerprint(imageBytes, imageMime, {
-              dimensions: imageDimensions,
-              textPiiStatus: "incomplete",
-            });
-          } else {
-            imagePerceptualScreening.reason = "Image exceeds the local visual-screening size bound; human review is required.";
-            imagePerceptualScreening.visual_pii.reason = imagePerceptualScreening.reason;
-          }
+          imageOcrScreening = await inspectImageOcr(imageBytes, imageMime, imageDimensions);
+          imagePerceptualScreening = await inspectImagePerceptualFingerprint(imageBytes, imageMime, {
+            layoutMetrics: imageOcrScreening.layout_metrics,
+            dimensions: imageDimensions,
+            textPiiStatus: imageOcrScreening.text_pii?.status,
+            // Face inference is deferred from the launch request path after failing
+            // its isolated CPU proof. not_configured never counts as image clearance.
+            skipFaceDetection: true,
+          });
           imageOcrScreening.non_text_pii = imagePerceptualScreening.visual_pii;
           imagePerceptualSignals = findPerceptualDuplicateSignals({
             fingerprint: imagePerceptualScreening.fingerprint,
@@ -614,7 +611,7 @@ Deno.serve(getLocalHandlerServeOptions({
           status: !post.image_path ? "not_applicable" : imageOcrScreening.extraction_status || "incomplete",
           required: false,
           version: IMAGE_OCR_RUNTIME_VERSION,
-          summary: post.image_path ? "OCR is deferred in this invite-only release cut; inspect the original through the private moderator preview." : null,
+          summary: post.image_path ? "Text is screened locally; raw OCR text is not retained. A human must still inspect the original image." : null,
         },
         {
           id: "image_text_pii",
@@ -638,7 +635,7 @@ Deno.serve(getLocalHandlerServeOptions({
           required: false,
           version: "image-ocr-layout-v1.0.0",
           signals: imageOcrScreening.layout_signals || [],
-          summary: post.image_path ? "OCR-based page-layout detection is deferred; the image remains pending for human inspection." : null,
+          summary: post.image_path ? "Page-like layout is assessed with local OCR; face detection is deferred and the image remains pending for human inspection." : null,
         },
         {
           id: "image_perceptual_duplicate",

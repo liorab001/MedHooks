@@ -25,7 +25,7 @@ export async function runTesseractPiiProbe() {
   let stage = "decode_synthetic_fixture";
   let wasmBytes: Uint8Array | null = null;
   let modelBytes: Uint8Array | null = null;
-  let engine: ReturnType<typeof createOCREngine> extends Promise<infer T> ? T : never | null = null;
+  let engine: Awaited<ReturnType<typeof createOCREngine>> | null = null;
   let recognizedText = "";
 
   try {

@@ -53,7 +53,7 @@ This plan is not a legal opinion or a claim of regulatory certification. Legal a
 
 **Task:** `PRIVACY-CLOUD-IDB-CACHE-001`
 
-**Progress (2027-01-02):** Source fix implemented on this feature branch; CI run [#53298352978](https://github.com/liorab001/MedHooks/actions/runs/53298352978) passed 297/297 tests. Sign-out/account-deletion cleanup failures now produce an accurate warning rather than falsely reporting the server action failed. Not production deployed or browser-accepted. Owner acceptance remains required after a separately approved release.
+**Progress (2027-01-02):** Source fix implemented on this feature branch; CI [#53299332946](https://github.com/liorab001/MedHooks/actions/runs/53299332946) passed 300/300 tests. `clearAll()` now clears both IndexedDB stores and the localStorage fallback, propagates cleanup failures instead of silently claiming success, and cloud startup fails closed before loading server data if legacy local persistence cannot be cleared. Sign-out clears mnemonic, report, audit and moderator-only in-memory state; sign-out/account-deletion/reset failures produce explicit warnings. Disposable browser validation is still running; manual shared-browser sign-out acceptance remains required. Not production deployed.
 
 - Make legacy demo-state persistence/hydration a no-op in cloud mode for server-sourced mnemonic collections and moderator-only details.
 - Disable the legacy demo JSON backup/export in cloud mode.
@@ -69,7 +69,7 @@ This plan is not a legal opinion or a claim of regulatory certification. Legal a
 
 **Tasks:** `OPS-SOURCE-PARITY-002`, `STORAGE-QUOTA-GUARD-001`, `RETENTION-REMOVED-POSTS-001`, `ANKI-CSP-CDNJS-001`.
 
-**Progress (2027-01-02):** The live `send-welcome-email` v1 source is now checked into this branch, CORS supports both `medhooks.app` and `www.medhooks.app`, and `verify_jwt = true` is declared in `supabase/config.toml`. All 35 production-applied migration versions now match repository filenames exactly; one additional branch-only migration (`20270102121618`) is passed on the disposable feature-branch stack and has not been applied to production. No function or migration has been deployed.
+**Progress (2027-01-02):** The live `send-welcome-email` v1 source is now checked into this branch, CORS supports both `medhooks.app` and `www.medhooks.app`, and `verify_jwt = true` is declared in `supabase/config.toml`. All 35 production-applied migration versions match repository filenames exactly; one additional branch-only migration (`20270102121618`) passed on the disposable feature-branch stack and has not been applied to production. No function or migration has been deployed.
 
 - Check in the active `send-welcome-email` function and align CORS with the shared allowed-origin policy; verify deployed/source parity before any future function deployment.
 - Reconcile migration filenames with applied production migration identifiers without re-running already-applied SQL. Validate local migration history and restore tooling before the next migration/restore drill.
@@ -129,13 +129,13 @@ A task is not complete because code was written. Distinguish source implementati
 
 ## Immediate next actions
 
-1. Inspect the current image publication/storage trigger, client URL signing, IndexedDB helpers and auth sign-out/deletion handlers on this branch.
-2. Implement and test Axes 1 and 2 without production writes.
-3. Reconcile Axis 3 source/migration parity using read-only evidence before editing migrations.
-4. Prepare explicit production runbooks and stop for owner approval before any live storage/database/function change.
+1. Finish and inspect the current disposable validation run for the cloud-cache changes; resolve any failure before claiming branch verification.
+2. Keep the owner-led shared-browser test explicit: moderator sign-in, load anonymous contributor details/reasons, sign out, then verify the same browser profile cannot recover cloud rows from the UI, IndexedDB or local backup/export.
+3. Complete owner-only checks (backup passphrase entropy, vendor DPAs/transfer safeguards, OpenAI data-sharing toggle, and genuine licence reconfirmations).
+4. Prepare the production maintenance sequence and request explicit approval before any live migration, Storage object copy/delete, Edge Function deployment or Solo Pages release.
 
 
-**Validation correction (2027-01-02):** The earlier run #53297222433 passed but checked out `Solo` because the workflow explicitly pinned that ref; it validated the production baseline, not this feature branch. The workflow has now been corrected to check out the triggering branch by default. Actual feature-branch disposable validation is [#53297603457](https://github.com/liorab001/MedHooks/actions/runs/53297603457), currently running.
+**Validation correction (2027-01-02):** The earlier run #53297222433 checked out `Solo` and validated only the production baseline. The workflow checkout was corrected to use the triggering branch. Feature-branch validation [#53298352967](https://github.com/liorab001/MedHooks/actions/runs/53298352967) then passed.
 
 
 **Branch validation result (2027-01-02):** [#53298352967](https://github.com/liorab001/MedHooks/actions/runs/53298352967) passed on `feat/privacy-legal-readiness-20270102`. It applied `20270102121618_privacy_anon_image_storage_owner_paths.sql` to a clean disposable Supabase stack, passed the actual submit/patrol HTTP handler integration, passed the real member/moderator browser journey, and passed 297/297 source regression tests. Production remains unchanged.

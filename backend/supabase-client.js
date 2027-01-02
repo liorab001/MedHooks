@@ -393,7 +393,7 @@ async function getModeratorQueueCounts() {
   const rawPosts = [];
   for (let offset = 0; ; offset += 500) {
     const page = unwrap(await client.from('mnemonics')
-      .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,copyright_risk_flagged,copyright_risk_reason,moderator_flagged,moderator_flag_reason,moderator_flagged_at,moderation_reviewed_at,created_at,updated_at,published_at')
+      .select('id,status,ai_moderation_flagged,ai_moderation_categories,copyright_risk_flagged')
       .order('updated_at', { ascending: false })
       .range(offset, offset + 499)) || [];
     rawPosts.push(...page);

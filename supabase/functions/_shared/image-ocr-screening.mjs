@@ -1,6 +1,23 @@
 import { detectTextPii } from "./computed-screening.mjs";
 
-export const IMAGE_OCR_SCREENING_VERSION = "image-ocr-text-pii-v1.1.0";
+export const IMAGE_OCR_SCREENING_VERSION = "image-ocr-text-pii-v1.2.0";
+
+// Conservative aggregate of Tesseract's per-word confidence values.
+// Uses the lower decile rather than the mean so a few uncertain words cannot
+// be hidden by many easy words. Values are returned as a 0..100 percentage.
+// At least three usable words are required; otherwise confidence is unknown.
+export function summarizeOcrWordConfidence(items) {
+  if (!Array.isArray(items)) return null;
+  const scores = items
+    .filter((item) => typeof item?.text === "string" && item.text.trim() &&
+      Number.isFinite(item.confidence) && item.confidence >= 0 && item.confidence <= 1)
+    .map((item) => item.confidence * 100)
+    .sort((a, b) => a - b);
+  if (scores.length < 3) return null;
+  const lowerDecileIndex = Math.floor((scores.length - 1) * 0.1);
+  return Math.round(scores[lowerDecileIndex] * 10) / 10;
+}
+
 
 // This adapter deliberately accepts OCR output rather than performing OCR itself.
 // It never returns or stores recognized text. OCR is a lossy sensor: low-confidence,

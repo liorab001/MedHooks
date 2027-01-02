@@ -1,6 +1,6 @@
 // Server-authoritative MedHooks submission pipeline.
-// The browser may upload an image to its own user folder, but it cannot decide
-// whether a mnemonic is published or claim that AI/copyright screening passed.
+// The browser may upload only to an identity-independent random image key; Storage ownership is verified server-side.
+// The browser cannot decide whether a mnemonic is published or claim that screening passed.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getLocalHandlerServeOptions, resolveOpenAIModerationsEndpoint } from "../_shared/moderation-test-config.mjs";
 import { buildModerationEnvelope, imagePiiPolicyModuleStatus, shouldAutoPublishSubmission } from "../_shared/moderation-engine.mjs";

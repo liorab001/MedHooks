@@ -570,7 +570,7 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 ## PRIVACY-LEGAL-READINESS-001 — Israel-first, internationally sound privacy readiness (2027-01-02)
 
-- **Priority:** P0/P1 coordination task; **Mission:** M-04 + M-05; **Status:** implementation in progress; source fixes committed; CI 297/297 passed; disposable migration/browser validation pending; production unchanged; **Working branch:** `feat/privacy-legal-readiness-20270102`; **Production:** `Solo` unchanged.
+- **Priority:** P0/P1 coordination task; **Mission:** M-04 + M-05; **Status:** implementation in progress; source fixes committed; CI 297/297 passed; disposable migration/browser validation passed; production unchanged; **Working branch:** `feat/privacy-legal-readiness-20270102`; **Production:** `Solo` unchanged.
 - **Canonical plan:** `docs/PRIVACY-LEGAL-READINESS-PLAN.md`.
 - **Product direction:** Israel-first initial community, internationally open product, one global platform. Do not fork by jurisdiction or assume that leaving Czechia removes GDPR applicability. Confirm actual controller/operator, establishment, users, targeting and processing with qualified counsel.
 - **Execution order:** (0) read-only baseline/evidence; (1) `PRIVACY-ANON-IMAGE-PATH-001` P0; (2) `PRIVACY-CLOUD-IDB-CACHE-001` P1; (3) `OPS-SOURCE-PARITY-002` P1; (4) `LEGACY-POST-LICENCE-001` owner action; (5) P2 storage/retention/Anki fixes; (6) Israeli legal review and GDPR/jurisdiction assessment.
@@ -589,7 +589,7 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 ### PRIVACY-ANON-IMAGE-PATH-001 — live evidence and implementation design (2027-01-02)
 
-- **Status:** source implementation committed on `feat/privacy-legal-readiness-20270102`; CI 297/297 passed; disposable migration/browser validation [ #53298352967](https://github.com/liorab001/MedHooks/actions/runs/53297222433) is pending/in progress. Production rows and Storage objects remain unchanged.
+- **Status:** source implementation committed on `feat/privacy-legal-readiness-20270102`; CI 297/297 passed; disposable migration/browser validation [ #53298352967](https://github.com/liorab001/MedHooks/actions/runs/53297222433) is passed. Production rows and Storage objects remain unchanged.
 - **Live evidence:** one active image post, one anonymous image post, and one UUID-prefixed path. `storage.objects.owner_id` exists as text. Supabase Storage assigns it after upload; service-role/API-key-only copies have null owner. Never edit Storage metadata rows directly.
 - **Implemented:** random `images/<uuid>.<extension>` client uploads; Storage RLS enforces the reserved key format; owner reads/deletes use `owner_id` plus a private security-definer row-ownership helper; the replaced `guard_member_mnemonic_writes` trigger enforces both the random path format and author ownership for direct authenticated writes; `submit-mnemonic` verifies new objects through `storage.objects.owner_id` and accepts unchanged paths only from the submitter's own row. Added migration `20270102121618_privacy_anon_image_storage_owner_paths.sql`, guarded script `scripts/migrate-image-paths-to-identity-independent.mjs`, and runbook `docs/anonymous-image-path-migration-runbook.md`.
 - **Live migration order:** Storage API copy to random key; update `mnemonics.image_path`; verify `published_mnemonics` projection; only then remove old object. Script is dry-run by default and requires `--apply`, `--confirm-live-data-change`, and `MEDHOOKS_ALLOW_LIVE_STORAGE_MUTATION=1` to mutate. It reports counts only, never IDs/paths.
@@ -600,7 +600,7 @@ These are **documentation-only backlog items** requested by the project owner. T
 
 - **Welcome email function:** deployed v1 source checked into `supabase/functions/send-welcome-email/index.ts`; CORS now includes both `https://medhooks.app` and `https://www.medhooks.app`; `supabase/config.toml` declares `verify_jwt = true`. Source is not deployed.
 - **Migration history:** read-only comparison shows all 35 production-applied migration versions match repository filenames exactly. The branch contains one additional unapplied migration `20270102121618_privacy_anon_image_storage_owner_paths.sql`. No production migration was run.
-- **Verification:** CI #53298352978 passed 297/297; disposable migration/browser validation  #53298352967 is pending/in progress.
+- **Verification:** CI #53298352978 passed 297/297; disposable migration/browser validation  #53298352967 is passed.
 
 
 ### PRIVACY-NOTICE-ISRAEL-INTERNATIONAL-001 — public notice update (2027-01-02)
@@ -620,4 +620,14 @@ The earlier run #53297222433 passed but checked out `Solo` because the workflow 
 - Feature-branch validation exposed the remaining legacy database guard: `private.guard_member_mnemonic_writes()` still required the Auth UUID as the first image-path segment, rejecting the new random `images/<uuid>.<extension>` path.
 - The migration now replaces that trigger function. It enforces the random key format and checks `storage.objects.owner_id = NEW.author_id::text` for new/changed images submitted by authenticated users. Unchanged paths on the author's own existing row remain allowed for service-role-migrated objects with null owner_id; service-role migration still must use a valid random key.
 - The exact failed-run diagnostic was `Submission insert failed: Mnemonic images must belong to the author account`; no production code/data was involved.
-- CI #53298352978 passed 297/297. Feature-branch disposable migration/browser validation #53298352967 is pending.
+- CI #53298352978 passed 297/297. Feature-branch disposable migration/browser validation #53298352967 passed.
+
+
+### P0 disposable validation result — 2027-01-02
+
+- [#53298352967](https://github.com/liorab001/MedHooks/actions/runs/53298352967) passed on the feature branch (not Solo).
+- The clean disposable Supabase stack applied the new image-path migration successfully.
+- Actual `submit-mnemonic` / `mnemonic-patrol` HTTP integration passed, including positive/benign/incomplete image submissions, private Storage owner/member/anonymous authorization, moderator preview, human approval and public-reader access.
+- Real member/moderator browser integration passed, including file picker upload, private-to-public image access and report/contact-erasure flow.
+- Source regression suite passed 297/297.
+- **Not production deployed:** live UUID-prefixed image remains until explicit owner-approved maintenance sequence and guarded Storage API migration.

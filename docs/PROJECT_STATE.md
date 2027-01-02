@@ -1,3 +1,17 @@
+# MODERATOR BADGE — TOTAL OUTSTANDING WORK DEPLOYED (2027-01-02)
+
+**Production:** PR #9 squash-merged into `Solo` as `dbaf63afb8c5d07ca721d8ef23bcaef351336ffc`. GitHub Pages deployment #2083 succeeded; production health checks #1874 succeeded; Solo regression suite #2548 passed **316/316** tests.
+
+- Moderator badge now counts unique outstanding moderation work: pending submissions; active/published posts with unresolved automated moderation signals; posts with incomplete checks and no unresolved positive signal (screening follow-up); unresolved community reports.
+- A post appearing in multiple categories counts once. Multiple reports linked to the same post count once. Unlinked reports count individually. Removed posts are excluded from post-work categories.
+- Reports tab retains its separate pending-report count.
+- Count query pages all mnemonic rows and pending reports (no fixed 250-row cap), loads signal dispositions in batches, and avoids image signing during periodic badge refresh.
+- Existing 30-second visible-tab refresh, focus/visibility refresh and session/role guards remain.
+- No database migrations, Edge Functions, Storage policies, screening decision rules, or production records changed.
+- **Owner verification:** hard-refresh `medhooks.app`, confirm the badge reflects the two known screening-follow-up posts plus any other open work, and confirm the Reports tab still shows its independent report count. Also verify a post appearing in more than one category increments the badge only once.
+
+---
+
 # MODERATOR BADGE — TOTAL OUTSTANDING WORK (2027-01-02)
 
 **Status:** implementation complete on feature branch; CI run #2543 passed **316/316** tests. PR/merge/deployment and owner browser verification remain.

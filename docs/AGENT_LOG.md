@@ -1635,3 +1635,10 @@
 - Missing, unknown, failed, and unrecognized statuses fall back to Incomplete. Missing module breakdown is explicitly reported as unavailable. Positive findings are separate from coverage, and the report states coverage is not a clearance score.
 - Source commit: `ccdd66b2ee216fbc5b7cae9db1fc2ac009475b49`; regression test commit: `c784ce8792d92560123c74fbccd9920f53c92414`.
 - Verification pending. No backend, production data/Storage, secrets, providers, billing, or hosting settings changed. GitHub Pages on `Solo` remains primary; Netlify is backup only.
+
+
+## 2027-01-02T10:32Z — screening coverage summary verified and deployed
+
+- Final `Solo` head: `a66b7a3def606ac9757324d3cb626b7dc3e17f35`.
+- Tests #53284966217 passed **283/283**; health checks #53284966363 passed; GitHub Pages deployment #53284965403 succeeded on the same commit.
+- The Overall screening coverage section is deployed on the primary GitHub Pages site. Netlify was not used. No backend, production data/Storage, secrets, provider, billing, or hosting configuration changes.

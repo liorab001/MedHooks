@@ -1285,3 +1285,10 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Positive findings are displayed separately from coverage, with an explicit note that coverage is not a clearance score.
 - Source and regression test commits: `ccdd66b2ee216fbc5b7cae9db1fc2ac009475b49` and `c784ce8792d92560123c74fbccd9920f53c92414`. CI/Pages verification pending at handoff.
 - Frontend-only change on `Solo`; GitHub Pages remains primary and Netlify remains backup only. No Supabase functions, production data/Storage, secrets, providers, billing, or hosting settings changed.
+
+
+### Screening coverage summary — final verification
+
+- Final `Solo` head: `a66b7a3def606ac9757324d3cb626b7dc3e17f35`.
+- Tests #53284966217 passed **283/283**; health checks #53284966363 passed; GitHub Pages deployment #53284965403 succeeded on the same commit.
+- The coverage summary is now live via GitHub Pages. Netlify was not used and remains backup only. No backend or production data changes.

@@ -166,3 +166,6 @@ The owner observed a stale Moderator navigation item after changing from an admi
 The owner also tested account deletion with two newly uploaded posts, one anonymous and one attributed. The success toast appeared and both posts disappeared from the owner's view. This is recorded as manual UI evidence only; backend deletion of rows, Auth identity, and Storage objects has not been independently verified.
 
 The broader shared-browser test remains partial. IndexedDB stores, localStorage key, guest access to moderator data, cloud backup/export, and cleanup-failure warning still require verification. No production operation was performed.
+
+
+The moderator-navigation hotfix regression suite subsequently passed (#53302071241) on code commit `3bf85ce9782e4a8e17c39be7c858c6e0120d318f`. The matching disposable migration validation (#53302071186) was still running at the last inspection, so disposable integration is not yet confirmed for this follow-up patch.

@@ -1607,3 +1607,13 @@
 - Source commit: `40e5c648caab4f3925e3c6d257feb1ffca37676f`; regression test commit: `47dcb07cae4348e0729b3c0172de390b1df5f249`.
 - **Checks:** regression test added; full test/health/Pages results pending. No production functions, database, Storage, secrets, provider, or hosting configuration changed.
 - **Remaining:** inspect CI results, fix any failures, and record the final verification. Keep primary deployment on GitHub Pages from `Solo`; Netlify remains backup only.
+
+
+## 2027-01-02T10:25Z — screening report export verification
+
+- **Task:** `POST-SCREENING-EXPORT-001`; **Branch:** `Solo`.
+- GitHub Actions Tests run #53284142404 passed **282/282** tests, including the new screening-export/privacy regression tests.
+- MedHooks health checks run #53284142397 passed.
+- An initial test run exposed an overly broad test assertion because the exporter checked for `post.imageData` only to determine image presence. The implementation was tightened to use the cloud `imageId`/saved screening records only; the report never reads or embeds image bytes. The subsequent full suite passed.
+- GitHub Pages live deployment was not independently verified in this session; no deployment is claimed. No Supabase functions, production data/Storage, secrets, providers, billing, or Netlify settings were changed.
+- Final implementation/test commits: `d0f6a8cb2d7b16c0b985337123f88942575d2da9` and `1ce8795c3a25e2a2bf621250a1539b7a2e8a3bf1`.

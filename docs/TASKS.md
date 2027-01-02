@@ -665,3 +665,11 @@ Do not promote post-launch items into blockers without new concrete evidence: up
 - Base: Solo at 5b57d004633c67bf6aeafb5443fafaef7ca00732. Head: feat/privacy-solo-integration-20270102 at 5b06bd80da20fc7d8f1d5320ea1c582518054fca.
 - PR is open, draft, unmerged and mergeable. Do not merge automatically: Solo is the GitHub Pages production path and merge/deployment requires explicit owner approval.
 - Latest branch-head regression run #53307433839 passed 302/302. Disposable migration/browser proof remains #53306958693 (passed).
+
+
+### PRIVACY-LEGAL-READINESS-001 — surgical integration review update (2027-01-02)
+
+- Focused source review completed for the new Storage helper, replacement member-write trigger, Storage policies, submit-mnemonic ownership validation, cache cleanup and legacy image migration runbook.
+- Corrected the only concrete issue found in this pass: helper execution is now granted only to `anon` and `authenticated`, not `PUBLIC`. Added regression coverage for the exact privilege boundary.
+- Current integration head: `9c18b98c100358a32c411b48790da23f57653341`. GitHub Actions #53308913409: 302/302 passed.
+- Preserve PR #4 as draft pending the remaining review/owner release decision. Do not merge, apply the migration, mutate Storage, deploy Edge Functions or release GitHub Pages without explicit owner approval.

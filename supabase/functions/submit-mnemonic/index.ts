@@ -171,13 +171,11 @@ Deno.serve(getLocalHandlerServeOptions({
       if (!safeNewUploadPath) {
         return json({ error: "New image paths must be identity-independent" }, 403, corsHeaders);
       }
-      const ownedObject = await admin.schema("storage").from("objects")
-        .select("name")
-        .eq("bucket_id", "medhooks-images")
-        .eq("name", imagePath)
-        .eq("owner_id", user.id)
-        .maybeSingle();
-      if (ownedObject.error || !ownedObject.data) {
+      const { data: imageOwnedByContributor, error: imageOwnerError } = await admin.rpc(
+        "medhooks_storage_object_owner_matches",
+        { p_object_name: imagePath, p_owner_id: user.id },
+      );
+      if (imageOwnerError || imageOwnedByContributor !== true) {
         return json({ error: "Image path is not owned by this account" }, 403, corsHeaders);
       }
     }

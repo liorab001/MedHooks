@@ -345,6 +345,87 @@ async function runReportRpcAvailabilitySmoke(moderator) {
     "The production report-resolution RPC should execute and return not-found for a synthetic random ID.");
 }
 
+async function cleanupStaleSyntheticUser(id, failures) {
+  try {
+    const lookupResponse = await fetch(
+      supabaseUrl + "/auth/v1/admin/users/" + encodeURIComponent(id),
+      { headers: headers(serviceRoleKey, serviceRoleKey) },
+    );
+    if (lookupResponse.status === 404) return;
+    const lookup = await responseJson(lookupResponse, "Stale synthetic Auth user lookup");
+    const user = lookup.user || lookup;
+    assert.equal(user.id, id, "Stale synthetic cleanup ID mismatch.");
+    assert.ok(
+      typeof user.email === "string" &&
+      user.email.startsWith("medhooks-prod-smoke-") &&
+      user.email.endsWith("@example.invalid"),
+      "Stale cleanup is restricted to reserved synthetic smoke accounts.",
+    );
+
+    const objects = await responseJson(await fetch(
+      supabaseUrl + "/storage/v1/object/list/medhooks-images",
+      {
+        method: "POST",
+        headers: headers(serviceRoleKey, serviceRoleKey),
+        body: JSON.stringify({
+          prefix: id,
+          limit: 100,
+          offset: 0,
+          sortBy: { column: "name", order: "asc" },
+        }),
+      },
+    ), "Stale synthetic Storage listing");
+    for (const object of objects) {
+      if (!object?.name) continue;
+      const path = id + "/" + object.name;
+      await responseJson(await fetch(supabaseUrl + "/storage/v1/object/medhooks-images", {
+        method: "DELETE",
+        headers: headers(serviceRoleKey, serviceRoleKey),
+        body: JSON.stringify({ prefixes: [path] }),
+      }), "Stale synthetic Storage deletion");
+    }
+
+    const posts = await responseJson(await fetch(
+      supabaseUrl + "/rest/v1/mnemonics?author_id=eq." + encodeURIComponent(id) + "&select=id",
+      { headers: headers(serviceRoleKey, serviceRoleKey) },
+    ), "Stale synthetic authored-post listing");
+    for (const post of posts) {
+      await responseJson(await fetch(
+        supabaseUrl + "/rest/v1/mnemonics?id=eq." + encodeURIComponent(post.id),
+        {
+          method: "PATCH",
+          headers: headers(serviceRoleKey, serviceRoleKey, { Prefer: "return=minimal" }),
+          body: JSON.stringify({ license_accepted_at: null, legacy_rights_reconfirmed_at: null }),
+        },
+      ), "Stale synthetic rights-marker reset");
+    }
+
+    const prepared = await responseJson(await fetch(supabaseUrl + "/rest/v1/rpc/prepare_medhooks_account_deletion", {
+      method: "POST",
+      headers: headers(serviceRoleKey, serviceRoleKey),
+      body: JSON.stringify({ p_user_id: id, p_keep_post_ids: [], p_confirm_legacy_post_ids: [] }),
+    }), "Stale synthetic account-deletion preparation");
+    assert.equal(Number(prepared.retained_published_posts || 0), 0);
+    assert.ok(Number(prepared.removed_posts || 0) >= posts.length,
+      "Stale synthetic cleanup did not remove every authored post.");
+
+    const remaining = await responseJson(await fetch(
+      supabaseUrl + "/rest/v1/mnemonics?author_id=eq." + encodeURIComponent(id) + "&select=id",
+      { headers: headers(serviceRoleKey, serviceRoleKey) },
+    ), "Stale synthetic post-deletion verification");
+    assert.equal(remaining.length, 0, "Stale synthetic cleanup left authored posts behind.");
+
+    const deleted = await fetch(supabaseUrl + "/auth/v1/admin/users/" + encodeURIComponent(id), {
+      method: "DELETE",
+      headers: headers(serviceRoleKey, serviceRoleKey),
+    });
+    if (!deleted.ok) throw new Error("Auth user deletion returned HTTP " + deleted.status + ".");
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "unknown";
+    failures.push("stale-synthetic:" + id + ":" + detail.slice(0, 120));
+  }
+}
+
 async function cleanup() {
   const failures = [];
   let storageCleanupOk = true;
@@ -440,6 +521,12 @@ async function cleanup() {
     } catch {
       failures.push("account-preparation:" + syntheticMemberId);
     }
+  }
+
+  const staleIds = (process.env.MEDHOOKS_STALE_SYNTHETIC_USER_IDS || "")
+    .split(",").map((id) => id.trim()).filter(Boolean);
+  for (const id of staleIds) {
+    await cleanupStaleSyntheticUser(id, failures);
   }
 
   for (const id of createdUserIds.reverse()) {

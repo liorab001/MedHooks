@@ -1,4 +1,5 @@
 name: Disposable migration validation
+# Final invite-release acceptance gate: replay current Solo migrations and exercise the real member/moderator browser journeys on a disposable stack.
 
 on:
   workflow_dispatch:

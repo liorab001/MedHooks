@@ -3,7 +3,7 @@
 - Added a moderator/admin-only one-click export from the computed screening evidence panel, including QA sample panels.
 - Export is a standalone HTML file that can be shared directly or printed to PDF. It includes post reference/status, saved screening engine/version, per-module states, image OCR/PII/metadata/perceptual/provider statuses, redacted detector signals, uncertainty and explicit no-clearance caveats.
 - Export is generated locally in the browser; it does not call an API or upload anything. Contributor identity, reporter/contact details, raw OCR text, image bytes, signed preview URLs, account identifiers and secrets are excluded.
-- Source implementation commit: `40e5c648caab4f3925e3c6d257feb1ffca37676f`; regression test commit: `47dcb07cae4348e0729b3c0172de390b1df5f249`. CI verification pending. No production functions, database, Storage, secrets or hosting settings changed.
+- Source implementation commit: `40e5c648caab4f3925e3c6d257feb1ffca37676f`; regression test commit: `47dcb07cae4348e0729b3c0172de390b1df5f249`. Regression suite #53284142404 passed 282/282; health checks #53284142397 passed. GitHub Pages live deployment was not independently verified. No production functions, database, Storage, secrets or hosting settings changed.
 
 ### Current authoritative release state — 2027-01-02 (engineering checkpoint complete; owner E2E next)
 

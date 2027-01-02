@@ -267,13 +267,16 @@ test('stale computed-signal conflicts are warned rather than logged as unexpecte
 
 test('screening follow-up queue separates incomplete checks from unresolved positive findings', () => {
   assert.match(html, /id="modTabScreening"/);
+  assert.match(html, /id="modTabAutomated"/);
+  assert.match(html, /openAutomatedReviewQueue\(\)/);
+  assert.match(html, /id="automatedReviewCount"/);
   assert.match(html, /openScreeningFollowUpQueue\(\)/);
   assert.match(html, /id="screeningFollowUpCount"/);
   assert.match(html, /status === 'screening_follow_up' && !needsPostScreeningFollowUp\(post\)/);
   assert.match(html, /function needsPostScreeningFollowUp\(post\)[\s\S]*?getPostIncompletePolicyModules\(post\)\.length > 0 && !hasPostAutomatedReviewSignal\(post\)/);
   assert.match(html, /Automated review/);
   assert.match(html, /Screening follow-up · /);
-  assert.match(html, /const panelKey = t === 'screening' \? 'content' : t/);
+  assert.match(html, /const panelKey = \['screening', 'automated'\]\.includes\(t\) \? 'content' : t/);
   // A post with an open positive finding remains category 2 even if another
   // module is incomplete; category 3 is only for incomplete checks without
   // any unresolved positive finding.
@@ -293,4 +296,14 @@ test('zero-work patrol reports published, current, and intentionally deferred co
   assert.match(html, /deferredForManualReview/);
   assert.match(html, /deferredForProviderQuota/);
   assert.match(html, /No posts were selected\. Check the screening status before interpreting this as clearance/);
+});
+
+
+test('review-required posts without recorded positive signals are surfaced in the counted Category 2 queue', () => {
+  assert.match(html, /function hasPostAutomatedReviewSignal\(post\)[\s\S]*?return Boolean\(post\?\.aiModerationFlagged \|\| post\?\.copyrightRiskFlagged \|\| policy\.review_required\)/);
+  assert.match(html, /const automatedReviewCount = cloudModeratorPosts\.filter\(hasPostAutomatedReviewSignal\)\.length/);
+  assert.match(html, /function openAutomatedReviewQueue\(\)[\s\S]*?filter\.value = 'review_signals'/);
+  assert.match(html, /\['screening', 'automated'\]\.includes\(tab\)/);
+  assert.match(html, /\['reports', 'content', 'automated', 'screening', 'strikes', 'audit'\]/);
+  assert.match(html, /return getPostIncompletePolicyModules\(post\)\.length > 0 && !hasPostAutomatedReviewSignal\(post\)/);
 });

@@ -1850,3 +1850,18 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 - **P1 code:** IndexedDB cleanup failures are surfaced; cloud startup fails closed before loading server data; sign-out clears moderator-only in-memory data including reports/audit log; account deletion and local reset warn on cleanup failure.
 - **Owner acceptance remains:** same-profile moderator sign-out/reload check and separate account-deletion test, per `docs/TASKS.md`.
 - **Production:** unchanged; no deployment or live data mutation.
+
+
+## MSG-20270102-PRIVACY-RC-001 — production candidate checkpoint
+
+- **From:** ChatGPT engineering session
+- **To:** Project owner and next agent
+- **Date:** 2027-01-02 UTC
+- **Branch:** `feat/privacy-legal-readiness-20270102`; production branch `Solo` unchanged.
+- **Completed evidence:** P0 anonymous image-path and P1 shared-browser cache fixes are implemented on the feature branch. Regression CI #53299332946 passed 300/300; P0 disposable integration #53298352967 passed; P1 disposable browser/cache integration #53299191400 passed.
+- **Read-only production state:** Supabase project `nyfmtjewncporixcowcf` ACTIVE_HEALTHY, `eu-west-1`; 35 migrations applied through `20270102083833`; feature migration `20270102121618` not applied; `submit-mnemonic` v20 and `mnemonic-patrol` v24 ACTIVE, both `verify_jwt=true`. Aggregate query confirms 1 active UUID-prefixed image path and 1 published UUID-prefixed image path (1 active image post).
+- **Owner acceptance:** not performed by this agent. Same-browser moderator sign-out/reload inspection and separate account deletion/cleanup-failure test remain required.
+- **Backup:** current encrypted backup, passphrase entropy and recovery are not verified here. Owner must confirm without sharing the passphrase.
+- **Production impact:** none. No database migration, Storage object mutation, function deployment, Solo/GitHub Pages release, secret/provider/billing change, or live user-data mutation.
+- **Legal/owner gates:** vendor DPAs and transfer safeguards; OpenAI data-sharing settings; genuine licence reconfirmations for three legacy posts or unpublish; Israeli counsel and GDPR applicability assessment.
+- **Next action:** owner performs manual acceptance, confirms recoverable backup, then explicitly approves each production operation. Never infer approval from this handoff.

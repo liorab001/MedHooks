@@ -1,8 +1,0 @@
-// Synthetic neutral PNG containing only the words "MEDHOOKS TEST".
-// Used to exercise a non-PII OCR path; it contains no real person or patient data.
-export const SYNTHETIC_BENIGN_TEXT_IMAGE = Object.freeze({
-  mime: "image/png",
-  width: 360,
-  height: 100,
-  base64: "iVBORw0KGgoAAAANSUhEUgAAAWgAAABkAQAAAACDK5e3AAACA0lEQVR42u2WPW7cMBBGH0kBUmGsVaYILB3BBwiwLHKQHMQ/LNPlCjlICqZKyj2CkGpL2QgQJpFnUlC2qY29gZtUEiBAw3kkZ8hvRBrlBY9lpVd6pVd6pVf6n7Sa/AJ8bovmACro6BJc4XSq1ehIpyOdOOUaVCOcQZeogwXC3Psuf+zYs2MPai6LKfeHkXwEIDIRmUDsVDiHmY5j0R0CQkBgqo5mOQEoF6pcKKQm1eODM25zll106VTFjW6q1YhRxCjihm7sRFWHrTjVoD+0HHsjAGIJV5YQGHowhb9ZRGLyKV7hqfAQ/VNxj3E2wtIXAmNpggX7d6qfgKgGvi/X1wIpUA7e0NPQIxbuimC+gQVDBTcG8Pwss6po+Dpvs/Fe/VENNlT8erB6dljg9xGFPl52WhIWCM3TbMIU69QwYQF5ZuQpS2l+6nm9fQunecq6vGYJnJH3wmlklGWWcRm0gimaNoeVFoAqMbxNDN4QoC+Ekem+fzruEI/qO8zJ5erBD+kwTBU3XmV9iznQ9+mNxu29vj+IWej7Nht6adBLA21S/6jaW7Gg4lTyHwI31Wo0C92IS26Ea9VhK9AF3GJsqjl6S8BCJUvNV8ssXwHgOcFzMi/4s5XGOwDOaTmnBcP7wu9pF7QL854NbBiA8CW8fvC+Ybiv3PUkWemVXumVXun/Qv8BNrLXY5kz7kYAAAAASUVORK5CYII=",
-});

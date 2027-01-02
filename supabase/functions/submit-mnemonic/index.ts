@@ -5,8 +5,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getLocalHandlerServeOptions, resolveOpenAIModerationsEndpoint } from "../_shared/moderation-test-config.mjs";
 import { buildModerationEnvelope, imagePiiPolicyModuleStatus, shouldAutoPublishSubmission } from "../_shared/moderation-engine.mjs";
 import { buildComputedScreening } from "../_shared/computed-screening.mjs";
-import { inspectImageOcr, IMAGE_OCR_RUNTIME_VERSION } from "../_shared/image-ocr-runtime.ts";
 import { inspectImagePerceptualFingerprint, IMAGE_PERCEPTUAL_RUNTIME_VERSION, IMAGE_VISUAL_PII_VERSION } from "../_shared/image-perceptual-runtime.ts";
+
+// OCR is deliberately deferred from the invite-only manual-review release cut.
+// Image-bearing posts remain pending; non-text PII scanning is local and advisory.
+const IMAGE_OCR_RUNTIME_VERSION = "image-ocr-deferred-manual-review-v1.0.0";
 import {
   SCREENING_VERSION,
   detectImageMime,
@@ -197,8 +200,39 @@ Deno.serve(getLocalHandlerServeOptions({
   let imageDimensions: { width: number; height: number } | null = null;
   let imageBytesLength: number | null = null;
   let imageSha256: string | null = null;
-  let imageOcrScreening: any = { status: imagePath ? "incomplete" : "not_applicable", extraction_status: imagePath ? "incomplete" : "not_applicable", version: IMAGE_OCR_RUNTIME_VERSION, text_pii: { status: imagePath ? "incomplete" : "not_applicable", signals: [], external_vision_allowed: false }, copyright_signals: [], raw_text_retained: false, external_vision_allowed: false };
-  let imagePerceptualScreening: any = { status: imagePath ? "incomplete" : "not_applicable", version: IMAGE_PERCEPTUAL_RUNTIME_VERSION, fingerprint: null, raw_pixels_retained: false };
+  let imageOcrScreening: any = {
+    status: imagePath ? "incomplete" : "not_applicable",
+    extraction_status: imagePath ? "incomplete" : "not_applicable",
+    version: IMAGE_OCR_RUNTIME_VERSION,
+    reason: imagePath ? "OCR is deferred from the invite-only manual-review release; human inspection is required." : null,
+    text_pii: {
+      status: imagePath ? "incomplete" : "not_applicable",
+      version: IMAGE_OCR_RUNTIME_VERSION,
+      reason: imagePath ? "Image text PII screening is not active in this release cut." : null,
+      signals: [],
+      external_vision_allowed: false,
+    },
+    layout_status: imagePath ? "incomplete" : "not_applicable",
+    layout_signals: [],
+    copyright_signals: [],
+    raw_text_retained: false,
+    external_vision_allowed: false,
+  };
+  let imagePerceptualScreening: any = {
+    status: imagePath ? "incomplete" : "not_applicable",
+    version: IMAGE_PERCEPTUAL_RUNTIME_VERSION,
+    fingerprint: null,
+    raw_pixels_retained: false,
+    visual_pii: {
+      status: imagePath ? "incomplete" : "not_applicable",
+      version: IMAGE_VISUAL_PII_VERSION,
+      reason: imagePath ? "Local visual checks are advisory and cannot clear an image for publication." : null,
+      signals: [],
+      raw_face_data_retained: false,
+      raw_payload_retained: false,
+      external_vision_allowed: false,
+    },
+  };
   let imagePerceptualSignals: any[] = [];
   let imageMetadataScreening: any = { status: imagePath ? "incomplete" : "not_applicable", version: "image-metadata-copyright-v1.0.0", signals: [], ...(imagePath ? { reason: "Image bytes were unavailable for metadata inspection." } : {}) };
   if (imagePath) {
@@ -221,12 +255,15 @@ Deno.serve(getLocalHandlerServeOptions({
         if (imageDimensions.width * imageDimensions.height > 12_000_000) {
           return json({ error: "Images must be 12 megapixels or smaller. Resize the image and upload it again." }, 413, corsHeaders);
         }
-        imageOcrScreening = await inspectImageOcr(fileBytes, imageMime, imageDimensions);
-        imagePerceptualScreening = await inspectImagePerceptualFingerprint(fileBytes, imageMime, {
-          layoutMetrics: imageOcrScreening.layout_metrics,
-          dimensions: imageDimensions,
-          textPiiStatus: imageOcrScreening.text_pii?.status,
-        });
+        if (imageBytesLength <= 3_600_000) {
+          imagePerceptualScreening = await inspectImagePerceptualFingerprint(fileBytes, imageMime, {
+            dimensions: imageDimensions,
+            textPiiStatus: "incomplete",
+          });
+        } else {
+          imagePerceptualScreening.reason = "Image exceeds the local visual-screening size bound; human review is required.";
+          imagePerceptualScreening.visual_pii.reason = imagePerceptualScreening.reason;
+        }
         imageOcrScreening.non_text_pii = imagePerceptualScreening.visual_pii;
       }
       // Privacy-first boundary: image bytes are not sent to OpenAI Moderations or
@@ -234,7 +271,7 @@ Deno.serve(getLocalHandlerServeOptions({
       // strategy is available. OCR currently detects positives but cannot clear.
       imageStatus = imageBytesLength !== null && imageBytesLength > 3_600_000
         ? "skipped_size_limit"
-        : imageOcrScreening.text_pii?.status === "blocked"
+        : imageOcrScreening.text_pii?.status === "blocked" || imagePerceptualScreening.visual_pii?.status === "blocked"
           ? "pii_detected_local"
           : "privacy_preflight_incomplete";
     }
@@ -357,7 +394,7 @@ Deno.serve(getLocalHandlerServeOptions({
         status: !imagePath ? "not_applicable" : imageOcrScreening.extraction_status || "incomplete",
         required: false,
         version: IMAGE_OCR_RUNTIME_VERSION,
-        summary: imagePath ? "Visible image text was extracted locally; raw OCR text is not retained." : null,
+        summary: imagePath ? "OCR is deferred in this invite-only release cut; inspect the original through the private moderator preview." : null,
       },
       {
         id: "image_text_pii",
@@ -381,7 +418,7 @@ Deno.serve(getLocalHandlerServeOptions({
         required: false,
         version: "image-ocr-layout-v1.0.0",
         signals: imageOcrScreening.layout_signals || [],
-        summary: imagePath ? "Page-like layout is assessed with conservative OCR text and geometry heuristics; pixel-level illustration analysis is not yet available." : null,
+        summary: imagePath ? "OCR-based page-layout detection is deferred; the image remains pending for human inspection." : null,
       },
       {
         id: "image_perceptual_duplicate",
@@ -425,7 +462,7 @@ Deno.serve(getLocalHandlerServeOptions({
         required: false,
         version: IMAGE_OCR_RUNTIME_VERSION,
         signals: [...(imageOcrScreening.copyright_signals || []), ...(imageOcrScreening.layout_signals || []), ...imagePerceptualSignals],
-        summary: imagePath ? "Local OCR is advisory; external image-content inspection remains blocked pending complete image-derived PII exclusion." : null,
+        summary: imagePath ? "Automated image-content/OCR screening is incomplete in this release; human inspection is mandatory." : null,
       },
     ],
   });

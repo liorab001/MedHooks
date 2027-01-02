@@ -98,6 +98,16 @@ export async function runMemberBrowserSubmission({ browser, state, rest, waitFor
   const pageErrors = [];
   const consoleErrors = [];
   const failedRequests = [];
+  const httpErrorResponses = [];
+  page.on("response", (response) => {
+    if (response.status() >= 400) {
+      httpErrorResponses.push({
+        status: response.status(),
+        method: response.request().method(),
+        url: response.url(),
+      });
+    }
+  });
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") consoleErrors.push(message.text());
@@ -298,7 +308,7 @@ export async function runMemberBrowserSubmission({ browser, state, rest, waitFor
       "The member-browser image submission should make exactly one text-only Moderations request.");
     assert.ok(moderationStub.requests.every((item) => item.textOnly && !item.hasImageMaterial));
     assert.deepEqual(pageErrors, [], "The ordinary-member browser journey should not produce page errors.");
-    assert.deepEqual(consoleErrors, [], "The ordinary-member browser journey should not emit console errors.");
+    assert.deepEqual(consoleErrors, [], "The ordinary-member browser journey should not emit console errors. HTTP error responses: " + JSON.stringify(httpErrorResponses));
     assert.deepEqual(failedRequests, [], "The ordinary-member browser journey should not have failed requests.");
     return { post: { ...post, title }, textModerationCalls: moderationStub.requests.length };
   } finally {

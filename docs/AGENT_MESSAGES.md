@@ -1684,3 +1684,16 @@ These are deferred and must not block or be mixed into the current computed mode
 - Post-deploy read-only function listing confirmed `submit-mnemonic` v20 ACTIVE and `mnemonic-patrol` v24 ACTIVE, both JWT verification enabled.
 - CI for source head `2baf40b3fd1a60dd7655e659a01f12ca1828958d` is green: tests, health checks, GitHub Pages deployment, local image inspection runtime proofs, local image policy envelope integration, disposable migration validation and Edge Function bundle diagnostics all succeeded.
 - No production patrol or targeted post retry was executed. Next verification is the owner's authenticated end-to-end browser test: upload a controlled image fixture, inspect the new screening report, then use Retry local checks on one published image post with eligible incomplete local checks. Do not run broad live patrols. Screening progression remains additive and is not a small-group launch gate.
+
+## MSG-20270102-007 — OCR stale-record retry gate fixed
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** UI/source fix committed; CI and owner retry acceptance pending.
+- **Finding:** Prevotella Spp. saved evidence was still v2.0.0 from before the v2.1 rollout. The retry UI required saved evidence to already be v2.1.0 before allowing the retry that would refresh it. This was a UI eligibility deadlock, not evidence that the v2.1 OCR runtime failed.
+- **Fix:** image_text_pii is now eligible for the existing authenticated one-post retry even when saved evidence is older. The stale notice directs moderators to retry. The report export now displays OCR runtime version, engine, lower-decile confidence or unavailable, and coarse PII confidence; it never exposes OCR text or word boxes.
+- **Commits:** `08e7a876c763711e17f23024b9da9ab455f48727` (UI), `45c4e7019447dda03d650d5432edf67c4d8504ef` (retry test), `f88d43ea52115d181726581744ede5316d5c3713` (export test), with task record `5e7256b0c9f66e2e6327d853929ce2438d2ecc29`.
+- **Safe next action:** after GitHub Pages deploy, open Manage posts, find Prevotella Spp., and click its one-post Retry local checks control. Then export a fresh report and inspect the persisted runtime/confidence values.
+- **Do not:** run a broad patrol, lower the 80% threshold, send image bytes to an external provider, or change the post's moderation/visibility state. Production functions v20/v24 are already active with JWT verification.
+- **Unverified:** GitHub Actions results, Pages deployment, actual targeted retry and fresh post-retry evidence.

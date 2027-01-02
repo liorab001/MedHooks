@@ -1,3 +1,20 @@
+# MODERATOR BADGE — TOTAL OUTSTANDING WORK (2027-01-02)
+
+**Status:** implementation complete on feature branch; CI run #2543 passed **316/316** tests. PR/merge/deployment and owner browser verification remain.
+
+- The badge now represents unique outstanding moderation work, not only posts awaiting publication approval.
+- Included work: pending submissions; published/active posts with unresolved automated moderation signals; posts with incomplete screening checks and no unresolved positive signal (screening follow-up); unresolved community reports.
+- **Deduplication:** a post appearing in multiple categories counts once. Multiple reports linked to the same post count once. An unlinked report counts as its own item.
+- Removed posts are excluded from post-work categories. Pending reports remain outstanding until resolved.
+- Reports tab count remains a separate report count; the global Moderator badge uses `totalOutstanding`.
+- Count query pages through all mnemonic rows and pending reports (no fixed 250-row cap), loads signal dispositions in batches, and omits image signing for this badge-only query to avoid generating private image URLs during periodic refresh.
+- Existing 30-second visible-tab refresh, focus/visibility refresh, moderator identity guard and sign-out clearing remain.
+- No database migrations, Edge Function deployments, Storage-policy changes, screening decision rules, or production records changed.
+- CI: run #2543 on commit `ceaffaa7c884911999a241b8e3f26ff9bfb73686`, **316 passed / 0 failed**.
+- **After deployment:** owner should verify the Moderator badge is non-zero with the known screening follow-ups, that reports remain separately counted, and that overlapping categories do not inflate the total.
+
+---
+
 # MODERATOR QUEUE ENUM REGRESSION — FIXED AND DEPLOYED (2027-01-02)
 
 **Production fix:** PR #7 merged into `Solo` as `06f83ea130d1a2ff65f0d59577b363f564b17dab`.

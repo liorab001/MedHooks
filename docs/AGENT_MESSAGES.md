@@ -2077,3 +2077,19 @@ These are deferred and must not block or be mixed into the current computed mode
 - Tests verify the correct enum split and button contrast; CI 315/315. No DB, Edge Function, Storage, secret or production data change.
 - Owner should reload the live site and confirm the queue now loads without the enum error and the pending badge matches the listed pending posts.
 
+
+
+## MSG-20270102-MODERATOR-TOTAL-WORK-BADGE-001 — implementation ready for PR
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** branch `feat/moderator-total-work-badge-20270102`; CI run #2543 passed 316/316; PR/merge/deployment pending.
+- Changed Moderator badge semantics from pending-publication count to unique outstanding moderation work.
+- Included: pending submissions, unresolved automated-review signals, screening follow-ups (incomplete checks without an unresolved positive signal), unresolved community reports.
+- Dedupe: each linked post once across categories; multiple reports linked to the same post once; unlinked reports each count as one. Removed posts excluded from post categories.
+- Reports tab retains independent pending-report count.
+- Count query pages all mnemonic/report rows, loads human signal dispositions, and does not sign image URLs for periodic badge refresh.
+- Existing refresh cadence/session guards retained. No migrations, Edge Functions, Storage policies, moderation decision rules or production data changed.
+- Owner verification after deploy: badge should include the known screening-follow-up posts; Reports tab count remains independent; overlapping categories should not inflate badge.
+

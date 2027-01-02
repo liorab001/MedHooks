@@ -44,10 +44,10 @@ function authorName(profile) {
   if (profile.handle) return String(profile.handle).startsWith('@') ? profile.handle : '@' + profile.handle;
   return profile.display_name || 'MedHooks member';
 }
-async function mapMnemonic(row, votedIds, voteCounts, moderatorView = false) {
+async function mapMnemonic(row, votedIds, voteCounts, moderatorView = false, includeImageData = true) {
   const rawStatus = row.status || 'published';
   let imageData = null;
-  if (row.image_path) {
+  if (row.image_path && includeImageData) {
     const signed = await client.storage.from('medhooks-images').createSignedUrl(
       row.image_path,
       getImagePreviewSignedUrlTtlSeconds(rawStatus)
@@ -94,7 +94,7 @@ async function mapMnemonic(row, votedIds, voteCounts, moderatorView = false) {
     ankiExportsCount: 0
   };
 }
-async function mapModeratorRows(rows) {
+async function mapModeratorRows(rows, { includeImageData = true } = {}) {
   const postIds = [...new Set((rows || []).map(row => row?.id).filter(Boolean))];
   const dispositionsByPost = new Map();
   for (let start = 0; start < postIds.length; start += 50) {
@@ -115,7 +115,7 @@ async function mapModeratorRows(rows) {
   return Promise.all((rows || []).map(row => mapMnemonic({
     ...row,
     human_signal_dispositions: dispositionsByPost.get(row.id) || []
-  }, new Set(), new Map(), true)));
+  }, new Set(), new Map(), true, includeImageData)));
 }
 async function getIdentity() {
   assertConfigured();
@@ -356,25 +356,85 @@ async function getModeratorQueue() {
   };
 }
 
+function moderatorPostHasOpenAutomatedSignal(post) {
+  const policy = post?.aiModerationCategories?.policy_screening && typeof post.aiModerationCategories.policy_screening === 'object'
+    ? post.aiModerationCategories.policy_screening : {};
+  const signals = Array.isArray(policy.signals) ? policy.signals : [];
+  if (signals.length) {
+    const dispositions = Array.isArray(post.humanSignalDispositions) ? post.humanSignalDispositions : [];
+    const openSignals = signals.filter(signal => !dispositions.some(item =>
+      item.content_fingerprint === policy.content_fingerprint &&
+      item.engine_version === policy.engine_version &&
+      item.module_id === signal?.module_id &&
+      item.policy_version === signal?.policy_version &&
+      item.signal_category === signal?.category &&
+      ['false_positive', 'corrected'].includes(item.disposition)
+    ));
+    return Boolean(openSignals.length || post.copyrightRiskFlagged);
+  }
+  return Boolean(post.aiModerationFlagged || post.copyrightRiskFlagged || policy.review_required);
+}
+function moderatorPostNeedsScreeningFollowUp(post) {
+  const policy = post?.aiModerationCategories?.policy_screening && typeof post.aiModerationCategories.policy_screening === 'object'
+    ? post.aiModerationCategories.policy_screening : {};
+  const modules = policy.modules && typeof policy.modules === 'object' ? Object.values(policy.modules) : [];
+  return modules.some(module => ['failed', 'incomplete'].includes(module?.status)) &&
+    !moderatorPostHasOpenAutomatedSignal(post);
+}
 async function getModeratorQueueCounts() {
   assertConfigured();
   const identity = await getIdentity();
   if (!identity.user || !['moderator', 'admin'].includes(identity.role?.role) || identity.role?.is_suspended) {
     throw new Error('Moderator access is required.');
   }
-  const [pendingPosts, pendingReports] = await Promise.all([
-    client.from('mnemonics')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'pending_review'),
-    client.from('reports')
-      .select('id', { count: 'exact', head: true })
+
+  // Load all moderator-relevant posts in pages: a fixed-size sample would make the
+  // global badge silently undercount once the library grows beyond that sample.
+  const rawPosts = [];
+  for (let offset = 0; ; offset += 500) {
+    const page = unwrap(await client.from('mnemonics')
+      .select('id,status,ai_moderation_flagged,ai_moderation_categories,copyright_risk_flagged')
+      .order('updated_at', { ascending: false })
+      .range(offset, offset + 499)) || [];
+    rawPosts.push(...page);
+    if (page.length < 500) break;
+  }
+  const posts = await mapModeratorRows(rawPosts, { includeImageData: false });
+  const pendingSubmissions = posts.filter(post => post.status === 'pending').length;
+  const postWorkIds = new Set();
+  for (const post of posts) {
+    if (!['pending', 'published', 'flagged'].includes(post.status)) continue;
+    if (post.status === 'pending' || moderatorPostHasOpenAutomatedSignal(post) || moderatorPostNeedsScreeningFollowUp(post)) {
+      postWorkIds.add(post.id);
+    }
+  }
+
+  const rawReports = [];
+  for (let offset = 0; ; offset += 500) {
+    const page = unwrap(await client.from('reports')
+      .select('id,mnemonic_id,status')
       .eq('status', 'pending')
-  ]);
-  if (pendingPosts.error) throw pendingPosts.error;
-  if (pendingReports.error) throw pendingReports.error;
+      .order('created_at', { ascending: true })
+      .range(offset, offset + 499)) || [];
+    rawReports.push(...page);
+    if (page.length < 500) break;
+  }
+  const reportTargets = new Set();
+  for (const report of rawReports) {
+    // A report about a post already counted as moderator work does not inflate
+    // the badge. Multiple reports about the same post also count as one item.
+    if (report.mnemonic_id) reportTargets.add(report.mnemonic_id);
+    else reportTargets.add('report:' + report.id);
+  }
+  const outstandingTargets = new Set([...postWorkIds, ...reportTargets]);
+  const screeningFollowUps = posts.filter(moderatorPostNeedsScreeningFollowUp).length;
+  const automatedReviews = posts.filter(moderatorPostHasOpenAutomatedSignal).length;
   return {
-    pendingSubmissions: Number(pendingPosts.count) || 0,
-    pendingReports: Number(pendingReports.count) || 0
+    pendingSubmissions,
+    screeningFollowUps,
+    automatedReviews,
+    pendingReports: rawReports.length,
+    totalOutstanding: outstandingTargets.size
   };
 }
 async function getModeratorMnemonic(id) {

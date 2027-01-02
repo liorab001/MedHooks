@@ -195,7 +195,7 @@ test('computed signal dispositions are reasoned, moderator-only, and scoped to t
   assert.ok(!migration.includes('update public.mnemonics'));
   assert.ok(!migration.includes('delete from public.mnemonics'));
 
-  assert.ok(cloud.includes('async function mapModeratorRows(rows)'));
+  assert.ok(cloud.includes('async function mapModeratorRows(rows, { includeImageData = true } = {})'));
   assert.ok(cloud.includes("client.from('moderation_signal_dispositions')"));
   assert.ok(cloud.includes('async function recordModerationSignalDisposition'));
   assert.ok(cloud.includes("client.rpc('record_moderation_signal_disposition'"));

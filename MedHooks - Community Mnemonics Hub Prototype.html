@@ -2437,7 +2437,7 @@
     let cloudRole = null;
     let cloudReports = [];
     let cloudPendingSubmissions = [];
-    let cloudPendingSubmissionCount = null;
+    let cloudOutstandingWorkCount = null;
     let cloudPendingReportCount = null;
     let moderatorBadgeRefreshInterval = null;
     let moderatorBadgeRefreshPromise = null;
@@ -2640,7 +2640,7 @@
         stopModeratorBadgeRefresh();
         cloudReports = [];
         cloudPendingSubmissions = [];
-        cloudPendingSubmissionCount = null;
+        cloudOutstandingWorkCount = null;
         cloudPendingReportCount = null;
         cloudModeratorPosts = [];
         pendingCloudModeration = null;
@@ -2667,7 +2667,7 @@
       state.authorNotices = [];
       cloudReports = [];
       cloudPendingSubmissions = [];
-      cloudPendingSubmissionCount = null;
+      cloudOutstandingWorkCount = null;
       cloudPendingReportCount = null;
       cloudModeratorPosts = [];
       pendingCloudModeration = null;
@@ -2690,7 +2690,7 @@
           stopModeratorBadgeRefresh();
           cloudReports = [];
           cloudPendingSubmissions = [];
-          cloudPendingSubmissionCount = null;
+          cloudOutstandingWorkCount = null;
           cloudPendingReportCount = null;
           cloudModeratorPosts = [];
           pendingCloudModeration = null;
@@ -2731,7 +2731,7 @@
           stopModeratorBadgeRefresh();
           cloudReports = [];
           cloudPendingSubmissions = [];
-          cloudPendingSubmissionCount = null;
+          cloudOutstandingWorkCount = null;
           cloudPendingReportCount = null;
           cloudModeratorPosts = [];
           pendingCloudModeration = null;
@@ -3959,7 +3959,7 @@
       try {
         const queue = await cloudApi.getModeratorQueue();
         cloudPendingSubmissions = Array.isArray(queue.pending) ? queue.pending : [];
-        cloudPendingSubmissionCount = cloudPendingSubmissions.length;
+        cloudOutstandingWorkCount = cloudPendingSubmissions.length;
         cloudPendingReportCount = Array.isArray(queue.reports) ? queue.reports.length : 0;
         cloudReports = await Promise.all((queue.reports || []).map(async report => {
           // A PostgREST nested relation can be absent even when mnemonic_id is
@@ -7403,8 +7403,8 @@
         ? (Number.isFinite(cloudPendingReportCount) ? cloudPendingReportCount : cloudReports.length)
         : state.reports.length;
       const pendingSubmissionCount = cloudMode
-        ? (Number.isFinite(cloudPendingSubmissionCount) ? cloudPendingSubmissionCount : cloudPendingSubmissions.length)
-        : state.mnemonics.filter(post => ['pending', 'pending_review'].includes(post.status)).length;
+        ? (Number.isFinite(cloudOutstandingWorkCount) ? cloudOutstandingWorkCount : cloudPendingSubmissions.length)
+        : state.mnemonics.filter(post => ['pending', 'pending_review'].includes(post.status)).length + state.reports.length;
       const pendingLabel = pendingSubmissionCount >= 100 ? '100+' : String(pendingSubmissionCount);
       const pendingBadge = document.getElementById('pendingBadge');
       const reportBadge = document.getElementById('modReportsCount');
@@ -7424,7 +7424,7 @@
         .then(counts => {
           // A delayed result from a previous session must never update a newly signed-in account.
           if (cloudUser?.id !== requestingUserId || state.role !== 'moderator') return;
-          cloudPendingSubmissionCount = Math.max(0, Number(counts?.pendingSubmissions) || 0);
+          cloudOutstandingWorkCount = Math.max(0, Number(counts?.totalOutstanding) || 0);
           cloudPendingReportCount = Math.max(0, Number(counts?.pendingReports) || 0);
           updateBadges();
         })

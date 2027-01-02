@@ -6,11 +6,12 @@ const { sanitizeRichHtml } = richTextUtils;
 
 const html = readFileSync(new URL('../MedHooks - Community Mnemonics Hub Prototype.html', import.meta.url), 'utf8');
 
-test('moderator badge counts pending submissions separately from pending community reports', () => {
+test('moderator badge shows total outstanding work while Reports retains its own count', () => {
   assert.match(html, /let cloudPendingSubmissions = \[\]/);
   const updater = html.slice(html.indexOf('function updateBadges'), html.indexOf('// Moderator Queue'));
   assert.match(updater, /const reportCount = cloudMode[\s\S]*?cloudPendingReportCount[\s\S]*?: state\.reports\.length/);
-  assert.match(updater, /cloudPendingSubmissions\.length/);
+  assert.match(updater, /cloudOutstandingWorkCount/);
+  assert.match(updater, /state\.reports\.length/);
   assert.match(updater, /state\.mnemonics\.filter\(post => \['pending', 'pending_review'\]\.includes\(post\.status\)\)/);
   assert.match(updater, /modReportsCount/);
 
@@ -66,18 +67,20 @@ test('dark mode loader keeps the dark backdrop but turns navy SVG artwork white'
   assert.match(html, /html\.dark \.mh-loader-wordmark\{fill:#f8fafc\}/);
 });
 
-test('moderator badge uses exact pending counts and refreshes during an active session', () => {
+test('moderator badge counts deduplicated work categories and refreshes during an active session', () => {
   const cloud = readFileSync(new URL('../backend/supabase-client.js', import.meta.url), 'utf8');
   assert.ok(cloud.includes('async function getModeratorQueueCounts()'));
-  assert.ok(cloud.includes(".select('id', { count: 'exact', head: true })"));
-  assert.ok(cloud.includes(".eq('status', 'pending_review')"));
-  assert.ok(cloud.includes(".eq('status', 'pending')"));
+  assert.ok(cloud.includes(".range(offset, offset + 499)"));
+  assert.ok(cloud.includes('moderatorPostHasOpenAutomatedSignal'));
+  assert.ok(cloud.includes('moderatorPostNeedsScreeningFollowUp'));
+  assert.ok(cloud.includes('const outstandingTargets = new Set([...postWorkIds, ...reportTargets])'));
+  assert.ok(cloud.includes('totalOutstanding: outstandingTargets.size'));
   assert.ok(cloud.includes('getModeratorQueueCounts,'));
 
-  assert.ok(html.includes('let cloudPendingSubmissionCount = null'));
+  assert.ok(html.includes('let cloudOutstandingWorkCount = null'));
   assert.ok(html.includes('let cloudPendingReportCount = null'));
   assert.ok(html.includes('async function refreshCloudModeratorBadgeCounts()'));
-  assert.ok(html.includes('counts?.pendingSubmissions'));
+  assert.ok(html.includes('counts?.totalOutstanding'));
   assert.ok(html.includes('counts?.pendingReports'));
   assert.ok(html.includes('window.setInterval('));
   assert.ok(html.includes("window.addEventListener('focus'"));
@@ -91,7 +94,7 @@ test('moderator mnemonic queries use only the live mnemonic_status enum values',
   const queue = cloud.slice(cloud.indexOf('async function getModeratorQueue()'), cloud.indexOf('async function getModeratorQueueCounts()'));
   const counts = cloud.slice(cloud.indexOf('async function getModeratorQueueCounts()'), cloud.indexOf('async function getModeratorMnemonic('));
   assert.match(queue, /\.eq\('status', 'pending_review'\)/);
-  assert.match(counts, /\.eq\('status', 'pending_review'\)/);
+  assert.ok(counts.includes(".select('id,status,ai_moderation_flagged"));
   assert.doesNotMatch(queue, /\.in\('status', \['pending_review', 'pending'\]\)/);
   assert.doesNotMatch(counts, /\.in\('status', \['pending_review', 'pending'\]\)/);
   assert.match(queue, /\.eq\('status', 'pending'\)/); // report_status enum remains distinct and valid

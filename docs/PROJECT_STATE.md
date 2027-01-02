@@ -1408,3 +1408,8 @@ Working branch: `feat/privacy-legal-readiness-20270102` (created from the curren
 
 
 **CI scope correction:** the previous green disposable run checked out Solo, not the feature branch. Workflow checkout was fixed; branch validation is running in #53297603457. No production changes were made.
+
+
+## 2027-01-02 — P0 trigger root cause resolved in branch
+
+Feature-branch integration identified the remaining UUID-folder requirement in `private.guard_member_mnemonic_writes()`. The new migration replaces it with random-key and author-ownership checks. CI passed 297/297; branch-specific disposable validation #53298352967 is pending. Production remains unchanged.

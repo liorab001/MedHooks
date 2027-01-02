@@ -16,7 +16,11 @@ test("production moderation smoke is owner-gated, project-pinned, synthetic-only
   assert.ok(smoke.includes("/auth/v1/admin/generate_link"));
   assert.ok(smoke.includes('type: "magiclink"'));
   assert.ok(smoke.includes("token_hash: tokenHash"));
+  assert.ok(smoke.includes("usePreprovisionedSyntheticModerator"));
+  assert.ok(smoke.includes("headers(syntheticMemberAccessToken)"));
+  assert.doesNotMatch(smoke, /user_roles\?user_id=eq/);
   assert.doesNotMatch(smoke, /grant_type=password/);
+  assert.doesNotMatch(smoke, /Synthetic moderator role assignment/);
   assert.match(smoke, /record_moderation_signal_disposition/);
   assert.match(smoke, /resolve_report_with_audit/);
   assert.match(smoke, /moderate_mnemonic_with_audit/);

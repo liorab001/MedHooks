@@ -1,3 +1,12 @@
+
+### OCR retry deadlock — 2027-01-02
+
+- Live read-only inspection of Prevotella Spp. (`2c3228e7-e1c6-4195-98ae-7ed43cc5b03b`) found its saved `image_ocr_screening.version` is `image-ocr-runtime-v2.0.0`, with no persisted `ocr_confidence_percent`; the saved screening timestamp predates the OCR v2.1 production rollout. The policy module also records v2.0.0. The HTML export previously omitted OCR runtime version/engine/confidence diagnostics.
+- Root cause of the inaccessible retry: the moderator UI required the saved row to already identify `image-ocr-runtime-v2.1.0` before it would classify `image_text_pii` as retryable. This made a stale v2.0 record ineligible for the very retry needed to refresh it.
+- Source fix on Solo: image_text_pii is now retryable through the existing authenticated one-post patrol for any stale saved version; the notice now explains that saved evidence predates the confidence runtime. The export now includes saved OCR runtime version, engine, lower-decile confidence (or unavailable), and the PII preflight's coarse confidence label.
+- Live Supabase read-only check confirmed `mnemonic-patrol` v24 and `submit-mnemonic` v20 ACTIVE with JWT verification enabled. No function deployment, live retry, broad patrol, post visibility/moderation change, database write, Storage mutation, secret/provider/billing change, or external image transfer was performed in this patch.
+- Commits: task record `5e7256b0c9f66e2e6327d853929ce2438d2ecc29`; UI `08e7a876c763711e17f23024b9da9ab455f48727`; retry regression `45c4e7019447dda03d650d5432edf67c4d8504ef`; export regression `f88d43ea52115d181726581744ede5316d5c3713`.
+- **Verification pending:** GitHub Actions tests/health/Pages on the final head. After deployment, a moderator must click Retry local checks on Prevotella Spp.; then export a fresh report and verify v2.1.0, a numeric confidence aggregate, and the corresponding PII preflight state. The OCR confidence threshold is unchanged; raw OCR text and word boxes remain unpersisted.
 ### Moderator screening report export — 2027-01-02
 
 - Added a moderator/admin-only one-click export action to every Manage posts card, including text-only posts with no positive signals.

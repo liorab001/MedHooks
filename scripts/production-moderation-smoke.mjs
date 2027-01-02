@@ -127,7 +127,7 @@ async function usePreprovisionedSyntheticModerator() {
 }
 
 async function uploadImage(member, fixture, label) {
-  const path = member.id + "/" + randomUUID() + ".png";
+  const path = "images/" + randomUUID() + ".png";
   const encoded = path.split("/").map(encodeURIComponent).join("/");
   const bytes = Buffer.from(fixture.base64, "base64");
   assert.ok(bytes.length > 32, label + " synthetic fixture is empty.");

@@ -184,7 +184,7 @@ async function createSyntheticUser(label, role) {
 }
 
 async function uploadImage(user, bytes, extension = "png") {
-  const path = user.id + "/" + randomUUID() + "." + extension;
+  const path = "images/" + randomUUID() + "." + extension;
   const encodedPath = path.split("/").map(encodeURIComponent).join("/");
   const response = await fetch(
     SUPABASE_URL + "/storage/v1/object/medhooks-images/" + encodedPath,
@@ -419,7 +419,7 @@ async function main() {
       },
     );
     assert.ok(!foreignUpload.ok,
-      "A second ordinary member unexpectedly uploaded into another contributor's folder.");
+      "A second ordinary member unexpectedly uploaded to a legacy account-prefixed image path.");
     const foreignSubmit = await submitMnemonic(secondMember, "foreign-image-path", positivePath);
     assert.equal(foreignSubmit.response.status, 403,
       "The submit handler must reject another member's image object path.");

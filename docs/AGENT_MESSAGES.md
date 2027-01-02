@@ -1825,3 +1825,48 @@ These are deferred and must not block or be mixed into the current computed mode
 - Latest Prevotella report (13:20:50Z): 8 complete, 3 incomplete, 2 not configured; zero positive findings; OCR extraction complete, 75 characters, lower-decile confidence 0.0%; text-PII incomplete; post still published. This is consistent with the known image-specific low-confidence result, not evidence of an adapter regression. No human disposition was made.
 - **Next agent:** focus only on the remaining real-account moderation acceptance: submit a text post; submit an image post; verify pending/private image state; inspect signed private preview; approve with reason; verify public access after approval; verify report handling is independent. Ask the owner only for steps not yet performed, and mark each complete only with evidence. Synthetic CI and the banner confirmation do not substitute for this full acceptance.
 - Do not repeat OCR retry/API investigation, lower the threshold, run broad patrols, or change Prevotella's moderation/visibility state without an explicit moderator decision. Privacy/legal audit belongs to the separate agent. GitHub Pages on Solo remains primary; no Netlify.
+
+
+## MSG-20270102-PRIVACY-SOLO-INTEGRATION-001 — privacy integration handoff
+
+- Task: PRIVACY-LEGAL-READINESS-001. Branch: feat/privacy-solo-integration-20270102, created from current Solo; no Solo-only changes were overwritten and the branch remains ahead-only.
+- Scope: privacy only. New image keys are identity-independent; submit-mnemonic validates random path format and Storage ownership; new migration replaces Storage policies and trigger while retaining Solo's five-per-ten-minute direct-write throttle, pending-review enforcement, demo/AI protections and licence timestamp guard. Existing unchanged legacy paths remain editable during the migration window.
+- Cloud cache protections are integrated: no cloud content persistence/hydration through IndexedDB/localStorage; fail-closed startup cleanup; sign-out/account-deletion cleanup; local backup/import/reset blocked in cloud mode. Moderator nav is hidden until current identity and active role resolve.
+- Updated only the relevant synthetic fixtures that assumed account-prefixed paths. Do not revert these fixture updates or restore user-ID folders.
+- Validation passed: Tests #53306958714 (302/302); disposable migration/Postgres/handler/Playwright workflow #53306958693. Logs confirm actual member browser upload, pending/private image, owner read, second-member/anonymous denial, moderator preview, human approval and public read after approval; existing report/signal/moderation behavior also passed.
+- Production is not fixed yet: 35 migrations applied through 20270102083833; 20270102121618 unapplied; submit v20 and patrol v24 ACTIVE/JWT-verified; aggregate count remains one active published UUID-folder image path. No production mutation or deployment occurred.
+- Do not merge/deploy automatically. Create/review a draft PR only. Because GitHub Pages on Solo is production, obtain explicit owner approval before merging. Then follow the guarded backup → pause uploads → migration → dry-run/apply Storage copy → verify projection → submit function deploy → Solo Pages release → synthetic smoke → resume sequence.
+- Owner acceptance remains required after release: same-browser moderator sign-out/reload + IndexedDB/localStorage inspection and account-deletion cleanup. Owner-only conditional checks remain backup restore/entropy, genuine licence reconfirmation or unpublish for 3 legacy posts, applicable vendor transfer terms, OpenAI data-sharing setting and Google OAuth-only provider config.
+- Do not expand scope: quotas/orphan cleanup, retention/outbox, moderator direct-write defense-in-depth, self-service export, Anki CSP and broad international legal expansion remain post-launch/conditional. Do not reopen OCR/detector perfection. Preserve identity-detached anonymous recovery.
+
+
+### Draft review handoff — 2027-01-02
+
+- Draft PR #4 opened: https://github.com/liorab001/MedHooks/pull/4
+- Base: Solo at 5b57d004633c67bf6aeafb5443fafaef7ca00732. Head: feat/privacy-solo-integration-20270102 at 9c18b98c100358a32c411b48790da23f57653341.
+- PR is open, draft, unmerged and mergeable. Do not merge automatically: Solo is the GitHub Pages production path and merge/deployment requires explicit owner approval.
+- Latest branch-head regression run #53307433839 passed 302/302. Disposable migration/browser proof remains #53306958693 (passed).
+
+
+### Surgical security review update — 2027-01-02
+
+- Reviewed the privacy integration against the current Solo Storage policies and the latest Solo `private.guard_member_mnemonic_writes` definition. The new trigger preserves the existing 5-per-10-minute advisory-lock throttle, forced pending review, demo/AI-field protections, moderation metadata reset and licence timestamp safeguards; it adds identity-independent path validation and Storage owner verification while allowing unchanged legacy paths during the migration window.
+- Found one least-privilege issue in the new `private.is_mnemonic_image_owner(text)` helper: execution was granted to `PUBLIC`. Narrowed this to `anon, authenticated`, the roles that invoke the Storage policies, and added a regression assertion.
+- Latest head: `9c18b98c100358a32c411b48790da23f57653341`. GitHub Actions run #53308913409 passed the complete suite: 302/302.
+- This is a branch-only correction. `Solo`, production Supabase, Storage objects and GitHub Pages were not modified. PR #4 remains draft/open; do not merge or deploy without explicit owner approval.
+
+
+### Storage Data API compatibility review — 2027-01-02
+
+- Found that the Edge Function's direct `admin.schema("storage").from("objects")` ownership lookup depended on PostgREST exposing the Storage schema. The local CLI config exposes it, but that does not prove the production Data API setting does.
+- Removed that environment dependency. The privacy migration now creates `public.medhooks_storage_object_owner_matches(text, uuid)`, a narrowly scoped `SECURITY DEFINER` boolean lookup with an empty search path; EXECUTE is revoked from PUBLIC/anon/authenticated and granted only to service_role. `submit-mnemonic` calls it through `admin.rpc`. No Storage metadata or object paths are returned to the browser.
+- Added regression assertions for the server-only grant, SQL function delimiter and Edge Function RPC usage; latest test run is pending at this checkpoint. The prior 302/302 run #53309317155 predates the SQL delimiter assertion fix.
+- The SQL function delimiter was checked directly after editing and corrected to the explicit `$function$` delimiter before the latest test run. No production migration or API setting was changed.
+- Disposable migration/browser E2E #53306958693 passed before this RPC compatibility adjustment. It must be rerun against the final migration/function before merge; the existing workflow is manual-dispatch and its current checkout is pinned to Solo, so do not claim a post-adjustment disposable pass.
+
+
+### Final-branch disposable validation enabled — 2027-01-02
+
+- Updated `.github/workflows/migration-validation.yml` narrowly: added only `feat/privacy-solo-integration-20270102` to its push branches and changed checkout to `${{ github.ref }}`. Existing Solo pushes still check out Solo; this branch now validates its own migration/Edge Function/frontend source on the same disposable local Supabase + PostgreSQL + Playwright workflow.
+- On integration head `3c6736de06afe140f7dc53e0fb3641b7def46502`, Tests run #53309525304 passed 302/302. Disposable migration validation run #53309525320 is in progress; do not claim success until its handler and browser steps finish.
+- This is CI-only. No production service or data is touched by the workflow.

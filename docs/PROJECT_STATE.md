@@ -1434,3 +1434,37 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - The OCR confidence investigation and Category 3 banner visibility task are closed. Do not repeat the targeted retry, reopen the API/scale investigation, lower the 80% threshold, run broad patrols, or alter the post's moderation/visibility state based on this report alone.
 - Next milestone is owner-led real-account end-to-end acceptance of the remaining human moderation workflow. Banner visibility is already confirmed; remaining steps to verify are text submission, image submission, pending/private state, moderator signed preview, reasoned approval, public access after approval, and report-handling independence. Track each as complete only after actual owner-session evidence.
 - No production data or moderation decision was changed in this follow-up. Privacy/legal audit remains with the separate agent. GitHub Pages on Solo remains primary; Netlify is not a normal workflow dependency.
+
+
+## 2027-01-02 — Privacy-only integration against current Solo
+
+- Created isolated branch feat/privacy-solo-integration-20270102 directly from current Solo; compare is ahead-only. No application changes were pushed to Solo.
+- P0 image path fix implemented: new uploads use random identity-independent object keys; submit-mnemonic validates new/changed paths and Storage owner; migration 20270102121618 preserves Solo's existing direct-write throttle, pending-review enforcement, demo/AI-field protections and licence safeguards.
+- P1 cloud browser cache fix implemented: no cloud-content IndexedDB/localStorage persistence or hydration; fail-closed startup cleanup; sign-out/account deletion cleanup; local backup controls blocked in cloud mode; moderator navigation requires resolved active cloud role.
+- Updated the synthetic moderation handler, browser-member and production-smoke fixtures to use the new path contract. Only the submit-mnemonic image-path validation was changed in the existing Edge Function; mnemonic-patrol, delete-mnemonic, delete-account, reporting, OCR and moderation workflows were not replaced.
+- Validation: Tests #53306958714 passed 302/302. Disposable migration/browser workflow #53306958693 passed, including actual member upload, private Storage checks, moderator preview, approval and public read after approval.
+- Production remains unchanged: 35 migrations through 20270102083833; new privacy migration unapplied; submit v20 and patrol v24 active/JWT-verified; one active published UUID-folder image path remains. No production migration, Storage mutation, Edge Function deploy or Pages release.
+- Remaining: draft PR/review only; explicit approval before merge/deploy; verified restorable backup; owner same-browser sign-out/cache acceptance; three legacy licence outcomes; vendor/OpenAI/Auth provider checks. Production image-path remediation remains a separate approved maintenance sequence.
+
+
+### Privacy integration security review checkpoint — 2027-01-02
+
+- Focused review compared the replacement trigger with Solo's latest deployed-source migration. Existing throttle, forced human review, demo/AI protections, moderation resets and licence safeguards remain present; identity-independent path validation and Storage owner checks are additive.
+- Tightened `private.is_mnemonic_image_owner(text)` execution from `PUBLIC` to `anon, authenticated`, matching the Storage policy callers. Regression assertion added.
+- Latest integration head `9c18b98c100358a32c411b48790da23f57653341`; GitHub Actions #53308913409 passed 302/302.
+- PR #4 remains draft/open and mergeable. No production branch, Supabase migration/function, Storage object or GitHub Pages deployment was changed.
+
+
+### Storage ownership RPC compatibility checkpoint — 2027-01-02
+
+- Removed the Edge Function dependency on PostgREST exposing the `storage` schema. The migration adds a service_role-only `public.medhooks_storage_object_owner_matches(text, uuid)` boolean RPC; anon/authenticated/PUBLIC execution is revoked. `submit-mnemonic` calls this RPC and does not query Storage metadata through the Data API.
+- SQL uses an explicit `$function$` body delimiter; regression coverage checks the delimiter and permission boundary.
+- The prior full test run #53309317155 passed 302/302 before the delimiter assertion correction. Latest run is pending.
+- Disposable migration/browser proof #53306958693 passed on the earlier version. Re-run the manual-dispatch workflow against this final SQL/Edge Function before merge. No production Data API setting, migration, Edge Function, Storage object or Pages deployment was changed.
+
+
+### Final-branch disposable validation — 2027-01-02
+
+- Enabled the existing disposable migration/browser workflow specifically on `feat/privacy-solo-integration-20270102`, and made checkout use the triggering ref. The existing Solo workflow behavior is unchanged.
+- Current head `3c6736de06afe140f7dc53e0fb3641b7def46502`: regression run #53309525304 passed 302/302; disposable validation #53309525320 is in progress. Final SQL/Edge Function/browser validation remains pending until that run completes.
+- No production migration, Edge Function, Storage object, API setting or Pages deployment occurred.

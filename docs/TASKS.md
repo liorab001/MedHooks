@@ -622,3 +622,72 @@ These are **documentation-only backlog items** requested by the project owner. T
 - No human moderation disposition was made for Prevotella by this work. Do not silently approve, hide, remove, or otherwise change its status. Human inspection/decision remains the moderator's responsibility.
 - **Next agent's task:** continue the remaining owner-led real-account acceptance checklist for the human moderation workflow. The banner visibility check is now complete and must not be asked again. Still verify (or ask the owner to perform, if not yet done): (1) submit a text mnemonic; (2) submit an image mnemonic; (3) confirm image remains pending/private before approval; (4) inspect the signed private preview; (5) approve with a reason; (6) verify public access after approval; (7) verify report handling remains independent. Record only steps actually completed. Do not represent synthetic CI or the banner check as completion of the whole checklist.
 - Existing synthetic handler/browser E2E, regression tests, health checks and GitHub Pages deployment are green on the latest recorded Solo head. GitHub Pages on Solo remains primary; do not use Netlify. Privacy/legal audit remains owned by the other agent and is out of scope.
+
+
+## Privacy-only integration checkpoint — 2027-01-02
+
+Canonical task: PRIVACY-LEGAL-READINESS-001. Integration branch: feat/privacy-solo-integration-20270102, created directly from current Solo and ahead-only. Production branch Solo remains unchanged. No production migration, Storage mutation, Edge Function deployment, GitHub Pages release, provider/secret/billing change, or live user-data mutation was performed.
+
+- P0 PRIVACY-ANON-IMAGE-PATH-001: all new uploads use identity-independent images/<random-uuid>.<extension> keys. The current submit-mnemonic handler validates the path format and verifies storage.objects.owner_id matches the authenticated contributor for new/changed paths. An unchanged path on that contributor's own existing post remains supported during the migration window.
+- New migration 20270102121618_privacy_anon_image_storage_owner_paths.sql updates Storage INSERT/SELECT/DELETE policies and the member-write trigger. Existing Solo protections were retained: five-per-ten-minute direct-write DB throttle, forced pending review for direct member writes, demo/AI-field protections, and licence timestamp clearing. The trigger validates random keys only for inserts or changed paths so text-only edits to legacy image posts are not unnecessarily blocked while migration is pending.
+- Guarded migration script scripts/migrate-image-paths-to-identity-independent.mjs is dry-run by default; apply requires explicit flags/environment gate. It copies first, rewrites the base row, verifies the published projection, and only then removes the old object. Runbook: docs/anonymous-image-path-migration-runbook.md.
+- P1 PRIVACY-CLOUD-IDB-CACHE-001: cloud mode no longer persists or hydrates server content through legacy IndexedDB/localStorage state. Startup clears legacy cloud cache and fails closed on cleanup failure; sign-out and account deletion clear in-memory and persistent moderator/member state, with visible warnings if cleanup fails. Local backup/import/reset controls are unavailable in cloud mode.
+- Moderator navigation now requires a resolved current cloud identity with an active moderator/admin role; stale demo/account role state is reset before cloud identity resolution.
+- Synthetic handler, browser-member and production-smoke fixtures now use identity-independent paths. The old account-prefixed path remains only as a negative test proving the legacy format is rejected.
+
+Validation:
+- Regression suite: 302/302 passed, run #53306958714.
+- Clean disposable Supabase migration + PostgreSQL + moderation handler + Playwright browser workflow passed, run #53306958693. Logs explicitly confirm moderation-handler-integration and moderation-browser-integration passed.
+- Browser workflow covered actual member form/file-picker upload, pending/private image state, owner access, second-member/anonymous denial, moderator preview, human approval and public access after approval, plus existing report/signal/moderation behavior.
+- One earlier run found a legacy account-prefixed upload path in the test harness; the harness and production smoke fixture were corrected and the latest full run passed.
+- Temporary branch-only validation workflow removed after its successful run; it is not part of the proposed production change.
+
+Current production read-only status:
+- Supabase project nyfmtjewncporixcowcf: ACTIVE_HEALTHY, eu-west-1.
+- 35 migrations applied through 20270102083833; privacy migration 20270102121618 is not applied.
+- submit-mnemonic v20 and mnemonic-patrol v24 remain ACTIVE with JWT verification enabled.
+- Aggregate read-only check still finds one active image post, one active UUID-folder path and one published UUID-folder path. The P0 leak therefore remains live in production.
+- No production state was changed by this integration.
+
+Release gates:
+1. Review the draft change against Solo and obtain explicit owner approval before any merge that can trigger the GitHub Pages production path.
+2. Before production migration, verify a current encrypted backup can actually be restored and the passphrase has cryptographic entropy; do not disclose the secret.
+3. Production sequence requires separate explicit owner approval: verified backup → pause image uploads → apply SQL migration → dry-run inventory → owner-approved guarded Storage copy/path rewrite → verify base row and published projection → deploy tested submit-mnemonic → release frontend from Solo → synthetic production smoke → verify all paths/access → resume uploads.
+4. After deployed P1 fix, owner performs same-browser moderator sign-in → sign-out → reload/IndexedDB/localStorage inspection and account-deletion cleanup acceptance.
+5. Finite conditional owner checks: genuine licence reconfirmation or unpublish of three legacy posts; applicable vendor DPA/transfer terms; OpenAI API data-sharing setting; Google-OAuth-only Auth provider configuration.
+
+Do not promote post-launch items into blockers without new concrete evidence: upload quotas/orphan cleanup, removed-post/outbox retention, moderator direct-write defense-in-depth, self-service export, Anki CSP/CDN, or broad international legal expansion. Do not reopen OCR/detector perfection. Human moderation remains authoritative.
+
+
+### Draft review handoff — 2027-01-02
+
+- Draft PR #4 opened: https://github.com/liorab001/MedHooks/pull/4
+- Base: Solo at 5b57d004633c67bf6aeafb5443fafaef7ca00732. Head: feat/privacy-solo-integration-20270102 at 5b06bd80da20fc7d8f1d5320ea1c582518054fca.
+- PR is open, draft, unmerged and mergeable. Do not merge automatically: Solo is the GitHub Pages production path and merge/deployment requires explicit owner approval.
+- Latest branch-head regression run #53307433839 passed 302/302. Disposable migration/browser proof remains #53306958693 (passed).
+
+
+### PRIVACY-LEGAL-READINESS-001 — surgical integration review update (2027-01-02)
+
+- Focused source review completed for the new Storage helper, replacement member-write trigger, Storage policies, submit-mnemonic ownership validation, cache cleanup and legacy image migration runbook.
+- Corrected the only concrete issue found in this pass: helper execution is now granted only to `anon` and `authenticated`, not `PUBLIC`. Added regression coverage for the exact privilege boundary.
+- Current integration head: `9c18b98c100358a32c411b48790da23f57653341`. GitHub Actions #53308913409: 302/302 passed.
+- Preserve PR #4 as draft pending the remaining review/owner release decision. Do not merge, apply the migration, mutate Storage, deploy Edge Functions or release GitHub Pages without explicit owner approval.
+
+
+### PRIVACY-LEGAL-READINESS-001 — Data API compatibility refinement
+
+- Replaced the Edge Function's direct PostgREST query to `storage.objects` with `public.medhooks_storage_object_owner_matches(text, uuid)`, a service_role-only SECURITY DEFINER boolean RPC using an empty search path. PUBLIC, anon and authenticated execution are revoked.
+- Reason: local `supabase/config.toml` exposes the Storage schema, but production Data API exposure was not verified. The RPC removes that hidden environment dependency without exposing Storage metadata.
+- Regression tests now assert the RPC call, absence of `admin.schema("storage")`, server-only grants and valid SQL dollar-quote delimiter.
+- The earlier disposable migration/browser workflow #53306958693 passed before this final RPC adaptation. A new manual-dispatch disposable run against the final SQL/Edge Function is still required before merge. Do not claim that earlier run validates this later change.
+- Production remains untouched.
+
+
+### PRIVACY-LEGAL-READINESS-001 — final disposable validation on integration branch
+
+- Scoped the existing migration-validation workflow to also run on `feat/privacy-solo-integration-20270102`; checkout now uses `${{ github.ref }}`. Solo push behavior remains unchanged.
+- Current branch head: `3c6736de06afe140f7dc53e0fb3641b7def46502`.
+- Tests #53309525304 passed 302/302.
+- Disposable migration validation #53309525320 is in progress. Its clean migration replay, PostgreSQL integration, real handler integration and Playwright browser journey must all pass before this integration is presented as merge-ready.
+- Production remains untouched.

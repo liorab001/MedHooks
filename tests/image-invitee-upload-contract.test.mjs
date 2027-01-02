@@ -9,6 +9,7 @@ const previewPolicy = read("../backend/image-preview-policy.mjs");
 const submit = read("../supabase/functions/submit-mnemonic/index.ts");
 const storageSetup = read("../supabase/migrations/20261230225445_initial_medhooks_backend.sql");
 const storageReadPolicy = read("../supabase/migrations/20261230225856_harden_rls_and_published_images.sql");
+const privacyMigration = read("../supabase/migrations/20270102121618_privacy_anon_image_storage_owner_paths.sql");
 
 test("signed-in contributor image upload stays available and sanitizes before private Storage upload", () => {
   assert.match(html, /id="mediaInput" type="file" accept="\.png,\.jpg,\.jpeg,\.webp"/);
@@ -20,18 +21,20 @@ test("signed-in contributor image upload stays available and sanitizes before pr
   assert.match(cloud, /width \* height > 40_000_000/);
   assert.match(cloud, /Math\.min\(1, 2400 \/ Math\.max\(width, height\)\)/);
   assert.match(cloud, /new File\(\[blob\], 'medhooks-image\.webp', \{ type: 'image\/webp'/);
-  assert.match(cloud, /const path = userId \+ '\/' \+ crypto\.randomUUID\(\) \+ '\.webp'/);
+  assert.match(cloud, /const path = 'images\/' \+ crypto\.randomUUID\(\) \+ '\.webp'/);
   assert.match(cloud, /upsert: false/);
   assert.match(cloud, /contentType: 'image\/webp'/);
 });
 
-test("Storage enforces a private five-megabyte bucket and owner-prefixed uploads", () => {
+test("Storage enforces a private five-megabyte bucket and identity-independent random uploads", () => {
   assert.match(storageSetup, /values \('medhooks-images', 'medhooks-images', false, 5242880, array\['image\/png','image\/jpeg','image\/webp'\]\)/);
-  assert.match(storageSetup, /create policy "Members upload own images" on storage\.objects\s+for insert to authenticated with check \([\s\S]*?bucket_id = 'medhooks-images'[\s\S]*?\(storage\.foldername\(name\)\)\[1\] = auth\.uid\(\)::text/);
+  assert.match(storageSetup, /create policy "Members upload own images" on storage\.objects/);
   assert.match(storageReadPolicy, /create policy "Published mnemonic images and owners may read" on storage\.objects/);
   assert.match(storageReadPolicy, /\(storage\.foldername\(name\)\)\[1\] = \(select auth\.uid\(\)\)::text/);
   assert.match(storageReadPolicy, /\(select private\.is_moderator\(\)\)/);
   assert.match(storageReadPolicy, /m\.image_path = name and m\.status = 'published'/);
+  assert.match(privacyMigration, /name ~\* '\^images\//);
+  assert.match(privacyMigration, /owner_id = \(SELECT auth\.uid\(\)\)::text/);
 });
 
 test("submission validates image ownership, scans locally, and keeps image posts pending for human approval", () => {
@@ -39,7 +42,9 @@ test("submission validates image ownership, scans locally, and keeps image posts
   assert.match(cloud, /client\.functions\.invoke\('submit-mnemonic'/);
   assert.match(cloud, /imagePath: newImagePath \|\| undefined/);
   assert.match(cloud, /if \(newImagePath\) await removeImage\(newImagePath\)/);
-  assert.match(submit, /imagePath\.startsWith\(user\.id \+ "\/"\)/);
+  assert.ok(submit.includes("const safeNewUploadPath = /^images\\/"));
+  assert.match(submit, /admin\.rpc\(\s*"medhooks_storage_object_owner_matches"/);
+  assert.doesNotMatch(submit, /admin\.schema\("storage"\)/);
   assert.match(submit, /imagePath\.includes\("\.\."\)/);
   assert.match(submit, /admin\.storage\.from\("medhooks-images"\)\.download\(imagePath\)/);
   assert.match(submit, /inspectImageOcr\(fileBytes, imageMime, imageDimensions\)/);

@@ -1642,3 +1642,11 @@
 - Final `Solo` head: `a66b7a3def606ac9757324d3cb626b7dc3e17f35`.
 - Tests #53284966217 passed **283/283**; health checks #53284966363 passed; GitHub Pages deployment #53284965403 succeeded on the same commit.
 - The Overall screening coverage section is deployed on the primary GitHub Pages site. Netlify was not used. No backend, production data/Storage, secrets, provider, billing, or hosting configuration changes.
+
+
+## 2027-01-02 — Dedicated screening follow-up queue and category precedence
+- **User need:** A post marked Review required because some checks were incomplete could be missed unless a moderator opened its report or manually filtered Manage posts.
+- **Implementation:** Added a dedicated Screening follow-up tab with a live count, reusing Manage posts cards/actions. Category 3 includes incomplete/failed checks only when no unresolved positive signal exists.
+- **Precedence:** Open positive findings (including legacy automated flags) stay Category 2 even when another check is incomplete. Once all positive findings are dispositioned false-positive/corrected, remaining incomplete checks may become Category 3. No automatic post visibility or report state changes.
+- **Commits:** UI 244fc722ec373418fc3d5c9929aeea57998ac6de, panel routing 8b228e8b00fb1f71ed3f6bee22d075d7b16c322f, panel visibility correction e64e79efd016fafdeafad3122e5100e90ddebfe1; regression test 0a168fa69055f70c4b2a127f4b9db0c13d618830.
+- **Verification:** CI and GitHub Pages deployment pending. Netlify not used; no backend/data changed.

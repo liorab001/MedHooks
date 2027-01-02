@@ -1776,3 +1776,17 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 - **Storage foundation:** live `storage.objects.owner_id` column exists as text. Supabase docs confirm it is assigned from the user's JWT; API-key/service-role-only copies have null owner. Never mutate `storage.objects` metadata directly; use Storage API.
 - **Design:** all new images use random `images/<uuid>.webp` keys. RLS restricts uploads to the reserved `images/<random-uuid>.<extension>` key format (Storage assigns owner_id after upload) and checks owner_id for subsequent reads/deletes; a base-row author/image_path check preserves access to service-role-copied objects; moderator and published-projection access remain separate. Submission function validates newly uploaded object ownership via `storage.objects.owner_id`; existing unchanged path is accepted only when it is the image path on the submitter's own existing row. Migrate by Storage API copy → update base row → verify projection → remove old object.
 - **Status:** not implemented yet; no live Storage/database mutation. Next agent should generate the migration filename with `supabase migration new`, implement the migration/client/Edge Function/tests and an idempotent dry-run/apply-gated migration script, then run disposable migration/browser validation.
+
+
+## MSG-20270102-013 — Privacy workstream implementation checkpoint
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Branch:** `feat/privacy-legal-readiness-20270102`; production `Solo` unchanged.
+- **Current CI:** [Tests #53297222501](https://github.com/liorab001/MedHooks/actions/runs/53297222501) passed 298/298. [Disposable migration validation #53297222433](https://github.com/liorab001/MedHooks/actions/runs/53297222433) is pending/in progress; inspect its final logs before claiming local validation.
+- **P0 image path:** migration `20270102121618_privacy_anon_image_storage_owner_paths.sql`, random `images/<uuid>.<extension>` uploads, Storage owner_id checks, private security-definer author ownership helper, submission Edge Function validation, dry-run-by-default migration script, and runbook are committed. One live UUID-prefixed image path remains until owner-approved production migration. Do not run `--apply`.
+- **P1 browser cache:** cloud mode no longer persists/hydrates server-sourced mnemonic data; startup/sign-out/account deletion cleanup is in place; cloud demo backup/import/reset is blocked. Cleanup failures are reported accurately. No production deployment or browser acceptance yet.
+- **P1 source parity:** `send-welcome-email` v1 checked into Git with www CORS support and JWT config; 35/35 production-applied migration versions now match repo filenames. One branch-only migration is expected and unapplied.
+- **International direction:** public notice updated for Israel-first, internationally open operation, PPA and conditional GDPR scope; vendor DPA/transfer terms, OpenAI sharing toggle, operator identity and Israeli legal review remain owner/legal checks.
+- **Next:** finish disposable migration/browser validation; fix any failures; then request explicit owner approval before any production deployment, database migration or Storage object mutation. Preserve no-Netlify dependency, Solo Pages production path, identity-detached recovery, human-only consequential moderation, and the small-launch additive progression axis.

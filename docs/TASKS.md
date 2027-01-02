@@ -1,3 +1,11 @@
+## SCREENING-OCR-RETRY-UNBLOCK-001 — allow old saved OCR records to reach current runtime (2027-01-02)
+
+- **Priority:** P1; **Status:** implementation in progress; **Branch:** Solo.
+- **Root cause (live evidence):** the Prevotella Spp. row still contains saved `image-ocr-runtime-v2.0.0` evidence from before the v2.1 production rollout. The current moderator UI only treats `image_text_pii` as retryable when that old saved record already says `image-ocr-runtime-v2.1.0`, creating a deadlock: the retry needed to refresh the record is hidden until after it has been refreshed.
+- **Scope:** make incomplete image-text-PII eligible for the existing authenticated one-post retry regardless of the version in the old saved record; replace the misleading backend-rollout notice with a stale-evidence/refresh explanation; expose saved OCR runtime version, engine and confidence aggregate in moderator exports.
+- **Safety:** no threshold changes, no raw OCR text/word boxes, no external image transfer, no broad patrol, no moderation/visibility change. Targeted retry remains moderator-initiated and restricted to one published image post.
+- **Acceptance:** regression tests prove old-version image-text-PII can expose the retry control; report export renders only redacted runtime/version/confidence metadata; full tests and health checks pass. Production retry remains an explicit moderator click and must be verified by fresh saved evidence.
+
 ## Current release handoff — 2027-01-02 (engineering complete; owner E2E next)
 
 **This supersedes earlier taskflow entries below that describe production deployment as pending, functions v18/v21, or synthetic smoke as unrun.**

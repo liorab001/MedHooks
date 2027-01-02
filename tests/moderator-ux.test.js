@@ -112,3 +112,10 @@ test('moderator queue action buttons have explicit high-contrast styling indepen
   assert.match(html, /\.mh-screening-follow-up-review-btn\s*\{[\s\S]*?background-color:\s*#fbbf24 !important;[\s\S]*?color:\s*#1c1917 !important;/);
   assert.match(html, /\.mh-moderator-patrol-btn:focus-visible[\s\S]*?outline:\s*3px solid #f8fafc !important;/);
 });
+
+
+test('moderator workload badge forces high-contrast numerals in dark mode', () => {
+  assert.match(html, /html\\.dark \\.mod-pending-badge,[\\s\\S]*?html\\.dark #pendingBadge\\s*\\{[\\s\\S]*?background-color: #fbbf24 !important;[\\s\\S]*?color: #111827 !important;[\\s\\S]*?font-weight: 800 !important;/);
+  assert.match(html, /-webkit-text-fill-color: #111827 !important;/);
+  assert.match(html, /title="Outstanding moderator work" aria-label="Outstanding moderator work"/);
+});

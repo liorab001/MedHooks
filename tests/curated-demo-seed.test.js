@@ -27,7 +27,7 @@ test("new demo migration adds seven curated samples without source URLs", () => 
   assert.match(migration, /'published'::public\.mnemonic_status/);
 });
 
-const cleanupMigration = readFileSync(new URL("../supabase/migrations/20270102090000_omit_reference_urls_from_demo_mnemonics.sql", import.meta.url), "utf8");
+const cleanupMigration = readFileSync(new URL("../supabase/migrations/20270102083815_omit_reference_urls_from_demo_mnemonics.sql", import.meta.url), "utf8");
 
 test("live demo-link cleanup is title-scoped and preserves mnemonic rows", () => {
   assert.match(cleanupMigration, /UPDATE public\.mnemonics/i);

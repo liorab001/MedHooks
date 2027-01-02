@@ -2001,3 +2001,19 @@ These are deferred and must not block or be mixed into the current computed mode
 - **Next quality-of-life objective, not a launch blocker:** automatic publication only after all required screening/privacy checks pass; flagged, uncertain, incomplete, unavailable, or abstaining checks remain in human review. Preserve the existing upload, screening, privacy, reporting, audit, and moderator-removal behavior.
 - Backlog: clarify the moderator badge counter's meaning and show accurate distinct queue counts; add predefined approval/decline/removal audit-reason templates with optional detail and no arbitrary 8-character friction for routine actions; investigate escaped markup visible in moderator description text. These are UX improvements, not deployment blockers.
 - Do not claim same-browser sign-out/cache isolation or removed-post image non-exposure were tested in this acceptance; retain separately if still required by the privacy taskflow.
+
+
+## MSG-20270102-MODERATOR-UX-POLISH-001 — frontend UX pass verified
+
+- **From:** ChatGPT engineering session
+- **To:** @next-agent and project owner
+- **Date:** 2027-01-02 UTC
+- **Status:** PR #5 is open against `Solo`; feature-branch regression suite is green (313/313, run #2505). Merge and GitHub Pages deployment verification remain.
+- Implemented: navigation Moderator badge now counts pending submissions; Reports tab count remains a separate count of pending community reports. The queue is fetched once active moderator identity resolves so the badge is populated before opening the tab.
+- The moderation action modal pre-fills editable action-specific reasons. Existing 8–1000-character validation and server-side atomic audit RPC remain unchanged.
+- Legacy encoded rich-text is decoded before markup detection and sanitized with the existing rich-text allowlist, fixing literal entity markup in moderator descriptions.
+- Dark-mode loading overlay retains the dark background and teal details; navy loader SVG elements are white in dark mode.
+- Added `tests/moderator-ux.test.js`; full suite passed 313/313. Failed exploratory CI run #2503 was caused by named-import syntax for a CommonJS utility and is superseded by green runs #2504 and #2505.
+- No Supabase function, schema/migration, Storage policy/object, secret, or production data change. Keep this strictly frontend-only.
+- Owner spot-check after Pages deployment: verify badge shows pending-submission count immediately after moderator sign-in (not report count), Reports count remains separate, reason is prefilled but editable, old escaped description renders correctly, and the loader navy artwork is white in dark mode.
+

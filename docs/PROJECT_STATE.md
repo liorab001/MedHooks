@@ -1439,3 +1439,10 @@ Cloud-mode cache cleanup now clears both IndexedDB stores and the localStorage f
 - GitHub compare shows `feat/privacy-legal-readiness-20270102` and `Solo` are diverged: approximately 132 feature-only commits and 32–35 Solo-only commits (compare endpoints returned slightly different behind counts). This is an integration risk, not a code-test failure. No merge/PR/deployment until Solo-only changes are reviewed and the candidate is reconciled and revalidated.
 - The backup workflow source was inspected: it requires the database URL, service-role key and passphrase; enforces a 32-character minimum; exports database, migration history and private Storage; encrypts the archive and writes an HMAC integrity sidecar; uploads a 28-day artifact. The latest successful artifact, decryption and restore were **not** verified in this session. A 32-character minimum alone does not prove entropy.
 - Explicit owner approval is required for each live stage: upload pause, SQL migration, guarded Storage migration, `submit-mnemonic` deployment, Solo Pages release and smoke-test/resume. The current P0 path remains live, so production is not deployment-ready.
+
+
+### Owner acceptance update — 2027-01-02
+
+Owner reports that after switching from an admin session to an ordinary account, the stale `Moderator (0)` navigation button remained visible and rejected a click; after reload it disappeared. Root cause is consistent with role-derived navigation not being refreshed immediately on auth transitions. Feature-branch fix now clears role affordances on sign-in/sign-out and only displays moderator navigation when the current resolved identity has an active moderator/admin role. A regression test was added; the newest test run has not yet been confirmed green.
+
+Owner also reports that account deletion showed the success toast and both test posts (one anonymous, one attributed) disappeared from their view. This is user-observed UI behavior, not independent database/Storage/Auth verification. Full browser cache inspection and cleanup-failure warning test remain outstanding.

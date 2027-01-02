@@ -55,14 +55,11 @@ async function responseJson(response, label) {
 async function createSyntheticUser(label, role = "member") {
   const suffix = randomUUID().replace(/-/g, "").slice(0, 16);
   const email = "medhooks-prod-smoke-" + label + "-" + suffix + "@example.invalid";
-  const password = "MhSmoke-" + randomUUID() + "-Aa9!";
-
   const created = await responseJson(await fetch(supabaseUrl + "/auth/v1/admin/users", {
     method: "POST",
     headers: headers(serviceRoleKey, serviceRoleKey),
     body: JSON.stringify({
       email,
-      password,
       email_confirm: true,
       user_metadata: { full_name: "Synthetic MedHooks production smoke " + label },
     }),
@@ -91,11 +88,22 @@ async function createSyntheticUser(label, role = "member") {
     assert.equal(roleRows[0].posting_blocked, false);
   }
 
-  const session = await responseJson(await fetch(supabaseUrl + "/auth/v1/token?grant_type=password", {
+  // MedHooks production Auth deliberately disables email/password login and uses
+  // federated sign-in for members. Admin generate_link creates a one-time magic-link
+  // token without sending an email; verifying it gives this synthetic user a real
+  // JWT so production RLS/Edge Function checks run under the actual authenticated role.
+  const generated = await responseJson(await fetch(supabaseUrl + "/auth/v1/admin/generate_link", {
+    method: "POST",
+    headers: headers(serviceRoleKey, serviceRoleKey),
+    body: JSON.stringify({ type: "magiclink", email }),
+  }), "Synthetic " + label + " Auth magic-link generation");
+  const tokenHash = generated.properties?.hashed_token || generated.hashed_token;
+  assert.ok(tokenHash, "Supabase Auth did not return a synthetic magic-link token hash.");
+  const session = await responseJson(await fetch(supabaseUrl + "/auth/v1/verify", {
     method: "POST",
     headers: { apikey: anonKey, "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  }), "Synthetic " + label + " Auth login");
+    body: JSON.stringify({ token_hash: tokenHash, type: "magiclink" }),
+  }), "Synthetic " + label + " Auth magic-link verification");
   assert.ok(session.access_token, "Supabase Auth did not return a synthetic session.");
   assert.equal(session.user?.id, user.id, "Synthetic login returned a different user.");
   return { id: user.id, accessToken: session.access_token };

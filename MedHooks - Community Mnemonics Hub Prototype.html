@@ -1078,10 +1078,11 @@
     }
 
     /* MedHooks branded liquid loading animation. */
-    .mh-loading-overlay{position:fixed;inset:0;z-index:95;display:grid;place-items:center;overflow-y:auto;padding:clamp(12px,3vw,28px);background:rgba(244,247,251,.985);color:#0a2a43;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+    .mh-loading-overlay{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;z-index:95;display:grid;place-items:center;overflow:hidden;overscroll-behavior:none;padding:clamp(12px,3vw,20px);background:rgba(244,247,251,.985);color:#0a2a43;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
     .mh-loading-overlay.hidden{display:none}
+    html.mh-loading-active,html.mh-loading-active body{height:100%;overflow:hidden!important;overscroll-behavior:none}
     html.dark .mh-loading-overlay{background:rgba(15,23,42,.985);color:#e2e8f0}
-    .mh-loader-stage{width:min(100%,1080px);max-height:calc(100dvh - 28px);aspect-ratio:5/3;display:grid;place-items:center}
+    .mh-loader-stage{width:min(100%,1080px,calc((100dvh - 40px)*1.666667));height:auto;max-height:calc(100dvh - 40px);aspect-ratio:5/3;display:grid;place-items:center}
     .mh-loader-scene{display:block;width:100%;height:100%;overflow:visible}
     .mh-loader-wordmark{font-weight:750;letter-spacing:-1.7px}
     .mh-loader-title{font-size:17px;font-weight:650;fill:#64748b}
@@ -1093,7 +1094,7 @@
     .mh-loader-action:hover{transform:translateY(-1px);border-color:rgba(14,138,126,.65);background:rgba(14,138,126,.17)}
     .mh-loader-action.secondary{border-color:rgba(100,116,139,.25);background:transparent;color:#64748b}
     html.dark .mh-loader-action{color:#e2e8f0}html.dark .mh-loader-action.secondary{color:#cbd5e1}
-    @media(max-width:640px){.mh-loader-stage{width:100%;aspect-ratio:5/4;max-height:76dvh}.mh-loader-title{font-size:20px}.mh-loader-message{font-size:16px}}
+    @media(max-width:640px){.mh-loader-stage{width:min(100%,calc((100dvh - 32px)*1.25));aspect-ratio:5/4;max-height:calc(100dvh - 32px)}.mh-loader-title{font-size:20px}.mh-loader-message{font-size:16px}}
     @media(prefers-reduced-motion:reduce){.mh-loader-action{transition:none}}
   </style>
 </head>
@@ -2471,6 +2472,7 @@
       if (actions) actions.classList.toggle('hidden',!(kind === 'auth' && (stage === 'slow' || stage === 'error')));
       if (retry) retry.classList.toggle('hidden',!(kind === 'auth' && stage === 'error'));
       if (dismiss) dismiss.textContent = isHe ? 'המשך לספרייה' : 'Continue to library';
+      document.documentElement.classList.add('mh-loading-active');
       overlay.classList.remove('hidden');
       window.MedHooksLoaderAnimation?.start();
       document.body?.setAttribute('aria-busy',stage === 'error' ? 'false' : 'true');
@@ -2480,6 +2482,7 @@
       clearAuthLoadingTimeout();
       const overlay = document.getElementById('activityLoadingOverlay');
       window.MedHooksLoaderAnimation?.stop();
+      document.documentElement.classList.remove('mh-loading-active');
       if (overlay) {
         overlay.classList.add('hidden');
         overlay.setAttribute('aria-busy','false');

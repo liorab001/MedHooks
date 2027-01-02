@@ -67,6 +67,12 @@ test('member browser uses the actual file picker, form and local submit Edge Fun
   assert.ok(memberJourney.includes("moderationStub.requests.every((item) => item.textOnly && !item.hasImageMaterial)"));
 });
 
+test('moderator browser waits for app identity UI to reflect the verified Supabase session', () => {
+  assert.ok(browserJourney.includes('await waitFor(async () =>'));
+  assert.ok(browserJourney.includes('/Synthetic moderator/i.test(await page.locator("#cloudAuthStatus").innerText())'));
+  assert.ok(browserJourney.includes('the app header to finish reflecting the authenticated synthetic moderator'));
+});
+
 test('same-origin browser proxy routes only submit-mnemonic to the disposable Edge Function', () => {
   assert.ok(browserServer.includes('["/functions/v1/submit-mnemonic", "http://127.0.0.1:8781"]'));
   assert.ok(browserServer.includes("LOCAL_FUNCTION_UPSTREAMS.get(url.pathname) || SUPABASE_UPSTREAM"));

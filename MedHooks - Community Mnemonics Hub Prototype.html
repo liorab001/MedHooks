@@ -1657,6 +1657,7 @@
           <button type="button" onclick="switchModTab('content')" id="modTabContent" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
             Manage posts
           </button>
+          <button type="button" onclick="openAutomatedReviewQueue()" id="modTabAutomated" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">Automated review (<span id="automatedReviewCount">0</span>)</button>
           <button type="button" onclick="openScreeningFollowUpQueue()" id="modTabScreening" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">Screening follow-up (<span id="screeningFollowUpCount">0</span>)</button>
           <button type="button" onclick="switchModTab('strikes')" id="modTabStrikes" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
             Strikes
@@ -3652,6 +3653,9 @@
       panel.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">Loading posts…</div>';
       try {
         cloudModeratorPosts = await cloudApi.getModeratorLibrary();
+        const automatedReviewCount = cloudModeratorPosts.filter(hasPostAutomatedReviewSignal).length;
+        const automatedCountNode = document.getElementById('automatedReviewCount');
+        if (automatedCountNode) automatedCountNode.textContent = String(automatedReviewCount);
         const followUpCount = cloudModeratorPosts.filter(needsPostScreeningFollowUp).length;
         const countNode = document.getElementById('screeningFollowUpCount');
         if (countNode) countNode.textContent = String(followUpCount);
@@ -7144,9 +7148,9 @@
     // Moderator Queue
     function switchModTab(tab) {
       state.activeModTab = tab;
-      const activePanelKey = tab === 'screening' ? 'content' : tab;
-      ['reports', 'content', 'screening', 'strikes', 'audit'].forEach(t => {
-        const panelKey = t === 'screening' ? 'content' : t;
+      const activePanelKey = ['screening', 'automated'].includes(tab) ? 'content' : tab;
+      ['reports', 'content', 'automated', 'screening', 'strikes', 'audit'].forEach(t => {
+        const panelKey = ['screening', 'automated'].includes(t) ? 'content' : t;
         const panel = document.getElementById(`modPanel${panelKey.charAt(0).toUpperCase() + panelKey.slice(1)}`);
         const btn = document.getElementById(`modTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
         if (!panel || !btn) return;
@@ -7155,8 +7159,15 @@
           t === tab ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
         }`;
       });
-      if (cloudMode && (tab === 'content' || tab === 'screening')) renderCloudModeratorContent();
+      if (cloudMode && ['content', 'screening', 'automated'].includes(tab)) renderCloudModeratorContent();
       if (cloudMode && tab === 'audit') renderCloudModeratorAudit();
+    }
+
+    function openAutomatedReviewQueue() {
+      switchModTab('automated');
+      const filter = document.getElementById('moderatorPostStatusFilter');
+      if (filter) filter.value = 'review_signals';
+      renderCloudModeratorContent();
     }
 
     function openScreeningFollowUpQueue() {

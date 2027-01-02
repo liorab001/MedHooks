@@ -1467,3 +1467,13 @@ Owner directed that only genuinely critical, evidenced problems block invite-onl
 - Generic Supabase lint warnings and RLS-enabled/no-policy internal tables are not blockers absent evidence of an actual access path. The SECURITY DEFINER moderation RPC explicitly checks moderator status before writing; its direct grant is a defense-in-depth follow-up, not a demonstrated privilege bypass.
 
 The feature branch is still divergent from Solo and must be reconciled and revalidated before deployment. Production still has the anonymous image-path leak. This scope decision does not authorize production mutation or deployment.
+
+
+## Privacy readiness — latest verified checkpoint (2027-01-02 14:30 UTC)
+
+- Working branch `feat/privacy-legal-readiness-20270102` at `d0028028254c0aa472e25553a8c91b928a8db010`; production `Solo` at `5b57d004633c67bf6aeafb5443fafaef7ca00732`.
+- Current-head regression tests #53303564935 passed. Role/navigation hotfix tests #53302071241 and disposable migration/browser validation #53302071186 passed on the code ancestor. No production mutation/deployment occurred.
+- Read-only production: project ACTIVE_HEALTHY (eu-west-1); 35 migrations applied; privacy migration 20270102121618 unapplied; submit v20 and patrol v24 ACTIVE/JWT-verified. Aggregate count: one active image post, one active UUID-folder path and one published UUID-folder path. P0 remains unresolved in production.
+- Account deletion DB audit corroborates two removed posts and deletion of profile/role rows; Auth identity and Storage cleanup were not independently verified in this checkpoint.
+- Current critical-only release posture: P0 anonymous image path + P1 cloud browser cache cleanup/owner acceptance. Conditional checks: restorable encrypted backup and entropy, 3 genuine licence reconfirmations or unpublish, applicable vendor transfer terms/OpenAI data-sharing, Google OAuth-only. Remaining hardening stays post-launch absent concrete exploit/evidence.
+- Branch is not merge-ready: 171 commits ahead / 45 behind Solo. Reconcile file-by-file and rerun current-head tests + disposable migration/browser workflow before any PR or production plan. Production actions require separate explicit owner approval.

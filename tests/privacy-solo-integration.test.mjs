@@ -24,7 +24,8 @@ test("sign-out and account deletion clear local cloud state and fail visibly on 
 });
 
 test("moderator navigation is hidden until the current identity resolves to an active moderator", () => {
-  assert.match(html, /const canModerate = cloudMode && state\.role === 'moderator'/);
+  assert.match(html, /const canModerate = cloudMode && Boolean\(cloudUser\?\.id\) && \['moderator', 'admin'\]\.includes\(cloudRole\?\.role\)/);
+  assert.match(html, /cloudMode = true;[\s\S]*?state\.role = 'student';[\s\S]*?cloudRole = null;/);
   assert.match(html, /state\.role = 'student';[\s\S]*?cloudRole = null;[\s\S]*?updateCloudAuthUI\(\)/);
 });
 

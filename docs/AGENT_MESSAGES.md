@@ -1,3 +1,20 @@
+# CURRENT PRIVACY TASKFLOW CHECKPOINT — 2027-01-02 17:20 UTC
+
+**This checkpoint supersedes older privacy rollout entries below wherever their production status conflicts.** Historical notes remain for auditability.
+
+- **Implementation:** PR #4 is merged. Current production branch `Solo` is `9dff41bb638997d96dcfae85ee0590829c4528a3`. Do not repeat the integration.
+- **Backup/restore:** fresh encrypted backup #13 and isolated restore drill #45 passed.
+- **Production schema:** privacy Storage owner-path migration is applied as version `20270102153833`; service-role-only SELECT grant on `published_mnemonics` is applied as `20270102161000`. Live migration ledger currently contains both. Do not edit or replay either migration.
+- **Legacy rights:** CC BY-SA 4.0 reconfirmation for the three exact legacy posts is recorded; live published non-demo exception count is zero. Do not modify those timestamps.
+- **Legacy image migration:** completed by workflow #5 (`53322368026`). The active Prevotella image row and published projection point to the identity-independent `images/<uuid>.webp` path; the old active object is gone. The removed-post image remains preserved and untouched. Independent SQL confirmed exactly two objects remain.
+- **Current CI/deployment:** on current Solo head, Tests #2486 (`53322663319`), health checks #1847 (`53322663323`), and GitHub Pages deployment #2056 (`53322661573`) all succeeded. GitHub Pages on Solo is the primary production frontend; Netlify is not a dependency.
+- **Remaining production deployment gap:** live `submit-mnemonic` is still v20. Its last production update predates privacy merge commit `33109d7` (source file last changed in that merge at 2027-01-02 14:26 UTC; deployed v20 metadata timestamp is 11:31 UTC). Current Solo source contains the identity-independent image-path validation and service-role owner-match RPC. Therefore do not claim new image submissions are production-ready until the tested Solo `submit-mnemonic` bundle is deployed and verified. `mnemonic-patrol` remains v24; no patrol deployment is part of this narrow step.
+- **Approval boundary:** production migration and one-object image migration are complete under the owner's earlier explicit authorization. A separate explicit owner approval is still required before deploying/replacing the production `submit-mnemonic` Edge Function. No function deployment was performed in this checkpoint.
+- **Owner browser acceptance still required after function deployment:** (1) public published Prevotella image loads; (2) owner can view/edit the post and image; (3) a new image upload succeeds using the identity-independent path and remains private/pending until audited human approval; (4) sign-out/reload in the same browser clears cloud-mode IndexedDB/local state and does not expose private/pending content; (5) removed-post image is not publicly exposed. If any check fails, capture the exact error and stop at that failure; do not broaden scope.
+- **Preservation rules:** keep identity-detached anonymous recovery; never reintroduce account identifiers into recovery records. Do not delete or migrate the removed-post image without a separate retention decision. Preserve existing moderation/OCR/report/account-deletion behavior. No unrelated refactor, legal expansion, detector perfection, or Netlify dependency.
+
+---
+
 Append-only message thread: add new dated entries below; do not rewrite or remove historical entries.
 
 ## MSG-20261231-035 — Contributor profile RLS fix

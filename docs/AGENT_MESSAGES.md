@@ -1887,3 +1887,6 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 
 
 - **Follow-up CI:** regression run #53302071241 passed for corrected hotfix code commit `3bf85ce9782e4a8e17c39be7c858c6e0120d318f`. Disposable migration validation #53302071186 remained in progress at last inspection. Await completion before considering the hotfix fully integration-tested.
+
+
+- **Final hotfix CI:** regression #53302071241 passed; disposable migration validation #53302071186 passed, including migration replay/PostgreSQL integration and source regression suite. This closes technical CI for the moderator-nav patch; manual browser retest on a true account switch is still recommended after a future authorized deployment.

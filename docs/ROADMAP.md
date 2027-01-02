@@ -603,3 +603,13 @@ All four are deferred. No code, UI, demo records, email templates, sender settin
 - MediaPipe model provenance, hashes, Apache license and third-party notice were added. Isolated runtime proof passed OCR, face, combined OCR/visual and perceptual tests; barcode matrix missed only UPC-E. This is explicitly non-blocking and remains unverified. Rerun #53221674982 is queued with that limitation correctly classified.
 - After current runtime and regression checks pass, enable the one-shot deployment workflow behind an explicit approval marker and full preflight. Then verify deployed function versions/source and run synthetic production smoke. No live patrol or real-user data changes.
 
+
+
+## Function deployment checkpoint — 2027-01-02
+
+- Production migrations 20270102000834 and 20270102000848 are applied; schema parity is complete at 33/33 migrations.
+- Isolated Edge Runtime #53221674982 passed; UPC-E remains explicitly unverified/non-blocking.
+- The protected deployment workflow was enabled for the owner's explicit approval, but run #53222218645 failed in preflight because the GitHub repository lacks SUPABASE_ACCESS_TOKEN. No Edge Function was deployed. A direct Supabase MCP deploy attempt returned an internal error; read-back confirms submit v18 / patrol v21 remain active.
+- Synthetic production smoke script is ready and guarded; it creates only synthetic identities/content, exercises pending/private image upload, signed moderator preview, signal disposition, audited approval and report-RPC availability, then uses audited account deletion to clean the synthetic member and content. It does not invoke live patrol.
+- Next action: owner adds SUPABASE_ACCESS_TOKEN as a GitHub Actions repository secret (do not paste into chat). Workflow also requires SUPABASE_SERVICE_ROLE_KEY. Then re-trigger the protected one-shot workflow; it reruns all preflight checks before deployment and synthetic smoke.
+

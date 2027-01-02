@@ -1,10 +1,10 @@
 # Current execution handoff — 2027-01-02 (production schema complete; function deployment waiting on repository secret)
 
-**Current Solo branch head:** dad72c25de60f0270178a8df37fc463697d71361.
+**Current Solo branch:** Solo (resolve the latest branch ref before editing; documentation-only commits continue after the Edge Function source revision below).
 **Current Edge Function source revision:** 8d677b5f4aef8282f58d3d671ea94d33d98274cd (no later Edge Function source changes).
 **Owner authorization:** explicit approval received for production migrations, tested function deployment, and synthetic production smoke.
 **Production migrations:** 20270102000834 (atomic_reasoned_report_resolution) and 20270102000848 (moderation_signal_dispositions) applied successfully. Production has 33/33 migrations; both RPCs and the signal-disposition table are present.
-**Latest current-head CI:** Tests #53223046386 PASS; Health #53223046332 PASS; Pages #53223044885 queued. Isolated Edge Runtime proof #53221674982 PASS.
+**Latest verified checks:** Tests #53223280299 PASS and Health #53223280404 PASS on application source revision 8d677b5; Pages #53223278564 was in progress. Isolated Edge Runtime proof #53221674982 PASS.
 
 ## Verified gates
 

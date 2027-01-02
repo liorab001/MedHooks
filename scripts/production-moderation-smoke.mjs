@@ -422,15 +422,14 @@ async function cleanup() {
 
   if (syntheticMemberId && storageCleanupOk && postResetOk) {
     try {
-      assert.ok(syntheticMemberAccessToken, "Synthetic member session is required for account-deletion preparation.");
       const prepared = await responseJson(await fetch(supabaseUrl + "/rest/v1/rpc/prepare_medhooks_account_deletion", {
         method: "POST",
-        headers: headers(syntheticMemberAccessToken),
-        body: JSON.stringify({ p_user_id: syntheticMemberId, p_confirm_legacy_rights: false }),
+        headers: headers(serviceRoleKey, serviceRoleKey),
+        body: JSON.stringify({ p_user_id: syntheticMemberId, p_keep_post_ids: [], p_confirm_legacy_post_ids: [] }),
       }), "Synthetic member account-deletion preparation");
-      assert.equal(Number(prepared.retained_count || 0), 0,
+      assert.equal(Number(prepared.retained_published_posts || 0), 0,
         "Synthetic cleanup must not retain any published test post.");
-      assert.ok(Number(prepared.removed_count || 0) >= createdPostIds.length,
+      assert.ok(Number(prepared.removed_posts || 0) >= createdPostIds.length,
         "Synthetic account cleanup did not remove every acknowledged test post.");
       const remaining = await responseJson(await fetch(
         supabaseUrl + "/rest/v1/mnemonics?author_id=eq." + encodeURIComponent(syntheticMemberId) + "&select=id",

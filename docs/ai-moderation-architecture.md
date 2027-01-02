@@ -763,3 +763,12 @@ The current Solo source is the tested candidate: submission Moderations input co
 - Before deployment, the owner must add SUPABASE_ACCESS_TOKEN as a GitHub Actions repository secret (never paste it into chat). SUPABASE_SERVICE_ROLE_KEY is also required for the smoke. The protected workflow then reruns all preflight tests and deploys both functions with JWT verification before smoke.
 - No production function, live patrol, real user data/Storage, provider, secret, billing or image transfer was changed/performed in this session.
 
+
+
+## January 2, 2027 — invite-only request-path release boundary
+
+The current Solo request path uses pinned local Tesseract OCR v2.0.0 with a vendored English trained-data model, plus local QR/barcode/perceptual hints. The synthetic PII proof passed in Supabase Edge Runtime; OCR text is consumed in memory only, detector output is redacted, and no outbound image request is made. The old Xberg WASM binary was approximately 44.5 MB and was removed from the handler dependency graph after causing an oversized Edge Function deployment bundle.
+
+Face inference is deliberately deferred in both submit and patrol request paths because the combined OCR/visual workload exceeded the strict Edge Runtime CPU budget. The perceptual runtime is called with `skipFaceDetection: true`; resulting face status `not_configured` is an abstention, not a negative match and never privacy clearance. UPC-E no-match is an explicitly unverified diagnostic limitation.
+
+The first invite-only image policy remains conservative: every image-bearing post stays private/pending until an authenticated human moderator inspects the private signed preview and approves through the audited moderation action. No image is sent to OpenAI or another external vision provider; Moderations receives text only. No image-bearing post can auto-publish. Face coverage/precision, UPC-E completeness, semantic vision and independent detector-job architecture are post-launch improvements, not this release's acceptance gates.

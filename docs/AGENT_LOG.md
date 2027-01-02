@@ -1568,3 +1568,16 @@
 - Current CI on branch head dad72c25: Tests #53223046386 and Health #53223046332 passed; Pages #53223044885 queued at time of update.
 - Next: owner adds SUPABASE_ACCESS_TOKEN as a GitHub Actions secret; do not share it in chat. Workflow also requires SUPABASE_SERVICE_ROLE_KEY. Then re-trigger the protected one-shot workflow. No Edge Function deployment, live patrol, real user data/Storage change, secret/provider/billing change, or external image transfer occurred.
 
+
+
+## 2027-01-02T01:18Z — current candidate runtime green; production deploy preflight hardened
+
+- Rechecked the latest Solo head `3e89ff42500caa7c12efeecc2838733ee2d15a7d` after concurrent agent commits; no stale commit was forced.
+- Full isolated image runtime #53228248563 passed: synthetic OCR/PII redaction, Tesseract WASM recognition, barcode matrix, perceptual proof, and combined OCR+QR request-path proof with face inference set to `not_configured`. Face-only work remains diagnostic and non-blocking.
+- Tests #53228467903 and Health #53228467987 passed on the current source line.
+- Production deploy preflight was hardened in commit 3e89ff42500caa7c12efeecc2838733ee2d15a7d: require Tesseract model and licence files, third-party notices, the moderation-engine `!hasImage` publication guard, explicit `skipFaceDetection:true` in both handlers, absence of Xberg imports, text-only moderation payload, and patrol external image vision disabled. The deploy workflow run #53228467864 was correctly skipped without the one-shot owner approval marker.
+- Fresh disposable migration/browser workflow #53228388812 is in progress; Tests #53228388722 and Health #53228388764 passed. Its terminal result is the last non-production acceptance check.
+- Production schema remains 33/33. Live function versions last verified submit v18 / patrol v21, both ACTIVE with JWT verification. No production function deploy or synthetic production smoke has yet succeeded.
+- Next: check the disposable revalidation. If green, create a workflow-file-only [approved-prod-deploy] trigger commit on Solo, watch the protected preflight/deploy/synthetic smoke, then verify both live versions/source/JWT and cleanup. Never invoke live patrol.
+- No live patrol, real-user content/Storage modification, provider/billing/secret change or external image transfer took place.
+

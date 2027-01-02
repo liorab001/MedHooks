@@ -644,3 +644,17 @@ All four are deferred. No code, UI, demo records, email templates, sender settin
 - Implemented on `Solo`: a counted Automated review tab plus an actionable entry-point notice on the Moderator Queue whenever Category 2 items exist. The moderator library is loaded on queue entry so the count/notice are available without first opening Manage posts or running patrol.
 - Existing Category 2 classification remains authoritative: open positive signals, legacy flags, and an explicit `review_required` state with zero recorded signals are included. Category 3 remains incomplete checks without Category 2 review state.
 - Health #53288538366 and GitHub Pages #53288536873 passed on head `a6b180c2499cb98a8f6368b9e8c73d76ab2916c5`; Tests #53288538392 was pending. No production backend/data changes; Netlify not used.
+
+
+## Screening Coverage Completion — additive track, not a launch gate (2027-01-02)
+
+This supersedes earlier roadmap language that treated broad detector research/completion as a stop-line before launch. The owner explicitly requires this progression to continue independently of the small-group launch.
+
+- **Launch baseline remains:** existing text-only required safety/copyright screening; image submissions private/pending until human moderator approval; functioning reports, audited moderator actions and account/security controls. No detector project below is required for the invite-only launch if this baseline and the separate owner E2E checklist pass.
+- **Not required before launch:** 100% screening coverage across the 27-post library; semantic image vision; all OCR retries/preprocessing; face/barcode detector completion; medical-accuracy automation; full benchmark/holdout study. These remain additive follow-on improvements.
+- **Phase 1 (in progress):** Tesseract word-level confidence integration using conservative lower-decile confidence; no raw OCR text/word boxes retained. Tests and runtime proof pending.
+- **Phase 2:** bounded local OCR preprocessing/retry, validated on synthetic/public-domain fixtures.
+- **Phase 3:** local visual PII detectors (face/barcode) after licence, provenance, runtime and accuracy validation.
+- **Phase 4:** image safety/content triage; external providers remain disabled absent explicit owner approval.
+- **Phase 5:** dedicated medical accuracy and spam/abuse modules with independent evaluation and advisory-only semantics.
+- Every phase must preserve manual human authority and must not add a new launch gate, auto-publication behavior, visibility mutation, report, flag or sanction side effect.

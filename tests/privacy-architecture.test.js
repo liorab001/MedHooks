@@ -26,8 +26,8 @@ function between(source, start, end) {
 test("image provider disclosure stays conservative until production privacy parity is resolved", () => {
   assert.match(prototype, /OpenAI's Moderation API receives the mnemonic title, hook, explanation and an eligible uploaded image for safety screening/);
   assert.match(taskflow, /\| IMAGE-PRODUCTION-PRIVACY-PARITY-001 \| M-04 \| P0 \| \*\*Read-only audit reconfirmed; source-level privacy and auto-publication mismatch confirmed; production reconciliation blocked pending explicit owner approval\*\*/);
-  assert.match(taskflow, /production `submit-mnemonic` v18[\s\S]*?OpenAI Moderations image-data-URL path/);
-  assert.match(taskflow, /production `mnemonic-patrol` v21[\s\S]*?OpenAI Responses image-vision path/);
+  assert.match(taskflow, /submit-mnemonic v18, ACTIVE, verify_jwt=true/);
+  assert.match(taskflow, /mnemonic-patrol v21, ACTIVE, verify_jwt=true/);
 });
 
 test("recovery tables persist only opaque token/hash and exact post mapping, with no identity columns", () => {

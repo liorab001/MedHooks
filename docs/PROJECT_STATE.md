@@ -1425,3 +1425,12 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Tests #53298370422 passed; health #53298370397 passed. Latest Pages run #53298602040 was pending after docs-only commits; the earlier Pages run for this code head was cancelled by later pushes. No application HTML/source changed in the diagnostics patch.
 - The generic 404 from run #53297895737 did not reproduce in the instrumented run; the harness now retains exact status/method/URL diagnostics for any future HTTP error. No 404 was ignored.
 - Remaining: owner-led real-account sign-in → text/image submit → verify pending/private → moderator preview/approval → public read/report separation. This is distinct from the synthetic CI proof. No production backend/data/Storage/functions/secrets/provider/billing or Netlify changes.
+
+
+## 2027-01-02 — Owner-confirmed Category 3 queue visibility; handoff
+
+- Owner confirmed that the deployed moderator queue displayed the amber/yellow notice that a post needs review. The Category 3 queue-visibility fix is therefore confirmed in the owner's authenticated production UI, not only in regression tests.
+- Fresh Prevotella Spp. report generated 2027-01-02T13:20:50.121Z: 8 complete / 3 incomplete / 2 not configured; zero positive findings; OCR extraction complete (75 chars), lower-decile word confidence 0.0%, text-PII preflight incomplete, and post status still published. This matches the established image-specific low-confidence/incomplete result; no Tesseract adapter defect has been demonstrated.
+- The OCR confidence investigation and Category 3 banner visibility task are closed. Do not repeat the targeted retry, reopen the API/scale investigation, lower the 80% threshold, run broad patrols, or alter the post's moderation/visibility state based on this report alone.
+- Next milestone is owner-led real-account end-to-end acceptance of the remaining human moderation workflow. Banner visibility is already confirmed; remaining steps to verify are text submission, image submission, pending/private state, moderator signed preview, reasoned approval, public access after approval, and report-handling independence. Track each as complete only after actual owner-session evidence.
+- No production data or moderation decision was changed in this follow-up. Privacy/legal audit remains with the separate agent. GitHub Pages on Solo remains primary; Netlify is not a normal workflow dependency.

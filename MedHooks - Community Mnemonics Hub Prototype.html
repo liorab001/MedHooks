@@ -2731,6 +2731,120 @@
       }
     }
 
+    function exportPostScreeningReport(postId) {
+      if (!cloudUser || !['moderator', 'admin'].includes(cloudRole?.role) || cloudRole?.is_suspended) {
+        showToast('Active moderator access is required to export screening reports.');
+        return;
+      }
+      const post = cloudModeratorPosts.find(item => item.id === postId) || state.mnemonics.find(item => item.id === postId);
+      if (!post) {
+        showToast('This post is no longer available. Refresh Manage posts and try again.');
+        return;
+      }
+
+      const categories = post.aiModerationCategories && typeof post.aiModerationCategories === 'object'
+        ? post.aiModerationCategories
+        : {};
+      const policy = categories.policy_screening || {};
+      const copyright = categories.copyright_screening || {};
+      const imageOcr = categories.image_ocr_screening || {};
+      const imageMetadata = categories.image_metadata_screening || {};
+      const imageContent = categories.image_content_screening || {};
+      const imagePerceptual = categories.image_perceptual_fingerprint || {};
+      const textPii = imageOcr.text_pii || {};
+      const nonTextPii = imageOcr.non_text_pii || {};
+      const moduleRows = Object.entries(policy.modules || {}).map(([moduleId, module]) => ({
+        name: module.label || moduleId.replaceAll('_', ' '),
+        status: module.status || 'not configured',
+        version: module.version || module.policy_version || '',
+        note: module.failure_reason || module.reason || ''
+      }));
+      const imageChecks = [
+        ['OCR extraction', imageOcr.extraction_status || 'not run', (Number(imageOcr.text_characters) || 0) + ' characters; ' + (Number(imageOcr.elapsed_ms) || 0) + ' ms'],
+        ['Text-derived PII', textPii.status || 'not configured', (Array.isArray(textPii.signals) ? textPii.signals.length : 0) + ' signal(s)'],
+        ['Non-text PII', nonTextPii.status || 'not configured', 'QR: ' + (nonTextPii.detectors?.qr_code || 'not run') + '; face: ' + (nonTextPii.detectors?.face_detection || 'not configured') + '; barcode: ' + (nonTextPii.detectors?.barcode_detection || 'not configured')],
+        ['External vision', imageContent.status || 'not applicable', 'Saved provider-screening status'],
+        ['Perceptual fingerprint', imagePerceptual.status || 'not run', Array.isArray(imagePerceptual.fingerprint?.hashes) ? imagePerceptual.fingerprint.hashes.length + ' regional hashes' : 'No regional hashes recorded'],
+        ['Embedded metadata', imageMetadata.status || 'not run', (Array.isArray(imageMetadata.signals) ? imageMetadata.signals.length : 0) + ' signal(s)']
+      ];
+      const signalMap = new Map();
+      const addSignals = (items, source) => {
+        if (!Array.isArray(items)) return;
+        for (const signal of items) {
+          const key = [signal.module_id || source, signal.category || '', signal.explanation || '', signal.evidence || ''].join(':');
+          if (!signalMap.has(key)) signalMap.set(key, { ...signal, source_label: signal.source_label || source });
+        }
+      };
+      addSignals(copyright.signals, 'Copyright screening');
+      addSignals(policy.signals, 'Computed policy screening');
+      addSignals(imageMetadata.signals, 'Embedded metadata');
+      addSignals(textPii.signals, 'OCR privacy scan');
+      addSignals(nonTextPii.signals, 'Local QR/barcode scan');
+      addSignals(imageOcr.copyright_signals, 'OCR rights markers');
+      addSignals(imageOcr.layout_signals, 'OCR page-layout heuristic');
+      const signals = [...signalMap.values()];
+      const legacySafety = categories.categories && typeof categories.categories === 'object'
+        ? Object.entries(categories.categories).filter(([, flagged]) => Boolean(flagged)).map(([category]) => ({
+          module_id: 'safety', category: 'safety_' + category, priority: 'human_review',
+          explanation: 'Automated safety screening returned a positive ' + category + ' signal.',
+          uncertainty: 'Automated triage only; a human moderator must assess context.'
+        }))
+        : [];
+      addSignals(legacySafety, 'Safety screening');
+      if (post.aiModerationFlagged && !legacySafety.length && !signals.some(signal => signal.module_id === 'safety')) {
+        addSignals([{
+          module_id: 'safety', category: 'safety_unspecified', priority: 'human_review',
+          explanation: 'A legacy safety flag is present without a stored category.',
+          uncertainty: 'Automated triage only; a human moderator must assess context.'
+        }], 'Safety screening');
+      }
+      const finalSignals = [...signalMap.values()];
+      const esc = value => escapeHtml(String(value ?? ''));
+      const row = (label, value, note = '') => '<tr><th>' + esc(label) + '</th><td><strong>' + esc(value) + '</strong>' + (note ? '<small>' + esc(note) + '</small>' : '') + '</td></tr>';
+      const moduleTable = moduleRows.length
+        ? moduleRows.map(item => row(item.name, item.status, [item.version, item.note].filter(Boolean).join(' · '))).join('')
+        : row('Computed policy modules', 'not available', 'No module breakdown was saved for this post.');
+      const imageTable = (post.imageId || post.imageData || imageOcr.version || imageMetadata.version || imageContent.version || imagePerceptual.version)
+        ? imageChecks.map(item => row(item[0], item[1], item[2])).join('')
+        : row('Image screening', 'not applicable', 'This post has no attached image or saved image-screening record.');
+      const signalTable = finalSignals.length
+        ? finalSignals.map(signal => '<article><h3>' + esc(String(signal.category || 'review signal').replaceAll('_', ' ')) + ' <span>' + esc(signal.priority || 'unrated') + '</span></h3><p>' + esc(signal.explanation || 'No explanation supplied.') + '</p>' +
+          (signal.evidence ? '<p><b>Evidence:</b> ' + esc(signal.evidence) + '</p>' : '') +
+          (signal.uncertainty ? '<p><b>Uncertainty:</b> ' + esc(signal.uncertainty) + '</p>' : '') +
+          '<small>' + esc(signal.source_label || signal.module_id || 'Screening') + '</small></article>').join('')
+        : '<p>No positive detector signals are recorded in the saved screening evidence.</p>';
+      const generatedAt = new Date().toISOString();
+      const safeTitle = String(post.title || 'post').replace(/[^a-z0-9-_]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'post';
+      const reportHtml = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MedHooks screening report — ' + esc(post.title || 'Untitled post') + '</title><style>' +
+        'body{font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;max-width:900px;margin:36px auto;padding:0 22px}h1{font-size:26px;margin-bottom:4px}.muted,small{color:#64748b}section{margin:26px 0}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #e2e8f0;vertical-align:top}th{width:30%;color:#475569;font-weight:600}td small{display:block;margin-top:3px}article{border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin:10px 0}article h3{margin:0 0 6px;font-size:15px}article h3 span{font-size:11px;text-transform:uppercase;color:#64748b}article p{margin:5px 0}.notice{background:#f8fafc;border-left:4px solid #0f766e;padding:14px}.footer{border-top:1px solid #e2e8f0;padding-top:12px;font-size:12px;color:#64748b}@media print{body{margin:0 auto;padding:0 12mm}article{break-inside:avoid}}' +
+        '</style></head><body><header><p class="muted">MedHooks · Moderator screening report</p><h1>' + esc(post.title || 'Untitled post') + '</h1><p class="muted">Post reference: ' + esc(post.id) + ' · Status: ' + esc(post.status || 'unknown') + '</p><p class="muted">Generated: ' + esc(generatedAt) + '</p></header>' +
+        '<section><h2>Screening overview</h2><table>' +
+        row('Review required', policy.review_required ? 'Yes' : 'No signal recorded') +
+        row('Screening engine', policy.engine_version || policy.version || 'not recorded') +
+        row('Screening version', policy.screening_version || copyright.screening_version || 'not recorded') +
+        row('Recorded signals', String(finalSignals.length)) +
+        '</table></section><section><h2>Policy module results</h2><table>' + moduleTable + '</table></section>' +
+        '<section><h2>Image evidence & privacy checks</h2><table>' + imageTable + '</table></section>' +
+        '<section><h2>Detector evidence</h2>' + signalTable + '</section>' +
+        '<section class="notice"><strong>Important limitations</strong><p>Automated screening is advisory and does not determine infringement, medical accuracy, or privacy clearance. A zero-signal or no-match result is not proof that content is original, safe, or free of personal information. Incomplete, unavailable, not-configured, and not-applicable checks are not successful clearance. A human moderator must inspect relevant content and make any consequential decision.</p><p>Raw OCR text, image bytes, signed preview URLs, contributor identity, reporter details, account identifiers and secrets are intentionally excluded from this export.</p></section>' +
+        '<p class="footer">This report reflects screening evidence saved for this post at export time. It is not a live link and will not update when the post is screened again.</p></body></html>';
+      try {
+        const blob = new Blob([reportHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'medhooks-screening-' + safeTitle + '-' + String(post.id).slice(0, 8) + '.html';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Screening report downloaded. You can share it or print it to PDF.');
+      } catch (error) {
+        console.error('Screening report export failed:', error);
+        showToast('Could not export this screening report.');
+      }
+    }
+
     function renderCopyrightScreeningMarkup(post) {
       const categories = post?.aiModerationCategories && typeof post.aiModerationCategories === 'object'
         ? post.aiModerationCategories
@@ -2796,7 +2910,8 @@
 
       if (isSample && !incompleteModules.length) {
         return '<div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-950 space-y-1">' +
-          '<div class="flex flex-wrap items-center justify-between gap-2"><strong>QA spot-check sample (unflagged)</strong><span class="text-[10px] font-mono text-indigo-700">' + escapeHtml(copyright.screening_version || 'v1') + '</span></div>' +
+          '<div class="flex flex-wrap items-center justify-between gap-2"><strong>QA spot-check sample (unflagged)</strong><button type="button" onclick="exportPostScreeningReport(' + htmlJsArg(post.id) + ')" class="rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 font-semibold text-indigo-800 hover:bg-indigo-50">Export report</button></div>' +
+          '<span class="text-[10px] font-mono text-indigo-700">' + escapeHtml(copyright.screening_version || 'v1') + '</span>' +
           '<p class="text-[11px] leading-relaxed">Selected for periodic human review of unflagged content to help estimate missed detections. No automated risk signal fired.</p>' +
           '</div>';
       }
@@ -2932,7 +3047,9 @@
           '<p class="text-[10px] leading-relaxed text-slate-500">OCR text is not retained or displayed. Positive matches are advisory; no-match is not proof of originality or privacy clearance. A human moderator must inspect the image and verify rights. An incomplete or unavailable provider result is not clearance.</p>' +
           '</section>'
         : '';
-      return '<div class="space-y-2">' + imageEvidenceMarkup + groupMarkup + incompleteMarkup + legacyFallback + '</div>';
+      return '<div class="space-y-2">' +
+        '<div class="flex justify-end"><button type="button" onclick="exportPostScreeningReport(' + htmlJsArg(post.id) + ')" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-teal-300 hover:text-teal-700">↓ Export screening report</button></div>' +
+        imageEvidenceMarkup + groupMarkup + incompleteMarkup + legacyFallback + '</div>';
     }
 
     function openCloudModerationModal(id, action, reportId = null) {

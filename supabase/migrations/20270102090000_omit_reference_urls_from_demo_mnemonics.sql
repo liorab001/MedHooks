@@ -1,5 +1,6 @@
 -- Remove trailing source-link footers from the seven curated demo mnemonics.
--- The educational explanations remain intact; this migration is title-scoped and idempotent.
+-- The educational explanations remain intact; match exact demo titles and a Reference footer.
+-- Do not depend on ai_moderation_categories.status: patrol updates that mutable status after review.
 UPDATE public.mnemonics
 SET
   explanation = regexp_replace(explanation, '[[:space:]]+Reference:[[:space:]]*.*$', '', 'i'),
@@ -11,5 +12,4 @@ WHERE is_demo IS TRUE
     'Cervical dermatomes — C6, C7, C8','Brachial plexus — five levels',
     'Acute pancreatitis — the 2-of-3 rule','Immunoglobulin classes — MAGE-D'
   )
-  AND ai_moderation_categories->>'status' = 'curated_demo_sample'
   AND explanation ~* '[[:space:]]Reference:';

@@ -1233,3 +1233,11 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - **Scope stop-line:** Gates 1–3 are already passed on Solo in #53218912986; do not reopen them absent new evidence. No detector research, semantic vision, UPC-E completeness, OCR bake-off, broad benchmark, feature expansion, throttle weakening, live patrol, real user-data/Storage mutation, provider/billing change, or third-party image transfer. Image uploads stay enabled; all image-bearing posts remain private/pending until audited human approval; computed signals remain advisory only.
 - **Deployment authorization:** owner previously explicitly authorized production migrations, tested Edge Function deployment and synthetic production smoke. This update records no new deployment action; it delegates the already-authorized gated rollout to the next agent.
 
+
+
+## 2027-01-02 — curated demo reference cleanup verified
+
+- The source seed migration now omits reference-link suffixes by default.
+- Production cleanup is complete for the seven curated demo mnemonics. The first cleanup migration ran with a mutable-status predicate and updated zero rows because patrol had changed the JSON status to `patrol_complete`; a corrective migration scoped by the seven exact titles and the trailing reference footer then succeeded.
+- Read-back confirmed all seven rows have no `Reference:` suffix and no URL, and their educational explanation text remains intact. The moderation note now reads: `Original educational summary; not an AI medical-accuracy review.`.
+- Email avatar/sender branding remains explicitly excluded.

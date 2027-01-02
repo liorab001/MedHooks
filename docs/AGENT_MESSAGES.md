@@ -1517,3 +1517,12 @@ These are deferred and must not block or be mixed into the current computed mode
 - Production application of the demo cleanup migration is pending this commit; verify the exact seven titles and that the explanatory text remains unchanged apart from the footer. Do not update arbitrary demo rows.
 - CI checks and Pages deployment triggered by this commit are not yet known. Owner-led browser verification remains required before invite-only launch: sign in, observe loader through profile/library loading, test a text-only submission, test an image submission, and confirm retry preserves form content after a simulated failure.
 - Keep the moderation production functions, image scanners, policies, and email system untouched.
+
+
+## MSG-20270102-096 — demo reference cleanup applied and read-back verified
+
+- Production migration `omit_reference_urls_from_demo_mnemonics` was recorded but initially updated zero rows: the first version incorrectly depended on `ai_moderation_categories.status = 'curated_demo_sample'`, while the completed patrol process had already rewritten that mutable status to `patrol_complete`.
+- Corrective migration `fix_curated_demo_reference_cleanup_scope` was then applied without the mutable JSON status filter, scoped instead by `is_demo = true`, the seven exact curated titles, and the trailing `Reference:` suffix.
+- Read-back now confirms all seven titles have `has_reference_suffix=false` and `has_url=false`; each retains the original educational text before the suffix and has note metadata `Original educational summary; not an AI medical-accuracy review.`.
+- Updated the source of the original cleanup migration to the corrected, safe scope for clean replays, and added a second corrective migration so existing production migration history remains recoverable and reproducible.
+- Production changes are limited to the seven owner-approved curated demo rows. No rows were deleted, no contributor posts were changed, and moderation status/policy data was preserved.

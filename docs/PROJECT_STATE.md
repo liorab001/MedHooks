@@ -1211,3 +1211,27 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 
 ### Production boundary
 - Gate 4 remains not started/unauthorized. Production submit v18 and patrol v21 were previously found to retain image-transfer code paths. The Solo implementation is not production parity. Any deployment, production migration, live patrol/data/Storage change, secret/provider/billing action or external image transfer requires separate explicit owner approval.
+
+
+## Superseding execution update — 2027-01-02 (owner reports deployment token added; next patch targets Gate 4 final engineering checkpoint)
+
+**This update supersedes earlier entries in these documents that still describe `SUPABASE_ACCESS_TOKEN` as missing or the production migrations as pending.**
+
+- **Current Solo head at handoff:** `554261eb0c9c548f2bbb8b1b64a93517eb3ff308`. Re-resolve `Solo` before making changes.
+- **Owner report:** the owner says they have added the GitHub Actions repository secret `SUPABASE_ACCESS_TOKEN`. The GitHub connector cannot read/list secret values or confirm secret presence directly. Treat this as owner-reported, not independently verified. Do not ask the owner to paste it into chat. The protected workflow preflight is the authoritative availability check.
+- **Other required secret:** `SUPABASE_SERVICE_ROLE_KEY` was previously confirmed available in the failed workflow log (masked). The updated workflow checks both required secrets and fails closed if either is unavailable.
+- **Production schema:** migrations `20270102000834` and `20270102000848` are applied; production is at 33/33 migrations. This is complete.
+- **Production functions:** still last verified as `submit-mnemonic` v18 and `mnemonic-patrol` v21, ACTIVE, `verify_jwt=true`. No function deployment has succeeded. Do not claim production privacy parity yet.
+- **Candidate source:** Solo Edge Function source revision `8d677b5f4aef8282f58d3d671ea94d33d98274cd`. Solo submit sends text-only Moderations input and keeps image-bearing posts pending; patrol hard-disables external image vision. The isolated Edge Runtime proof #53221674982 passed; UPC-E remains explicitly unverified and non-blocking.
+- **Next agent — execute this sequence, without asking the owner to re-add the secret:**
+  1. Re-resolve the latest `Solo` head and inspect the current `.github/workflows/deploy-copyright-screening.yml`, `scripts/production-moderation-smoke.mjs`, and latest Tests/Health/Pages runs. Confirm the deployment workflow still has the fail-closed dual-secret preflight, owner-approval marker/dispatch guard, both function deploys with `verify_jwt=true`, and synthetic smoke after deployment.
+  2. Trigger the protected workflow using its existing approved one-shot mechanism. Prefer a workflow-file-only commit with `[approved-prod-deploy]` in the message if no supported dispatch action is available. Do not change application behavior just to trigger it. Do not expose credentials.
+  3. If preflight still says `SUPABASE_ACCESS_TOKEN` is missing, stop before deployment, capture the exact job log, and tell the owner which secret scope/name is not being injected. Do not try alternate credentials or weaken preflight.
+  4. If preflight passes, allow all tests/runtime proofs to finish. Deploy only the tested Solo `submit-mnemonic` and `mnemonic-patrol` sources. Never deploy partial bundles or remote-import workarounds.
+  5. Verify live function versions/source read-back and `verify_jwt=true`; confirm submit has no image-data-URL Moderations path and patrol external image vision is disabled.
+  6. Run and verify `scripts/production-moderation-smoke.mjs`. It must use only synthetic identities/content, prove pending/private image upload, anonymous/cross-member denial, moderator signed preview, signal disposition, audited approval and public access after approval, then clean up through the product account-deletion flow. Never invoke live `mnemonic-patrol`; never use real member accounts or real data.
+  7. Update this taskflow/handoff with exact run IDs, function versions, smoke results and any cleanup state. If deploy/smoke fails, record the precise blocker and do not call Gate 4 complete.
+- **Final checkpoint target:** aim to reach the final *engineering* checkpoint in the next patch: protected deployment passes, both live functions are verified against the tested candidate, and synthetic production smoke passes. At that point hand the owner the short manual end-to-end acceptance checklist. The owner's manual sign-in → submit text/image → verify pending/private → moderator preview/approve → verify published access/report handling is the final practical acceptance after the engineering checkpoint; it is not something the agent should fake or claim on the owner's behalf.
+- **Scope stop-line:** Gates 1–3 are already passed on Solo in #53218912986; do not reopen them absent new evidence. No detector research, semantic vision, UPC-E completeness, OCR bake-off, broad benchmark, feature expansion, throttle weakening, live patrol, real user-data/Storage mutation, provider/billing change, or third-party image transfer. Image uploads stay enabled; all image-bearing posts remain private/pending until audited human approval; computed signals remain advisory only.
+- **Deployment authorization:** owner previously explicitly authorized production migrations, tested Edge Function deployment and synthetic production smoke. This update records no new deployment action; it delegates the already-authorized gated rollout to the next agent.
+

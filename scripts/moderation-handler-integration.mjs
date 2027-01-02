@@ -430,7 +430,7 @@ async function main() {
 
     const moderatorPreview = await assertModeratorSignedPreview(positivePath, moderator);
     const positiveSubmit = await submitMnemonic(member, "positive-image", positivePath);
-    assert.equal(positiveSubmit.response.status, 200, "Positive image submission was not accepted for review.");
+    assert.equal(positiveSubmit.response.status, 200, "Positive image submission was not accepted for review: " + JSON.stringify(positiveSubmit.result));
     assert.equal(positiveSubmit.result.status, "pending_review", "PII-positive image submission must remain private/pending.");
     const positivePost = await loadPost(positiveSubmit.result.id);
     assert.equal(positivePost.status, "pending_review");

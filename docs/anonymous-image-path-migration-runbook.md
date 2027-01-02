@@ -22,7 +22,7 @@ The script uses the Storage API for copy and delete. Never update or delete rows
 
 ## Approved production sequence
 
-The SQL migration changes the table trigger and Storage INSERT policy to require random `images/<uuid>.<extension>` paths. Old clients will no longer be able to upload images after this migration. Use a short image-upload maintenance window:
+The SQL migration changes the table trigger and Storage INSERT policy so every new or changed image path must use a random `images/<uuid>.<extension>` key. Existing legacy paths may remain unchanged during the short migration window, so text-only edits to those posts are not unnecessarily blocked. Old clients will no longer be able to upload images after this migration. Use a short image-upload maintenance window:
 
 1. Announce/pause image uploads.
 2. Apply the SQL migration (Storage policies and `guard_member_mnemonic_writes` trigger update).

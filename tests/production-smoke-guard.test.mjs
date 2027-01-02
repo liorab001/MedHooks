@@ -22,6 +22,8 @@ test("production moderation smoke is owner-gated, project-pinned, synthetic-only
   assert.ok(!smoke.includes('createSyntheticUser("moderator"'));
   assert.ok(smoke.includes("p_keep_post_ids: [], p_confirm_legacy_post_ids: []"));
   assert.ok(smoke.includes("prepared.removed_posts"));
+  assert.ok(smoke.includes("cleanupStaleSyntheticUser"));
+  assert.ok(smoke.includes("MEDHOOKS_STALE_SYNTHETIC_USER_IDS"));
   assert.ok(smoke.includes("prepared.retained_published_posts"));
 
   assert.doesNotMatch(smoke, /user_roles\?user_id=eq/);

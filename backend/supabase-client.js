@@ -344,7 +344,7 @@ async function getModeratorQueue() {
   const results = await Promise.all([
     client.from('mnemonics')
       .select('id,author_id,is_anonymous,title,hook,explanation,tags,image_path,status,ai_moderation_flagged,ai_moderation_categories,copyright_risk_flagged,copyright_risk_reason,moderator_flagged,moderator_flag_reason,moderator_flagged_at,moderation_reviewed_at,created_at,updated_at,published_at,profiles!mnemonics_author_id_fkey(display_name,handle)')
-      .eq('status', 'pending_review').order('created_at', { ascending: true }).limit(100),
+      .in('status', ['pending_review', 'pending']).order('created_at', { ascending: true }).limit(100),
     client.from('reports')
       .select('id,mnemonic_id,post_reference,reason_code,explanation,reporter_name,reporter_email,reporter_user_id,status,created_at,mnemonics(id,title,hook,explanation,tags,status,image_path,is_anonymous,author_id)')
       .eq('status', 'pending').order('created_at', { ascending: true }).limit(100)
@@ -353,6 +353,28 @@ async function getModeratorQueue() {
   return {
     pending: await mapModeratorRows(pendingRows),
     reports: unwrap(results[1]) || []
+  };
+}
+
+async function getModeratorQueueCounts() {
+  assertConfigured();
+  const identity = await getIdentity();
+  if (!identity.user || !['moderator', 'admin'].includes(identity.role?.role) || identity.role?.is_suspended) {
+    throw new Error('Moderator access is required.');
+  }
+  const [pendingPosts, pendingReports] = await Promise.all([
+    client.from('mnemonics')
+      .select('id', { count: 'exact', head: true })
+      .in('status', ['pending_review', 'pending']),
+    client.from('reports')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'pending')
+  ]);
+  if (pendingPosts.error) throw pendingPosts.error;
+  if (pendingReports.error) throw pendingReports.error;
+  return {
+    pendingSubmissions: Number(pendingPosts.count) || 0,
+    pendingReports: Number(pendingReports.count) || 0
   };
 }
 async function getModeratorMnemonic(id) {
@@ -620,7 +642,7 @@ function onAuthStateChange(callback) {
 const api = Object.freeze({
   isConfigured: configured, hasGoogleClientId: Boolean(googleClientId),
   getIdentity, fetchMnemonics, saveMnemonic, deleteMnemonic, getAccountDeletionPreview, deleteAccount, sendWelcomeEmailIfNew, runPatrol, toggleVote,
-  createReport, getModeratorQueue, getModeratorMnemonic, getModeratorLibrary, getModeratorAuditLog, moderateMnemonic, issueMemberStrike, resolveReport, recordModerationSignalDisposition,
+  createReport, getModeratorQueue, getModeratorQueueCounts, getModeratorMnemonic, getModeratorLibrary, getModeratorAuditLog, moderateMnemonic, issueMemberStrike, resolveReport, recordModerationSignalDisposition,
   renderGoogleSignInButton, signInWithGoogleRedirect, signInWithGoogle, signOut, onAuthStateChange
 });
 window.MedHooksCloud = api;

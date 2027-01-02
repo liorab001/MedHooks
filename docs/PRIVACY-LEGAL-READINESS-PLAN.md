@@ -37,11 +37,11 @@ This plan is not a legal opinion or a claim of regulatory certification. Legal a
 
 **Task:** `PRIVACY-ANON-IMAGE-PATH-001`
 
-**Implementation design validated (2027-01-02; code not yet changed):** The live database contains exactly one active image post and one UUID-prefixed image path. `storage.objects.owner_id` exists as text. Supabase Storage assigns it from the signed-in user's JWT; a service-role/API-key-only copy has no owner. Use random, identity-independent keys such as `images/<random-uuid>.webp` for all new uploads. Restrict uploads to the reserved `images/<random-uuid>.<extension>` key format in Storage RLS (Storage assigns `owner_id` after upload); use `owner_id = auth.uid()::text` for subsequent owner reads/deletes and Edge Function ownership verification. Preserve author reads of service-role-migrated objects through a protected `mnemonics.author_id + image_path` ownership check; preserve moderator access and public reads only through the published projection. Update the server submission handler to accept a new path only when the matching Storage object is owned by the submitting user, while allowing an unchanged existing image path only when it matches that user's own existing post. Migrate existing object(s) using the Storage API (never direct DML on `storage.objects`): copy to a random key, update the base mnemonic row so the projection trigger updates, verify, then remove the old object. This avoids relying on the user UUID in any public image path.
+**Implementation progress (2027-01-02):** Live read-only evidence found one active image post and one UUID-prefixed path. The feature branch now adds the `20270102121618_privacy_anon_image_storage_owner_paths.sql` migration, random `images/<uuid>.<extension>` uploads, Storage `owner_id` validation in `submit-mnemonic`, a private security-definer helper for author reads of service-role-migrated objects, an idempotent dry-run-by-default Storage API migration script, and a guarded runbook. CI passed 298/298 tests; disposable migration/browser validation is running in [#53297222433](https://github.com/liorab001/MedHooks/actions/runs/53297222433). No production data or Storage objects have been changed. Supabase Storage sets `owner_id` after upload, so INSERT RLS restricts the reserved random-key format; `owner_id` is used for subsequent owner reads/deletes and Edge Function ownership verification. The helper returns only whether the current authenticated user owns the image path; it does not expose contributor identity. The script copies via Storage API, updates the base mnemonic row, verifies the published projection, and removes the old object only after verification.
 
 - Ensure the public projection and all public/signed image URLs for anonymous published posts use identity-independent object keys.
-- Prefer a distinct published-object namespace/key generated independently of the contributor's Auth UUID; preserve private original-object access rules.
-- Ensure publication/copy is idempotent and failure-safe: do not expose a post until the safe published object exists and the audited approval succeeds.
+- Use identity-independent random object keys for all new images, regardless of whether the post is anonymous or attributed; this also prevents later anonymity toggles from exposing a legacy path.
+- Make the one-time migration idempotent and failure-safe: copy first, update the base row and verify the projection, then delete the old object; never expose a post until its human approval succeeds.
 - Rotate the one currently identified affected published anonymous image only after the code path is tested and an owner-approved production migration/runbook exists.
 - Remove the interim legal-notice caveat only after production verification proves the UUID is no longer exposed.
 
@@ -53,7 +53,7 @@ This plan is not a legal opinion or a claim of regulatory certification. Legal a
 
 **Task:** `PRIVACY-CLOUD-IDB-CACHE-001`
 
-**Progress (2027-01-02):** Source fix implemented on this feature branch; CI run [#53295198044](https://github.com/liorab001/MedHooks/actions/runs/53295198044) passed 293/293 tests. Not production deployed or browser-accepted. Owner acceptance remains required after a separately approved release.
+**Progress (2027-01-02):** Source fix implemented on this feature branch; CI run [#53297222501](https://github.com/liorab001/MedHooks/actions/runs/53297222501) passed 298/298 tests. Sign-out/account-deletion cleanup failures now produce an accurate warning rather than falsely reporting the server action failed. Not production deployed or browser-accepted. Owner acceptance remains required after a separately approved release.
 
 - Make legacy demo-state persistence/hydration a no-op in cloud mode for server-sourced mnemonic collections and moderator-only details.
 - Disable the legacy demo JSON backup/export in cloud mode.
@@ -68,6 +68,8 @@ This plan is not a legal opinion or a claim of regulatory certification. Legal a
 ### Axis 3 — Source/production integrity and operational hardening
 
 **Tasks:** `OPS-SOURCE-PARITY-002`, `STORAGE-QUOTA-GUARD-001`, `RETENTION-REMOVED-POSTS-001`, `ANKI-CSP-CDNJS-001`.
+
+**Progress (2027-01-02):** The live `send-welcome-email` v1 source is now checked into this branch, CORS supports both `medhooks.app` and `www.medhooks.app`, and `verify_jwt = true` is declared in `supabase/config.toml`. All 35 production-applied migration versions now match repository filenames exactly; one additional branch-only migration (`20270102121618`) is pending validation and has not been applied to production. No function or migration has been deployed.
 
 - Check in the active `send-welcome-email` function and align CORS with the shared allowed-origin policy; verify deployed/source parity before any future function deployment.
 - Reconcile migration filenames with applied production migration identifiers without re-running already-applied SQL. Validate local migration history and restore tooling before the next migration/restore drill.
@@ -91,6 +93,8 @@ This plan is not a legal opinion or a claim of regulatory certification. Legal a
 ### Axis 5 — Israel-first, internationally sound governance
 
 **Task:** `PRIVACY-LEGAL-READINESS-001`.
+
+**Progress (2027-01-02):** The public notice now describes an Israel-first, internationally open community; distinguishes the 16+ platform rule from local legal age thresholds; names Israel's Privacy Protection Authority; makes GDPR rights conditional on territorial scope; clarifies Netlify is backup-only; and avoids claiming vendor transfer terms or OpenAI data-sharing settings have already been verified. Israeli counsel, vendor DPA/transfer checks and the OpenAI sharing toggle remain owner/legal actions.
 
 - Initial community and launch communications may be Israel-first; the product remains internationally open.
 - Maintain one global core, one consistent privacy/security baseline and one moderation model. Do not fork by country.

@@ -1572,10 +1572,10 @@ These are deferred and must not block or be mixed into the current computed mode
 - **From:** ChatGPT engineering session
 - **To:** @next-agent and project owner
 - **Date:** 2027-01-02 UTC
-- **Status:** Implemented and regression-verified on `Solo`; Tests #53284142404 passed 282/282 and health checks #53284142397 passed. Live Pages deployment not independently verified.
+- **Status:** Implemented and regression-verified on `Solo`; Tests #53284291489 passed 282/282 and health checks #53284291457 passed. Live Pages deployment not independently verified.
 - **Feature:** Every Manage posts card now exposes **Export screening report**, including text-only posts and posts with no positive signals. The browser downloads a standalone HTML report suitable for direct sharing or printing to PDF.
 - **Included:** post title/reference/status, export timestamp, saved engine/version, computed policy module states, image OCR/text-PII/non-text-PII/QR/face/barcode/metadata/perceptual/provider states, redacted detector signal explanations/evidence/uncertainty, and explicit advisory/no-clearance limitations.
 - **Excluded:** contributor identity, reporter/contact data, raw OCR text, image bytes, signed preview URLs, auth identifiers and secrets. Export requires an active moderator/admin role and uses a local Blob download only; no backend, API, or external provider is involved.
 - **Commits:** source `40e5c648caab4f3925e3c6d257feb1ffca37676f`; tests `47dcb07cae4348e0729b3c0172de390b1df5f249`.
-- **Verification:** Tests #53284142404 passed 282/282; health checks #53284142397 passed. No GitHub Pages deployment result was available to verify live publication in this session.
+- **Verification:** Tests #53284291489 passed 282/282; health checks #53284291457 passed. No GitHub Pages deployment result was available to verify live publication in this session.
 - **Next:** owner can refresh the moderator Manage posts view and use **Export screening report** on a post with computed evidence. Do not deploy Supabase functions or change production data for this frontend-only feature. GitHub Pages on `Solo` remains primary; Netlify is backup only.

@@ -1,9 +1,10 @@
 import * as tf from "npm:@tensorflow/tfjs-core@4.22.0";
 import "npm:@tensorflow/tfjs-backend-cpu@4.22.0";
-import * as faceDetection from "npm:@tensorflow-models/face-detection@1.0.3";
-// Required peer dependency. The TFJS runtime is selected below; the MediaPipe
-// runtime is never instantiated and its remote model loader is never used.
-import "npm:@mediapipe/face_detection@0.4.1646425229";
+import { load as loadTfjsFaceDetector } from "npm:@tensorflow-models/face-detection@1.0.3/dist/tfjs/detector.js";
+// Import the TFJS detector implementation directly. The package root statically
+// loads its unused MediaPipe runtime and large WASM assets even though production
+// uses only the local TFJS model. This keeps the exact detector/model without the
+// unused MediaPipe bundle or any remote model loader.
 import { BLAZEFACE_FULL_MODEL_JSON } from "./models/blazeface/full/model-json.mjs";
 import { BLAZEFACE_FULL_WEIGHTS_BASE64 } from "./models/blazeface/full/weights-base64.mjs";
 
@@ -80,15 +81,12 @@ async function loadDetector() {
     }),
   };
 
-  return await faceDetection.createDetector(
-    faceDetection.SupportedModels.MediaPipeFaceDetector,
-    {
-      runtime: "tfjs",
-      modelType: "full",
-      maxFaces: 1,
-      detectorModelUrl: localHandler,
-    },
-  );
+  return await loadTfjsFaceDetector({
+    runtime: "tfjs",
+    modelType: "full",
+    maxFaces: 1,
+    detectorModelUrl: localHandler,
+  });
   } catch (error) {
     detectorFailure = {
       stage,

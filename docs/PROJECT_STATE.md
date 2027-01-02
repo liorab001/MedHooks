@@ -1,4 +1,8 @@
 
+### OCR retry deadlock — verification update (2027-01-02)
+- Final source head: `cad8e86b4f60510c9fc6b4856236c89495e24ca4`. Tests passed 291/291 (#53293008718); health checks passed (#53293008743); GitHub Pages deployment succeeded (#53293007554). The UI now permits the targeted local retry for stale image-text-PII records and exports runtime/engine/confidence diagnostics.
+- Production `mnemonic-patrol` v24 and `submit-mnemonic` v20 remain ACTIVE with JWT verification. No live retry or broad patrol has been executed. Owner/moderator authenticated click-through and fresh evidence read-back remain outstanding.
+
 ### OCR retry deadlock — 2027-01-02
 
 - Live read-only inspection of Prevotella Spp. (`2c3228e7-e1c6-4195-98ae-7ed43cc5b03b`) found its saved `image_ocr_screening.version` is `image-ocr-runtime-v2.0.0`, with no persisted `ocr_confidence_percent`; the saved screening timestamp predates the OCR v2.1 production rollout. The policy module also records v2.0.0. The HTML export previously omitted OCR runtime version/engine/confidence diagnostics.

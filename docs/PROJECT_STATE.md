@@ -1461,3 +1461,10 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - SQL uses an explicit `$function$` body delimiter; regression coverage checks the delimiter and permission boundary.
 - The prior full test run #53309317155 passed 302/302 before the delimiter assertion correction. Latest run is pending.
 - Disposable migration/browser proof #53306958693 passed on the earlier version. Re-run the manual-dispatch workflow against this final SQL/Edge Function before merge. No production Data API setting, migration, Edge Function, Storage object or Pages deployment was changed.
+
+
+### Final-branch disposable validation — 2027-01-02
+
+- Enabled the existing disposable migration/browser workflow specifically on `feat/privacy-solo-integration-20270102`, and made checkout use the triggering ref. The existing Solo workflow behavior is unchanged.
+- Current head `3c6736de06afe140f7dc53e0fb3641b7def46502`: regression run #53309525304 passed 302/302; disposable validation #53309525320 is in progress. Final SQL/Edge Function/browser validation remains pending until that run completes.
+- No production migration, Edge Function, Storage object, API setting or Pages deployment occurred.

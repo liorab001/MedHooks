@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
+import { reconcileRestoreMigrationVersions } from "./restore-migration-history.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -221,10 +222,13 @@ try {
     baselineVersions = [...localMigrationVersions].filter((version) => version <= cutoff).sort();
   }
 
-  const unknownBaselineVersions = baselineVersions.filter((version) => !localMigrationVersions.has(version));
-  if (unknownBaselineVersions.length > 0) {
-    throw new Error("Backup migration history contains versions missing from the checked-in Solo migration set.");
-  }
+  // Production previously recorded four of these same named migrations under
+  // different timestamps. Reconcile only the explicitly verified aliases, and
+  // retain strict ordering/uniqueness checks. Unknown history still fails closed.
+  baselineVersions = reconcileRestoreMigrationVersions(
+    baselineVersions,
+    [...localMigrationVersions].sort(),
+  );
 
   const historyTableExists = Number(await runPsqlQuery(
     "SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace " +

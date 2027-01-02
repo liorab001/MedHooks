@@ -1,7 +1,12 @@
 import { Image } from "jsr:@matmen/imagescript@4.6.0";
-import * as qrcodeModule from "npm:qrcode-generator@2.0.4";
-const qrcode = ((qrcodeModule as any).default || qrcodeModule) as (typeNumber: number, errorCorrectionLevel: string) => any;
-import { inspectImagePerceptualFingerprint } from "../../../supabase/functions/_shared/image-perceptual-runtime.ts";
+// Heavy image runtimes are loaded only by the specific synthetic route that needs
+// them. This keeps OCR-only probes isolated from face, QR and barcode modules.
+async function inspectImagePerceptualFingerprint(bytes: Uint8Array, mime: string, options: any) {
+  const { inspectImagePerceptualFingerprint: inspect } = await import(
+    "../../../supabase/functions/_shared/image-perceptual-runtime.ts"
+  );
+  return await inspect(bytes, mime, options);
+}
 import { SYNTHETIC_OCR_PII_IMAGE } from "../../../tests/fixtures/synthetic-ocr-pii-image.mjs";
 
 const piiImageBytes = Uint8Array.from(
@@ -612,6 +617,8 @@ Deno.serve(async (request: Request) => {
     },
   );
 
+  const qrcodeModule = await import("npm:qrcode-generator@2.0.4");
+  const qrcode = ((qrcodeModule as any).default || qrcodeModule) as (typeNumber: number, errorCorrectionLevel: string) => any;
   const qr = qrcode(0, "M");
   qr.addData("DEMO-CODE-12345");
   qr.make();

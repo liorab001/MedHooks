@@ -1780,3 +1780,16 @@ These are deferred and must not block or be mixed into the current computed mode
 - The failing run did not capture the response URL. Added exact HTTP error diagnostics (status/method/URL) without suppressing any response. Commits `6c975a41925702993aa8f491c0b0f693f160fb84` and `ea6e8c1f9d98329d1e3dcb3d1f84d6c6102e86d8`.
 - Tests #53298370422 and health #53298370397 passed; disposable rerun #53298370405 was still in progress; Pages #53298369203 pending.
 - Next: inspect the rerun's exact 404 URL and correct it, then rerun full disposable acceptance once. Do not ignore generic 404s or weaken authentication/form checks. No production backend/data/Storage/secrets/provider/billing changes; no Netlify.
+
+
+## MSG-20270102-HUMAN-MODERATION-RESUME-003 — synthetic E2E green; owner acceptance remains
+
+- From: ChatGPT engineering session
+- To: @next-agent and project owner
+- Date: 2027-01-02 UTC
+- **Synthetic workflow:** #53298370405 passed on `Solo` code head `ea6e8c1f9d98329d1e3dcb3d1f84d6c6102e86d8`. Both handler integration and full Playwright browser integration are explicitly marked passed in the logs.
+- Covered: real synthetic member file-picker/form image upload; pending/private image state; owner-only Storage read and anonymous denial; text-only Moderations; moderator signed preview; audited approval and public access after approval; four reasoned computed-signal outcomes; stale-signal conflict rejection; audited Hide→Remove; report dismissal/contact erasure; report/post/signal separation.
+- Tests #53298370422 and health #53298370397 passed. Pages run #53298602040 was pending after docs-only pushes; verify terminal deployment status before claiming the latest docs head is deployed.
+- The transient generic 404 from #53297895737 did not recur on the instrumented rerun. The browser harness now records exact HTTP status/method/URL if it happens again; no 404s were whitelisted.
+- **Owner's remaining action:** real-account browser acceptance on production: sign in; submit a text post and an image post; verify the image is pending/private; open Moderator Queue and Automated review as applicable; inspect the signed preview; approve; verify public access; verify report handling remains separate. This cannot be claimed on the owner's behalf.
+- No production backend/data/Storage/function/secret/provider/billing changes; no Netlify use. Do not reopen detector/OCR accuracy investigations as launch blockers.

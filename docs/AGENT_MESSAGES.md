@@ -1854,3 +1854,12 @@ These are deferred and must not block or be mixed into the current computed mode
 - Found one least-privilege issue in the new `private.is_mnemonic_image_owner(text)` helper: execution was granted to `PUBLIC`. Narrowed this to `anon, authenticated`, the roles that invoke the Storage policies, and added a regression assertion.
 - Latest head: `9c18b98c100358a32c411b48790da23f57653341`. GitHub Actions run #53308913409 passed the complete suite: 302/302.
 - This is a branch-only correction. `Solo`, production Supabase, Storage objects and GitHub Pages were not modified. PR #4 remains draft/open; do not merge or deploy without explicit owner approval.
+
+
+### Storage Data API compatibility review — 2027-01-02
+
+- Found that the Edge Function's direct `admin.schema("storage").from("objects")` ownership lookup depended on PostgREST exposing the Storage schema. The local CLI config exposes it, but that does not prove the production Data API setting does.
+- Removed that environment dependency. The privacy migration now creates `public.medhooks_storage_object_owner_matches(text, uuid)`, a narrowly scoped `SECURITY DEFINER` boolean lookup with an empty search path; EXECUTE is revoked from PUBLIC/anon/authenticated and granted only to service_role. `submit-mnemonic` calls it through `admin.rpc`. No Storage metadata or object paths are returned to the browser.
+- Added regression assertions for the server-only grant, SQL function delimiter and Edge Function RPC usage; latest test run is pending at this checkpoint. The prior 302/302 run #53309317155 predates the SQL delimiter assertion fix.
+- The SQL function delimiter was checked directly after editing and corrected to the explicit `$function$` delimiter before the latest test run. No production migration or API setting was changed.
+- Disposable migration/browser E2E #53306958693 passed before this RPC compatibility adjustment. It must be rerun against the final migration/function before merge; the existing workflow is manual-dispatch and its current checkout is pinned to Solo, so do not claim a post-adjustment disposable pass.

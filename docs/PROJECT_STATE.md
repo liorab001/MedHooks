@@ -1300,3 +1300,13 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Category precedence is explicit: unresolved positive signals (including legacy AI/copyright flags) remain Category 2: Automated review, even if other modules are incomplete. Category 3: Screening follow-up is reserved for incomplete checks without an open positive finding. Signals already dispositioned as false-positive/corrected do not keep a post in Category 2; any remaining incomplete checks can then be Category 3.
 - Queue cards reuse Manage posts actions and evidence. No automatic hiding/removal/flagging, report creation, or publication-state changes occur.
 - Regression test added in tests/moderation-direct-actions.test.js. Tests #53286417623 passed; health checks #53286417649 passed. GitHub Pages deployment status was not independently confirmed in this run.
+
+
+### Loading screen viewport centering and scroll lock — 2027-01-02
+
+- Fixed the shared MedHooks loading overlay to occupy the full viewport without internal scrolling.
+- Constrained the branded scene by viewport height at desktop and mobile breakpoints so the complete composition/title stays visible and centered.
+- Added a temporary root/body scroll lock while the overlay is shown; the lock is removed when loading ends or is dismissed.
+- Existing login/submission stages, animation lifecycle, retry/dismiss controls, accessibility and reduced-motion behavior remain unchanged.
+- App commit `d28b00695996f1c5cda64f64f5a8f1bfa611d694`; regression test commit `e44281830fe8d659330102c9251c0a49dae6517a`. Automated verification and GitHub Pages deployment pending.
+- Hosting boundary unchanged: GitHub Pages via GitHub Actions is primary; Netlify is backup only.

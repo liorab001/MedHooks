@@ -2553,7 +2553,7 @@
       // Moderator navigation is role-derived, never inherited from the previous
       // account on a shared browser. Keep it absent until the current identity
       // has been resolved and confirmed as an active moderator/admin.
-      const canModerate = cloudMode && state.role === 'moderator';
+      const canModerate = cloudMode && Boolean(cloudUser?.id) && ['moderator', 'admin'].includes(cloudRole?.role) && !cloudRole?.is_suspended && state.role === 'moderator';
       document.querySelectorAll('.mod-nav-btn').forEach(button => {
         button.classList.toggle('hidden', !canModerate);
       });
@@ -2605,6 +2605,10 @@
 
     async function initializeCloudMode() {
       cloudMode = true;
+      state.role = 'student';
+      cloudRole = null;
+      cloudUser = null;
+      cloudProfile = null;
       // Clear any in-memory local/demo state before attempting persistent cleanup.
       state.mnemonics = [];
       state.reports = [];

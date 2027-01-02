@@ -1,3 +1,19 @@
+# LIVE MODERATOR BADGE CORRECTION — VERIFIED ON FEATURE BRANCH (2027-01-02)
+
+**Scope:** follow-up correction to the moderator badge after the owner confirmed that pending submissions still showed `Moderator 0` in production.
+
+- **Cause addressed:** the previous badge fix was a session-start snapshot. It did not refresh when another contributor submitted a post while the moderator was already signed in.
+- **New count source:** added a moderator-authorized exact-count query for pending submissions and pending community reports. The primary Moderator badge now uses the exact pending-submission count; the Reports tab keeps a separate exact pending-report count.
+- **Status compatibility:** both `pending_review` and legacy `pending` mnemonic statuses are included in the moderator queue and badge count, matching the UI's existing pending-status normalization.
+- **Refresh behavior:** count refreshes on moderator sign-in/identity resolution, every 30 seconds while the document is visible, and immediately on browser focus/visibility restoration. Opening/reloading the full moderator queue also refreshes the counts.
+- **Safety:** refresh calls require a currently authenticated, active moderator/admin identity. A delayed result for a previous account cannot update a newly signed-in account. On sign-out or role loss, polling stops and cached counts are cleared. Transient request failures preserve the last known count instead of falsely resetting to zero.
+- **Regression coverage:** updated `tests/moderator-ux.test.js` covers the exact-count query, legacy pending statuses, polling/focus refresh, role/session guard and separate report count.
+- **CI:** feature branch run #2516 passed **314/314** tests (commit `e2db5402e97668e782de5d53eabce5b198d97136`).
+- **Change boundary:** frontend and browser Supabase client query only. No Edge Function, migration, Storage policy, secret/provider/billing setting, or production data changed.
+- **Next:** merge the feature PR into `Solo`, verify GitHub Pages deployment, then owner confirms the Moderator badge becomes non-zero and remains current when a new post arrives during an existing moderator session.
+
+---
+
 # MODERATOR UX + DARK-MODE LOADER POLISH — MERGED / PAGES DEPLOYED (2027-01-02)
 
 **Authoritative production checkpoint.** PR #5 was squash-merged into `Solo` as commit `d5a6ceae677cf49a8fa76f8085d5e44692e99020`. GitHub Pages deployment completed successfully (run #2072); the production health checks passed (run #1863); the complete test suite passed **313/313** (run #2509).

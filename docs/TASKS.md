@@ -1,4 +1,4 @@
-| IMAGE-SCREENING-INVITE-LAUNCH-001 | M-04 | P0 | **Gates 1–3 passed on Solo; production parity Gate 4 remains blocking** | Disposable #53218912986 passed actual handler/migration/Storage/Playwright acceptance: local image screening, text-only Moderations stub, member file-picker upload, pending/private state, signed moderator preview, audited same-post approval and private-before/public-after access. All supported signal and post actions plus report/state separation passed. Tests #53218912972, Health #53218913061 and Pages #53218911410 passed. Production v18/v21 still have image-transfer paths and submit v18 can auto-publish images; do not launch the pilot until Gate 4 is reconciled with explicit owner approval. |
+# Current execution handoff — 2027-01-02 (supersedes stale checkpoints below)
 
 **Current Solo code head:** 8d677b5f4aef8282f58d3d671ea94d33d98274cd.
 **Latest validation:** disposable Supabase/handler/Storage/Playwright #53218912986 passed; source Tests #53218912972 passed; Health #53218913061 passed; Pages #53218911410 passed.

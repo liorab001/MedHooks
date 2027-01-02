@@ -6,6 +6,7 @@ import {
   MODERATION_POLICY_IDS,
   buildModerationEnvelope,
   imagePiiPolicyModuleStatus,
+  shouldAutoPublishSubmission,
 } from "../supabase/functions/_shared/moderation-engine.mjs";
 
 const submissionSource = readFileSync(new URL("../supabase/functions/submit-mnemonic/index.ts", import.meta.url), "utf8");
@@ -28,6 +29,29 @@ test("shared moderation envelope declares independent policy modules", () => {
   assert.equal(result.overall_status, "partial");
   assert.equal(result.eligible_under_required_gate, true);
   assert.ok(result.unconfigured_modules.includes("medical_accuracy"));
+});
+
+test("screening coverage improvements remain additive and do not gate the small-group text-only launch", () => {
+  const policyScreening = buildModerationEnvelope({
+    modules: [
+      { id: "safety", status: "complete", required: true, signals: [] },
+      { id: "copyright", status: "complete", required: true, signals: [] },
+      { id: "spam_abuse", status: "not_configured", required: false },
+      { id: "privacy_pii", status: "incomplete", required: false },
+      { id: "medical_accuracy", status: "not_configured", required: false },
+      { id: "image_safety", status: "not_applicable", required: false },
+      { id: "image_ocr", status: "not_applicable", required: false },
+      { id: "image_text_pii", status: "not_applicable", required: false },
+      { id: "image_nontext_pii", status: "not_applicable", required: false },
+    ],
+  });
+
+  assert.equal(policyScreening.overall_status, "partial");
+  assert.equal(policyScreening.eligible_under_required_gate, true);
+  assert.equal(shouldAutoPublishSubmission({ imagePath: null, safetyClear: true, policyScreening }), true);
+
+  // The screening roadmap never removes the existing manual-approval rule for images.
+  assert.equal(shouldAutoPublishSubmission({ imagePath: "member/image.png", safetyClear: true, policyScreening }), false);
 });
 
 test("signals from multiple independent modules coexist with module provenance", () => {

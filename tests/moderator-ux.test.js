@@ -65,3 +65,22 @@ test('dark mode loader keeps the dark backdrop but turns navy SVG artwork white'
   assert.match(html, /html\.dark \.mh-loader-scene \[stroke="#0A2A43"\]\{stroke:#f8fafc !important\}/);
   assert.match(html, /html\.dark \.mh-loader-wordmark\{fill:#f8fafc\}/);
 });
+
+test('moderator badge uses exact pending counts and refreshes during an active session', () => {
+  const cloud = readFileSync(new URL('../backend/supabase-client.js', import.meta.url), 'utf8');
+  assert.match(cloud, /async function getModeratorQueueCounts\\(\\)/);
+  assert.match(cloud, /\\.select\\('id', \\{ count: 'exact', head: true \\}\\)[\\s\\S]*?\\.in\\('status', \\['pending_review', 'pending'\\]\\)/);
+  assert.match(cloud, /\\.eq\\('status', 'pending'\\)/);
+  assert.match(cloud, /getModeratorQueueCounts,/);
+
+  assert.match(html, /let cloudPendingSubmissionCount = null/);
+  assert.match(html, /let cloudPendingReportCount = null/);
+  assert.match(html, /async function refreshCloudModeratorBadgeCounts\\(\\)/);
+  assert.match(html, /cloudPendingSubmissionCount = Math\\.max\\(0, Number\\(counts\\?\\.pendingSubmissions\\) \\|\\| 0\\)/);
+  assert.match(html, /cloudPendingReportCount = Math\\.max\\(0, Number\\(counts\\?\\.pendingReports\\) \\|\\| 0\\)/);
+  assert.match(html, /window\\.setInterval\\([\\s\\S]*?30000\\)/);
+  assert.match(html, /window\\.addEventListener\\('focus'/);
+  assert.match(html, /document\\.addEventListener\\('visibilitychange'/);
+  assert.match(html, /stopModeratorBadgeRefresh\\(\\)/);
+  assert.match(html, /cloudUser\\?\\.id !== requestingUserId/);
+});

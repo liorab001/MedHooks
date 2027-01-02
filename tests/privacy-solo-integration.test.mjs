@@ -56,5 +56,6 @@ test("privacy migration preserves Solo direct-write throttle and moderation safe
   assert.match(migration, /CREATE POLICY "Published mnemonic images and owners may read"/);
   assert.match(migration, /REVOKE ALL ON FUNCTION private\.is_mnemonic_image_owner\(text\) FROM PUBLIC, anon, authenticated;\s*--[\s\S]*?GRANT EXECUTE ON FUNCTION private\.is_mnemonic_image_owner\(text\) TO anon, authenticated;/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.medhooks_storage_object_owner_matches/);
+  assert.match(migration, /AS \$function\$[\s\S]*?FROM storage\.objects AS o[\s\S]*?\$function\$;/);
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.medhooks_storage_object_owner_matches\(text, uuid\)\s+FROM PUBLIC, anon, authenticated;\s+GRANT EXECUTE ON FUNCTION public\.medhooks_storage_object_owner_matches\(text, uuid\)\s+TO service_role;/);
 });

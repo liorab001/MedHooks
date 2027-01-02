@@ -2,7 +2,7 @@
 
 **Created:** 2027-01-02  
 **Canonical task:** `PRIVACY-LEGAL-READINESS-001`  
-**Working branch:** `work/privacy-legal-readiness-20270102`  
+**Working branch:** `feat/privacy-legal-readiness-20270102`  
 **Production branch:** `Solo` (do not push/deploy from this work branch)  
 **Product direction:** Israel-first community, internationally open, one shared global platform.
 

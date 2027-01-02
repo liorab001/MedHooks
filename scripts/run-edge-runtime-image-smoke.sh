@@ -73,13 +73,14 @@ const checks = [
   ["Tesseract OCR used only local assets", result.network_required === false && result.network_attempts === 0],
   ["OCR text was not retained", result.raw_text_retained === false],
   ["external image vision stayed disabled", result.external_vision_allowed === false],
-  ["WASM and model assets fit the configured 10 MiB diagnostic bounds", result.wasm_bytes > 0 && result.wasm_bytes <= 10 * 1024 * 1024 && result.model_bytes > 0 && result.model_bytes <= 10 * 1024 * 1024],
+  ["WASM and bundled compressed model fit their size bounds", result.wasm_bytes > 0 && result.wasm_bytes <= 10 * 1024 * 1024 && result.compressed_model_bytes > 0 && result.compressed_model_bytes <= 6 * 1024 * 1024 && result.model_bytes > 0 && result.model_bytes <= 24 * 1024 * 1024],
 ];
 for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
 console.log("MEASURED_TESSERACT_ONLY " + JSON.stringify({
   engine: result.engine,
   wasm_variant: result.wasm_variant,
   wasm_bytes: result.wasm_bytes,
+  compressed_model_bytes: result.compressed_model_bytes,
   model_bytes: result.model_bytes,
   elapsed_ms: result.elapsed_ms,
   pii_status: result.pii_status,

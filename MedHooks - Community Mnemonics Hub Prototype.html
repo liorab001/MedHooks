@@ -2597,8 +2597,7 @@
 
     async function initializeCloudMode() {
       cloudMode = true;
-      // Remove any legacy local demo snapshot that may have been written by an older cloud-mode build.
-      await storageClient.clearAll();
+      // Clear any in-memory local/demo state before attempting persistent cleanup.
       state.mnemonics = [];
       state.reports = [];
       state.auditLog = [];
@@ -2606,6 +2605,18 @@
       state.blockedAuthors = {};
       state.authorWarnings = {};
       state.authorNotices = [];
+      cloudReports = [];
+      cloudModeratorPosts = [];
+      pendingCloudModeration = null;
+
+      // Fail closed: never load cloud data if legacy local persistence cannot be cleared.
+      try {
+        await storageClient.clearAll();
+      } catch (error) {
+        console.error('Cloud mode could not start because local persistence cleanup failed:', error);
+        showToast('MedHooks could not clear old local browser data. Cloud data was not loaded. Clear MedHooks site data in your browser settings, then reload.');
+        throw error;
+      }
       updateCloudAuthUI();
       if (cloudAuthUnsubscribe) cloudAuthUnsubscribe();
       cloudAuthUnsubscribe = cloudApi.onAuthStateChange((event, user) => {

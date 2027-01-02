@@ -406,7 +406,7 @@ test("image uploads use identity-independent keys and Storage owner_id access", 
   assert.match(submitFunction, /isExistingImageOnOwnPost/);
   assert.match(submitFunction, /New image paths must be identity-independent/);
   assert.match(identityIndependentStorageMigration, /owner_id = \(SELECT auth\.uid\(\)\)::text/);
-  assert.match(identityIndependentStorageMigration, /name ~\\* '\\^images\\//);
+  assert.ok(identityIndependentStorageMigration.includes("name ~* '^images/"));
   assert.match(identityIndependentStorageMigration, /m\.author_id = \(SELECT auth\.uid\(\)\)/);
   assert.match(identityIndependentStorageMigration, /public\.published_mnemonics AS m/);
   assert.doesNotMatch(identityIndependentStorageMigration, /UPDATE\s+storage\.objects/i);
@@ -420,7 +420,7 @@ test("anonymous image paths are identity-independent and the one-off migration i
   assert.match(submitFunction, /isExistingImageOnOwnPost/);
   assert.match(submitFunction, /New image paths must be identity-independent/);
   assert.match(identityIndependentStorageMigration, /owner_id = \(SELECT auth\.uid\(\)\)::text/);
-  assert.match(identityIndependentStorageMigration, /name ~\\* '\\^images\\//);
+  assert.ok(identityIndependentStorageMigration.includes("name ~* '^images/"));
   assert.match(identityIndependentStorageMigration, /m\.author_id = \(SELECT auth\.uid\(\)\)/);
   assert.match(identityIndependentStorageMigration, /public\.published_mnemonics AS m/);
   assert.doesNotMatch(identityIndependentStorageMigration, /UPDATE\s+storage\.objects/i);

@@ -1468,3 +1468,14 @@ These are deferred and must not block or be mixed into the current computed mode
 - After the secret is added, re-trigger the one-shot workflow with the [approved-prod-deploy] commit marker. It reruns npm tests, Deno checks, OCR/perceptual and isolated Edge Runtime smoke before deploying both functions and running synthetic production smoke.
 - Current-head Tests #53223046386 and Health #53223046332 passed; Pages #53223044885 was queued. No Edge Function deploy, live patrol, real user-data/Storage mutation, secret/provider/billing change, or third-party image transfer occurred.
 
+
+
+## MSG-20270102-091 — owner reports GitHub deployment token added; next patch targets final engineering checkpoint
+
+- Owner reports `SUPABASE_ACCESS_TOKEN` has now been added as a GitHub Actions repository secret. The GitHub connector does not expose secret-list/read APIs, so this is not independently verifiable until the protected workflow preflight runs. Do not ask for or accept the token in chat.
+- `SUPABASE_SERVICE_ROLE_KEY` was previously confirmed available in the masked workflow log. The current workflow checks both secrets and fails closed.
+- Production migrations `20270102000834` and `20270102000848` are applied; production is 33/33. Production functions remain last verified at submit v18 and patrol v21, ACTIVE, `verify_jwt=true`; no deployment has succeeded yet.
+- Next agent: re-resolve Solo head, inspect workflow and latest CI, trigger the existing protected one-shot deploy workflow (approved marker / workflow-file-only commit if dispatch unavailable), then verify both deployed functions and run the synthetic production smoke. If preflight reports the token missing, stop and capture the log; do not weaken gates or try partial deployment.
+- Synthetic smoke must use synthetic identities/content only, prove private/pending image state, ACL denial, moderator preview, signal disposition, audited approval and post-approval access, and clean up via product account deletion. Never invoke live `mnemonic-patrol` or mutate real user data/Storage.
+- **Next-patch target:** reach the final engineering checkpoint—both tested functions deployed and verified, synthetic production smoke green—then give the owner the manual end-to-end acceptance checklist. Owner manual acceptance remains the last practical gate before inviting the pilot cohort.
+- Gates 1–3 remain passed on Solo in #53218912986. Keep detector work and other scope expansion out of the release path.

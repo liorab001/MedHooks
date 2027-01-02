@@ -1399,9 +1399,12 @@ Read-only comparison now reports 35/35 local migration versions matching the liv
 Working branch: `feat/privacy-legal-readiness-20270102` (created from the current Solo baseline). Production branch/deployment unchanged.
 
 - CI test suite: 298/298 passed in #53297222501.
-- Disposable migration/browser validation: #53297222433 pending/in progress.
+- Disposable migration/browser validation:  #53297603457 pending/in progress.
 - P0 image-path source changes, SQL migration, dry-run/apply-gated script and runbook committed; production Storage/data migration not run.
 - P1 cloud IndexedDB cache fix committed; no production deployment or owner browser acceptance.
 - `send-welcome-email` v1 checked into Git; CORS supports www; JWT config declared; not deployed.
 - All 35 production-applied migration versions match repository filenames; one new feature-branch migration is unapplied.
 - Privacy notice now describes Israel-first and internationally open operation; formal Israeli legal review, vendor DPAs/transfer terms and OpenAI sharing setting remain open.
+
+
+**CI scope correction:** the previous green disposable run checked out Solo, not the feature branch. Workflow checkout was fixed; branch validation is running in #53297603457. No production changes were made.

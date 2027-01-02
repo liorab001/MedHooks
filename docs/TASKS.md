@@ -1,7 +1,8 @@
 
 ### SCREENING-OCR-RETRY-UNBLOCK-001 — verification update
 - **Status:** implemented; 291/291 tests passed, health checks passed, and GitHub Pages deployment succeeded on source head `cad8e86b4f60510c9fc6b4856236c89495e24ca4`. Runs: [tests #53293008718](https://github.com/liorab001/MedHooks/actions/runs/53293008718), [health #53293008743](https://github.com/liorab001/MedHooks/actions/runs/53293008743), [Pages #53293007554](https://github.com/liorab001/MedHooks/actions/runs/53293007554).
-- **Still pending:** authenticated moderator must click the targeted Retry local checks control on Prevotella Spp. and export the refreshed report. The live retry cannot be executed from this session without the moderator's authenticated browser session. Do not run broad patrol.
+- **Owner verification completed (2027-01-02 12:54 UTC):** the moderator performed the targeted Prevotella Spp. retry and exported a fresh report (post `2c3228e7-e1c6-4195-98ae-7ed43cc5b03b`). The report identifies OCR runtime `image-ocr-runtime-v2.1.0`, extraction complete, 75 characters, 317 ms, lower-decile word confidence **0.0%**, and text-PII preflight confidence **unknown**; text-PII remains incomplete. This supersedes the earlier pending-click/export note.
+- **Still open — engineering:** verify the actual `tesseract-wasm@0.11.0` `getTextBoxes("word")` return shape and live confidence values, not only mocked unit-test objects. Determine whether the 0.0% lower-decile score reflects a genuine zero-confidence word or an API/data-adaptation issue. Do not weaken the 80% threshold or treat zero/no-signal as clearance. Also confirm the Review required item is discoverable in the moderator queue. Do not ask the owner to repeat the retry or run broad patrol.
 ## SCREENING-OCR-RETRY-UNBLOCK-001 — allow old saved OCR records to reach current runtime (2027-01-02)
 
 - **Priority:** P1; **Status:** implementation in progress; **Branch:** Solo.

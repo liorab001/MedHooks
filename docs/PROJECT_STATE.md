@@ -1292,3 +1292,11 @@ These are deferred P2 polish/content tasks, not moderation launch blockers. The 
 - Final `Solo` head: `a66b7a3def606ac9757324d3cb626b7dc3e17f35`.
 - Tests #53284966217 passed **283/283**; health checks #53284966363 passed; GitHub Pages deployment #53284965403 succeeded on the same commit.
 - The coverage summary is now live via GitHub Pages. Netlify was not used and remains backup only. No backend or production data changes.
+
+
+### Moderator screening follow-up queue — 2027-01-02
+
+- Added a dedicated Screening follow-up tab/count to Moderator Queue. It lists posts with failed/incomplete policy checks only when there is no unresolved positive detector finding.
+- Category precedence is explicit: unresolved positive signals (including legacy AI/copyright flags) remain Category 2: Automated review, even if other modules are incomplete. Category 3: Screening follow-up is reserved for incomplete checks without an open positive finding. Signals already dispositioned as false-positive/corrected do not keep a post in Category 2; any remaining incomplete checks can then be Category 3.
+- Queue cards reuse Manage posts actions and evidence. No automatic hiding/removal/flagging, report creation, or publication-state changes occur.
+- Regression test added in tests/moderation-direct-actions.test.js. CI/Pages verification pending at this checkpoint.

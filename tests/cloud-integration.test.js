@@ -180,8 +180,14 @@ test('encrypted backup covers database and Storage without uploading plaintext',
 test('public policy page lists the actual contact and privacy disclosures', () => {
   assert.ok(html.includes('mailto:abk6.yt@gmail.com'));
   assert.ok(html.includes('International processing'));
-  assert.ok(html.includes('<strong>Moderation decision emails:</strong> When enabled'));
+  assert.ok(html.includes('<strong>Service &amp; moderation emails:</strong> Resend processes'));
   assert.ok(html.includes('Full report explanations, patient information and authentication tokens are not sent to Resend.'));
+  assert.ok(html.includes('Cloudflare Turnstile human verification'));
+  assert.ok(html.includes('esm.sh'));
+  assert.ok(html.includes('GitHub Actions runs scheduled moderation/email background tasks and stores encrypted backup archives'));
+  assert.ok(html.includes('up to 28 days'));
+  assert.ok(html.includes('Minimum age (16+):'));
+  assert.ok(html.includes('“As-is” beta availability &amp; liability limit:'));
   assert.ok(html.includes('HMAC-based report-abuse rate-limit identifiers'));
   assert.ok(html.includes('Resolved reports are scheduled for deletion 24 months after submission.'));
   assert.ok(html.includes('<strong>Controller:</strong> liorab001'));

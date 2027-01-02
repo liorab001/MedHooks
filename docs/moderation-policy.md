@@ -1,6 +1,6 @@
 # MedHooks Community Moderation Policy
 
-_Last updated: 2027-01-01._
+_Last updated: 2027-01-02._
 
 MedHooks is a community library for medical learning and memory aids. Contributions may simplify material, but they must remain useful, honest and safe as study aids.
 
@@ -11,7 +11,7 @@ Original mnemonics, explanations, diagrams you have the right to share, and wide
 ## What is not allowed
 
 Do not submit:
-- Scanned textbook pages, copied question-bank material, protected commercial illustrations, or other material you do not have permission to share.
+- Scanned textbook pages, copied question-bank material, confidential or recalled live-exam questions, protected commercial illustrations, or other material you do not have permission to share.
 - Spam, advertising, unrelated posts, keyword stuffing, or misleading/irrelevant tags.
 - Threats, harassment, targeted abuse, discriminatory attacks, gratuitously offensive material, impersonation, or sexual content unrelated to the educational purpose.
 - Private personal information, patient-identifiable information, clinical records, or confidential institutional material.
@@ -51,14 +51,14 @@ For computed screening signals, moderators may separately record **confirmed con
 
 A member may request deletion of their MedHooks account. The sign-in identity and profile are removed; report contact details and personal report text are redacted; private uploaded images and unpublished or otherwise ineligible posts are removed.
 
-Eligible published contributions with a server-recorded CC BY-SA 4.0 grant (or an individually recorded legacy rights reconfirmation) may remain without account attribution and display as **Anonymous**. Contributors are told about this before confirming account deletion. Older posts without a recorded grant or reconfirmation are removed, as are flagged or otherwise ineligible posts. Account deletion cannot recall copies already redistributed by others.
+By default, deleting an account also deletes all published contributions. If a contributor explicitly unchecks that default to retain eligible published posts that have a server-recorded CC BY-SA 4.0 grant, those text posts remain without account attribution, display as **Anonymous**, and generate a private recovery code (stored only as an unlinked one-way hash). Older posts without a recorded grant are removed, as are flagged or otherwise ineligible posts. Account deletion cannot recall copies already redistributed by others.
 
-A contributor may request removal of an individual post before or after account deletion using **Report a Post** and the **Contributor request to remove a post** category. The requester should provide the post URL or ID and explain their connection to the contribution and the reason for removal. Moderators should assess reasonable contextual information proportionately; an original idea or mnemonic may not have documentary proof of authorship, and the process must not demand impossible proof. Where the requester can still access the account, account-authenticated submission is useful evidence. After account deletion, the moderator may consider contemporaneous drafts, source files, screenshots, prior account details, or other credible context, without treating any single item as mandatory proof. If authorship or authority remains unclear, the moderator may ask follow-up questions and assess the request fairly.
+A contributor may delete their own post while signed in via **Edit → Delete mnemonic**, or request removal of an individual post before or after account deletion using **Report a Post** and the **Contributor request to remove a post** category (entering their recovery code if the post was retained anonymously at account deletion). Moderators assess reasonable contextual information proportionately; an original idea or mnemonic may not have documentary proof of authorship, and the process must not demand impossible proof.
 
 These requests are reviewed by a human moderator or the project operator. A report does not automatically hide a post; content may be temporarily restricted where a credible privacy, safety, copyright or legal concern warrants it. Formal copyright notices and legally required removal requests follow the applicable process.
 ## Decisions and appeals
 
-Moderation decisions should be recorded with the relevant post/case, action, reason, moderator and timestamp. Where appropriate, the affected contributor should receive an explanation. Automated email notices are not yet enabled; the policy's contact channel is available in the meantime.
+Moderation decisions are recorded with the relevant post/case, action, reason, moderator and timestamp. Brief transactional outcome notices are queued via email when a moderator resolves a report or changes a member contribution's review status (publish, hide, or remove).
 
 To request reconsideration, email **abk6.yt@gmail.com** with the post or case reference and an explanation of why the decision should be reviewed. Appeals are considered by a moderator or the project operator. An appeal does not guarantee that content will be restored. Do not include patient-identifiable information in an appeal.
 

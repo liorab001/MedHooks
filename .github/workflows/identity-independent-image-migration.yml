@@ -10,6 +10,7 @@ on:
         options:
           - dry-run
           - apply
+          - finalize-cleanup
       confirm_live_data_change:
         description: "Required for apply mode: confirm the one active image migration"
         required: false
@@ -53,9 +54,9 @@ jobs:
             exit 1
           fi
           echo "::add-mask::${SUPABASE_SERVICE_ROLE_KEY}"
-          if [[ "$MODE" == "apply" ]]; then
+          if [[ "$MODE" == "apply" || "$MODE" == "finalize-cleanup" ]]; then
             if [[ "$CONFIRM" != "true" ]]; then
-              echo "::error::Apply mode requires confirm_live_data_change=true."
+              echo "::error::Mutating modes require confirm_live_data_change=true."
               exit 1
             fi
             echo "MEDHOOKS_ALLOW_LIVE_STORAGE_MUTATION=1" >> "$GITHUB_ENV"
@@ -72,6 +73,8 @@ jobs:
           set -euo pipefail
           if [[ "$MODE" == "apply" ]]; then
             node scripts/migrate-image-paths-to-identity-independent.mjs --apply --confirm-live-data-change
+          elif [[ "$MODE" == "finalize-cleanup" ]]; then
+            node scripts/finalize-image-path-migration.mjs
           else
             node scripts/migrate-image-paths-to-identity-independent.mjs
           fi

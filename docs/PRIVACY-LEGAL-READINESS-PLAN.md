@@ -37,6 +37,8 @@ This plan is not a legal opinion or a claim of regulatory certification. Legal a
 
 **Task:** `PRIVACY-ANON-IMAGE-PATH-001`
 
+**Implementation design validated (2027-01-02; code not yet changed):** The live database contains exactly one active image post and one UUID-prefixed image path. `storage.objects.owner_id` exists as text. Supabase Storage assigns it from the signed-in user's JWT; a service-role/API-key-only copy has no owner. Use random, identity-independent keys such as `images/<random-uuid>.webp` for all new uploads. Enforce upload ownership with `owner_id = auth.uid()::text`; preserve author reads of service-role-migrated objects through a protected `mnemonics.author_id + image_path` ownership check; preserve moderator access and public reads only through the published projection. Update the server submission handler to accept a new path only when the matching Storage object is owned by the submitting user, while allowing an unchanged existing image path only when it matches that user's own existing post. Migrate existing object(s) using the Storage API (never direct DML on `storage.objects`): copy to a random key, update the base mnemonic row so the projection trigger updates, verify, then remove the old object. This avoids relying on the user UUID in any public image path.
+
 - Ensure the public projection and all public/signed image URLs for anonymous published posts use identity-independent object keys.
 - Prefer a distinct published-object namespace/key generated independently of the contributor's Auth UUID; preserve private original-object access rules.
 - Ensure publication/copy is idempotent and failure-safe: do not expose a post until the safe published object exists and the audited approval succeeds.

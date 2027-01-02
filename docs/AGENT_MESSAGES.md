@@ -1913,3 +1913,12 @@ These are deferred and must not block or be mixed into the current computed mode
 - New `scripts/finalize-image-path-migration.mjs` + workflow mode `finalize-cleanup` added. It verifies exact row/projection, owner RPC, old/new ETag+size equality, and removed-post object/link before deleting only old active object. Then it verifies new and removed objects remain and old active is gone.
 - Run regression/health/Pages on latest workflow commit before asking owner to run. Then instruct owner to run image migration workflow on Solo: mode=finalize-cleanup, confirmation checked. Never run apply again.
 - After success independently verify exactly 2 objects remain: new active image + removed-post legacy image; row/projection unchanged; removed row/object unchanged.
+
+
+## MSG-20270102-IMAGE-FINALIZER-403-FIX-HANDOFF-003
+- Finalizer run #3 (53321175140) failed at published projection REST verification with HTTP 403. No object deletion occurred.
+- Root cause: service_role lacked SELECT on public.published_mnemonics. Live grants confirmed anon/authenticated SELECT only.
+- Added migration `20270102161000_grant_service_role_read_published_mnemonics.sql` (single GRANT SELECT to service_role) and applied successfully to production. Live SQL confirms grant. No anon/authenticated grant or RLS policy change.
+- Added regression test; latest tests 308/308 passed (#53321387953); health checks passed (#53321387857); Pages deploy passed (#53321386736). Disposable migration validation #53321381159 was still running.
+- Live image state unchanged: active row + published projection point to new image; new object owner matches; old active object still exists; removed-post object still exists. Do not run apply.
+- Next: wait for disposable migration validation. Then owner reruns workflow on Solo, mode=finalize-cleanup, confirmation checked. Inspect run log. If success, independently verify new active object remains, old active object is gone, removed-post image remains and row/projection still point to new path. Stop if anything differs.

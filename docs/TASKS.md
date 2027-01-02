@@ -444,3 +444,12 @@ These are **documentation-only backlog items** requested by the project owner. T
 - Animation runs with requestAnimationFrame only while the overlay is visible and stops when hidden. Reduced-motion mode disables particle motion. Existing auth/submission messages, slow/error/retry/dismiss states, and submission duplicate guard are retained.
 - No moderation logic, backend functions, policies, secrets, migrations, data, or email branding changed.
 - Follow-up: verify live deployment and owner-led real-account login/submission experience. Treat logo hook geometry/colors as provisional reconstruction until replaced by verified vector trace.
+
+
+## POST-SCREENING-COVERAGE-001 — overall screening coverage in exports (2027-01-02)
+
+- Add a compact coverage summary to every exported moderator screening report.
+- Count saved policy-module statuses as Complete, Incomplete, or Not configured; keep Not applicable visible but excluded from applicable-check totals.
+- Treat missing, unknown, failed, and unrecognized statuses conservatively as Incomplete. If no module breakdown exists, explicitly state that coverage cannot be calculated.
+- Show positive findings separately from coverage: a completed check can still produce a finding requiring human review. Do not present coverage as a clearance score.
+- Regression coverage added for status classification, unknown-state fallback, missing breakdown, and separate positive findings. Frontend-only; no backend, production data, provider, secrets, or hosting changes.
